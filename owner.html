@@ -721,7 +721,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v371';
+const BOARD='v372';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1371,7 +1371,7 @@ function fcxSheet(kind){ const old=document.getElementById('drill'); if(old) old
 const dq=(k,t)=>`<span class="dq ${k}"${t?` title="${esc(t)}"`:''}>${{m:'measured',f:'forecast',e:'estimate',n:'not recorded'}[k]}</span>`;
 function chRestH(F){ if(!F||!F.rest) return null; const D=tmDow(DAY,4); if(D.length<3) return null; const need=D.filter(d=>CACHE[d]===undefined);
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return {need:need.length}; }
-  const mx=chMix(D); return {mx,D,H:F.rest.map((v,i)=>{ const sh=mx.at(i), o={}; CHF_CH.forEach(([c])=>o[c]=(v>0?v:0)*sh[c]); return o; })}; }
+  const mx=chMix(D), kc=chKind(DAY); return {mx,D,kc,H:F.rest.map((v,i)=>{ const sh=chAdj(mx.at(i),i<CHF_L?'L':'E',kc), o={}; CHF_CH.forEach(([c])=>o[c]=(v>0?v:0)*sh[c]); return o; })}; }
 function chClose(F){ const C=chRestH(F); if(!C||C.need) return null; const x=dgDay(DAY)||{b:{}}, o={}; CHF_CH.forEach(([c])=>o[c]=Math.round(((x.b['T'+c]||[0])[0])+C.H.reduce((a,h)=>a+(h[c]||0),0))); return o; }
 const nowMinOf=()=>Math.round((NOW-dayStartMs(DAY))/60000);
 function demandAhead(){ if(DAY!==bizToday()) return ''; let F=null; try{ F=fcToday(); }catch(e){} if(!F||!F.rest) return '';
@@ -1687,6 +1687,8 @@ function fcApplies(day,F){ if(!F) return ''; const pc=x=>x==null?'':(x>=1?'+':'�
   if(F.seg&&F.seg.f!==1) ch(F.seg.pd==='pay'?'How the last salary days went vs forecast':'How the last 4th weeks went vs forecast',pc(F.seg.f),F.seg.f>=1?'up':'dn','half of the median miss on the last 6 such days');
   if(F.hol&&F.hol.w>0) ch(esc(F.hol.lab||'Holiday'),`counted ${Math.round(100*F.hol.w)}% like a Sunday`,'up','a weekday holiday behaves partly like a Sunday: alone mid-week a little, touching a weekend more, in a holiday season almost fully');
   if(F.cal&&F.cal!==1) ch(esc(F.why||'Holiday'),pc(F.cal),F.cal>=1?'up':'dn');
+  if(F.kshp){ const r=F.kshp.r, w=x=>(x>=1?'+':'−')+Math.abs(Math.round(100*(x-1)))+'%'; ch(F.kshp.K==='pay'?'Salary day hour shape':'Holiday hour shape',`lunch ${w(r[0])} · 4–7 pm ${w(r[1])} · night ${w(r[2])}`,'z',`the same money, moved between parts of the day the way the last ${F.kshp.n} such days did (half weight)`); }
+  { const kc=typeof chKind==='function'?chKind(day):null; if(kc){ const w=x=>(x>=1?'+':'−')+Math.abs(Math.round(100*(x-1)))+'%'; ch('Salary day channel split',`evening CO ${w(kc.r.E.counter)} · delivery ${w(kc.r.E.delivery)} · dine ${w(kc.r.E.dine)}`,'z',`share of the evening per channel vs a normal ${wd}, from the last ${kc.n} salary days (half weight)`); } }
   const tm=addDays(day,1); if(HOLI[tm]) ch(`Eve of ${esc(HOLI[tm][0])}`,'not used','z','eves swing a lot (−23% to +48%); too few to trust yet');
   const sp=(k,lab,tip)=>{ if((LAB_SPANS[k]||[]).some(([a,b])=>day>=a&&day<=b)) ch(lab,'in "own misses"','z',tip); };
   sp('vrat','Sabarimala season','not a separate factor yet: the last 10 days already carry it'); if((LAB_SPANS.exams||[]).some(([a,b])=>day>=a&&day<=b)) ch('School exam days',pc(1+FC_HOL.exam),'dn','the Onam exam week (13–20 Aug) ran −14%, evenings −15% — families stay home'); sp('school','School break','Onam break ran +21% (evening +25%); one break so far'); sp('gulf','Gulf vacation','families home from the Gulf'); sp('ramadan','Ramadan','');
@@ -3016,6 +3018,20 @@ function chMix(D){ const hr={}, ses={L:{},E:{}}, ab={}; D.forEach(d=>{ const x=d
   const nz=o=>{ const t=Object.values(o).reduce((a,b)=>a+b,0); const r={}; CHF_CH.forEach(([c])=>r[c]=t?(o[c]||0)/t:1/3); return [r,t]; };
   const S={L:nz(ses.L)[0],E:nz(ses.E)[0]};
   return {S,ab,at:i=>{ const [r,t]=nz(hr[i]||{}); return t>=1500*Math.max(1,D.length/4)?r:S[i<CHF_L?'L':'E']; }}; }
+/* v372: CHANNEL SPLIT BY KIND OF DAY. On salary days / holidays the counter and delivery lift more than dine-in (data: CO +27%,
+   delivery +15%, dine +7% on the 1st-4th). Each channel's share of lunch / evening on past days of the same kind vs its share on
+   their last 4 same weekdays; the median ratio at weight w moves today's lunch / evening shares (they still add up to 1). */
+let FC_KCH={on:1,w:0.5,min:3,kinds:'pay'};   /* v372 replay: salary days channel split miss 21.9 -> 21.0%; holidays no gain -> salary days only */ const KCHC={};
+function chKind(day){ if(!FC_KCH.on) return null; const K=fcKind(day); if(!K||!FC_KCH.kinds.split(',').includes(K)) return null; const ck=day+'|'+FC_KCH.w+'|'+FC_KCH.min+'|'+FC_KCH.kinds; if(KCHC[ck]) return KCHC[ck];
+  const dw=d=>new Date(d+'T12:00:00').getDay(), past=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&nrev(d)>0).sort();
+  const sh=d=>{ const x=dgDay(d); if(!x) return null; const o={}; for(const ss of ['L','E']){ let t=0; CHF_CH.forEach(([c])=>t+=((x.b[ss+c]||[0])[0])); if(t<500) return null; o[ss]={}; CHF_CH.forEach(([c])=>o[ss][c]=((x.b[ss+c]||[0])[0])/t); } return o; };
+  const R={L:{},E:{}}; let n=0;
+  past.filter(d=>fcKind(d)===K).forEach(d=>{ const a=sh(d); if(!a) return; const pr=past.filter(k=>k<d&&dw(k)===dw(d)&&!fcKind(k)).slice(-4).map(sh).filter(Boolean); if(pr.length<2) return; n++;
+    for(const ss of ['L','E']) CHF_CH.forEach(([c])=>{ const ref=pr.reduce((t,x)=>t+x[ss][c],0)/pr.length; (R[ss][c]=R[ss][c]||[]).push(ref>0.03?a[ss][c]/ref:1); }); });
+  if(n<FC_KCH.min) return null; const r={L:{},E:{}};
+  for(const ss of ['L','E']) CHF_CH.forEach(([c])=>{ const v=(R[ss][c]||[1]).slice().sort((a,b)=>a-b), m=v.length, md=m%2?v[(m-1)/2]:(v[m/2-1]+v[m/2])/2; r[ss][c]=Math.min(1.6,Math.max(0.6,1+(md-1)*FC_KCH.w)); });
+  return KCHC[ck]={K,n,r}; }
+function chAdj(sh,ss,kc){ if(!kc) return sh; const o={}; let t=0; CHF_CH.forEach(([c])=>{ o[c]=(sh[c]||0)*kc.r[ss][c]; t+=o[c]; }); if(t>0) CHF_CH.forEach(([c])=>o[c]/=t); return o; }
 let CHB={k:'',r:null};
 function chBack(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), T=all.slice(-28); if(T.length<10) return null;
   const k=T[T.length-1]+'|'+all.length+'|'+Object.keys(LARGE).length; if(CHB.k===k) return CHB.r;
@@ -3029,7 +3045,7 @@ function chBack(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>
 function chFc(){ if(DAY!==bizToday()) return ''; const F=fcToday(); if(!F||!F.rest) return ''; const D=tmDow(DAY,4); if(D.length<3) return '';
   const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort().slice(-28), need=[...new Set(D.concat(all,...all.map(d=>tmDow(d,4))))].filter(d=>CACHE[d]===undefined);
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide"><h2>Rest of today by channel</h2><p class="note">Loading ${need.length} past days of bills… (once; kept on this device)</p></div>`; }
-  const mx=chMix(D), now=dgDay(DAY)||{b:{}}, nowH=F.nowH, frac=(new Date(NOW).getMinutes())/60;
+  const mx0=chMix(D), kcx=chKind(DAY), mx=Object.assign({},mx0,{at:i=>chAdj(mx0.at(i),i<CHF_L?'L':'E',kcx)}), now=dgDay(DAY)||{b:{}}, nowH=F.nowH, frac=(new Date(NOW).getMinutes())/60;
   const R={}; F.rest.forEach((v,i)=>{ if(!(v>0)) return; const ss=i<CHF_L?'L':'E', sh=mx.at(i); CHF_CH.forEach(([c])=>R[ss+c]=(R[ss+c]||0)+v*sh[c]); });
   const nx={}; [[nowH,1],[nowH+1,frac]].forEach(([i,f])=>{ const v=(F.rest[i]||0)*f; if(!(v>0)) return; const sh=mx.at(i); CHF_CH.forEach(([c])=>nx[c]=(nx[c]||0)+v*sh[c]); });
   const abOf=(ss,c)=>{ const a=mx.ab[ss+c]; return a&&a[1]>=4?a[0]/a[1]:null; }, bl=(v,ss,c)=>{ const a=abOf(ss,c); return a&&v>0?'~'+Math.round(v/a)+' bills':''; };
@@ -4193,6 +4209,21 @@ function fcHolKind(day){ const dw=d=>new Date(d+'T12:00:00').getDay(), wk=d=>dw(
   if(!B&&Bp&&Bp.n>=3&&Bp.b===prev){ x*=1+FC_HOL.after; lab=lab||'Day after a long break'; }
   if(!B&&Bn&&Bn.n>=3&&Bn.a===nxt){ x*=1+FC_HOL.eve; lab=lab||'Eve of a long break'; }
   return {w,x,lab,n:B?B.n:0}; }
+/* v372: SHAPE BY KIND OF DAY (Majid, 28 Nov: "salary affects dining more than lunch - do you have your nuances set right?").
+   Salary days (29th-4th), the 4th week (22nd-28th) and holidays move money between lunch / late afternoon / night, not just the
+   total. Learned from past days of the same kind: each block's share of that day vs the same block's share on its last 4 same
+   weekdays; the average ratio (>= FC_KSH.min days) at weight w moves the hour shape, the day total stays the same. */
+let FC_KSH={on:1,w:0.5,min:3,blocks:3,hol:1,kinds:'pay,hol'};   /* v372 replay, 102 days 18 Aug-27 Nov: salary days lunch-share miss 6.8 -> 6.3 pts, close at 3 pm 8.3 -> 7.5%, next 2 h at 5 pm 46.6 -> 42.9%; holidays next 2 h at 5 pm 36.7 -> 34.3%; 4th week made lunch worse -> left out */
+const fcKind=d=>{ const n=+d.slice(8); if(HOLI[d]) return 'hol'; return n>=FC_MONTH.t0||n<=FC_MONTH.t1?'pay':n>=FC_MONTH.d0&&n<=FC_MONTH.d1?'dip':''; };
+const fcBlk=i=>{ const c=(i+BH0)%24; if(FC_KSH.blocks===2) return c>=BH0&&c<16?0:1; return c>=BH0&&c<16?0:c>=16&&c<19?1:2; };
+function fcKindShape(day,days){ if(!FC_KSH.on) return null; const K=fcKind(day); if(!K||(K==='hol'&&!FC_KSH.hol)||!FC_KSH.kinds.split(',').includes(K)) return null; const nb=FC_KSH.blocks;
+  const sh=d=>{ const H=fcHours(d), b=Array(nb).fill(0); let t=0; H.forEach((v,i)=>{ b[fcBlk(i)]+=v; t+=v; }); return t>0?b.map(x=>x/t):null; };
+  const dw=d=>new Date(d+'T12:00:00').getDay(), R=[];
+  days.filter(d=>fcKind(d)===K).forEach(d=>{ const a=sh(d); if(!a) return; const pr=days.filter(k=>k<d&&dw(k)===dw(d)&&!fcKind(k)).slice(-4).map(sh).filter(Boolean); if(pr.length<2) return;
+    const ref=Array(nb).fill(0); pr.forEach(x=>x.forEach((v,j)=>ref[j]+=v/pr.length)); R.push(a.map((v,j)=>ref[j]>0.02?v/ref[j]:1)); });
+  if(R.length<FC_KSH.min) return null;
+  const r=Array(nb).fill(0).map((_,j)=>{ const v=R.map(x=>x[j]).sort((a,b)=>a-b), n=v.length; const md=n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2; return Math.min(1.6,Math.max(0.6,1+(md-1)*FC_KSH.w)); });
+  return {K,n:R.length,r,m:Array.from({length:24},(_,i)=>r[fcBlk(i)])}; }
 function fcModel0(day,variant){
   /* only finished days: tomorrow's plan must not learn from today's half-day */
   const days=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].hours&&INDEX[d].rev>0).sort(), dow=new Date(day+'T12:00:00').getDay();
@@ -4227,7 +4258,8 @@ function fcModel0(day,variant){
   let cal=1, why=''; const hol=HOLI[day]; if(FC_HOL.on&&!ownPast){ cal=HK.x; why=HK.lab; } else if(hol){ cal=hol[1]; why=hol[0]; const past=Object.keys(HOLI).filter(k=>k<day&&INDEX[k]&&HOLI[k][0]===hol[0]); if(past.length){ const own=past.map(k=>{ const dw=new Date(k+'T12:00:00').getDay(); const s2=days.filter(d=>d<k&&new Date(d+'T12:00:00').getDay()===dw).slice(-6); return s2.length>=2?nrev(k)/mean(s2):null; }).filter(Boolean); if(own.length) cal=own.reduce((a,b)=>a+b,0)/own.length; } }
   /* a holiday and a salary day do not add up: the bigger lift counts (2 Oct 2026 was both, and stacking overshot by 23%) */
   let wed=1; if(FC_WED.on&&dow===0&&inWed(day)){ const L4=same.slice(-4), sh=L4.length?L4.filter(inWed).length/L4.length:1; wed=FC_WED.mode==='flat'?1+FC_WED.w:Math.pow(1+FC_WED.w,1-sh); }
-  const f=trend*pos*(cal<1||pay<1?cal*pay:Math.max(cal,pay))*wed;   /* v353: dips (exams, 4th week) always multiply; only two boosts take the bigger */ return {prof,base,trend,pos,cal,pay,why,f,n:same.length,plan:base*f,hol:HK,wed};
+  const kshp=fcKindShape(day,days); if(kshp){ const t0=prof.reduce((a,b)=>a+b,0), p2=prof.map((v,h)=>v*kshp.m[h]), t1=p2.reduce((a,b)=>a+b,0)||1; prof=p2.map(v=>v*t0/t1); }
+  const f=trend*pos*(cal<1||pay<1?cal*pay:Math.max(cal,pay))*wed;   /* v353: dips (exams, 4th week) always multiply; only two boosts take the bigger */ return {prof,base,trend,pos,cal,pay,why,f,n:same.length,plan:base*f,hol:HK,wed,kshp};
 }
 /* live: how far the day has run vs its plan, then the rest of the day and the next hour.
    open = bills still open (they will be paid, so they count as done).
@@ -6548,7 +6580,7 @@ async function go(){
     if(DOC){ stamp(); render(); } healthPill(); },60000);
 }
 window.__OWN={ohOf,bh,tab:t=>{ MODE='day'; TAB=t; render(); },of:()=>OF};
-window.__FC={wed:o=>{ Object.assign(FC_WED,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },shp:o=>{ Object.assign(FC_SHP,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },mom:o=>{ Object.assign(FC_MOM,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },hol:o=>{ Object.assign(FC_HOL,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },seg:o=>{ Object.assign(FC_SEG,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },trend:o=>{ Object.assign(FC_TREND,o); FC_MC={}; FC_RC={}; },month:o=>{ Object.assign(FC_MONTH,o); FC_MC={}; FC_RC={}; },shift:(on,S,pen)=>{ FC_SHIFT=on; if(S) FC_SHIFTS=S; if(pen!=null) FC_SHIFTPEN=pen; },self:o=>{ Object.assign(FC_SELF,o); FC_MC={}; FC_RC={}; },fcLive:(...a)=>fcLive(...a),fcModel:(...a)=>fcModel(...a),index:()=>INDEX,nrev:d=>nrev(d),bt:()=>{ if(!FC_BT) fcBacktest(); },set:(p,p0,cap)=>{ FC_PACE=p; FC_PACE0=p0||0; if(cap) FC_CAP=cap; }};   /* test hook: replay the live forecast */   /* test hook */
+window.__FC={kch:o=>{ Object.assign(FC_KCH,o); for(const k in KCHC) delete KCHC[k]; },chKind:d=>chKind(d),chMix:D=>chMix(D),tmDow:(d,n)=>tmDow(d,n),chf:()=>CHF_CH,ksh:o=>{ Object.assign(FC_KSH,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },kind:d=>fcKind(d),hours:d=>fcHours(d),dg:d=>dgDay(d),dgl:L=>dgLoad(L),wed:o=>{ Object.assign(FC_WED,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },shp:o=>{ Object.assign(FC_SHP,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },mom:o=>{ Object.assign(FC_MOM,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },hol:o=>{ Object.assign(FC_HOL,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },seg:o=>{ Object.assign(FC_SEG,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },trend:o=>{ Object.assign(FC_TREND,o); FC_MC={}; FC_RC={}; },month:o=>{ Object.assign(FC_MONTH,o); FC_MC={}; FC_RC={}; },shift:(on,S,pen)=>{ FC_SHIFT=on; if(S) FC_SHIFTS=S; if(pen!=null) FC_SHIFTPEN=pen; },self:o=>{ Object.assign(FC_SELF,o); FC_MC={}; FC_RC={}; },fcLive:(...a)=>fcLive(...a),fcModel:(...a)=>fcModel(...a),index:()=>INDEX,nrev:d=>nrev(d),bt:()=>{ if(!FC_BT) fcBacktest(); },set:(p,p0,cap)=>{ FC_PACE=p; FC_PACE0=p0||0; if(cap) FC_CAP=cap; }};   /* test hook: replay the live forecast */   /* test hook */
 go();
 })();
 </script>
