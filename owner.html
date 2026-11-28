@@ -526,7 +526,12 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 /* v368: card pictures */
 .cardpic{flex:none;margin-left:6px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:15px;line-height:1;cursor:pointer;opacity:.75;display:inline-flex;align-items:center;justify-content:center}
 .cardpic:hover{opacity:1}
-body:has(#tblv) .sheetwrap{z-index:115} .grid>.wide{min-width:0} .grid>.wide>.bigb{margin:0}
+body:has(#tblv) .sheetwrap{z-index:115}
+.tbf{gap:6px} .tbf .fcb{padding:7px 10px;border-radius:11px} .tbf .fcb b{font-size:18px} .tbf .fcb em{font-size:11.5px}
+.tbf .bch{flex-direction:row;flex-wrap:wrap;gap:1px 9px;margin-top:2px}
+.fcmini{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;width:100%;text-align:left;font:inherit;font-size:13.5px;color:var(--fcink,#1f4f8a);background:transparent;border:1.5px dashed var(--fcline,#6d93c4);border-radius:11px;padding:8px 11px;cursor:pointer}
+.abh{width:100%;height:auto;display:block} .abh .g{stroke:var(--line);stroke-width:1} .abh .t{font-size:11px;fill:var(--muted)} .abh .d{fill:none;stroke:var(--muted);stroke-width:1;opacity:.6} .abh .m{fill:none;stroke:var(--ink);stroke-width:2.4} .abh .w{fill:var(--k-dine,#2a8f86)} .abh .n{fill:#c0882c;stroke:var(--card);stroke-width:2}
+.fcmini b.ok{color:#1e7a3c} .fcmini b.dn{color:#b3261e} .fcmini b.up{color:#1e7a3c} .fcmini .fcmq{margin-left:auto;font-weight:700} .grid>.wide{min-width:0} .grid>.wide>.bigb{margin:0}
 .dsheet .dsch{margin:2px 0 10px}
 .dskp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 6px}
 .dskp>div{background:var(--soft);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}
@@ -538,7 +543,16 @@ body:has(#tblv) .sheetwrap{z-index:115} .grid>.wide{min-width:0} .grid>.wide>.bi
 .dshr.now{background:var(--soft)}.dshr.now span:first-child{font-weight:700}.dshr.we{background:color-mix(in srgb,var(--line) 45%,transparent)}
 .dshr b{text-align:right;font-weight:700}.dshr small{text-align:right;color:var(--muted)}
 .dsbar{position:relative;height:16px;display:block}
-.dsbar i{position:absolute;left:0;top:2px;bottom:2px;background:color-mix(in srgb,var(--k-dine,#2a8f86) 70%,var(--card));border-radius:3px}
+.dsbar i{position:absolute;top:2px;bottom:2px;border-radius:2px}
+.dsbar i.dine{background:var(--k-dine)} .dsbar i.counter{background:var(--k-counter)} .dsbar i.delivery{background:var(--k-delivery)}
+.dsbar i.fcx{background:transparent;border:1.5px dashed var(--fcline,#6d93c4)}
+.dsk{display:inline-flex;align-items:center;gap:5px;margin-right:12px} .dsk i{width:10px;height:10px;border-radius:2px;display:inline-block} .dsk.dine i{background:var(--k-dine)} .dsk.counter i{background:var(--k-counter)} .dsk.delivery i{background:var(--k-delivery)} .dsku{color:var(--muted)}
+.dskp.ds4{grid-template-columns:repeat(4,1fr)} .dskp>div.fc{background:transparent;border:1.5px dashed var(--fcline,#6d93c4)} .dskp>div.fc b{color:var(--fcink,#1f4f8a)}
+@media (max-width:520px){ .dskp.ds4{grid-template-columns:1fr 1fr} .dskp b{font-size:19px} }
+.dsrt{width:100%;height:auto;display:block} .dsrt .g{stroke:var(--line)} .dsrt .t{font-size:11px;fill:var(--muted)} .dsrt .n{fill:none;stroke:var(--ink);stroke-width:2.6} .dsrt .u{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:2 3} .dsrt .f{fill:none;stroke:var(--fcline,#6d93c4);stroke-width:2.2;stroke-dasharray:6 4} .dsrt .now{stroke:#c0882c;stroke-width:1.5;stroke-dasharray:3 3}
+.ptkey i.dsu{background:repeating-linear-gradient(90deg,var(--muted) 0 2px,transparent 2px 4px)} .ptkey i.dsf{background:repeating-linear-gradient(90deg,var(--fcline,#6d93c4) 0 5px,transparent 5px 8px)}
+.dswhy{margin:4px 0 6px;padding-left:18px;font-size:13.5px;line-height:1.45} .dswhy li{margin:3px 0}
+.dsheet h2 .dsbtn{display:inline-flex;gap:6px;margin-left:auto;align-items:center} .datab td.up{color:#1e7a3c} .datab td.dn{color:#b3261e}
 .dsbar em{position:absolute;top:0;bottom:0;width:0;border-left:3px solid var(--ink);margin-left:-1px}
 .tpr.rowlink{cursor:pointer} @media (max-width:420px){ .lgap{grid-template-columns:1fr 1fr!important;gap:6px} .lgap .lg{padding:7px 8px} .lgap .lg b{font-size:17px} .lgap .lg em{font-size:11.5px} } .ordmore{margin-top:10px;width:100%;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-weight:600;cursor:pointer} /* v370: a bill opened from 🧾 / 🍽 comes up ON TOP of the list */
 .hkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:8px 0 2px;align-items:center}
@@ -553,16 +567,16 @@ body:has(#tblv) .sheetwrap{z-index:115} .grid>.wide{min-width:0} .grid>.wide>.bi
 .hkey .hk.fcb{background:repeating-linear-gradient(45deg,var(--line2) 0 3px,transparent 3px 6px);border:1px dashed var(--muted)}
 .hkey .hk.avl{height:0;border-radius:0;border-top:2.5px dashed var(--ink)}
 .hkey .hk.yl{height:0;border-top:3px solid color-mix(in srgb,var(--ink) 55%,var(--line2))} .picstamp{font-size:12px;color:var(--mute,#777);margin:-4px 0 8px;line-height:1.3}
-.picwrap{position:fixed;inset:0;z-index:95;background:rgba(10,8,6,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.picwrap{position:fixed;inset:0;z-index:140;background:rgba(10,8,6,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .picbox{background:var(--bg);border-radius:16px;max-width:min(720px,100%);max-height:92vh;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .picbox img{max-width:100%;border-radius:10px;border:1px solid var(--line)} .picbtns{display:flex;gap:8px;flex-wrap:wrap} .picbtns a,.picbtns button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
 .picbtns .pri{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
 </style>
 <style id="v283">
 /* v283 one colour code everywhere: Dine teal · CO purple · Delivery coral · Staff grey · unpaid amber · forecast blue · up green · down red */
-:root{--k-dine:#12805d;--k-counter:#6656d0;--k-delivery:#c4532a;--k-staff:#8f8a80;--k-unp:#a86400;--k-unpbg:#f8ecd2;--k-fc:#1d66b8;--k-fcbg:rgba(29,102,184,.08);--k-up:#1e7a3c;--k-dn:#b3261e}
-@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--k-dine:#33c08f;--k-counter:#9a8ff0;--k-delivery:#e57a4f;--k-staff:#9d988d;--k-unp:#e6a63d;--k-unpbg:rgba(230,166,61,.14);--k-fc:#6fa9f0;--k-fcbg:rgba(111,169,240,.12);--k-up:#4cc777;--k-dn:#ef6b62} }
-:root[data-theme="dark"]{--k-dine:#33c08f;--k-counter:#9a8ff0;--k-delivery:#e57a4f;--k-staff:#9d988d;--k-unp:#e6a63d;--k-unpbg:rgba(230,166,61,.14);--k-fc:#6fa9f0;--k-fcbg:rgba(111,169,240,.12);--k-up:#4cc777;--k-dn:#ef6b62}
+:root{--k-dine:#12805d;--k-counter:#6656d0;--k-delivery:#d97a14;--k-staff:#8f8a80;--k-unp:#a86400;--k-unpbg:#f8ecd2;--k-fc:#1d66b8;--k-fcbg:rgba(29,102,184,.08);--k-up:#1e7a3c;--k-dn:#b3261e}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--k-dine:#33c08f;--k-counter:#9a8ff0;--k-delivery:#f0a040;--k-staff:#9d988d;--k-unp:#e6a63d;--k-unpbg:rgba(230,166,61,.14);--k-fc:#6fa9f0;--k-fcbg:rgba(111,169,240,.12);--k-up:#4cc777;--k-dn:#ef6b62} }
+:root[data-theme="dark"]{--k-dine:#33c08f;--k-counter:#9a8ff0;--k-delivery:#f0a040;--k-staff:#9d988d;--k-unp:#e6a63d;--k-unpbg:rgba(230,166,61,.14);--k-fc:#6fa9f0;--k-fcbg:rgba(111,169,240,.12);--k-up:#4cc777;--k-dn:#ef6b62}
    
 .tbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 12px;display:grid;gap:14px}
 @media (max-width:640px){ .top>.tday{display:none} } .tday:not(.ok) .dpill>*{visibility:hidden} .live[hidden]{display:none}
@@ -721,7 +735,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v373';
+const BOARD='v374';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -813,7 +827,10 @@ function todayBox(){
   /* forecast row: today only. Not on the full view's Live tab (Majid, 15 Oct: Live = what is happening now; the forecast stays on Sales and the simple Today page) */
   let fc=''; if(live){   /* v331: on Live again (approved redesign) */ let F=null; try{ F=fcToday(); }catch(e){} const PB=(()=>{ try{ return preToday(); }catch(e){ return {add:0}; } })();
     if(F){ const fT=Math.max(tot,F.total+(PB.add||0)), rest=Math.max(0,fT-tot), A=abRef(DAY,ab,nb)||ab||1, fB=Math.round(nb+rest/A), fA=fB?fT/fB:0, nx=(()=>{ const {nowH:h,frac:f}=fcNow(); return Math.max(0,(F.rest[h]||0)+(F.rest[h+1]||0)*f); })(), nxb=nx/A, nxw=(()=>{ const t0=new Date(NOW), t1=new Date(NOW+3600e3), f2=t=>t.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}); return f2(t0)+'–'+f2(t1); })();   /* v327: the next 60 minutes from now, from the same hours the chart draws (was: the next clock hour, which jumped at every hour change) */
-      fc=`<div class="tbfh">FORECAST · not sales yet</div><div class="tbf"><button type="button" id="fcTile" class="fcb" title="why this number · adjust"><small>By closing · why? ${dq('f')}</small><b>~${kfmt(fT)}</b>${(()=>{ let G=null; try{ G=fcRange(F); }catch(e){} if(!G||G.lo==null) return ''; const pb=PB.add||0; return `<span class="fcrng">likely ${kfmt(Math.max(tot,G.lo+pb))}–${kfmt(Math.max(tot,G.hi+pb))} <small>· from ${G.n} past days, right ${Math.round(100*G.cov)}% of the time</small></span>`; })()}<em>+${kfmt(rest)} to come${PB.add?' · pre-booked '+kfmt(PB.add):''}${modLabel(DAY)?' · '+esc(modLabel(DAY)):''}</em></button>
+      const done=rest<300&&nx<=0;
+      if(done){ const m0=FCL.day===DAY&&FCL.doc&&FCL.doc.m0&&FCL.doc.m0.t?FCL.doc.m0.t+(PB.add||0):null, mm=m0||(()=>{ try{ const M=fcModel(DAY); return M?M.plan+(PB.add||0):null; }catch(e){ return null; } })(), d=mm?Math.round(100*(tot-mm)/mm):null;
+        fc=`<button type="button" id="fcTile" class="fcmini" title="how the forecast did today"><span>🏁 <b>Day closing · ${kfmt(tot)}</b></span>${mm?`<span>${m0?'🔒 morning said':'forecast said'} ${kfmt(mm)} · <b class="${Math.abs(d)<=10?'ok':d<0?'dn':'up'}">${d>0?'+':''}${d}%</b></span>`:''}<span class="fcmq">why? ›</span></button>`; }
+      else fc=`<div class="tbfh">FORECAST · not sales yet</div><div class="tbf"><button type="button" id="fcTile" class="fcb" title="why this number · adjust"><small>By closing · why? ${dq('f')}</small><b>~${kfmt(fT)}</b>${(()=>{ let G=null; try{ G=fcRange(F); }catch(e){} if(!G||G.lo==null) return ''; const pb=PB.add||0; return `<span class="fcrng">likely ${kfmt(Math.max(tot,G.lo+pb))}–${kfmt(Math.max(tot,G.hi+pb))} <small>· from ${G.n} past days, right ${Math.round(100*G.cov)}% of the time</small></span>`; })()}<em>+${kfmt(rest)} to come${PB.add?' · pre-booked '+kfmt(PB.add):''}${modLabel(DAY)?' · '+esc(modLabel(DAY)):''}</em></button>
         <button type="button" class="fcb fcx" data-fcx="bills"><small>Bills · tap</small><b>~${fB}</b><em>now ${nb}</em>${(()=>{ let C=null; try{ C=chRestH(F); }catch(e){} const now={}; rows.forEach(x=>now[x.k]=x.n||0); const add={}; if(C&&!C.need){ CHF_CH.forEach(([c])=>{ let b=0; C.H.forEach((h,i)=>{ const a=C.mx.ab[(i<CHF_L?'L':'E')+c]; if(a&&a[1]>=4&&h[c]>0) b+=h[c]/(a[0]/a[1]); }); add[c]=b; }); } const nm={dine:'Dine',counter:'CO',delivery:'Del'}; const op={}; rows.forEach(x=>op[x.k]=x.un||0); return `<span class="bch">${CHF_CH.map(([c])=>`<i class="k-${c}">${nm[c]} <b>${now[c]||0}</b>${op[c]?` <small>(${op[c]} open)</small>`:''}${add[c]!=null?` → ~${Math.round((now[c]||0)+add[c])}`:''}</i>`).join('')}</span>`; })()}</button><button type="button" class="fcb fcx" data-fcx="avg"><small>Avg bill · tap</small><b>~${rs(fA)}</b><em>now ${rs(ab)}</em></button>
         <button type="button" class="fcb fcx" data-fcx="next"><small>Next 60 min · ${esc(nxw)}</small><b>~${kfmt(nx)}</b><em>${nx>0?'~'+Math.max(1,Math.round(nxb))+' bills':rest>0?`shop closes ${esc(closeAt(DAY))} · the last ~${kfmt(rest)} comes before that`:'closing soon'}</em></button></div>`; }
     else fc=`<div class="tbf"><div class="fcb wide"><small>Forecast</small><em>needs a few more past days</em></div></div>`; }
@@ -1325,6 +1342,22 @@ function whySheet(){ const old=document.getElementById('drill'); if(old) old.rem
   box.onclick=e=>{ if(e.target===box) box.remove(); }; $('drillX').onclick=()=>box.remove(); }
 /* v333: tap Bills / Avg bill / Next 60 min on the top box → the numbers behind them against the last 4 same weekdays at
    the same minute (dgDay bills: customer bills made, pre-bookings out), last same weekday and yesterday. */
+/* v374: average bill, day by day (Majid: "in avg bill I need the historical avg line too"). Last 56 finished days from the
+   day index (customer sales without pre-bookings ÷ bills), thin = each day, bold = 7-day average, dots = same weekday, today's dot. */
+function abHist(today){ const L=Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].bills>0&&nrev(d)>0).sort().slice(-56); if(L.length<7) return '';
+  const v=L.map(d=>nrev(d)/INDEX[d].bills), m7=v.map((_,i)=>{ const s=v.slice(Math.max(0,i-6),i+1); return s.reduce((a,b)=>a+b,0)/s.length; });
+  const all=v.concat(today>0?[today]:[]), lo=Math.floor(Math.min(...all)/50)*50, hi=Math.ceil(Math.max(...all)/50)*50, W=640, H=170, pl=38, pb=18, n=L.length+(today>0?1:0);
+  const x=i=>pl+(W-pl-8)*i/Math.max(1,n-1), y=a=>8+(H-pb-8)*(1-(a-lo)/Math.max(1,hi-lo)), dw=new Date(DAY+'T12:00:00').getDay();
+  const tk=[lo,Math.round((lo+hi)/2/10)*10,hi], mo=L.map((d,i)=>[d,i]).filter(([d],i)=>i===0||d.slice(8)==='01');
+  const sameW=L.map((d,i)=>[d,i]).filter(([d])=>new Date(d+'T12:00:00').getDay()===dw), avg28=v.slice(-28).reduce((a,b)=>a+b,0)/Math.min(28,v.length);
+  return `<h3>Average bill · last ${L.length} days</h3><svg class="abh" viewBox="0 0 ${W} ${H}" role="img" aria-label="average bill per day">
+    ${tk.map(t=>`<line x1="${pl}" x2="${W-8}" y1="${y(t)}" y2="${y(t)}" class="g"/><text x="${pl-4}" y="${y(t)+4}" class="t" text-anchor="end">₹${t}</text>`).join('')}
+    ${mo.map(([d,i])=>`<text x="${x(i)}" y="${H-4}" class="t">${+d.slice(8)} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+d.slice(5,7)-1]}</text>`).join('')}
+    <polyline class="d" points="${v.map((a,i)=>x(i)+','+y(a)).join(' ')}"/><polyline class="m" points="${m7.map((a,i)=>x(i)+','+y(a)).join(' ')}"/>
+    ${sameW.map(([d,i])=>`<circle class="w" cx="${x(i)}" cy="${y(v[i])}" r="3.2"><title>${d} · ₹${Math.round(v[i])}</title></circle>`).join('')}
+    ${today>0?`<circle class="n" cx="${x(n-1)}" cy="${y(today)}" r="5"><title>today so far ₹${Math.round(today)}</title></circle>`:''}</svg>
+  <div class="ptkey"><span><i style="background:var(--muted)"></i>each day</span><span><i style="background:var(--ink)"></i>7-day average</span><span><i style="background:var(--k-dine)"></i>${rpWd(DAY)}s</span>${today>0?'<span><i style="background:#c0882c"></i>today so far</span>':''}</div>
+  <p class="note">Last 28 days ₹${Math.round(avg28)} · last 7 days ₹${Math.round(m7[m7.length-1])}${today>0?` · today so far ₹${Math.round(today)} (${today>=avg28?'+':''}${Math.round(100*(today-avg28)/avg28)}% vs 28 days)`:''}. Customer bills, pre-bookings left out.</p>`; }
 function fcxSheet(kind){ const old=document.getElementById('drill'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='drill';
   const W=whyData(); let html='', title={bills:'Bills',avg:'Average bill',next:'Next 60 minutes'}[kind];
   if(!W) html='<p class="note">No bills yet today.</p>';
@@ -1344,7 +1377,7 @@ function fcxSheet(kind){ const old=document.getElementById('drill'); if(old) old
         <p class="note">More bills = more customers. Bills over ₹1,000 so far: ${me.big} (usually ${r1(R[0][1].big)}).</p>`; }
     else if(kind==='avg'){ const ab=o=>o.n?o.v/o.n:0, cab=(o,c)=>o.c[c][1]?o.c[c][0]/o.c[c][1]:0;
       const L7=Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].bills>0&&nrev(d)>0).sort().slice(-7);
-      html=`<p class="sub">Average customer bill so far: <b>${rs(ab(me))}</b> from ${me.n} bills.</p>
+      html=`<p class="sub">Average customer bill so far: <b>${rs(ab(me))}</b> from ${me.n} bills.</p>${abHist(me.n?me.v/me.n:0)}
         <div class="scroll"><table><tr><th>By now</th><th class="r">Avg bill</th><th class="r">vs today</th>${Object.keys(nm).map(c=>`<th class="r">${nm[c]}</th>`).join('')}</tr>
         <tr><td><b>Today</b></td><td class="r"><b>${rs(ab(me))}</b></td><td></td>${Object.keys(nm).map(c=>`<td class="r">${cab(me,c)?rs(cab(me,c)):'—'}</td>`).join('')}</tr>
         ${R.map(([l,o])=>`<tr><td>${esc(l)}</td><td class="r">${rs(ab(o))}</td><td class="r">${pc(ab(me),ab(o))}</td>${Object.keys(nm).map(c=>`<td class="r">${cab(o,c)?rs(cab(o,c)):'—'}</td>`).join('')}</tr>`).join('')}</table></div>
@@ -1493,50 +1526,102 @@ function trendNow(){ const K=trendData(); if(!K) return ''; if(K.wait){ if(!DG.b
 /* v371: ONE dish sheet for every dish (Majid, 28 Nov: "the dish screen from trending was awesome, we need it for all dish items").
    Opened from Trending, Top dishes and the dish-group shortcut. Today = by hour vs the usual + today's bills; 14 / 28 days = day by day.
    A bill opened from it comes up ON TOP and closing it returns here (the sheet is no longer removed). */
+/* v374: dish / dish-group sheet. key = a dish family ('ALFAHAM MANDI') or 'g:<group>' (Sales → Dish groups today).
+   Today: so far vs usual by now, running total (today / usual / expected to closing), this hour + next hour, by hour stacked by
+   channel, WHY it is up or down (whole shop vs chosen less/more, channel, lunch/evening, price, sister dishes, discounts), the
+   dishes of a group, every bill. 14 / 28 days: day by day. 🖼 = picture of the sheet. A bill opens on top; Back returns here. */
 const DS={span:'day'};
 function dsDays(n){ let d=DAY<bizToday()?DAY:addDays(bizToday(),-1); const out=[]; for(let i=0;i<n;i++){ out.unshift(d); d=addDays(d,-1); } return out; }
-function dsOf(b,f){ const q=(b[5]||{})[f]; return q?q:null; }
-function dishSheet(f){ let box=document.getElementById('dishs'); if(!box){ box=document.createElement('div'); box.className='sheetwrap'; box.id='dishs'; document.body.appendChild(box);
-    box.addEventListener('click',e=>{ if(e.target===box){ box.remove(); return; } if(e.target.closest('#dishsX')){ box.remove(); return; }
-      const c=e.target.closest('[data-dsspan]'); if(c){ DS.span=c.dataset.dsspan==='day'?'day':+c.dataset.dsspan; dishSheet(box.dataset.f); return; }
+const dsIn=key=>key.startsWith('g:')?(f=>dgFam(f)===key.slice(2)):(f=>f===key);
+function dsOf(b,inK){ let q=0,v=0; for(const f in (b[5]||{})) if(inK(f)){ v+=b[5][f][0]; q+=b[5][f][1]; } return q?[v,q]:null; }
+const DSC=['dine','counter','delivery'], DSN={dine:'Dine',counter:'CO',delivery:'Delivery'}, dsCh=c=>DSC.includes(c)?c:'counter';
+function dishSheet(key){ const grp=key.startsWith('g:'), id=grp?'grps':'dishs'; let box=document.getElementById(id);
+  if(!box){ box=document.createElement('div'); box.className='sheetwrap'; box.id=id; document.body.appendChild(box);
+    box.addEventListener('click',e=>{ if(e.target===box||e.target.closest('[data-dsx]')){ box.remove(); return; }
+      if(e.target.closest('[data-dspic]')){ e.preventDefault(); const sh=box.querySelector('.sheet'); if(sh) cardPic(sh); return; }
+      const c=e.target.closest('[data-dsspan]'); if(c){ DS.span=c.dataset.dsspan==='day'?'day':+c.dataset.dsspan; dishSheet(box.dataset.k); return; }
+      const fm=e.target.closest('[data-dsfam]'); if(fm){ DS.span='day'; dishSheet(fm.dataset.dsfam); return; }
       const d=e.target.closest('[data-drill]'); if(d&&d.dataset.drill){ drill(d.dataset.drill); return; }
       const dy=e.target.closest('[data-dsday]'); if(dy){ box.remove(); setDay(dy.dataset.dsday); } }); }
-  box.dataset.f=f; const sc=box.querySelector('.sheet')?box.querySelector('.sheet').scrollTop:0;
-  const r1=x=>x>=10?Math.round(x):Math.round(x*10)/10, today=DAY===bizToday(), nowV=today?nowMinOf():1e9, D=tmDow(DAY,4), name=esc(tcase(f));
+  box.dataset.k=key; const sc=box.querySelector('.sheet')?box.querySelector('.sheet').scrollTop:0, inK=dsIn(key);
+  const r1=x=>x>=10?Math.round(x):Math.round(x*10)/10, pc=(a,b)=>b>0?Math.round(100*(a-b)/b):null, sg=x=>x==null?'—':(x>0?'+':'')+x+'%';
+  const today=DAY===bizToday(), nowV=today?nowMinOf():1e9, D=tmDow(DAY,4), name=esc(grp?key.slice(2):tcase(key));
   const need=(DS.span==='day'?D:dsDays(DS.span*2)).filter(d=>d!==bizToday()&&CACHE[d]===undefined), loading=need.length>0;
-  if(loading&&!DS.ld){ DS.ld=1; dgLoad(need).then(()=>{ DS.ld=0; if(document.getElementById('dishs')) dishSheet(f); }); }
+  if(loading&&!DS.ld){ DS.ld=1; dgLoad(need).then(()=>{ DS.ld=0; if(document.getElementById(id)) dishSheet(key); }); }
   const chips=`<div class="chips dsch">${[['day',today?'Today':'That day'],[14,'Last 14 days'],[28,'Last 28 days']].map(([k,l])=>`<button type="button" class="chip${DS.span===k?' on':''}" data-dsspan="${k}">${l}</button>`).join('')}</div>`;
   let body='';
   if(DS.span==='day'){
-    const H=Array(24).fill(0), HV=Array(24).fill(0), UH=Array(24).fill(0), dd=dgDay(DAY)||{bs:[]}; let ch={dine:0,counter:0,delivery:0};
-    dd.bs.forEach(b=>{ const q=dsOf(b,f); if(q&&b[4]!=null){ const h=Math.floor(b[4]/60); H[h]+=q[1]; HV[h]+=q[0]; const k=b[0]==='dine'||b[0]==='delivery'?b[0]:'counter'; ch[k]+=q[1]; } });
-    let nU=0; D.forEach(d=>{ const y=dgDay(d); if(!y) return; nU++; y.bs.forEach(b=>{ const q=dsOf(b,f); if(q&&b[4]!=null) UH[Math.floor(b[4]/60)]+=q[1]; }); }); if(nU) for(let i=0;i<24;i++) UH[i]/=nU;
-    const T=H.reduce((a,x)=>a+x,0), TV=HV.reduce((a,x)=>a+x,0), UA=UH.reduce((a,x)=>a+x,0), nowH=Math.floor(nowV/60);
-    const UB=UH.reduce((a,x,i)=>a+(i<nowH?x:i===nowH?x*((nowV%60)/60):0),0);
-    const hrs=[...Array(24).keys()].filter(i=>H[i]||UH[i]>=0.3), mx=Math.max(1,...hrs.map(i=>Math.max(H[i],UH[i])));
-    const pc=(a,b)=>b>0?Math.round(100*(a-b)/b):null, p=today?pc(T,UB):pc(T,UA);
+    const x=dgDay(DAY)||{bs:[]}, nowH=Math.floor(Math.min(nowV,1439)/60), frac=today?(nowV%60)/60:1;
+    const H=Array(24).fill(0), HV=Array(24).fill(0), HC=Array.from({length:24},()=>({dine:0,counter:0,delivery:0})), TS={L:0,E:0}, TC={dine:0,counter:0,delivery:0}, TF={};
+    let SB=0, dcB=0; x.bs.forEach(b=>{ if(b[4]==null||b[4]>nowV) return; SB++; const q=dsOf(b,inK); if(!q) return; const h=Math.floor(b[4]/60), c=dsCh(b[0]); H[h]+=q[1]; HV[h]+=q[0]; HC[h][c]+=q[1]; TC[c]+=q[1]; TS[b[1]==='L'?'L':'E']+=q[1]; if(b[3]>0) dcB++;
+      if(grp) for(const f in b[5]) if(inK(f)){ const z=TF[f]=TF[f]||[0,0]; z[0]+=b[5][f][1]; z[1]+=b[5][f][0]; } });
+    const UH=Array(24).fill(0), UC={dine:0,counter:0,delivery:0}, US={L:0,E:0}, UF={}, UFa={}; let USB=0, UV=0, UQ=0, nU=0, UdcB=0;
+    D.forEach(d=>{ const y=dgDay(d); if(!y) return; nU++; y.bs.forEach(b=>{ if(b[4]==null) return; const by=b[4]<=nowV; if(by) USB++; const q=dsOf(b,inK); if(!q) return; const h=Math.floor(b[4]/60); UH[h]+=q[1]; UV+=q[0]; UQ+=q[1];
+      if(by){ UC[dsCh(b[0])]+=q[1]; US[b[1]==='L'?'L':'E']+=q[1]; if(b[3]>0) UdcB++; }
+      if(grp||true) for(const f in b[5]){ const fg=dgFam(f); if(grp?inK(f):(fg===dgFam(key)&&f!==key)){ if(by){ UF[f]=(UF[f]||0)+b[5][f][1]; } UFa[f]=(UFa[f]||0)+b[5][f][1]; } } }); });
+    if(nU){ for(let i=0;i<24;i++) UH[i]/=nU; for(const c of DSC) UC[c]/=nU; US.L/=nU; US.E/=nU; USB/=nU; UdcB/=nU; for(const f in UF) UF[f]/=nU; for(const f in UFa) UFa[f]/=nU; }
+    const T=H.reduce((a,b)=>a+b,0), TV=HV.reduce((a,b)=>a+b,0), UA=UH.reduce((a,b)=>a+b,0);
+    const UB=UH.reduce((a,v,h)=>a+(h<nowH?v:h===nowH?v*frac:0),0), p=today?pc(T,UB):pc(T,UA);
+    const k=UB>0.5?T/UB:1, kk=Math.min(1.6,Math.max(0.6,1+(k-1)*0.5));
+    const closeH=Math.min(23,Math.ceil(((typeof closeMin==='function'&&closeMin(DAY))||1170)/60));
+    const restH=UH.map((v,h)=>!today||h<nowH||h>closeH?0:h===nowH?v*(1-frac)*kk:v*kk), expC=T+restH.reduce((a,b)=>a+b,0), nextH=today&&nowH+1<=closeH?UH[nowH+1]*kk:0;
+    /* key numbers */
     body=`<div class="dskp"><div><small>${today?'Today so far':'That day'}</small><b>${r1(T)}</b><em>plates · ${rs(TV)}</em></div>
       <div><small>Usual ${today?'by now':'whole day'}</small><b>${nU?r1(today?UB:UA):'…'}</b><em>${nU?`last ${nU} ${rpWd(DAY)}s`:'loading…'}</em></div>
-      <div><small>Difference</small><b class="${p==null?'':p>=0?'up':'dn'}">${p==null?'—':(p>0?'+':'')+p+'%'}</b><em>${today&&nU?`usual whole day ${r1(UA)}`:''}</em></div></div>
-      <p class="dsmix">Dine <b>${r1(ch.dine)}</b> · CO <b>${r1(ch.counter)}</b> · Delivery <b>${r1(ch.delivery)}</b> plates</p>
-      <h3>By hour</h3><div class="dsh"><div class="dshr hd"><span>Hour</span><span></span><b>${today?'Today':'Day'}</b><small>Usual</small></div>${hrs.map(i=>`<div class="dshr${today&&i===nowH?' now':''}"><span>${hlabel(i)}:00</span><span class="dsbar"><i style="width:${Math.round(100*H[i]/mx)}%"></i>${nU?`<em style="left:${Math.round(100*UH[i]/mx)}%"></em>`:''}</span><b>${r1(H[i])}</b><small>${nU?r1(UH[i]):'…'}</small></div>`).join('')||'<p class="note">Not sold yet.</p>'}</div>
-      <p class="note">Bar = plates ${today?'today':'that day'} (every size counts 1) · black tick = the usual for that hour.</p>`;
-    const bills=recs().filter(isSale).map(r=>{ const its=(r.items||[]).filter(i=>i.n&&i.q>0&&sizeOf(String(i.n).trim().toUpperCase().replace(/\s+/g,' ')).fam===f); return its.length?{r,its}:null; }).filter(Boolean).sort((a,b)=>String(b.r.createdAt||'').localeCompare(String(a.r.createdAt||'')));
+      <div><small>Difference</small><b class="${p==null?'':p>=0?'up':'dn'}">${sg(p)}</b><em>${nU?`usual whole day ${r1(UA)}`:''}</em></div></div>
+      ${today&&nU?`<div class="dskp ds4"><div class="fc"><small>This hour (${hlabel(nowH)}:00)</small><b>${r1(H[nowH])}</b><em>usual by now ${r1(UH[nowH]*frac)}</em></div><div class="fc"><small>Next hour (${hlabel(nowH+1)}:00)</small><b>~${r1(nextH)}</b><em>usual ${r1(UH[nowH+1]||0)}</em></div><div class="fc"><small>By closing · expected</small><b>~${r1(expC)}</b><em>usual day ${r1(UA)}</em></div><div><small>₹ a plate</small><b>${T?rs(TV/T):'—'}</b><em>usual ${UQ?rs(UV/UQ):'—'}</em></div></div>`:''}
+      <p class="dsmix">${DSC.map(c=>`<span class="dsk ${c}"><i></i>${DSN[c]} <b>${r1(TC[c])}</b>${nU?` <small>/ ${r1(UC[c])}</small>`:''}</span>`).join('')}<small class="dsku">today / usual by now</small></p>`;
+    /* running total */
+    if(nU){ const first=Math.max(0,Math.min(...[...Array(24).keys()].filter(h=>H[h]||UH[h]>=0.2).concat([closeH]))), hrs=[]; for(let h=first;h<=closeH+1&&h<=24;h++) hrs.push(h);
+      const cu=A=>{ let s=0; return hrs.map(h=>{ const v=s; s+=h<24?(A[h]||0):0; return v; }); };
+      const cU=cu(UH), sumTo=(A,h)=>{ let t=0; for(let j=0;j<h&&j<24;j++) t+=A[j]||0; return t; };
+      const cT=hrs.map(h=>today&&h>nowH+1?null:sumTo(H,h)), cF=today?hrs.map(h=>{ if(h<nowH+1) return null; let t=T; for(let j=nowH;j<h&&j<24;j++) t+=restH[j]||0; return t; }):null;
+      const mx=Math.max(1,...cU,...cT.filter(v=>v!=null),...(cF||[]).filter(v=>v!=null)), W=600, Hh=150, pl=30, X=i=>pl+(W-pl-8)*i/Math.max(1,hrs.length-1), Y=v=>8+(Hh-26)*(1-v/mx);
+      const pts=A=>A.map((v,i)=>v==null?null:X(i)+','+Y(v)).filter(Boolean).join(' '), nowX=today?X(Math.min(hrs.length-1,Math.max(0,hrs.indexOf(nowH)+frac))):null;
+      body+=`<h3>Running total · plates</h3><svg class="dsrt" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="running total of plates">
+        ${[0,mx/2,mx].map(t=>`<line x1="${pl}" x2="${W-8}" y1="${Y(t)}" y2="${Y(t)}" class="g"/><text x="${pl-4}" y="${Y(t)+4}" class="t" text-anchor="end">${Math.round(t)}</text>`).join('')}
+        ${hrs.map((h,i)=>i%2?'':`<text x="${X(i)}" y="${Hh-4}" class="t" text-anchor="middle">${hlabel(h)}</text>`).join('')}
+        <polyline class="u" points="${pts(cU)}"/>${cF?`<polyline class="f" points="${pts(cF)}"/>`:''}<polyline class="n" points="${pts(cT)}"/>
+        ${nowX!=null?`<line x1="${nowX}" x2="${nowX}" y1="6" y2="${Hh-20}" class="now"/>`:''}</svg>
+        <div class="ptkey"><span><i style="background:var(--ink)"></i>${today?'today':'that day'} ${r1(T)}</span><span><i class="dsu"></i>usual ${r1(UA)}</span>${cF?`<span><i class="dsf"></i>expected ~${r1(expC)}</span>`:''}</div>`; }
+    /* why */
+    if(nU&&(today?UB:UA)>=2){ const pp=p||0, W=[], ss=SB, us=USB, sp=pc(ss,us), per=ss?100*T/ss:0, uper=us?100*(today?UB:UA)/us:0, cp=pc(per,uper);
+      if(sp!=null) W.push(`<li>Whole shop: <b>${ss}</b> customer bills ${today?'by now':''} vs usual <b>${Math.round(us)}</b> (${sg(sp)}).</li>`);
+      if(cp!=null) W.push(`<li>Customers who came chose it <b>${sg(cp)}</b> as often: ${r1(per)} plates per 100 bills vs usual ${r1(uper)}.</li>`);
+      const chg=DSC.map(c=>[c,TC[c]-UC[c]]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0]; if(chg&&Math.abs(chg[1])>=1) W.push(`<li>Biggest channel change: <b>${DSN[chg[0]]}</b> ${chg[1]>0?'+':''}${r1(chg[1])} plates (${r1(TC[chg[0]])} vs ${r1(UC[chg[0]])}).</li>`);
+      const dl=TS.L-US.L, de=TS.E-US.E; if(Math.abs(dl)>=1||Math.abs(de)>=1) W.push(`<li>Lunch ${dl>=0?'+':''}${r1(dl)} plates (${r1(TS.L)} vs ${r1(US.L)}) · evening ${de>=0?'+':''}${r1(de)} (${r1(TS.E)} vs ${r1(US.E)}).</li>`);
+      const pr=T&&UQ?pc(TV/T,UV/UQ):null; if(pr!=null&&Math.abs(pr)>=5) W.push(`<li>Price billed: ${rs(TV/T)} a plate vs usual ${rs(UV/UQ)} (${sg(pr)}) — ${pr<0?'more small sizes / discounts':'more big sizes or a price rise'}.</li>`);
+      if(!grp){ const mates=Object.keys(UF).map(f=>{ let t=0; x.bs.forEach(b=>{ if(b[4]!=null&&b[4]<=nowV&&b[5]&&b[5][f]) t+=b[5][f][1]; }); return [f,t,UF[f]]; }).filter(m=>m[2]>=1||m[1]>=2).map(m=>[m[0],m[1]-m[2],m[1],m[2]]).sort((a,b)=>b[1]-a[1]);
+        if(mates.length&&pp<0&&mates[0][1]>=1) W.push(`<li>Same group did better: <b>${esc(tcase(mates[0][0]))}</b> ${r1(mates[0][2])} vs usual ${r1(mates[0][3])} — customers may have switched.</li>`);
+        if(mates.length&&pp>0){ const lo=mates[mates.length-1]; if(lo[1]<=-1) W.push(`<li>Same group did worse: <b>${esc(tcase(lo[0]))}</b> ${r1(lo[2])} vs usual ${r1(lo[3])} — customers may have switched to this.</li>`); } }
+      if(dcB||UdcB>=1) W.push(`<li>Bills with it that got a discount: ${dcB} vs usual ${r1(UdcB)}.</li>`);
+      const main=sp!=null&&cp!=null?(Math.abs(sp)>=Math.abs(cp)?(sp<0?'mostly fewer customers in the shop':'mostly more customers in the shop'):(cp<0?'mostly chosen less by the customers who came':'mostly chosen more by the customers who came')):'';
+      body+=`<h3>Why ${pp>=0?'up':'down'}${main?` · ${main}`:''}</h3><ul class="dswhy">${W.join('')}</ul>`; }
+    /* group: its dishes */
+    if(grp){ const F=[...new Set(Object.keys(TF).concat(Object.keys(UFa)))].map(f=>({f,t:(TF[f]||[0])[0],v:(TF[f]||[0,0])[1],u:UF[f]||0,ua:UFa[f]||0})).filter(r=>r.t>0||r.u>=0.5).sort((a,b)=>Math.max(b.t,b.u)-Math.max(a.t,a.u));
+      if(F.length) body+=`<h3>Dishes in ${name}</h3><div class="scroll"><table class="datab"><tr><th>Dish</th><th class="r">Today</th><th class="r">Usual ${today?'by now':''}</th><th class="r">±</th>${today?'<th class="r">Expected</th>':''}<th class="r">₹</th></tr>${F.map(r=>{ const e=r.t+Math.max(0,r.ua-r.u)*kk, q=pc(r.t,r.u); return `<tr class="rowlink" data-dsfam="${esc(r.f)}"><td>${esc(tcase(r.f))}</td><td class="r"><b>${r1(r.t)}</b></td><td class="r">${r1(r.u)}</td><td class="r ${q==null?'':q>=0?'up':'dn'}">${r.u>=1?sg(q):'—'}</td>${today?`<td class="r">~${r1(e)}</td>`:''}<td class="r">${kfmt(r.v)}</td></tr>`; }).join('')}</table></div><p class="note">Tap a dish for its own sheet.</p>`; }
+    /* by hour, stacked by channel */
+    const hrs=[...Array(24).keys()].filter(i=>H[i]||UH[i]>=0.3), mx=Math.max(1,...hrs.map(i=>Math.max(H[i],UH[i]+(today&&i>nowH?0:0))));
+    body+=`<h3>By hour</h3><div class="dsh"><div class="dshr hd"><span>Hour</span><span></span><b>${today?'Today':'Day'}</b><small>Usual</small></div>${hrs.map(i=>{ let l=0; const seg=DSC.map(c=>{ const w=100*HC[i][c]/mx, o=`<i class="${c}" style="left:${l.toFixed(1)}%;width:${w.toFixed(1)}%"></i>`; l+=w; return w>0?o:''; }).join('');
+      return `<div class="dshr${today&&i===nowH?' now':''}"><span>${hlabel(i)}:00</span><span class="dsbar">${seg}${today&&i>nowH&&restH[i]>0?`<i class="fcx" style="left:0;width:${(100*restH[i]/mx).toFixed(1)}%"></i>`:''}${nU?`<em style="left:${Math.round(100*UH[i]/mx)}%"></em>`:''}</span><b>${today&&i>nowH?`<small>~${r1(restH[i])}</small>`:r1(H[i])}</b><small>${nU?r1(UH[i]):'…'}</small></div>`; }).join('')||'<p class="note">Not sold yet.</p>'}</div>
+      <p class="note">Bar = plates (every size counts 1) by channel · black tick = usual for that hour${today?' · dashed = expected':''}.</p>`;
+    const bills=recs().filter(isSale).map(r=>{ const its=(r.items||[]).filter(i=>i.n&&i.q>0&&inK(sizeOf(String(i.n).trim().toUpperCase().replace(/\s+/g,' ')).fam)); return its.length?{r,its}:null; }).filter(Boolean).sort((a,b)=>String(b.r.createdAt||'').localeCompare(String(a.r.createdAt||'')));
     body+=`<h3>${today?"Today's":"That day's"} bills with it · ${bills.length}</h3>${bills.length?`<div class="scroll"><table class="datab"><tr><th>Ordered</th><th>Where</th><th>What</th><th class="r">Bill</th></tr>${bills.slice(0,60).map(({r,its})=>`<tr class="rowlink" data-drill="${esc(r.key||r.id||'')}"><td>${esc(String(r.createdAt||'').slice(11,16))}</td><td>${esc(billWhere(r))}</td><td>${its.map(i=>`${i.q}× ${esc(tcase(i.n))}`).join(', ')}</td><td class="r">${rs(saleV(r))}</td></tr>`).join('')}</table></div><p class="note">Tap a bill to open it; close it to come back here.</p>`:'<p class="note">None yet.</p>'}`;
   } else {
     const all=dsDays(DS.span*2), cur=all.slice(-DS.span), prev=all.slice(0,all.length-DS.span);
-    const dayV=d=>{ const y=dgDay(d); if(!y) return null; let q=0,v=0,L=0,E=0,c={dine:0,counter:0,delivery:0}; y.bs.forEach(b=>{ const x=dsOf(b,f); if(!x) return; q+=x[1]; v+=x[0]; if(b[1]==='L') L+=x[1]; else E+=x[1]; c[b[0]==='dine'||b[0]==='delivery'?b[0]:'counter']+=x[1]; }); return {q,v,L,E,c}; };
+    const dayV=d=>{ const y=dgDay(d); if(!y) return null; let q=0,v=0,L=0,E=0,c={dine:0,counter:0,delivery:0}; y.bs.forEach(b=>{ const z=dsOf(b,inK); if(!z) return; q+=z[1]; v+=z[0]; if(b[1]==='L') L+=z[1]; else E+=z[1]; c[dsCh(b[0])]+=z[1]; }); return {q,v,L,E,c}; };
     const C=cur.map(d=>[d,dayV(d)]), ok=C.filter(x=>x[1]), P=prev.map(dayV).filter(Boolean);
-    const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0, aq=avg(ok.map(x=>x[1].q)), av=avg(ok.map(x=>x[1].v)), pq=avg(P.map(x=>x.q)), mx=Math.max(1,...ok.map(x=>x[1].q));
-    const sum=k=>ok.reduce((s,x)=>s+x[1][k],0), cs=k=>ok.reduce((s,x)=>s+x[1].c[k],0), tq=sum('q')||1, chg=pq>0?Math.round(100*(aq-pq)/pq):null;
+    const avg=a=>a.length?a.reduce((a2,b)=>a2+b,0)/a.length:0, aq=avg(ok.map(x=>x[1].q)), av=avg(ok.map(x=>x[1].v)), pq=avg(P.map(x=>x.q)), mx=Math.max(1,...ok.map(x=>x[1].q));
+    const sum=k2=>ok.reduce((a2,x)=>a2+x[1][k2],0), cs=k2=>ok.reduce((a2,x)=>a2+x[1].c[k2],0), tq=sum('q')||1, chg=pq>0?Math.round(100*(aq-pq)/pq):null;
     body=`<div class="dskp"><div><small>Plates a day</small><b>${r1(aq)}</b><em>${rs(Math.round(av))} a day</em></div>
       <div><small>The ${DS.span} days before</small><b>${P.length?r1(pq):'…'}</b><em>plates a day</em></div>
       <div><small>Change</small><b class="${chg==null?'':chg>=0?'up':'dn'}">${chg==null?'—':(chg>0?'+':'')+chg+'%'}</b><em>lunch ${Math.round(100*sum('L')/tq)}% · evening ${Math.round(100*sum('E')/tq)}%</em></div></div>
-      <p class="dsmix">Dine <b>${Math.round(100*cs('dine')/tq)}%</b> · CO <b>${Math.round(100*cs('counter')/tq)}%</b> · Delivery <b>${Math.round(100*cs('delivery')/tq)}%</b> of plates</p>
-      <h3>Day by day</h3><div class="dsh">${C.slice().reverse().map(([d,x])=>{ const we=[0,6].includes(new Date(d+'T12:00:00').getDay()); return `<div class="dshr rowlink${we?' we':''}" data-dsday="${d}"><span>${rpWd(d)} ${+d.slice(8)}</span><span class="dsbar">${x?`<i style="width:${Math.round(100*x.q/mx)}%"></i><em style="left:${Math.round(100*aq/mx)}%"></em>`:''}</span><b>${x?r1(x.q):CACHE[d]===undefined?'…':'—'}</b><small>${x?kfmt(x.v):''}</small></div>`; }).join('')}</div>
-      <p class="note">Bar = plates that day · black tick = the ${DS.span}-day average (${r1(aq)}) · Sat / Sun shaded · tap a day to open it.${loading?' Loading days…':''}</p>`;
+      <p class="dsmix">${DSC.map(c=>`<span class="dsk ${c}"><i></i>${DSN[c]} <b>${Math.round(100*cs(c)/tq)}%</b></span>`).join('')}<small class="dsku">of plates</small></p>
+      <h3>Day by day</h3><div class="dsh">${C.slice().reverse().map(([d,x2])=>{ const we=[0,6].includes(new Date(d+'T12:00:00').getDay()); let l=0; const seg=x2?DSC.map(c=>{ const w=100*x2.c[c]/mx, o=`<i class="${c}" style="left:${l.toFixed(1)}%;width:${w.toFixed(1)}%"></i>`; l+=w; return w>0?o:''; }).join(''):'';
+        return `<div class="dshr rowlink${we?' we':''}" data-dsday="${d}"><span>${rpWd(d)} ${+d.slice(8)}</span><span class="dsbar">${seg}${x2?`<em style="left:${Math.round(100*aq/mx)}%"></em>`:''}</span><b>${x2?r1(x2.q):CACHE[d]===undefined?'…':'—'}</b><small>${x2?kfmt(x2.v):''}</small></div>`; }).join('')}</div>
+      <p class="note">Bar = plates that day by channel · black tick = the ${DS.span}-day average (${r1(aq)}) · Sat / Sun shaded · tap a day to open it.${loading?' Loading days…':''}</p>`;
   }
-  box.innerHTML=`<div class="sheet dsheet"><h2>🍽 ${name} <button class="x" id="dishsX">✕</button></h2>${chips}${body}</div>`;
+  box.innerHTML=`<div class="sheet dsheet"><h2>${grp?'🍽 Group · ':'🍽 '}${name} <span class="dsbtn"><button type="button" class="cardpic" data-dspic title="picture to share or save">🖼</button><button class="x" id="${id}X" data-dsx>✕</button></span></h2>${chips}${body}</div>`;
   box.querySelector('.sheet').scrollTop=sc; }
 function trendSheet(f){ DS.span='day'; dishSheet(f); }
 const TRN={all:false,sel:null}; document.addEventListener('click',e=>{ if(!e.target.closest) return; const b=e.target.closest('[data-trend]'); if(b){ trendSheet(b.dataset.trend); return; } if(e.target.closest('.trall')){ TRN.all=!TRN.all; render(); return; } const sb=e.target.closest('[data-trsel]'); if(sb){ const v=sb.dataset.trsel; TRN.sel=/^\d+$/.test(v)?+v:v; renderNow(); } });
@@ -5887,8 +5972,9 @@ function dgMini(){ if(MODE!=='day'||!DOC||String(DOC.day||'').includes('→')) r
   const G=[...new Set(Object.keys(T).concat(...U.map(Object.keys)))].filter(g=>g!=='Other').map(g=>({g,t:(T[g]||[0,0])[0],tq:(T[g]||[0,0])[1],u:uv(g,0),uq:uv(g,1)})).filter(r=>r.t>0||r.u>=300).sort((a,b)=>Math.max(b.t,b.u)-Math.max(a.t,a.u)).slice(0,innerWidth<640?6:9);
   if(!G.length) return ''; const mx=Math.max(...G.map(r=>Math.max(r.t,r.u)),1), r1=x=>x>=10?Math.round(x):Math.round(x*10)/10;
   const rows=G.map(r=>{ const p=r.u>=200?Math.round(100*(r.t/r.u-1)):null, cl=p==null?'':p>=15?'up':p<=-15?'dn':'';
-    return `<button type="button" class="dgmr" data-dgopen><span class="dgmn">${esc(r.g)}</span><span class="dgmb"><i style="width:${(100*r.t/mx).toFixed(1)}%"></i><em style="left:${(100*r.u/mx).toFixed(1)}%"></em></span><span class="dgmv"><b>${kfmt(r.t)}</b> <small>${r1(r.tq)} plates</small></span><span class="dgmp ${cl}">${p==null?'—':(p>0?'+':'')+p+'%'}<small>usual ${kfmt(r.u)}</small></span></button>`; }).join('');
-  return `<div class="card wide dgmini">${head}<div class="dgml">${rows}</div><p class="note">Bar = today ${live?'so far':''}, line = usual. Customer bills, pre-bookings out. Tap any row for the full Dish groups page (day by day, ₹ or plates, lunch / evening, channel).</p></div>`; }
+    return `<button type="button" class="dgmr" data-dggrp="${esc(r.g)}"><span class="dgmn">${esc(r.g)}</span><span class="dgmb"><i style="width:${(100*r.t/mx).toFixed(1)}%"></i><em style="left:${(100*r.u/mx).toFixed(1)}%"></em></span><span class="dgmv"><b>${kfmt(r.t)}</b> <small>${r1(r.tq)} plates</small></span><span class="dgmp ${cl}">${p==null?'—':(p>0?'+':'')+p+'%'}<small>usual ${kfmt(r.u)}</small></span></button>`; }).join('');
+  return `<div class="card wide dgmini">${head}<div class="dgml">${rows}</div><p class="note">Bar = today ${live?'so far':''}, line = usual. Customer bills, pre-bookings out. Tap a group for its dishes, today vs usual and expected; "all dish groups" opens the full page.</p></div>`; }
+document.addEventListener('click',e=>{ const g=e.target.closest&&e.target.closest('[data-dggrp]'); if(g){ e.preventDefault(); DS.span='day'; dishSheet('g:'+g.dataset.dggrp); return; } });
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-dgopen]'); if(!b) return; e.preventDefault(); MODE='day'; TAB='dgrp'; window.scrollTo(0,0); renderNow(); });
 function dgFam(n){ n=String(n||'').toUpperCase();
   if(/KING ?FISH/.test(n)) return 'King fish';
@@ -6450,11 +6536,14 @@ function picCaption(card,title){ const on=[], seen=new Set(), add=t=>{ t=String(
   const d=[...card.querySelectorAll('input[type=date]')].map(i=>i.value).filter(Boolean); if(d.length) add(d.join(' – '));
   let when=''; try{ when=rpName(DAY); }catch(e){ when=DAY; } if(DAY===bizToday()) when+=' · '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
   return ['Hayat',when].concat(on).join(' · '); }
-async function cardPic(card){ const btn=card.querySelector('.cardpic'); if(btn) btn.textContent='⏳';
+async function cardPic(card){ const st=card.classList&&card.classList.contains('sheet')?[card.style.maxHeight,card.style.overflow,card.style.height]:null; if(st){ card.style.maxHeight='none'; card.style.overflow='visible'; card.style.height='auto'; }
+  try{ return await cardPic0(card); } finally{ if(st){ card.style.maxHeight=st[0]; card.style.overflow=st[1]; card.style.height=st[2]; } } }
+async function cardPic0(card){ const btn=card.querySelector('.cardpic'); if(btn) btn.textContent='⏳';
   let stamp=null;
   try{ await h2iLoad(); const bg=getComputedStyle(document.body).backgroundColor||'#fff', h2=card.querySelector(':scope>h2'), title=h2?picTitle(h2):'Hayat';
     stamp=document.createElement('div'); stamp.className='picstamp'; stamp.textContent=picCaption(card,title); h2?h2.after(stamp):card.prepend(stamp);
-    const blob=await window.htmlToImage.toBlob(card,{pixelRatio:2,backgroundColor:bg,skipFonts:true,filter:picKeep});
+    const isSh=card.classList&&card.classList.contains('sheet'), fullH=isSh?card.scrollHeight:0;
+    const blob=await window.htmlToImage.toBlob(card,Object.assign({pixelRatio:2,backgroundColor:bg,skipFonts:true,filter:picKeep},isSh?{height:fullH,style:{maxHeight:'none',height:fullH+'px',overflow:'visible',transform:'none',animation:'none'}}:{}));
     stamp.remove(); stamp=null;
     if(btn) btn.textContent='🖼';
     const name='hayat-'+String(title).replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').slice(0,40).toLowerCase()+'-'+DAY+'.png', file=new File([blob],name,{type:'image/png'});
