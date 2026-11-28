@@ -1336,3 +1336,9 @@ What that means, and what to say if it comes up:
 - --k-delivery light #d97a14 (orange) / dark #f0a040 (was rust #c4532a, read like the down-red next to CO purple).
 - Tests scratchpad oh/: t-v374 (26 new), t-v366 now uses the "all dish groups" link; t-v373 24, t-v371 22, t-v370 24, t-v368 34, t-v367 50, t-v365 16, t-v364 26, t-v364b 22, t-st 38, t-anchor 14 green.
 - Usage stats live in Firestore owner_ux/{day}_{device} (seconds + taps per page and card, every 60 s); More → "📊 What I look at" shows them; scratchpad/uxan.py reads them via REST.
+
+## v375 — dish money after the bill discount
+- Majid, 29 Nov (screenshot of Top dishes): "Alfaham Mandi Full ₹780 each — counter and delivery people would have claimed the discount". Checked 28 Nov: all 7 CO / delivery Alfaham Mandi Full plates had ₹60 off (₹780 → ₹720), the 3 dine plates paid ₹780. The parcel offer is a cut on the BILL total (VMENU line amounts stay at list price), so every dish total added list prices: Top dishes said ₹7.8K / ₹780 each, the money was ₹7.37K / ₹737. Shop totals (saleV = bill total) were always right.
+- itemsOf(): for a settled bill whose lines add up to more than its total, each line's ₹ is scaled by total ÷ lines (v = money taken, lv = list, off = discount, offq = plates that had one); channel ₹ the same. Top dishes shows "₹737 each" + red "list ₹780 · −₹432" (only when the discount ≥ max(₹20, 2%), so round-offs stay hidden).
+- dgDay(): the same share (df) for bs family ₹, groups, items, item × session/channel — so the dish / group sheets, Dish groups, Dish analysis, Trends, Sales trend dish lines, food cost and juice counter use money taken. Price billed per hall (o.pr, price-change finder) stays the LIST price.
+- Tests: t-v374 26, t-v373 24, t-v371 22, t-v367 50, t-v364 26, t-st 38, t-of 34 green; real 28 Nov check scratchpad/all/top.mjs.
