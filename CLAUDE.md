@@ -1342,3 +1342,11 @@ What that means, and what to say if it comes up:
 - itemsOf(): for a settled bill whose lines add up to more than its total, each line's ₹ is scaled by total ÷ lines (v = money taken, lv = list, off = discount, offq = plates that had one); channel ₹ the same. Top dishes shows "₹737 each" + red "list ₹780 · −₹432" (only when the discount ≥ max(₹20, 2%), so round-offs stay hidden).
 - dgDay(): the same share (df) for bs family ₹, groups, items, item × session/channel — so the dish / group sheets, Dish groups, Dish analysis, Trends, Sales trend dish lines, food cost and juice counter use money taken. Price billed per hall (o.pr, price-change finder) stays the LIST price.
 - Tests: t-v374 26, t-v373 24, t-v371 22, t-v367 50, t-v364 26, t-st 38, t-of 34 green; real 28 Nov check scratchpad/all/top.mjs.
+
+## v376 — Live without what Sales already shows · running total above Sales trend
+- Majid, 29 Nov: "remove redundant items from Live which are there on the Sales tab" + "bring the running total above the sales trend".
+- Live: the full top box (todayBox) is replaced by liveStrip() — ONE line (button, data-ck liveStrip, data-tab sales): today so far (Dine + CO + Delivery, paid + unpaid, same as the box), bills · open, ±% vs usual by now (usualByNow), ~by closing (fcToday + pre-bookings, when ≥ ₹300 is still to come); tap = Sales with the full box. Big bills and Forecast check are no longer on Live (both stay on Sales). Classic layout unchanged.
+- Sales: Sales by hour → Running total (rtSwitch) → Sales trend → Top dishes → …
+- owner-ux.js PIN += liveStrip, hourly, runLine, chRun, stCard (auto order never moves them — Majid's hand order).
+- ckTag only tags div/details/section — a card that is a <button> needs data-ck written in its own markup.
+- Test data: today moved to 29 Nov → scratchpad oh/realdb29.json (28 Nov copied +1 day); all oh/t-*.mjs point at it. t-v373 28 (updated for v376), t-v367 46, t-v364 26 (Live has .lvstrip, not .tbox), t-v374 26, t-v371 22, t-v370 24, t-v368 34, t-v365 16, t-st 38, t-anchor 14 green.
