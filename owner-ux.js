@@ -144,6 +144,9 @@
       if(!A) c.classList.remove('uxmoved');
       c.classList.toggle('uxhid', L.hide.indexOf(k) >= 0);
     });
+    /* v377: on Sales, Sales by hour → Running total → Sales trend is FIXED (Majid). No saved arrangement or auto order may change it. */
+    var FIX = { hourly: -30, runLine: -20, chRun: -20, stCard: -10 };
+    if(/(^|\/)sales$/.test(page)) list.forEach(function(c){ if(FIX[c.__uxk] != null){ c.style.order = String(FIX[c.__uxk]); c.classList.remove('uxmoved'); } });
     var bar = $('uxHidBar'); if(bar) bar.remove();
     var hid = list.filter(function(c){ return c.classList.contains('uxhid'); });
     if(hid.length && !ARR){

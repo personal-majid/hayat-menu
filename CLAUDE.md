@@ -1350,3 +1350,6 @@ What that means, and what to say if it comes up:
 - owner-ux.js PIN += liveStrip, hourly, runLine, chRun, stCard (auto order never moves them — Majid's hand order).
 - ckTag only tags div/details/section — a card that is a <button> needs data-ck written in its own markup.
 - Test data: today moved to 29 Nov → scratchpad oh/realdb29.json (28 Nov copied +1 day); all oh/t-*.mjs point at it. t-v373 28 (updated for v376), t-v367 46, t-v364 26 (Live has .lvstrip, not .tbox), t-v374 26, t-v371 22, t-v370 24, t-v368 34, t-v365 16, t-st 38, t-anchor 14 green.
+
+## v377 — Sales order locked: Sales by hour → Running total → Sales trend
+- Majid, 29 Nov (urgent): Sales trend must sit BELOW Sales by hour and Running total. v376 set that order, but a saved "Arrange" order (hayat-layout) and the classic layout still put Sales trend first. owner-ux.js apply(): on the Sales page hourly / runLine / chRun / stCard always get fixed CSS order −30 / −20 / −20 / −10, whatever the hand or auto order says. Classic Sales layout now starts hourly → runLine → stCard too. Period Overview (no hourly chart there) unchanged. Test scratchpad oh/t-v377o.mjs.
