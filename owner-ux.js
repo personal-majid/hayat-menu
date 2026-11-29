@@ -106,7 +106,7 @@
      Only cards with real use swap places among themselves; new / unused cards keep their slots; pinned cards stay;
      a page arranged by hand keeps its hand order. Off / re-sort: More → 📊 What I look at, or ✎ Arrange. */
   var AUTO = LS.get('hayat-autoord', { on: true }), AGG = LS.get('hayat-uxagg', null), aggBusy = false;
-  var PIN = ['alerts', 'needsYou', 'staleBar', 'todayBox'], THR = 120;
+  var PIN = ['alerts', 'needsYou', 'staleBar', 'todayBox', 'liveStrip', 'hourly', 'runLine', 'chRun', 'stCard'], THR = 120;   /* v376: Sales by hour → Running total → Sales trend is Majid's own order */
   function score(page, k){ return AGG && AGG.sc && AGG.sc[page + '|' + k] || 0; }
   async function aggLoad(force){
     if(aggBusy) return; if(!force && AGG && AGG.day === today()) return; var o = O(), f = o && o.fs && o.fs(); if(!f) return;
