@@ -1386,3 +1386,11 @@ What that means, and what to say if it comes up:
 - Sales order now: top box → Big bills → Trending → Sales by hour → Running total → Sales trend → Top dishes → Dish groups today → Discounts → how-today-ends card → More breakdowns (shut). Phone height 10,300 → 7,100 px.
 - Test: session harness on the real 1 Dec log (phone): order as above, no avgStrip, no .bcard, switch to Bills and Avg and back (132 bill segments + roads strip return), 4 outlook tabs each draw their card, Live fold shut with its 6 cards, no card errors. Repo Playwright suites not run (no playwright on this PC).
 - Still to build (agreed): top box extras (Dine lunch / dinner lines, pill follows "Usual ="). Note: v298 had Majid ask for folds OPEN; these two are shut because he agreed to it on 1 Dec for cards he never taps — do not shut other folds without asking.
+
+## v382 — top box: Dine lunch / dinner · the pill and speed rows follow "Usual ="
+- Majid, 1 Dec: keep EVERY field of the top box; he OK'd two additions.
+- todayBox: a sub-row under Dine (.tbses, tap = dine bills): "Lunch ₹X · n bills ±% · Dinner ₹Y · n bills ±% vs <usual> by now". Lunch = dine-in bills made before 4 pm, dinner = from 4 pm (business minute 660, the app's L / E line). ± only when the usual is ≥ ₹500. Shown on past days too (whole day).
+- usualByNow(): the days are the "Usual =" choice (weekdayAvg(DAY) hours, summed to this minute); it returns lab, and the pill reads "▼ 10% vs last 4 Tue by now (₹57.7K)". Past-day pill uses the same days (nrev average). Falls back to the last 4 same weekdays when the choice gives no days.
+- tbMomentum(R): compared days = the same choice (WD), runs for past days too (m = 1440), returns ses {L,E:{t,n,u}} and lab. The speed rows ("last 60 min … ● quiet hour −15% vs last 4 Tue by now") and their toggle stay live-only.
+- NOT built: tapping a channel's coloured dot to filter the charts below (offered, not asked for).
+- Test: session harness on the real 1 Dec log (phone): pill / lunch-dinner / speed rows change for 4 same days → last 7 days → previous day (−10% / −15% / −22%); past day 30 Nov "▲ 22% vs last 4 Mon", lunch +18%, dinner +33%; no card errors. Repo Playwright suites not run (no playwright on this PC).
