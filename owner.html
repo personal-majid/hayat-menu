@@ -569,7 +569,9 @@ body:has(#tblv) .sheetwrap{z-index:115}
 .hkey .hk.cut{height:14px;background:linear-gradient(to bottom,color-mix(in srgb,var(--k-dine,#2a8f86) 60%,var(--card)) 0 44%,#fff 44% 56%,color-mix(in srgb,var(--k-dine,#2a8f86) 60%,var(--card)) 56%)}
 .hkey .hk.unp{background:repeating-linear-gradient(135deg,#C0882C 0 3px,color-mix(in srgb,#C0882C 55%,transparent) 3px 6px)}
 .hkey .hk.fcb{background:repeating-linear-gradient(45deg,var(--line2) 0 3px,transparent 3px 6px);border:1px dashed var(--muted)}
-.hkey .hk.avl{height:0;border-radius:0;border-top:2.5px dashed var(--ink)}
+.hkey .hk.avl{height:0;border-radius:0;border-top:2.5px solid var(--ink)} .hourcard .avgm{border-top-style:solid} .avgv{position:absolute;left:-2px;width:0;border-left:2.5px solid var(--ink);pointer-events:none;z-index:4}
+.hdiff{margin-top:1px} .hdiff span{font-weight:800;font-size:9.5px;color:var(--muted)} .hdiff .up{color:var(--k-up,#2f6a16)} .hdiff .dn{color:var(--k-dn,#a8361c)} .hdnote,.cmpdays{font-size:11px;color:var(--muted);margin:2px 0 4px} .take.cmpl small{color:var(--muted);font-size:12.5px} .take.cmpl small b{color:var(--ink)}
+.rline .rlgap{stroke:none;fill:rgba(168,54,28,.13)} .rline .rlgap.up{fill:rgba(47,106,22,.14)} .rlcard .rline .rlwa{stroke-width:2.2;opacity:1}
 .hkey .hk.yl{height:0;border-top:3px solid color-mix(in srgb,var(--ink) 55%,var(--line2))} .picstamp{font-size:12px;color:var(--mute,#777);margin:-4px 0 8px;line-height:1.3}
 .picwrap{position:fixed;inset:0;z-index:140;background:rgba(10,8,6,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .picbox{background:var(--bg);border-radius:16px;max-width:min(720px,100%);max-height:92vh;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -739,7 +741,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v377';
+const BOARD='v378';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1507,11 +1509,11 @@ const billWhere=r=>{ if(r.kind==='delivery') return 'Delivery'; if(r.kind==='cou
 /* v368 (Majid: "just the last hour; I need the day's different hours too"): TRN.sel = 'now' (today: so far + last 30 min) ·
    'day' (whole day, the default for a past day) · a business hour number (that hour vs the same hour on the last 4 same weekdays) */
 function trendSel(){ const live=DAY===bizToday(); let s=TRN.sel; if(s==null||(!live&&s==='now')) s=live?'now':'day'; return s; }
-function trendData(){ const live=DAY===bizToday(), sel=trendSel(); const D=tmDow(DAY,4); if(D.length<3||D.some(d=>CACHE[d]===undefined)) return {wait:D.filter(d=>CACHE[d]===undefined)};
+function trendData(){ const live=DAY===bizToday(), sel=trendSel(); let W=null; try{ W=weekdayAvg(DAY); }catch(e){} const WD=W&&W.days&&W.days.length?W.days:null, D=WD||tmDow(DAY,4); if((!WD&&D.length<3)||D.some(d=>CACHE[d]===undefined)) return {wait:D.filter(d=>CACHE[d]===undefined)};
   const x=dgDay(DAY); if(!x||!x.bs.length) return null; const nowV=live?nowMinOf():1440, isH=typeof sel==='number';
   const lo=isH?sel*60:0, v=isH?Math.min(sel*60+59,nowV):sel==='day'?1440:nowV, a0=sel==='now'?Math.max(0,v-30):lo;
   const agg=(bs,lo,hi)=>{ const o={}; bs.forEach(([,,,,mn,fm])=>{ if(mn==null||mn<lo||mn>hi) return; Object.entries(fm||{}).forEach(([f,q])=>{ if(TR_SKIP.test(f)) return; o[f]=(o[f]||0)+q[1]; }); }); return o; };
-  const T=agg(x.bs,lo,v), T30=agg(x.bs,a0,v), TB={}; x.bs.forEach(([,,,,mn,fm])=>{ if(mn==null||mn<lo||mn>v) return; Object.keys(fm||{}).forEach(f=>{ TB[f]=(TB[f]||0)+1; }); }), U=D.map(d=>dgDay(d)).filter(Boolean); if(U.length<3) return null;
+  const T=agg(x.bs,lo,v), T30=agg(x.bs,a0,v), TB={}; x.bs.forEach(([,,,,mn,fm])=>{ if(mn==null||mn<lo||mn>v) return; Object.keys(fm||{}).forEach(f=>{ TB[f]=(TB[f]||0)+1; }); }), U=D.map(d=>dgDay(d)).filter(Boolean); if(U.length<(WD?1:3)) return null;
   const Un=U.map(y=>agg(y.bs,lo,v)), U30=U.map(y=>agg(y.bs,a0,v)), Ua=U.map(y=>agg(y.bs,0,1440)), av=(L,f)=>L.reduce((s,o)=>s+(o[f]||0),0)/L.length;
   const fams=[...new Set(Object.keys(T).concat(...Un.map(Object.keys)))];
   const rows=fams.map(f=>{ const t=T[f]||0, un=av(Un,f), t30=T30[f]||0, u30=av(U30,f), ua=av(Ua,f), z=(t-un)/Math.sqrt(un+1), z30=(t30-u30)/Math.sqrt(u30+1);
@@ -1520,7 +1522,7 @@ function trendData(){ const live=DAY===bizToday(), sel=trendSel(); const D=tmDow
   const rising=rows.filter(r=>r.hot||r.up||r.rare).sort((a,b)=>(b.hot-a.hot)||(Math.max(b.z,b.z30)-Math.max(a.z,a.z30))).slice(0,12);
   const falling=rows.filter(r=>r.down&&!r.hot).sort((a,b)=>a.z-b.z).slice(0,6);
   const hrs=[...new Set(x.bs.map(b=>b[4]==null?null:Math.floor(b[4]/60)).filter(h=>h!=null&&h*60<=nowV))].sort((a,b)=>a-b);
-  return {rising,falling,n:U.length,v,a0,sel,hrs,live}; }
+  return {rising,falling,n:U.length,v,a0,sel,hrs,live,lab:WD?W.label:'the last '+U.length+' '+rpWd(DAY)+'s'}; }
 function trendNow(){ const K=trendData(); if(!K) return ''; if(K.wait){ if(!DG.busy) setTimeout(()=>dgLoad(K.wait),0); return `<div class="card wide trnow"><h2>📈 Trending now</h2><p class="note">Loading the last 4 ${rpWd(DAY)}s…</p></div>`; }
   const hl=h=>{ const c=(h+BH0)%24; return (c%12||12)+(c<12?' am':' pm'); };
   const what=K.sel==='now'?'by this time':K.sel==='day'?'whole day':'at '+hl(K.sel)+'–'+hl(K.sel+1);
@@ -1530,8 +1532,8 @@ function trendNow(){ const K=trendData(); if(!K) return ''; if(K.wait){ if(!DG.b
   const tag=r=>r.hot?'<span class="trt hot">🔥 last 30 min</span>':r.rare?'<span class="trt new">🆕 rare</span>':'<span class="trt up">▲ today</span>';
   const row=(r,dn)=>{ const p=pc(r.t,r.un); return `<button type="button" class="trrow${dn?' dn':''}" data-trend="${esc(r.f)}"><span class="trn">${esc(tcase(r.f))}${r.drink?' <small>drink</small>':''}</span>${dn?'<span class="trt down">▼ slow</span>':tag(r)}
     <span class="trv"><b>${r1(r.t)}</b> <small>vs ${r1(r.un)} usual${p!=null&&Math.abs(p)>=10?` · ${p>0?'+':''}${p}%`:''}</small></span><span class="trv"><b>${r1(r.t30)}</b> <small>last 30 min vs ${r1(r.u30)}</small></span></button>`; };
-  if(!K.rising.length&&!K.falling.length) return `<div class="card wide trnow"><h2>${title} <span class="n">plates vs the last ${K.n} ${rpWd(DAY)}s ${what}</span></h2>${pick}<p class="note">Nothing selling clearly faster or slower than usual ${K.sel==='now'?'right now':what}.</p></div>`;
-  return `<div class="card wide trnow"><h2>${title} <span class="n">plates vs the last ${K.n} ${rpWd(DAY)}s ${what} · tap a dish</span></h2>${pick}
+  if(!K.rising.length&&!K.falling.length) return `<div class="card wide trnow"><h2>${title} <span class="n">plates vs ${esc(K.lab)} ${what}</span></h2>${pick}<p class="note">Nothing selling clearly faster or slower than usual ${K.sel==='now'?'right now':what}.</p></div>`;
+  return `<div class="card wide trnow"><h2>${title} <span class="n">plates vs ${esc(K.lab)} ${what} · tap a dish</span></h2>${pick}
     <div class="trl${TRN.all?' all':''}">${K.rising.map((r,i)=>row(r).replace('class="trrow',`class="trrow${i>=(innerWidth<640?5:8)?' more':''}`)).join('')}${K.falling.length?`<div class="trsub">Slower than usual</div>${K.falling.map((r,i)=>row(r,1).replace('class="trrow',`class="trrow${i>=(innerWidth<640?3:4)?' more':''}`)).join('')}`:''}</div>
     ${K.rising.length>(innerWidth<640?5:8)||K.falling.length>(innerWidth<640?3:4)?`<button type="button" class="chip trall">${TRN.all?'Show fewer':'Show all '+(K.rising.length+K.falling.length)}</button>`:''}
     <p class="note">🔥 = last 30 minutes at least twice the usual · 🆕 = sold today but usually not by now · ▲ = today well above usual. Only dishes on 2+ bills (one big table is not a trend). Every size counts as a plate.</p></div>`; }
@@ -2053,7 +2055,7 @@ function hbars(H,lo,hi,max,other,otherTag,cls,height,avgH,F,U,LG){ const n=hi-lo
   const nolab=i=>cur(i)||(window.innerWidth<640&&(cur(i-1)||cur(i+1)));   /* phones: the now label needs its neighbours' room */
   const cl=(i,v,top)=>{ const u=uv(i); return `<b class="unl curl" style="bottom:${Math.min(90,100*top/max)}%">now ${kfmt(v+u)}${u>0?`<small>${kfmt(u)} unpaid</small>`:''}</b>`; };
   const mk=(i)=>{ let o=''; const m=(v,c)=>{ if(!(v>0)) return ''; const pc=100*v/max; return `<i class="${c}${pc>100?' over':''}" style="bottom:${Math.min(100,pc)}%"></i>`; };
-    if(other&&otherTag==='y ') o+=m(other[i],'ym'); if(avgH) o+=m(avgH[i],'avgm'); return o; };
+    if(other&&otherTag==='y ') o+=m(other[i],'ym'); if(avgH){ o+=m(avgH[i],'avgm'); if(i>lo){ const a=Math.min(100,100*(avgH[i-1]||0)/max), b=Math.min(100,100*(avgH[i]||0)/max); if(Math.abs(a-b)>0.4) o+=`<i class="avgv" style="bottom:${Math.min(a,b).toFixed(2)}%;height:${Math.abs(a-b).toFixed(2)}%"></i>`; } } return o; };
   const wrap=!!(avgH||(other&&otherTag==='y '));
   return `<div class="bars axed" style="grid-template-columns:repeat(${n},1fr)${height?';height:'+height+'px':''}">`+Y.html+H.slice(lo,hi+1).map((v,j)=>{ const i=lo+j;
     if(F&&i>=F.nowH&&F.fcH[i]>v){ const bar=`<div class="bc"><div class="bar fc${F.fcH[i]>max*1.005?' over':''}${HSEL===i?' cur':''}" data-h="${i}" style="height:${Math.min(100,Math.max(2,100*F.fcH[i]/max))}%" data-t="${hlabel(i)}:00 forecast ${rs(F.fcH[i])}${v?' · so far '+rs(v):''}"></div>${cur(i)?cl(i,v,Math.max(F.fcH[i],v+uv(i)+((LG&&LG[i])||0))):''}${v?`<div class="bar" data-h="${i}" style="position:absolute;left:0;right:0;bottom:0;height:${Math.max(2,100*v/max)}%">${segs(i,v)}</div>`:''}${ub(i,v,nolab(i))}${lb(i,v)}${mk(i)}</div>`; return bar; }
@@ -2071,10 +2073,25 @@ function weekdayAvg(day){ const k=CMPSEL, dow=new Date(day+'T12:00:00').getDay()
   else if(k==='lastwd'){ L=prior.filter(d=>new Date(d+'T12:00:00').getDay()===dow).slice(-1); lab=L.length?'last '+wdN+' '+(+L[0].slice(8)):''; }
   else if(k==='wom'){ const w=PT_WK(day); L=prior.filter(d=>new Date(d+'T12:00:00').getDay()===dow&&PT_WK(d)===w).slice(-3); lab=wdN+' in the same week of month ('+L.length+')'; }
   else if(k==='sim2'){ try{ const R=simDays(); L=(R.rows||[]).filter(r=>!r.special||!r.special.length).sort((a,b)=>b.match-a.match).slice(0,2).map(r=>r.d).filter(d=>INDEX[d]&&INDEX[d].hours); lab='2 similar days'+(L.length?' ('+L.map(d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})).join(', ')+')':''); }catch(e){ L=[]; } }
+  else if(k==='y1'){ L=prior.slice(-1); lab=L.length?'previous day ('+rpWd(L[0])+' '+(+L[0].slice(8))+')':''; }
+  else if(k==='d7'){ L=prior.slice(-7); lab='last '+L.length+' days'; }
+  else if(k==='wkd'){ const we=dow===0||dow===6; L=prior.filter(d=>{ const w=new Date(d+'T12:00:00').getDay(); return (w===0||w===6)===we; }).slice(we?-8:-10); lab='last '+L.length+(we?' weekend days':' weekdays (Mon-Fri)'); }
   if(!L){ const W=weekdayAvg0(day); return W?Object.assign(W,{label:'avg '+wdN+' ('+W.n+')'}):null; }
   if(!L.length) return null; const A=Array(24).fill(0); L.forEach(d=>INDEX[d].hours.forEach((v,i)=>A[i]+=v||0)); return {H:A.map(v=>v/L.length),n:L.length,label:lab,days:L}; }
 function weekdayAvg0(day){ const dow=new Date(day+'T12:00:00').getDay(); const days=Object.keys(INDEX).filter(d=>d!==day&&INDEX[d].hours&&new Date(d+'T12:00:00').getDay()===dow); if(days.length<2) return null;
   const A=Array(24).fill(0); days.forEach(d=>INDEX[d].hours.forEach((v,i)=>A[i]+=v||0)); return {H:A.map(v=>v/days.length),n:days.length}; }
+/* v378 (Majid, 1 Dec): ONE "usual" for Sales by hour, Running total, the takeaway lines and Trending (CMPSEL). The hours stay 12 pm - 12 am whatever is compared. */
+function hfix(...Hs){ let lo=(12-BH0+24)%24, hi=(24-BH0)%24; Hs.forEach(H=>(H||[]).forEach((v,i)=>{ if(v>0){ lo=Math.min(lo,i); hi=Math.max(hi,i); } })); return [lo,hi]; }
+const CMP_CH=[['wd4','4 same days'],['lastwd','last same day'],['y1','previous day'],['d7','last 7 days'],['wkd','weekdays / weekend'],['w2','last 2 weeks'],['wom','same week of month'],['sim2','2 similar days']];
+function cmpChips(){ let W=null; try{ W=OV.avg?weekdayAvg(DAY):null; }catch(e){} const we=[0,6].includes(new Date(DAY+'T12:00:00').getDay());
+  const dl=W&&W.days&&W.days.length?W.days.map(d=>(+d.slice(8))+' '+new Date(d+'T12:00:00').toLocaleDateString('en-IN',{month:'short'})):null;
+  return `<div class="chips cmpchips"><span class="n">Usual =</span>${CMP_CH.map(([k,l])=>`<button type="button" class="chip${CMPSEL===k&&OV.avg?' on':''}" data-cmpchip="${k}">${k==='wkd'?(we?'weekend days':'weekdays'):l}</button>`).join('')}</div>${dl?`<div class="cmpdays">usual = ${esc(W.label)} · ${dl.length>6?dl[0]+' to '+dl[dl.length-1]:dl.join(', ')}</div>`:''}`; }
+function cmpLine(H,U,wa){ if(!wa||!wa.H) return null; const live=DAY===bizToday(), nowH=live?Math.floor(bizMin(NOW)/60):23, fr=live?(bizMin(NOW)%60)/60:1, D=Array(24).fill(null); let me=0, us=0;
+  for(let i=0;i<24;i++){ if(i>nowH) break; const t=(H[i]||0)+(U&&U.H?U.H[i]||0:0), a=(wa.H[i]||0)*(i===nowH?fr:1); if(!(t>0)&&!(a>0)) continue; D[i]=t-a; me+=t; us+=a; }
+  const run=sg=>{ let best=null, cur=null; for(let i=0;i<=nowH;i++){ const v=D[i]; if(v!=null&&sg*v>150){ cur=cur?[cur[0],i,cur[2]+v]:[i,i,v]; if(!best||Math.abs(cur[2])>Math.abs(best[2])) best=cur.slice(); } else cur=null; } return best; };
+  const dn=run(-1), up=run(1), d=me-us, sp=r=>clk(r[0])+(r[1]>r[0]?' to '+clk(r[1]+1):'');
+  const bits=[]; if(dn&&Math.abs(dn[2])>=500) bits.push(`lost most at <b>${sp(dn)}</b> (−${kfmt(Math.abs(dn[2]))})`); if(up&&up[2]>=500) bits.push(`${dn&&Math.abs(dn[2])>=500?'won back':'gained most'} at <b>${sp(up)}</b> (+${kfmt(up[2])})`);
+  return {D,html:`<p class="take cmpl">Against <b>${esc(wa.label||'usual')}</b>: ${live?'today':'this day'} <b>${kfmt(me)}</b> vs ${kfmt(us)}${live?' by now':''} · <b class="${d>=0?'up':'dn'}">${d>=0?'+':'−'}${kfmt(Math.abs(d))}</b>${bits.length?'<br><small>'+bits.join(' · ')+'</small>':''}</p>`}; }
 function hx(lo,hi){ const n=hi-lo+1, step=n>14?2:1;
   return `<div class="hx axed" style="grid-template-columns:repeat(${n},1fr)">`+Array.from({length:n},(_,j)=>j%step?'<span></span>':'<span>'+hlabel(lo+j)+'</span>').join('')+'</div>'; }
 
@@ -2731,7 +2748,7 @@ function runLine(){
     fc={mid:mk(m0*mm),lo:mk(mP*mm),hi:mk(mO*mm)}; }   /* × the day's nudges, as fcAdj does, so the line ends at "By closing" */
   /* span: from the first sale (or 11:00) to the last hour with sales or forecast */
   const used=[...B.map(p=>p[0]),...AFT.map(p=>p[0]),...(Y0?[]:[]),...(fc?fc.mid.filter((p,i,a)=>i===0||p[1]>a[i-1][1]+1).map(p=>p[0]):[])];
-  const x0=Math.min(6*60,...(B.length?[Math.floor(B[0][0]/60)*60]:[])), x1=Math.max(...used.concat([20*60]).map(v=>Math.ceil(v/60)*60),Math.min(1440,21*60));
+  const x0=Math.min(7*60,...(B.length?[Math.floor(B[0][0]/60)*60]:[])), x1=Math.max(20*60,...used.map(v=>Math.ceil(v/60)*60));   /* v378: 12 pm - 1 am unless a bill falls outside */
   const tops=[B.reduce((n,p)=>n+p[1],0)+AFT.reduce((n,p)=>n+p[1],0),...(fc?[fc.hi[fc.hi.length-1][1]]:[]),...(Y0?[Y0[Y0.length-1][1]]:[]),...(WA?[WA[WA.length-1][1]]:[])];
   const Ys=yscale(Math.max(1,...tops)); const nar=window.innerWidth<640, W=nar?420:1000, Hh=nar?240:300, pl=nar?46:58, pr=12, pt=12, pb=26, iw=W-pl-pr, ih=Hh-pt-pb;
   const X=m=>pl+iw*(Math.max(x0,Math.min(x1,m))-x0)/(x1-x0), Yp=v=>pt+ih*(1-Math.min(v,Ys.top)/Ys.top);
@@ -2743,10 +2760,12 @@ function runLine(){
   let da=''; if(AFT.length){ let ta=t; da=`M${X(endX).toFixed(1)},${Yp(ta).toFixed(1)}`; AFT.forEach(p=>{ da+=` L${X(p[0]).toFixed(1)},${Yp(ta).toFixed(1)}`; ta+=p[1]; da+=` L${X(p[0]).toFixed(1)},${Yp(ta).toFixed(1)}`; }); da+=` L${X(Math.min(1440,(Date.now()-st)/60000)).toFixed(1)},${Yp(ta).toFixed(1)}`; }
   const aftT=AFT.reduce((n,p)=>n+p[1],0)+t;
   const band=fc?`<path d="${path(fc.hi)} ${path(fc.lo.slice().reverse()).replace(/^M/,'L')} Z" class="rlband"/>`:'';
-  const svg=`<svg class="race rline" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${g}${band}${WA?`<path d="${path(WA)}" class="rlwa"/>`:''}${Y0?`<path d="${path(Y0)}" class="rly"/>`:''}${fc?`<path d="${path(fc.mid)}" class="rlfc"/>`:''}${da?`<path d="${da}" class="rlact"/>`:''}<path d="${d}" class="rlnow"/><circle cx="${X(endX)}" cy="${Yp(t)}" r="5" class="rldot"/></svg>`;
+  const wEnd=WA?(()=>{ for(let i=1;i<WA.length;i++) if(WA[i][0]>=endX){ const a=WA[i-1], b2=WA[i]; return a[1]+(b2[1]-a[1])*(endX-a[0])/((b2[0]-a[0])||1); } return WA[WA.length-1][1]; })():null;
+  const gapA=WA&&B.length?`<path d="${d} L${X(endX).toFixed(1)},${Yp(wEnd).toFixed(1)} ${WA.filter(p=>p[0]<endX&&p[0]>=x0).reverse().map(p=>`L${X(p[0]).toFixed(1)},${Yp(p[1]).toFixed(1)}`).join(' ')} Z" class="rlgap${t>=wEnd?' up':''}"/>`:'';
+  const svg=`<svg class="race rline" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${g}${band}${gapA}${WA?`<path d="${path(WA)}" class="rlwa"/>`:''}${Y0?`<path d="${path(Y0)}" class="rly"/>`:''}${fc?`<path d="${path(fc.mid)}" class="rlfc"/>`:''}${da?`<path d="${da}" class="rlact"/>`:''}<path d="${d}" class="rlnow"/><circle cx="${X(endX)}" cy="${Yp(t)}" r="5" class="rldot"/></svg>`;
   const yAt=(c,m)=>{ if(!c) return null; for(let i=1;i<c.length;i++) if(c[i][0]>=m){ const a=c[i-1], b2=c[i], f=(m-a[0])/(b2[0]-a[0]||1); return a[1]+(b2[1]-a[1])*f; } return c[c.length-1][1]; };
   const yNow=yAt(Y0,endX), wNow=yAt(WA,endX), pc=v=>v?`<b class="${t>=v?'up':'dn'}">${t>=v?'+':''}${Math.round(100*(t/v-1))}%</b>`:'';
-  return `<div class="card wide rlcard"><h2>Running total <span class="n">${live?'so far':'the whole day'} · like a share price</span></h2>${SAFE(takeRun,'takeRun')()}${svg}
+  return `<div class="card wide rlcard"><h2>Running total <span class="n">${live?'so far':'the whole day'} · like a share price</span></h2>${cmpChips()}${SAFE(takeRun,'takeRun')()}${svg}
     <div class="ptkey rlkey"><span><i class="k-now"></i>today ${scrub?'by '+hm(tsNow())+' ':''}${rs(t)}${unpaidB>0?' (incl. '+rs(unpaidB)+' not paid yet)':''}</span>${da?`<span><i class="k-act"></i>what really came after: ${rs(aftT)} by now</span>`:''}${fc?`<span><i class="k-fc"></i>forecast ${rs(fc.mid[fc.mid.length-1][1])}${FC_SCN!=='neut'?' ('+FC_SCN_N[FC_SCN].toLowerCase()+')':''}</span><span><i class="k-band"></i>likely ${kfmt(fc.lo[fc.lo.length-1][1])}–${kfmt(fc.hi[fc.hi.length-1][1])}</span>`:''}${Y0?`<span><i class="k-y"></i>yesterday by now ${rs(yNow)} ${pc(yNow)}</span>`:''}${WA?`<span><i class="k-wa"></i>${esc((wa&&wa.label)||'usual')} by now ${rs(wNow)} ${pc(wNow)}</span>`:''}</div>
     </div>`;
 }
@@ -2754,26 +2773,26 @@ function runLine(){
    (INDEX order-time hours, pre-bookings out), so the chart can be read in one glance. */
 function takeData(){ const live=DAY===bizToday(), x=dgDay(DAY); if(!x) return null; const T=Array(24).fill(0);
   x.bs.forEach(([,,v,,mn])=>{ if(mn!=null&&mn>=0) T[Math.floor(mn/60)%24]+=v; });
-  const D=tmDow(DAY,4).filter(d=>INDEX[d]&&INDEX[d].hours); if(D.length<2) return null;
-  const U=Array.from({length:24},(_,i)=>D.reduce((a,d)=>a+(INDEX[d].hours[i]||0),0)/D.length);
+  let W=null; try{ W=weekdayAvg(DAY); }catch(e){} const WD=W&&W.days&&W.days.length?W.days:null, D=WD||tmDow(DAY,4).filter(d=>INDEX[d]&&INDEX[d].hours); if(!WD&&D.length<2) return null;
+  const U=WD?W.H.slice():Array.from({length:24},(_,i)=>D.reduce((a,d)=>a+(INDEX[d].hours[i]||0),0)/D.length), lab=WD?W.label:'usual';
   const nowH=live?Math.floor(bizMin(NOW)/60):23, fr=live?(bizMin(NOW)%60)/60:1, cum=(A,h,f)=>{ let s2=0; for(let i=0;i<h;i++) s2+=A[i]; return s2+A[h]*(f==null?1:f); };
-  return {live,T,U,D,nowH,fr,cum,wd:rpWd(DAY)}; }
+  return {live,T,U,D,nowH,fr,cum,lab,wd:rpWd(DAY)}; }
 const clk=i=>{ const h=(i+BH0)%24; return (h%12||12)+(h<12?' am':' pm'); };
 function takeHour(){ const K=takeData(); if(!K) return ''; const {live,T,U,nowH}=K, pc=(a,b)=>b>0?(a>=b?'+':'')+Math.round(100*(a/b-1))+'%':'';
   if(live){ const best=T.slice(0,nowH+1).reduce((bi,v,i,A)=>v>A[bi]?i:bi,0); let F=null; try{ F=fcToday(); }catch(e){}
     const nx=F&&F.rest?(F.rest[nowH+1]||0)+(F.rest[nowH]||0):null;
     const h0=K.fr<0.25&&nowH>0?nowH-1:nowH, f0=h0<nowH?1:K.fr, lab0=h0<nowH?`Last hour (${clk(h0)})`:`This hour (${clk(h0)}) so far`;
-    return `<p class="take">${lab0} <b>${kfmt(T[h0])}</b> vs usual ${kfmt(U[h0]*f0)}${pc(T[h0],U[h0]*f0)?` (${pc(T[h0],U[h0]*f0)})`:''} · best hour so far ${clk(best)} ${kfmt(T[best])}${nx?` · rest of this + next hour ~${kfmt(nx)}`:''}</p>`; }
+    return `<p class="take">${lab0} <b>${kfmt(T[h0])}</b> vs ${esc(K.lab)} ${kfmt(U[h0]*f0)}${pc(T[h0],U[h0]*f0)?` (${pc(T[h0],U[h0]*f0)})`:''} · best hour so far ${clk(best)} ${kfmt(T[best])}${nx?` · rest of this + next hour ~${kfmt(nx)}`:''}</p>`; }
   const open=T.map((v,i)=>[v,i]).filter(x=>U[x[1]]>200), best=open.reduce((b,x)=>x[0]>b[0]?x:b,[0,0]);
   let lo=null; for(let i=0;i+1<open.length;i++){ const s2=open[i][0]+open[i+1][0]; if(!lo||s2<lo[0]) lo=[s2,open[i][1]]; }
   const L=T.slice(0,16-BH0).reduce((a,b)=>a+b,0), E=T.slice(16-BH0).reduce((a,b)=>a+b,0);
   return `<p class="take">Best hour ${clk(best[1])} <b>${kfmt(best[0])}</b>${lo?` · quietest 2 hours ${clk(lo[1])}–${clk(lo[1]+2)} ${kfmt(lo[0])}`:''} · lunch ${kfmt(L)} vs evening ${kfmt(E)}</p>`; }
-function takeRun(){ const K=takeData(); if(!K) return ''; const {live,T,U,nowH,fr,cum,wd}=K, me=cum(T,nowH,fr), us=cum(U,nowH,fr), pc=(a,b)=>b>0?(a>=b?'+':'')+Math.round(100*(a/b-1))+'%':'';
+function takeRun(){ const K=takeData(); if(!K) return ''; const {live,T,U,nowH,fr,cum,wd}=K, lab=K.lab==='usual'?'a usual '+wd:K.lab, me=cum(T,nowH,fr), us=cum(U,nowH,fr), pc=(a,b)=>b>0?(a>=b?'+':'')+Math.round(100*(a/b-1))+'%':'';
   const day=U.reduce((a,b)=>a+b,0);
-  if(live){ let F=null; try{ F=fcToday(); }catch(e){} return `<p class="take"><b>${kfmt(me)}</b> by now vs usual ${kfmt(us)} (${pc(me,us)})${F?` · heading to ~<b>${kfmt(F.total)}</b> vs a usual ${wd} ${kfmt(day)} (${pc(F.total,day)})`:''}</p>`; }
+  if(live){ let F=null; try{ F=fcToday(); }catch(e){} return `<p class="take"><b>${kfmt(me)}</b> by now vs ${esc(lab)} ${kfmt(us)} (${pc(me,us)})${F?` · heading to ~<b>${kfmt(F.total)}</b> vs ${kfmt(day)} (${pc(F.total,day)})`:''}${(()=>{ let w=null; for(let i=0;i<nowH;i++){ const g=cum(T,i)-cum(U,i); if(!w||g<w[0]) w=[g,i]; } const g0=me-us; return w&&w[0]<-1000&&w[0]<g0-500?` · widest gap −${kfmt(-w[0])} at ${clk(w[1]+1)}`:''; })()}</p>`; }
   let worst=null; for(let i=1;i<24;i++){ const g=(cum(T,i)-cum(U,i))-(cum(T,i-1)-cum(U,i-1)); if(!worst||Math.abs(g)>Math.abs(worst[0])) worst=[g,i-1]; }
   const tot=T.reduce((a,b)=>a+b,0);
-  return `<p class="take">Closed at <b>${kfmt(tot)}</b> vs a usual ${wd} ${kfmt(day)} (${pc(tot,day)})${worst&&Math.abs(worst[0])>500?` · the biggest ${worst[0]<0?'gap':'gain'} came at ${clk(worst[1])} (${worst[0]<0?'−':'+'}${kfmt(Math.abs(worst[0]))} vs usual)`:''}</p>`; }
+  return `<p class="take">Closed at <b>${kfmt(tot)}</b> vs ${esc(lab)} ${kfmt(day)} (${pc(tot,day)})${worst&&Math.abs(worst[0])>500?` · the biggest ${worst[0]<0?'gap':'gain'} came at ${clk(worst[1])} (${worst[0]<0?'−':'+'}${kfmt(Math.abs(worst[0]))} vs usual)`:''}</p>`; }
 /* v327: DAYS LIKE TODAY, compact, right under the running total (Sales) and on Live — the full page stays in
    Insights → Similar days. Same matching as that page (simDays, money so far gates, special days left out of the range). */
 function likeCard(){ let R=null; try{ R=simDays(); }catch(e){ return ''; } if(!R||!R.S||!(R.S.mine>0)) return '';
@@ -2826,12 +2845,11 @@ function hourly(){
   /* the scale follows TODAY only (bars + forecast still to come); yesterday and avg are thin markers, capped at the top with an arrow when higher */
   /* open (unrealized) orders: stacked on the hour we are in, so the bar shows what this hour will bring */
   /* any day (not just today): open bills stack on their hours so the bars add up to the top box */ let U=null; if(!span){ const O=recs().filter(r=>(r.status==='open'||r.status==='due')&&r.kind!=='staff'); const UH=Array(24).fill(0), UN=Array(24).fill(0); O.forEach(r=>{ rparts(r,sum(r)).forEach(([t,a])=>{ const i=bh(t); if(i>=0) UH[i]+=a; }); const i=bh(r.createdAt||(r.kots&&r.kots[0])); if(i>=0) UN[i]++; }); const v=UH.reduce((a,b)=>a+b,0); if(v>0) U={H:UH,N:UN,v,n:O.length}; }
-  const [lo,hi]=hspan(H,showY?HY:[],showA?wa.H:[],HF||[],U?U.H.map(x=>x>0?1:0):[]), top=Math.max(0,...H.map((v,i)=>v+(U?U.H[i]||0:0)));
+  const [lo,hi]=span?hspan(H,showY?HY:[],showA?wa.H:[],HF||[],U?U.H.map(x=>x>0?1:0):[]):hfix(H,U?U.H:[],HL), CD=(!span&&showA)?cmpLine(H,U,wa):null, top=Math.max(0,...H.map((v,i)=>v+(U?U.H[i]||0:0)));
   /* the axis = the highest real hour of this day (large orders and the forecast never stretch it; they are capped with ▲) */
-  const max=Math.max(1,top,...(HF&&F?HF.filter((v,i)=>i>=F.nowH):[]));   /* the forecast still to come sets the scale too - Majid wants the real shape, not capped boxes */
+  const max=Math.max(1,top,...(HF&&F?HF.filter((v,i)=>i>=F.nowH):[]),...(CD?wa.H.slice(lo,hi+1):[]));   /* the forecast still to come sets the scale too - Majid wants the real shape, not capped boxes */
   const nl=SR.filter(r=>isLarge(r)).length, lgNote=(span?'':wxNote(DAY)+trfNote())+(nl?`<div class="note" style="margin:4px 0 0">⚑ ${nl} large order${nl>1?'s':''} ${rs(SR.filter(r=>isLarge(r)).reduce((n,r)=>n+sum(r),0))} shown as grey caps · not in averages</div>`:'');
-  const ov=span?'':`<div class="ovs">${[['y','yesterday',!!YDOC],['avg',(wa&&wa.label)||('avg '+dow),!!wa],['fc','forecast',DAY===bizToday()]].filter(o=>o[2]).map(o=>`<label><input type="checkbox" data-ov="${o[0]}"${OV[o[0]]?' checked':''}> ${o[1]}</label>`).join('')}<label><input type="checkbox" data-ov="ch"${OV.ch?' checked':''}> 🎨 by channel</label></div>
-    <div class="chips cmpchips"><span class="n">Compare with:</span>${[['wd4','4 same days'],['lastwd','last same day'],['w2','last 2 weeks'],['wom','same week of month'],['sim2','2 similar days']].map(([k,l])=>`<button type="button" class="chip${CMPSEL===k&&OV.avg?' on':''}" data-cmpchip="${k}">${l}</button>`).join('')}</div>`;
+  const ov=span?'':`<div class="ovs">${[['y','yesterday',!!YDOC],['avg',(wa&&wa.label)||('avg '+dow),!!wa],['fc','forecast',DAY===bizToday()]].filter(o=>o[2]).map(o=>`<label><input type="checkbox" data-ov="${o[0]}"${OV[o[0]]?' checked':''}> ${o[1]}</label>`).join('')}<label><input type="checkbox" data-ov="ch"${OV.ch?' checked':''}> 🎨 by channel</label></div>`;
   const hk=[];
   if(OV.ch&&!span) hk.push('<span><i class="hk kdine"></i>Dine</span><span><i class="hk kcounter"></i>CO</span><span><i class="hk kdelivery"></i>Delivery</span>');
   else hk.push(`<span><i class="hk sold"></i>${span?'avg a day':'sold'}</span>`);
@@ -2841,7 +2859,7 @@ function hourly(){
   if(showA&&wa) hk.push(`<span><i class="hk avl"></i>${esc((wa.label)||('avg '+dow))}</span>`);
   if(showY&&HY) hk.push('<span><i class="hk yl"></i>yesterday</span>');
   const hkey=`<div class="hkey">${hk.join('')}</div>`;
-  return `<div class="card hourcard"><h2>Sales by hour ${span||DAY===undefined?'':`<button type="button" class="slbtn${SL.open?' on':''}" id="slTog2" title="time slider: see the day as it stood at any time">⏱</button>`}<span class="n">${span?'avg per day · '+nd+' days':'tap an hour · <a href="#" data-rpgo>▶ replay the day</a>'}</span></h2>${span?'':SAFE(takeHour,'takeHour')()}${(()=>{ if(!span){ const C=Array.from({length:24},()=>[]); SR.filter(r=>normal(r)).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))).forEach(r=>rparts(r).forEach(([t,a])=>{ const i=bh(t); if(i>=0&&a>0) C[i].push([a,r.kind==='dine'||r.kind==='delivery'?r.kind:'counter']); })); HCUT=C; } return ''; })()}${hbars(H,lo,hi,max,showY?HY:null,'y ',null,span?180:210,showA?wa.H:null,F,U,HL)}${hx(lo,hi)}${hkey}${ov}${lgNote}${span?'':lgStrip()}${span?'':hourCompare(H)}</div>`;
+  return `<div class="card hourcard"><h2>Sales by hour ${span||DAY===undefined?'':`<button type="button" class="slbtn${SL.open?' on':''}" id="slTog2" title="time slider: see the day as it stood at any time">⏱</button>`}<span class="n">${span?'avg per day · '+nd+' days':'tap an hour · <a href="#" data-rpgo>▶ replay the day</a>'}</span></h2>${span?'':cmpChips()+(CD?CD.html:'')+SAFE(takeHour,'takeHour')()}${(()=>{ if(!span){ const C=Array.from({length:24},()=>[]); SR.filter(r=>normal(r)).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))).forEach(r=>rparts(r).forEach(([t,a])=>{ const i=bh(t); if(i>=0&&a>0) C[i].push([a,r.kind==='dine'||r.kind==='delivery'?r.kind:'counter']); })); HCUT=C; } return ''; })()}${hbars(H,lo,hi,max,showY?HY:null,'y ',null,span?180:210,showA?wa.H:null,F,U,HL)}${hx(lo,hi)}${CD?`<div class="hx axed hdiff" style="grid-template-columns:repeat(${hi-lo+1},1fr)">`+Array.from({length:hi-lo+1},(_,j)=>{ const v=CD.D[lo+j]; if(v==null) return '<span></span>'; const a=Math.abs(v); return `<span class="${v>=300?'up':v<=-300?'dn':''}">${a<50?'0':(v>0?'+':'−')+(a/1000).toFixed(1)}</span>`; }).join('')+'</div><div class="hdnote">± row = each hour against usual, ₹K · dark step line = usual</div>':''}${hkey}${ov}${lgNote}${span?'':lgStrip()}${span?'':hourCompare(H)}</div>`;
 }
 
 function breakdown(){
