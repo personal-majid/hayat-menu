@@ -749,7 +749,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v385';
+const BOARD='v386';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1381,7 +1381,7 @@ function whySheet(){ const old=document.getElementById('drill'); if(old) old.rem
         const up=K.rising.slice(0,4), dn=K.falling.slice(0,4); if(up.length||dn.length) dish=`<h3>Dishes · plates against usual</h3><div class="wy2"><div><div class="wyh up">▲ Ahead</div>${up.map(r=>li(r)).join('')||'<small class="mut">nothing clearly ahead</small>'}</div><div><div class="wyh dn">▼ Usually great, quiet</div>${dn.map(r=>li(r,1)).join('')||'<small class="mut">nothing clearly behind</small>'}</div></div><p class="note">Tap a dish for its own sheet. <a href="#" data-tab="dish" data-whygo>Check an offer on a dish ›</a></p>`; } }catch(e){}
     /* around the shop */
     const ctx=[]; try{ const tg=dayTags(DAY).L; if(tg.length) ctx.push('🗓 '+(live?'Today':'That day')+' is: '+esc(tg.join(', '))+'.'); }catch(e){}
-    try{ let mm=0,pr=0; for(let i=6;i<=19;i++){ const w=wxAt(DAY,i); if(w){ mm+=w.mm; pr=Math.max(pr,w.p||0); } } ctx.push(mm>=2||pr>=60?`🌧 Rain: ${Math.round(mm*10)/10} mm during open hours${live?' (chance up to '+pr+'%)':''} — rain usually means more delivery and fewer walk-ins.`:'☀ No rain to speak of.'); }catch(e){}
+    try{ let mm=0,pr=0; for(let i=6;i<=19;i++){ const w=wxAt(DAY,i); if(w){ mm+=w.mm; pr=Math.max(pr,w.p||0); } } if(mm>=2||pr>=60) ctx.push(`🌧 Rain: ${Math.round(mm*10)/10} mm during open hours${live?' (chance up to '+pr+'%)':''} — rain usually means more delivery and fewer walk-ins.`); }catch(e){}
     try{ const Uq=trfUsual(); if(Uq){ const w=new Date(DAY+'T12:00:00').getDay(), mean=a=>a&&a.length?a.reduce((x,y)=>x+y,0)/a.length:null, src=live?(TRT.day===DAY?TRT.h:{}):((TRU.days||{})[DAY]||{}); let worst=null;
         Object.keys(src).forEach(k=>{ const vv=live?mean(src[k]):src[k], a=((TRU.uw||{})[w]||{})[k], u=a&&a.length>=3?mean(a):Uq[k]&&Uq[k].length>=3?mean(Uq[k]):null; if(vv==null||u==null) return; if(vv-u>=3&&vv>=1.4*u&&(!worst||vv-u>worst[1]-worst[2])) worst=[k,vv,u]; });
         ctx.push(worst?`🚗 Roads were heavier than usual around ${(+worst[0])%12||12} ${+worst[0]<12?'am':'pm'}: +${Math.round(worst[1])} min against a usual +${Math.round(worst[2])}.`:'🚗 Roads were about as usual.'); } }catch(e){}
@@ -2234,7 +2234,8 @@ function wxSpans(d,fromH){ const L=[]; let cur=null;
   return L; }
 function wxNote(d){ if(!WX.at||!d) return ''; const live=d===bizToday(), nowH=live?fcNow().nowH:24, L=wxSpans(d,live?nowH:(d<bizToday()?24:0)); if(L==null) return '';
   const f=x=>hlabel(x.a)+'–'+hlabel(x.b+1)+(x.past?' · '+x.mm.toFixed(1)+' mm':' · '+x.p+'% chance');
-  return `<div class="note wxn">${L.length?'🌧 Rain '+L.map(f).join(', '):'☀ No rain'+(live?' so far, none expected':d>bizToday()?' expected':'')} <small>· open-meteo.com</small></div>`; }
+  if(!L.length) return '';   /* v386: no rain = no line */
+  return `<div class="note wxn">${'🌧 Rain '+L.map(f).join(', ')} <small>· open-meteo.com</small></div>`; }
 async function preScan(){ if(PRESCAN.busy||!FB||!FB.fs||FB.role!=='office') return; PRESCAN.busy=true;
   const list=Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d]&&INDEX[d].hours&&!LGSCAN[d]).sort().slice(-120); PRESCAN={busy:true,done:0,todo:list.length};
   let add={}, seen={};
@@ -6411,7 +6412,7 @@ function dayStart(){ const y=lastOpen(), wd=rpWd(DAY), Y=INDEX[y]; let M=null; t
   const nowIdx=fcNow().nowH, late=first!=null&&nowIdx>first+1;
   let peaks=''; if(M&&M.prof){ const P=M.prof.map(v=>v*M.f), pk=(a,b)=>{ let m=a; for(let h=a;h<=b;h++) if(P[h]>P[m]) m=h; return hlabel(m)+':00'; }; peaks='lunch '+pk(6,11)+' · dinner '+pk(12,20); }
   const rng=(a,b)=>Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<DAY&&INDEX[d].rev>0), P=periodPresets(), wk=rng(P[0][1],P[0][2]), mo=rng(P[2][1],P[2][2]);
-  const tot=L=>L.reduce((n,d)=>n+nrev(d),0), wx=(()=>{ try{ const L=WX.at?wxSpans(DAY,0):null; return L==null?'':L.length?'🌧 rain '+L.map(x=>hlabel(x.a)+'–'+hlabel(x.b+1)+' '+x.p+'%').join(', '):'☀️ no rain expected'; }catch(e){ return ''; } })();
+  const tot=L=>L.reduce((n,d)=>n+nrev(d),0), wx=(()=>{ try{ const L=WX.at?wxSpans(DAY,0):null; return L==null?'':L.length?'🌧 rain '+L.map(x=>hlabel(x.a)+'–'+hlabel(x.b+1)+' '+x.p+'%').join(', '):''; }catch(e){ return ''; } })();
   const btn=(k,t,s2)=>`<button type="button" class="dsb" data-ds="${k}"><b>${t}</b>${s2?`<small>${s2}</small>`:''}</button>`;
   return `<div class="pghead"><b>Today · ${esc(new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))}</b><span>not started yet${first!=null?` · first bill usually around ${hlabel(first)}:00`:''}</span></div>
   <div class="grid">

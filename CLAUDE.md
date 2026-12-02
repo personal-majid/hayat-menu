@@ -1412,3 +1412,7 @@ What that means, and what to say if it comes up:
 ## v385 — Running total: Total | Breakup | Both
 - Majid, 2 Dec: "option to switch between total and breakup or both". rtSwitch(): RTV.v 'all' (Total, runLine) | 'ch' (Breakup · Dine · CO · Delivery, chRun in the same slot) | 'both' (runLine with the chips, then chRun right under it; both carry fixed order −20 on Sales so they stay together). Saved per device (hayat-rtv).
 - Test: session harness, real 1 Dec log as a past day, phone: each choice shows the right card(s), one chip row, no card errors. Not tested on a live day. Repo Playwright suites not run (no playwright on this PC).
+
+## v386 — no rain = no line
+- Majid, 2 Dec: "don't show anything when no rain is expected". wxNote() (under Sales by hour) returns nothing without a rain span; the day-start outlook card and the Why sheet's "Around the shop" no longer print a no-rain line. Rain lines are unchanged.
+- Test: session harness, phone: day-start screen and Sales (1 Dec) carry no "no rain" text, no card errors. A rainy day was not re-checked. Repo Playwright suites not run (no playwright on this PC).
