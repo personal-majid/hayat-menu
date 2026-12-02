@@ -749,7 +749,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v384';
+const BOARD='v385';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -2865,9 +2865,9 @@ function feedRows(){ const out=[]; if(DAY!==bizToday()) return '';
   return out.join(''); }
 /* v367: one Running total card; "Dine · CO · Delivery" shows the by-channel chart in its place (the second card is gone) */
 const RTV={v:'all'}; try{ RTV.v=localStorage.getItem('hayat-rtv')||'all'; }catch(e){}
-function rtSwitch(){ const h=RTV.v==='ch'?SAFE(chRun,'chRun')():runLine(); if(!h) return RTV.v==='ch'?runLine():'';
-  const sw=`<div class="chips rtsw"><button type="button" class="chip${RTV.v!=='ch'?' on':''}" data-rtv="all">All</button><button type="button" class="chip${RTV.v==='ch'?' on':''}" data-rtv="ch">Dine · CO · Delivery</button></div>`;
-  return h.replace('</h2>','</h2>'+sw); }
+function rtSwitch(){ const v=RTV.v==='ch'||RTV.v==='both'?RTV.v:'all', h=v==='ch'?SAFE(chRun,'chRun')():runLine(); if(!h) return v==='ch'?runLine():'';   /* v385 (Majid, 2 Dec): Total | Breakup | Both */
+  const c=(k,l)=>`<button type="button" class="chip${v===k?' on':''}" data-rtv="${k}">${l}</button>`, sw=`<div class="chips rtsw">${c('all','Total')}${c('ch','Breakup · Dine · CO · Delivery')}${c('both','Both')}</div>`;
+  return h.replace('</h2>','</h2>'+sw)+(v==='both'?SAFE(chRun,'chRun')():''); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rtv]'); if(!b) return; RTV.v=b.dataset.rtv; try{ localStorage.setItem('hayat-rtv',RTV.v); }catch(x){} renderNow(); });
 function noticeCard(){ const K=takeData(); if(!K) return ''; const {live,T,U,nowH}=K, L=[];
   const upTo=live?nowH+1:24, T1=T.slice(0,upTo), U1=U.slice(0,upTo); if(live) U1[nowH]=U[nowH]*K.fr;   /* the hour in progress against the usual by this minute */
