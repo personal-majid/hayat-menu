@@ -33,6 +33,17 @@ MORE ROAD POINTS (optional)
    The default point is the highway at the shop. To add more (e.g. 3 km each side), the office can add to
    settings/traffic a list  flow: [{id:'east', n:'NH 966 east', p:[lat,lng]}, ...]  — the worker reads it each run.
 
+ONCE A DAY (added in v387, nothing to set up)
+   From 10:00 India time the worker also saves, one part per run:
+   - TomTom's travel time for each coming hour (12:00 to 23:00) on both routes -> traffic_fc/{day}
+     (about 24 TomTom requests a day; the free allowance is 20,000 a month).
+     The owner app scores these against what really happened before trusting them.
+   - Rupees per dirham, riyal and the other Gulf currencies, and per dollar -> settings/fx
+     (api.frankfurter.dev, central-bank reference rates, no key).
+   - Brent crude oil, dollars a barrel -> settings/brent (datahub.io's daily file, about a week behind).
+   settings/outlook_health shows the last try: fc / fx / br = rows saved, err = what went wrong.
+   These are context for the owner. None of them changes the sales forecast.
+
 IF IT STOPS
    - err "no TomTom key": add the TOMTOM_KEY secret (step 4).
    - err "HTTP 403/429" from TomTom: the key's daily limit was hit; it recovers the next day.

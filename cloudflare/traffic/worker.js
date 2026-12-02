@@ -11,6 +11,8 @@
       NOTE: this is SPEED / CONGESTION, not the number of vehicles. A free licensed vehicle-count feed for this road
       was not found; fast traffic can still be heavy, slow traffic is not more customers.
    3. Health → settings/trf_health {at, ok, routes, points, err}.
+   4. v387, once a day from 10:00: TomTom's times for the coming hours (traffic_fc/{day}), Gulf exchange rates (settings/fx)
+      and Brent crude (settings/brent); see outlook() below. Health → settings/outlook_health.
 
    Day = business day (05:00 cut, India time); slot = the 15-minute slot it ran in. Writing the same slot twice just
    overwrites it (safe to retry). Nothing is ever deleted.
@@ -49,7 +51,9 @@ export async function run(env, now){
       const j = await getJson(`${TT}/routing/1/calculateRoute/${r.a.join(',')}:${r.b.join(',')}/json?traffic=true&travelMode=car&computeTravelTimeFor=all&key=${encodeURIComponent(key)}`);
       const x = j && j.routes && j.routes[0] && j.routes[0].summary; if(!x) throw new Error('no route');
       const now_ = Math.round(x.travelTimeInSeconds / 60), free = Math.round((x.noTrafficTravelTimeInSeconds || x.travelTimeInSeconds) / 60);
-      R.push({ n: r.n, now: now_, free, delay: Math.max(Math.round((x.trafficDelayInSeconds || 0) / 60), now_ - free) });
+      const row = { n: r.n, now: now_, free, delay: Math.max(Math.round((x.trafficDelayInSeconds || 0) / 60), now_ - free) };
+      if(x.historicTrafficTravelTimeInSeconds) row.hist = Math.round(x.historicTrafficTravelTimeInSeconds / 60);   /* v387: TomTom's own typical time for this weekday and hour */
+      R.push(row);
     }catch(e){ res.err.push(r.n + ': ' + e.message); } }
   if(R.length){ try{ await fs.patch(`settings/trf_${day.slice(0, 7)}`, { d: { [day]: { [slot]: { at, src: 'cron', r: R } } } }, [`d.\`${day}\`.\`${slot}\``]); res.routes = R.length; }catch(e){ res.err.push('write routes: ' + e.message); } }
   /* 2. road speed at points */
@@ -62,7 +66,44 @@ export async function run(env, now){
   if(Object.keys(S).length){ try{ await fs.patch(`traffic_flow/${day}`, { s: { [slot]: S }, pts: names, at }, [`s.\`${slot}\``, ...Object.keys(names).map(k => `pts.\`${k}\``), 'at']); res.points = Object.keys(S).length; }catch(e){ res.err.push('write flow: ' + e.message); } }
   /* 3. v350: news & events, at most once an hour */
   try{ const nh = await fs.get('settings/news_health'); if(!nh || !nh.at || now.getTime() - new Date(nh.at).getTime() > 55 * 60000) res.news = await news(fs, now); }catch(e){ res.err.push('news: ' + e.message); }
+  /* 4. v387: the daily outlook pulls (future-departure times, Gulf exchange rates, Brent). ONE part per run and never in a
+     run that fetched news: a free Worker may make 50 outside requests per run. From 10:00 India time, up to 6 tries a day.
+     Its errors go to settings/outlook_health, never to the traffic health line. */
+  if(!res.news && slot >= '10:00'){ try{ const oh = (await fs.get('settings/outlook_health')) || {}, same = oh.day === day;
+      if(!same || ((!oh.fc || !oh.fx || !oh.br) && (oh.tries || 0) < 6)) res.outlook = await outlook(fs, key, routes, day, now, same ? oh : null); }catch(e){ res.outlookErr = e.message; } }
   await health(fs, res); return res;
+}
+/* v387 OUTLOOK. fc: TomTom's travel time for a FUTURE departure (departAt) at each clock hour 12:00-23:00 India time today,
+   per route -> traffic_fc/{day} {at, day, r:{"0":{n, h:{"12":{t, free, hist}}}}} (about 24 requests a day). It is LOGGED so the
+   owner app can score it against what the 15-minute log later recorded; it is shown only with that score.
+   fx: rupees per AED / SAR / QAR / KWD / OMR / USD from api.frankfurter.dev v2 (central-bank reference rates, no key) ->
+   settings/fx {at, d:{date:{AED:..}}}; the first run fills from 1 Jul 2026. br: Brent crude, dollars a barrel, from
+   datahub.io's daily file (itself from the US EIA, about a week behind) -> settings/brent {at, d:{date:price}}.
+   Context for the owner; none of it enters the sales forecast. */
+const FX_CUR = ['AED', 'SAR', 'QAR', 'KWD', 'OMR', 'USD'], FX_URL = 'https://api.frankfurter.dev/v2/rates', BRENT_URL = 'https://datahub.io/core/oil-prices/r/brent-daily.csv';
+export async function outlook(fs, key, routes, day, now, prev){
+  const p2 = n => String(n).padStart(2, '0'), at = now.toISOString(), o = { day, at, tries: ((prev && prev.tries) || 0) + 1, fc: (prev && prev.fc) || 0, fx: (prev && prev.fx) || 0, br: (prev && prev.br) || 0, err: '' };
+  const keep = (d, n) => { const k = Object.keys(d).sort().slice(-n), x = {}; k.forEach(i => x[i] = d[i]); return x; };
+  try{
+    if(!o.fc){ const r = {}; let n = 0;
+      for(let i = 0; i < routes.length; i++){ const h = {};
+        for(let hh = 12; hh <= 23; hh++){ const dep = `${day}T${p2(hh)}:00:00+05:30`; if(new Date(dep).getTime() <= now.getTime() + 5 * 60000) continue;
+          const j = await getJson(`${TT}/routing/1/calculateRoute/${routes[i].a.join(',')}:${routes[i].b.join(',')}/json?traffic=true&travelMode=car&computeTravelTimeFor=all&departAt=${encodeURIComponent(dep)}&key=${encodeURIComponent(key)}`);
+          const x = j && j.routes && j.routes[0] && j.routes[0].summary; if(!x) continue;
+          const e = { t: Math.round(x.travelTimeInSeconds / 60), free: Math.round((x.noTrafficTravelTimeInSeconds || x.travelTimeInSeconds) / 60) };
+          if(x.historicTrafficTravelTimeInSeconds) e.hist = Math.round(x.historicTrafficTravelTimeInSeconds / 60); h[String(hh)] = e; n++; }
+        r[String(i)] = { n: routes[i].n, h }; }
+      if(n) await fs.patch('traffic_fc/' + day, { at, day, r }, ['at', 'day', 'r']); o.fc = n || -1;   /* -1 = asked, nothing left to ask (run after 23:00) */ }
+    else if(!o.fx){ const cur = (await fs.get('settings/fx')) || {}, d = cur.d || {}, put = (dt, q, v) => { if(!(v > 0) || !/^\d{4}-\d\d-\d\d$/.test(dt)) return; (d[dt] = d[dt] || {})[q] = Math.round(v * 10000) / 10000; }; let n = 0;
+      if(Object.keys(d).length < 30){ for(const c of FX_CUR){ const L = await getJson(`${FX_URL}?base=${c}&quotes=INR&from=2026-07-01`); (Array.isArray(L) ? L : []).forEach(x => { put(x.date, c, +x.rate); n++; }); } }
+      else { const L = await getJson(`${FX_URL}?base=INR&quotes=${FX_CUR.join(',')}`); (Array.isArray(L) ? L : []).forEach(x => { if(+x.rate > 0){ put(x.date, x.quote, 1 / +x.rate); n++; } }); }
+      if(!n) throw new Error('no exchange rates came back'); await fs.patch('settings/fx', { at, d: keep(d, 400) }, ['at', 'd']); o.fx = n; }
+    else if(!o.br){ const r = await fetch(BRENT_URL); if(!r.ok) throw new Error('Brent file HTTP ' + r.status); const d = {};
+      (await r.text()).split(/\r?\n/).slice(-260).forEach(l => { const m = l.match(/^(\d{4}-\d\d-\d\d),([\d.]+)/); if(m && +m[2] > 0) d[m[1]] = +m[2]; });
+      const n = Object.keys(d).length; if(!n) throw new Error('Brent file had no rows'); await fs.patch('settings/brent', { at, d }, ['at', 'd']); o.br = n; }
+  }catch(e){ o.err = String(e.message || e).slice(0, 300); }
+  try{ await fs.patch('settings/outlook_health', o, null); }catch(e){}
+  return o;
 }
 /* v350 NEWS & EVENTS (ChatGPT review P05-001/005/007/010/020/023): free Google News RSS searches for what can move a day at
    Hayat - hartal / bandh, district school holidays, rain alerts, NH 966 road trouble, football / cricket, Gulf jobs, food prices,

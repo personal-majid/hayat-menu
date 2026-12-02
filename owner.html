@@ -575,7 +575,9 @@ body:has(#tblv) .sheetwrap{z-index:115}
 .hkey .hk.unp{background:repeating-linear-gradient(135deg,#C0882C 0 3px,color-mix(in srgb,#C0882C 55%,transparent) 3px 6px)}
 .hkey .hk.fcb{background:repeating-linear-gradient(45deg,var(--line2) 0 3px,transparent 3px 6px);border:1px dashed var(--muted)}
 .hkey .hk.avl{height:0;border-radius:0;border-top:2.5px solid var(--ink)} .hourcard .avgm{border-top-style:solid} .avgv{position:absolute;left:-2px;width:0;border-left:2.5px solid var(--ink);pointer-events:none;z-index:4}
-.roadstrip{display:block;text-decoration:none;color:inherit;margin:8px 0 4px;padding-top:6px;border-top:1px dashed var(--line)} .rdh{font-size:12px;font-weight:800;margin-bottom:3px} .rdh small{font-weight:500;color:var(--muted)} .rdrow{gap:2px} .rdrow .rc{font-size:9.5px;font-weight:800;border-radius:5px;padding:4px 0;color:#1B1A17;background:#cfe6cf} .rdrow .rc.m{background:#f3d58a} .rdrow .rc.h{background:#e79a86} .rdrow .rc.up{outline:1.5px solid #a8361c;outline-offset:-1px} .rdrow .rc.none{background:transparent;color:var(--muted)} .rdus{gap:2px;margin-top:1px} .rdus span{font-size:9px}
+.roadstrip{display:block;text-decoration:none;color:inherit;margin:8px 0 4px;padding-top:6px;border-top:1px dashed var(--line)} .rdh{font-size:12px;font-weight:800;margin-bottom:3px} .rdh small{font-weight:500;color:var(--muted)} .rdrow{gap:2px} .rdrow .rc{font-size:9.5px;font-weight:800;border-radius:5px;padding:4px 0;color:#1B1A17;background:#cfe6cf} .rdrow .rc.m{background:#f3d58a} .rdrow .rc.h{background:#e79a86} .rdrow .rc.up{outline:1.5px solid #a8361c;outline-offset:-1px} .rdrow .rc.none{background:transparent;color:var(--muted)} .rdus{gap:2px;margin-top:1px} .rdus span{font-size:9px} .rdrow .rc.fc{background:transparent;outline:1.5px dashed #6f8f6f;outline-offset:-1.5px;color:var(--ink,#1B1A17);font-weight:700} .rdrow .rc.fc.m{outline-color:#c79a2e} .rdrow .rc.fc.h{outline-color:#c0563a}
+.trfnxt{width:100%;border-collapse:collapse} .trfnxt th,.trfnxt td{padding:6px 8px;border-bottom:1px solid var(--line);font-size:13px;text-align:left} .trfnxt .r{text-align:right} .trfnxt .rc{display:inline-block;min-width:38px;text-align:center;font-weight:800;border-radius:6px;padding:3px 6px;color:#1B1A17;background:#cfe6cf} .trfnxt .rc.m{background:#f3d58a} .trfnxt .rc.h{background:#e79a86}
+.fxk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0 10px} .fxt{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px} .fxt b{font-size:20px} .fxt small,.fxg small{color:var(--muted);font-size:11.5px} .fxg{margin:6px 0} .fxsp{display:block;width:100%;height:64px}
 .trsub.dn{color:var(--k-dn,#a8361c);font-weight:800}
 .hvsw{margin:0 0 6px} .hvin{margin-top:2px} .outseg{flex-wrap:wrap}
 .hdiff{margin-top:1px} .hdiff span{font-weight:800;font-size:9.5px;color:var(--muted)} .hdiff .up{color:var(--k-up,#2f6a16)} .hdiff .dn{color:var(--k-dn,#a8361c)} .hdnote,.cmpdays{font-size:11px;color:var(--muted);margin:2px 0 4px} .take.cmpl small{color:var(--muted);font-size:12.5px} .take.cmpl small b{color:var(--ink)}
@@ -749,7 +751,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v387';
+const BOARD='v388';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1231,7 +1233,7 @@ function mvPage(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>
     <div class="scroll"><table class="mvtab"><tr><th>Period</th>${keys.map(x=>`<th class="r">${x[2]}</th>`).join('')}<th class="r">days</th></tr>${segRows.map((R,ri)=>`<tr><td><b>${esc(R.S.n)}</b><small>${esc(rpName(R.S.a))} – ${esc(rpName(R.S.b))}</small></td>${R.v.map((x,ki)=>{ const pv=ri?segRows[ri-1].v[ki]:null, ch=pv?x/pv-1:null;
       return `<td class="r"><b>${ki===0?rs(x):Math.round(x)}</b>${ch!=null?`<small class="${ch<-0.03?'dn':ch>0.03?'up':''}">${ch>=0?'+':''}${Math.round(ch*100)}%</small>`:''}</td>`; }).join('')}<td class="r">${R.n}</td></tr>`).join('')}</table></div>
     <p class="note">Small % = change from the period above. Bills are orders (customers); ₹ is money. A period with few normal days (for example 3) is a hint, not proof.</p></div>`;
-  return lines+story+tbl+storyNotes(); }
+  return lines+story+tbl+SAFE(fxCard,'fxCard')()+storyNotes(); }
 /* v323: the 26 Nov sales-story write-up (also published as a private page), kept in the app as dated notes */
 function storyNotes(){ return `<div class="card wide stn"><h2>Sales story · notes of 26 Nov 2026 <span class="n">bills 1 Sep – 25 Nov · the tables above stay live, these notes do not</span></h2>
   <h3>Testing each idea</h3>
@@ -1382,6 +1384,7 @@ function whySheet(){ const old=document.getElementById('drill'); if(old) old.rem
     /* around the shop */
     const ctx=[]; try{ const tg=dayTags(DAY).L; if(tg.length) ctx.push('🗓 '+(live?'Today':'That day')+' is: '+esc(tg.join(', '))+'.'); }catch(e){}
     try{ let mm=0,pr=0; for(let i=6;i<=19;i++){ const w=wxAt(DAY,i); if(w){ mm+=w.mm; pr=Math.max(pr,w.p||0); } } if(mm>=2||pr>=60) ctx.push(`🌧 Rain: ${Math.round(mm*10)/10} mm during open hours${live?' (chance up to '+pr+'%)':''} — rain usually means more delivery and fewer walk-ins.`); }catch(e){}
+  try{ const g=fxLine(); if(g) ctx.push(g); }catch(e){}   /* v388 */
     try{ const Uq=trfUsual(); if(Uq){ const w=new Date(DAY+'T12:00:00').getDay(), mean=a=>a&&a.length?a.reduce((x,y)=>x+y,0)/a.length:null, src=live?(TRT.day===DAY?TRT.h:{}):((TRU.days||{})[DAY]||{}); let worst=null;
         Object.keys(src).forEach(k=>{ const vv=live?mean(src[k]):src[k], a=((TRU.uw||{})[w]||{})[k], u=a&&a.length>=3?mean(a):Uq[k]&&Uq[k].length>=3?mean(Uq[k]):null; if(vv==null||u==null) return; if(vv-u>=3&&vv>=1.4*u&&(!worst||vv-u>worst[1]-worst[2])) worst=[k,vv,u]; });
         ctx.push(worst?`🚗 Roads were heavier than usual around ${(+worst[0])%12||12} ${+worst[0]<12?'am':'pm'}: +${Math.round(worst[1])} min against a usual +${Math.round(worst[2])}.`:'🚗 Roads were about as usual.'); } }catch(e){}
@@ -3153,7 +3156,7 @@ async function flowSheet(host){ let box; if(host){ box=host; } else { const old=
    User entries feed the same places the forecast and the lab already use (HOLI for single public/festival days,
    LAB_SPANS for school / exams / ramadan / gulf spans). Effects are MEASURED from Hayat's own days, each against the
    last 4 same weekdays that had no calendar event; nothing is assumed when there is no past occurrence. */
-const CAL_KINDS=[['public','Public holiday'],['festival','Festival'],['school','School holidays'],['exams','School exams'],['ramadan','Ramadan'],['gulf','Gulf break (expats home)'],['vrat','Sabarimala / vratham season'],['local','Local event (pooram, nercha, perunnal…)']];
+const CAL_KINDS=[['public','Public holiday'],['festival','Festival'],['school','School holidays'],['exams','School exams'],['ramadan','Ramadan'],['gulf','Gulf break (expats home)'],['vrat','Sabarimala / vratham season'],['local','Local event (pooram, nercha, perunnal…)'],['pay','Pension / salary released (Kerala)']];   /* v388 'pay': entered by hand, MEASURED by calEffects, never in HOLI / LAB_SPANS, so never in the forecast */
 let HOLI0=null, SPANS0=null, CAL={}; const calBase=()=>{ if(!HOLI0){ HOLI0=Object.assign({},HOLI); SPANS0=JSON.parse(JSON.stringify(LAB_SPANS)); } };   /* built-ins copied on first use (HOLI is declared further down) */
 function calApply(){ calBase(); Object.keys(HOLI).forEach(k=>delete HOLI[k]); Object.assign(HOLI,HOLI0); Object.keys(SPANS0).forEach(k=>LAB_SPANS[k]=SPANS0[k].map(x=>x.slice()));
   Object.entries(CAL).forEach(([id,e])=>{ if(!e) return;
@@ -3173,6 +3176,7 @@ function calEffects(){ const days=Object.keys(INDEX).filter(d=>d<bizToday()&&nre
   const K={}, add=(k,nm,d)=>{ const b=base(d,['school','exams','ramadan','gulf'].includes(k)?k:null); if(!b||!b.all) return; const s=psSes(d), o=K[k]=K[k]||{k,nm,L:[]}; o.L.push({d,r:nrev(d)/b.all-1,l:b.L?s.L/b.L-1:null,e:b.E?s.E/b.E-1:null}); };
   days.forEach(d=>{ const F=dayTags(d).F; if(F.hol) add('hol:'+HOLI[d][0],HOLI[d][0],d); if(F.hol) add('hol','Any public holiday / festival',d); if(F.eve) add('eve','Evening before a holiday (the day before)',d); if(F.after) add('after','Day after a holiday',d);
     ['school','exams','ramadan','gulf'].forEach(k=>{ if(F[k]) add(k,(CAL_KINDS.find(x=>x[0]===k)||[0,k])[1],d); }); });
+  Object.entries(CAL).forEach(([id,e])=>{ if(!e||e.off||e.kind!=='pay'||!e.d0||id.startsWith('app:')) return; for(let d=e.d0; d<=(e.d1||e.d0); d=addDays(d,1)) if(days.includes(d)) add('pay','Pension / salary released',d); });   /* v388 */
   return Object.values(K).map(o=>{ const v=o.L.map(x=>x.r), n=v.length, mean=v.reduce((a,b)=>a+b,0)/n, same=v.every(x=>x>0)||v.every(x=>x<0), avg=f=>{ const q=o.L.map(f).filter(x=>x!=null); return q.length?q.reduce((a,b)=>a+b,0)/q.length:null; };
     return Object.assign(o,{n,mean,min:Math.min(...v),max:Math.max(...v),lunch:avg(x=>x.l),eve:avg(x=>x.e),ev:n>=3&&same&&Math.abs(mean)>=0.1?'strong':n>=2?'some':'one day only'}); }).sort((a,b)=>b.n-a.n); }
 function calPage(){ const L=calList(), t=bizToday(), tm=addDays(t,1), E=calEffects(), effOf=e=>{ const own=E.find(x=>x.k==='hol:'+e.name); if(own) return Object.assign({g:''},own); const g=E.find(x=>x.k===(e.kind==='public'||e.kind==='festival'||e.kind==='local'?'hol':e.kind)); return g?Object.assign({g:g.k==='hol'?'any holiday ':''},g):null; };
@@ -3269,7 +3273,7 @@ function chFc(){ if(DAY!==bizToday()) return ''; const F=fcToday(); if(!F||!F.re
    drawn in the page, plus the route-delay vs sales link. */
 function trfPage(){ let eff=null; try{ eff=trfEffect(); }catch(e){}
   const ev=eff&&eff.n?`<p class="note"><b>Do roads move sales?</b> ${eff.n} hours with a route reading and sales: ${eff.r==null?'too few to judge':`link ${eff.r.toFixed(2)} — ${Math.abs(eff.r)>=0.3&&eff.n>=40?(eff.r<0?'busier roads came with <b>fewer</b> sales than usual':'busier roads came with <b>more</b> sales than usual'):'no clear link yet'}`}. Compared: extra minutes vs that hour's usual, sales vs the usual same weekday hour. Traffic stays out of the forecast until a clear link holds (40+ hours, link ≥ 0.3).</p>`:'<p class="note">Loading the route history…</p>';
-  return `<div class="card wide"><h2>Traffic <span class="n">Perinthalmanna ↔ Malappuram trip times and road speed at the shop · read every 15 min by the free collector</span></h2>${trfHealthLine?trfHealthLine():''}${ev}</div>
+  return `<div class="card wide"><h2>Traffic <span class="n">Perinthalmanna ↔ Malappuram trip times and road speed at the shop · read every 15 min by the free collector</span></h2>${trfHealthLine?trfHealthLine():''}${ev}</div>${SAFE(trfNextCard,'trfNextCard')()}
     <div class="card wide trfhost" id="trfPgA"><div class="sheet"><h2>Traffic history</h2><div class="note">Loading…</div></div></div>
     <div class="card wide trfhost" id="trfPgB"><div class="sheet"><h2>Road speed history</h2><div class="note">Loading…</div></div></div>`; }
 
@@ -5010,14 +5014,83 @@ function trfToday(){ const td=bizToday(); if(TRT.busy||!FB||!FB.fs||(TRT.day===t
 function roadStrip(lo,hi){ const U=trfUsual(); if(!U) return ''; const live=DAY===bizToday(), mean=a=>a&&a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
   if(live) trfToday(); const w=new Date(DAY+'T12:00:00').getDay(), UW=TRU.uw||{}, Dd=(TRU.days||{})[DAY]||{}, n=hi-lo+1;
   const nowC=live?String(new Date(NOW).getHours()).padStart(2,'0'):null, liveV=live&&TRR.res&&TRR.at&&Date.now()-TRR.at<=45*60e3?mean(TRR.res.filter(x=>!x.err).map(x=>Math.max(0,x.delay,x.now-x.free))):null;
-  const cells=[], us=[]; let got=0;
+  const cells=[], us=[], vals=[]; let got=0;
   for(let i=lo;i<=hi;i++){ const k=String((i+BH0)%24).padStart(2,'0'); let v=live?(TRT.day===DAY?mean(TRT.h[k]):null):(Dd[k]!=null?Dd[k]:null); if(live&&k===nowC&&liveV!=null) v=v!=null?(v+liveV)/2:liveV;
-    const a=(UW[w]||{})[k], u=a&&a.length>=3?mean(a):U[k]&&U[k].length>=3?mean(U[k]):null; if(v!=null) got++;
+    const a=(UW[w]||{})[k], u=a&&a.length>=3?mean(a):U[k]&&U[k].length>=3?mean(U[k]):null; if(v!=null) got++; vals.push(v);
     cells.push(v==null?'<span class="rc none">·</span>':`<span class="rc ${v>=10?'h':v>=4?'m':'l'}${u!=null&&v-u>=3&&v>=1.4*u?' up':''}" title="${clk(i)} · +${Math.round(v)} min${u!=null?' · usual +'+Math.round(u):''}">+${Math.round(v)}</span>`);
     us.push(u==null?'<span></span>':`<span>${Math.round(u)}</span>`); }
-  if(!got&&!us.some(x=>x!=='<span></span>')) return '';
+  /* v388: the hours still to come today = the usual for that weekday-hour (median, holidays out) + how today differs right now, fading 0.6 / 0.35 / 0.2 */
+  let fcN=0, bt=null; if(live){ try{ const nI=(new Date(NOW).getHours()-BH0+24)%24, cur=nI>=lo&&nI<=hi?vals[nI-lo]:null, uN=trfUs(w,nowC), dev=cur!=null&&uN!=null?cur-uN:0;
+      for(let i=Math.max(lo,nI+1);i<=hi;i++){ if(vals[i-lo]!=null) continue; const k=String((i+BH0)%24).padStart(2,'0'), u=trfUs(w,k); if(u==null) continue; const wt=TRF_W[i-nI-1]||0, f=Math.max(0,u+dev*wt); fcN++;
+        cells[i-lo]=`<span class="rc fc ${f>=10?'h':f>=4?'m':'l'}" title="${clk(i)} · forecast +${Math.round(f)} min · usual +${Math.round(u)}${Math.abs(dev*wt)>=0.5?' · today '+(dev>0?'+':'−')+Math.abs(Math.round(dev*wt)):''}">~${Math.round(f)}</span>`; }
+      if(fcN) bt=trfBack(); }catch(e){ console.warn('roads forecast',e); } }
+  const fcT=fcN?` · dashed = forecast, ${bt&&bt.n>=20?(bt.dense>=14?'usually within ±'+(Math.round(bt.mae*10)/10)+' min':'still learning ('+bt.dense+' of 14 days of readings · so far ±'+(Math.round(bt.mae*10)/10)+' min)'):'still learning'}`:'';
+  if(!got&&!fcN&&!us.some(x=>x!=='<span></span>')) return '';
   const g=`grid-template-columns:repeat(${n},1fr)`;
-  return `<a href="#" class="roadstrip" data-tab="traffic" title="open the traffic history"><div class="rdh">🚗 Roads ${live?'today':'that day'} · extra minutes <small>${got?'':'no readings for this day · '}small row = usual ${rpWd(DAY)} · history ›</small></div><div class="hx axed rdrow" style="${g}">${cells.join('')}</div><div class="hx axed rdus" style="${g}">${us.join('')}</div></a>`; }
+  return `<a href="#" class="roadstrip" data-tab="traffic" title="open the traffic history"><div class="rdh">🚗 Roads ${live?'today':'that day'} · extra minutes <small>${got?'':'no readings for this day · '}small row = usual ${rpWd(DAY)}${fcT} · history ›</small></div><div class="hx axed rdrow" style="${g}">${cells.join('')}</div><div class="hx axed rdus" style="${g}">${us.join('')}</div></a>`; }
+/* ---- v388 (Majid, 2 Dec: "we need to predict traffic too") TRAFFIC FORECAST from the app's own 15-minute log ----
+   trfUs = the usual extra minutes for a weekday and clock hour: the MEDIAN over past days (public holidays out), that weekday when it
+   has 3+ days, else every day. A forecast k hours ahead = usual + (now - usual now) x TRF_W[k-1]. trfBack replays that on every past
+   day (each day only from the days before it) and reports the mean miss in minutes. Traffic stays OUT of the sales forecast. */
+let TRFP={at:-1,P:null,bt:null}; const TRF_W=[0.6,0.35,0.2];
+function trfProf(){ if(TRFP.at===TRU.at&&TRFP.P) return TRFP.P; const P={}; Object.entries(TRU.days||{}).forEach(([d,H])=>{ if(HOLI[d]) return; const w=new Date(d+'T12:00:00').getDay(); Object.entries(H).forEach(([h,v])=>{ (P[h]=P[h]||[]).push([d,w,v]); }); }); TRFP={at:TRU.at,P,bt:null}; return P; }
+const trfMed=a=>{ if(!a.length) return null; const q=a.slice().sort((x,y)=>x-y), m=q.length>>1; return q.length%2?q[m]:(q[m-1]+q[m])/2; };
+function trfUs(w,k,before){ const L=(trfProf()[k]||[]).filter(x=>!before||x[0]<before), S=L.filter(x=>x[1]===w); return S.length>=3?trfMed(S.map(x=>x[2])):L.length>=3?trfMed(L.map(x=>x[2])):null; }
+function trfBack(){ trfProf(); if(TRFP.bt) return TRFP.bt; const D=TRU.days||{}, days=Object.keys(D).filter(d=>d<bizToday()&&!HOLI[d]).sort(), hk=h=>String(h).padStart(2,'0'); let n=0, e=0, e0=0, dense=0; const K=[[0,0],[0,0],[0,0]];
+  days.forEach(d=>{ const H=D[d], w=new Date(d+'T12:00:00').getDay(); if(Object.keys(H).filter(h=>+h>=12).length>=10) dense++;
+    for(let h=12;h<=22;h++){ const v=H[hk(h)], u=trfUs(w,hk(h),d); if(v==null||u==null) continue; const dev=v-u;
+      for(let k=1;k<=3&&h+k<=23;k++){ const a=H[hk(h+k)], u2=trfUs(w,hk(h+k),d); if(a==null||u2==null) continue; const m=Math.abs(Math.max(0,u2+dev*TRF_W[k-1])-a); n++; e+=m; e0+=Math.abs(u2-a); K[k-1][0]++; K[k-1][1]+=m; } } });
+  return TRFP.bt={n,mae:n?e/n:null,mae0:n?e0/n:null,dense,k:K.map(x=>x[0]?x[1]/x[0]:null)}; }
+/* TomTom's own times for the coming hours, saved once a day by the hayat-traffic worker (traffic_fc/{day}); scored here against the log */
+let TFC={at:0,busy:false,d:null};
+function tfcLoad(){ if(TFC.busy||(TFC.d&&Date.now()-TFC.at<30*60e3)||!FB||!FB.fs) return TFC.d; TFC.busy=true;
+  FB.fs.getDocs(FB.fs.collection(FB.db,'traffic_fc')).then(q=>{ const d={}; q.docs.forEach(sn=>{ d[sn.id]=sn.data(); }); TFC={at:Date.now(),busy:false,d}; render(); }).catch(()=>{ TFC={at:Date.now(),busy:false,d:{}}; }); return TFC.d; }
+const tfcX=(doc,h)=>{ const v=Object.values((doc&&doc.r)||{}).map(r=>r&&r.h&&r.h[h]).filter(Boolean).map(x=>Math.max(0,x.t-x.free)); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
+function trfNextCard(){ const U=trfUsual(); if(!U) return ''; const T=tfcLoad(), td=bizToday(), w=new Date(td+'T12:00:00').getDay(), h0=new Date(NOW).getHours(), hk=h=>String(h).padStart(2,'0'), r1=x=>Math.round(x*10)/10, mean=a=>a&&a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  trfToday(); const lv=TRR.res&&TRR.at&&Date.now()-TRR.at<=45*60e3?mean(TRR.res.filter(x=>!x.err).map(x=>Math.max(0,x.delay,x.now-x.free))):null; let cur=TRT.day===td?mean(TRT.h[hk(h0)]):null; if(lv!=null) cur=cur!=null?(cur+lv)/2:lv;
+  const uN=trfUs(w,hk(h0)), dev=cur!=null&&uN!=null?cur-uN:0, lvl=v=>v>=10?'h':v>=4?'m':'l', cell=v=>v==null?'<td class="r">—</td>':`<td class="r"><span class="rc ${lvl(v)}">+${Math.round(v)}</span></td>`, rows=[];
+  if(h0>=BH0) for(let h=Math.max(12,h0+1);h<=23;h++){ const u=trfUs(w,hk(h)), own=u==null?null:Math.max(0,u+dev*(TRF_W[h-h0-1]||0)); rows.push(`<tr><td>${clk((h-BH0+24)%24)}</td>${cell(own)}${cell(tfcX(T&&T[td],String(h)))}${cell(u)}</tr>`); }
+  let bt=null; try{ bt=trfBack(); }catch(e){}
+  let sn=0, se=0, sh=0, su=0, sd=0; Object.keys(T||{}).filter(d=>d<td).forEach(d=>{ const H=(TRU.days||{})[d]; if(!H) return; const wd=new Date(d+'T12:00:00').getDay(); let any=0;
+    for(let h=12;h<=23;h++){ const a=H[hk(h)], p=tfcX(T[d],String(h)); if(a==null||p==null) continue; any=1; sn++; se+=Math.abs(p-a); const u=trfUs(wd,hk(h),d); if(u!=null){ sh++; su+=Math.abs(u-a); } } sd+=any; });
+  const own=bt&&bt.n>=20?`<b>The app's own forecast</b>, replayed on ${bt.n} hour-pairs of the log: off by ±${r1(bt.mae)} min on average (1 hour ahead ±${bt.k[0]==null?'—':r1(bt.k[0])}, 2 hours ±${bt.k[1]==null?'—':r1(bt.k[1])}, 3 hours ±${bt.k[2]==null?'—':r1(bt.k[2])}); the plain usual alone ±${r1(bt.mae0)}. ${bt.dense>=14?'':`<b>Still learning</b>: ${bt.dense} of 14 days with a reading every hour (the 15-minute collector started 25 Nov).`}`:`<b>The app's own forecast</b> is still learning: too few past hours to score yet.`;
+  const tt=sn?`<b>TomTom's morning prediction</b>, checked on ${sd} past day${sd===1?'':'s'} (${sn} hours): off by ±${r1(se/sn)} min${sh?`; the usual for that weekday-hour was off by ±${r1(su/sh)} on the same hours`:''}. ${sd<7?'Too few days to judge it yet.':''}`:`<b>TomTom's morning prediction</b> is saved once a day from 10 am (first saved 2 Dec 2026). It is scored here from the day after; nothing to score yet.`;
+  return `<div class="card wide trfnx"><h2>Roads · the next hours <span class="n">extra minutes on the Perinthalmanna ↔ Malappuram drive · a forecast, not a reading</span></h2>
+    ${rows.length?`<div class="scroll"><table class="trfnxt"><tr><th>Hour</th><th class="r">App forecast</th><th class="r">TomTom said this morning</th><th class="r">Usual ${esc(rpWd(td))}</th></tr>${rows.join('')}</table></div>`:'<p class="note">No more open hours today.</p>'}
+    <p class="note">${cur!=null&&uN!=null?`Right now +${Math.round(cur)} min against a usual +${Math.round(uN)}. `:''}App forecast = the usual for that hour, plus how today differs right now, fading over three hours.</p>
+    <p class="note">${own}</p><p class="note">${tt}</p><p class="note">Road forecasts are not used in the sales forecast: no clear link between road delay and sales has shown up yet.</p></div>`; }
+
+/* ---- v388 GULF MONEY AND OIL: context for the owner, never in the forecast. settings/fx (rupees per unit, daily) and settings/brent
+   ($ a barrel, about a week behind) are filled once a day by the hayat-traffic worker. ---- */
+let FXD={at:0,busy:false,fx:null,br:null};
+function fxLoad(){ if(FXD.fx&&Date.now()-FXD.at<6*3600e3) return FXD; if(FXD.busy||!FB||!FB.fs) return FXD.fx?FXD:null; FXD.busy=true;
+  const g=k=>FB.fs.getDoc(FB.fs.doc(FB.db,'settings',k)).then(sn=>sn.exists()?((sn.data()||{}).d||{}):{}).catch(()=>({}));
+  Promise.all([g('fx'),g('brent')]).then(([fx,br])=>{ FXD={at:Date.now(),busy:false,fx,br}; render(); }); return FXD.fx?FXD:null; }
+const fxPre=setInterval(()=>{ try{ if(FB&&FB.fs&&ESS){ clearInterval(fxPre); fxLoad(); } }catch(e){} },5000);   /* loaded once the top cards are in, so the Why sheet has its line on first open */
+const fxSer=cur=>{ const d=FXD.fx||{}; return Object.keys(d).sort().filter(k=>d[k]&&d[k][cur]>0).map(k=>[k,d[k][cur]]); }, brSer=()=>{ const d=FXD.br||{}; return Object.keys(d).sort().filter(k=>d[k]>0).map(k=>[k,d[k]]); };
+function fxStat(S){ if(!S.length) return null; const L=S[S.length-1], ago=n=>{ const t=addDays(L[0],-n); let x=null; S.forEach(p=>{ if(p[0]<=t) x=p; }); return x?L[1]/x[1]-1:null; }; return {d:L[0],v:L[1],c30:ago(30),c90:ago(90)}; }
+const fxPc=v=>v==null?'—':(v>=0?'+':'−')+(Math.abs(v)*100).toFixed(1)+'%';
+function fxLine(){ if(!fxLoad()) return ''; const a=fxStat(fxSer('AED')), q=fxStat(fxSer('SAR')); if(!a) return ''; return `💱 Gulf money: a dirham is ₹${a.v.toFixed(2)} (${fxPc(a.c30)} in 30 days)${q?`, a riyal ₹${q.v.toFixed(2)}`:''} — context only, not in the forecast.`; }
+function fxSpark(S,col){ if(S.length<5) return ''; const W=320, H=64, lo=Math.min(...S.map(p=>p[1])), hi=Math.max(...S.map(p=>p[1])), sp=hi-lo||1, X=i=>4+i*(W-8)/(S.length-1), Y=v=>H-6-(v-lo)/sp*(H-14);
+  return `<svg class="fxsp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="line from ${S[0][0]} to ${S[S.length-1][0]}"><polyline fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" points="${S.map((p,i)=>X(i).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/></svg>`; }
+/* the honest test: weekly dirham rate against how far that week's sales ran from the morning forecasts */
+function fxLink(){ const key=Object.keys(INDEX).length+'|'+FXD.at; if(FXD.lk&&FXD.lkk===key) return FXD.lk; const S=fxSer('AED'); if(S.length<30) return null; const m={}; S.forEach(p=>m[p[0]]=p[1]);
+  const days=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort().slice(-126), Wk={}; if(!FC_BT) fcBacktest();
+  days.forEach(d=>{ let M=null; try{ M=fcModel(d); }catch(e){} if(!M||!(M.plan>0)) return; const o=Wk[addDays(d,-((new Date(d+'T12:00:00').getDay()+6)%7))]=Wk[addDays(d,-((new Date(d+'T12:00:00').getDay()+6)%7))]||{r:0,p:0,n:0,f:[]}; o.r+=nrev(d); o.p+=M.plan; o.n++; if(m[d]) o.f.push(m[d]); });
+  const L=Object.values(Wk).filter(o=>o.n>=6&&o.f.length>=3), c=L.length>=8?corr(L.map(o=>o.f.reduce((a,b)=>a+b,0)/o.f.length),L.map(o=>o.r/o.p-1)):{r:null}; FXD.lkk=key; return FXD.lk={n:L.length,r:c.r}; }
+function fxCard(){ const F=fxLoad(); if(!F) return `<div class="card wide fxc"><h2>💱 Gulf money and oil</h2><p class="note">Loading exchange rates and the oil price…</p></div>`;
+  const A=fxSer('AED'), a=fxStat(A), q=fxStat(fxSer('SAR')), B=brSer(), b=fxStat(B); if(!a&&!b) return `<div class="card wide fxc"><h2>💱 Gulf money and oil</h2><p class="note">Nothing saved yet. The collector fills this once a day from 10 am.</p></div>`;
+  const dl=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}), dly=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}), tile=(n,x,pre,dec)=>x?`<div class="fxt"><small>${n}</small><b>${pre}${x.v.toFixed(dec)}</b><small>as of ${dl(x.d)} · 30 days ${fxPc(x.c30)} · 90 days ${fxPc(x.c90)}</small></div>`:'';
+  const oth=[['QAR','Qatari riyal'],['KWD','Kuwaiti dinar'],['OMR','Omani rial'],['USD','US dollar']].map(([c,n])=>{ const x=fxStat(fxSer(c)); return x?`${n} ₹${x.v.toFixed(2)}`:''; }).filter(Boolean).join(' · ');
+  let lk=null; try{ lk=fxLink(); }catch(e){}
+  const lkT=lk?(lk.r!=null&&lk.n>=12&&Math.abs(lk.r)>=0.4?`Over ${lk.n} full weeks, a ${lk.r>0?'weaker':'stronger'} rupee went with sales running ${lk.r>0?'above':'below'} the morning forecasts (link ${lk.r.toFixed(2)}). One year of data: treat it as a hint.`:`Checked against your sales: ${lk.n} full weeks, link ${lk.r==null?'not yet measurable':lk.r.toFixed(2)} — <b>no clear link</b> between the dirham rate and how sales ran against the forecast.`):'';
+  return `<div class="card wide fxc"><h2>💱 Gulf money and oil <span class="n">context · not in the sales forecast</span></h2>
+    <div class="fxk">${tile('Rupees for one dirham (UAE)',a,'₹',2)}${tile('Rupees for one riyal (Saudi)',q,'₹',2)}${tile('Brent crude, a barrel',b,'$',1)}</div>
+    ${A.length>=5?`<div class="fxg"><small>Rupees per dirham · ${dl(A[0][0])} to ${dl(A[A.length-1][0])} · low ₹${Math.min(...A.map(p=>p[1])).toFixed(2)} · high ₹${Math.max(...A.map(p=>p[1])).toFixed(2)}</small>${fxSpark(A,'var(--k-dine,#1f7a6d)')}</div>`:''}
+    ${B.length>=5?`<div class="fxg"><small>Brent · ${dly(B[0][0])} to ${dly(B[B.length-1][0])} · low $${Math.min(...B.map(p=>p[1])).toFixed(0)} · high $${Math.max(...B.map(p=>p[1])).toFixed(0)}</small>${fxSpark(B,'var(--k-delivery,#d97a14)')}</div>`:''}
+    ${oth?`<p class="note">Also: ${oth}.</p>`:''}
+    <p class="note">How to read it: when the rupee is weaker (more rupees for a dirham or riyal), money sent home from the Gulf buys more here. Oil moves Gulf jobs and pay, but with a lag of months. ${lkT}</p>
+    <p class="note">Rates: central-bank reference rates via frankfurter.dev, daily. Oil: US EIA figures via datahub.io, about a week behind.</p></div>`; }
 function trfHint(){ if(DAY!==bizToday()||!TRR.res||!TRR.at||Date.now()-TRR.at>45*60e3) return ''; const U=trfUsual(); if(!U) return '';
   const h=String(new Date(TRR.at).getHours()).padStart(2,'0'), past=U[h]||[]; const v=TRR.res.filter(x=>!x.err).map(x=>Math.max(0,x.delay,x.now-x.free)); if(!v.length) return '';
   const now=v.reduce((a,c)=>a+c,0)/v.length; if(past.length<3) return `<span class="trhint">🚗 traffic: learning (${past.length}/3 readings at ${+h}:00)</span>`;
