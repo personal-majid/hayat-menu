@@ -1416,3 +1416,11 @@ What that means, and what to say if it comes up:
 ## v386 — no rain = no line
 - Majid, 2 Dec: "don't show anything when no rain is expected". wxNote() (under Sales by hour) returns nothing without a rain span; the day-start outlook card and the Why sheet's "Around the shop" no longer print a no-rain line. Rain lines are unchanged.
 - Test: session harness, phone: day-start screen and Sales (1 Dec) carry no "no rain" text, no card errors. A rainy day was not re-checked. Repo Playwright suites not run (no playwright on this PC).
+
+## v387 — Spends: item breakups on the day page · Bought vs used
+- Majid, 2 Dec: on Spends he saw the missing-dates check but "not the previous breakups and analysis on spend items"; and "the spent items we should assume the quantity purchased and dispensed on sales".
+- Cause: the item analysis (spendExplorer etc.) only drew in the PERIOD view; the day view had the Spends check + that day's lines. Day Spends now adds spMonthCards(day): the month of the shown day via monthDoc (mspGet, cached 30 min) → buyUse + spendExplorer ("Spends · <Month> so far, item by item"). When that month has under 3 days of spends it shows the previous month and says so.
+- buyUse(S,from,to) "Bought vs used" (also on period Spends after expDaily): VMENU spend lines have NO quantity (every line is q 1, unit BAG, amount in cost), so bought quantity = ₹ ÷ matPrice (settings/costing price, "(guess)" when not set) and used = dishes sold × plateCost(n).r (recipes). BU = chicken / fish & prawns / beef & mutton / rice / oil by line-name rules. Gap in ₹ and %; rice and oil have no spend line of their own (store bills) and say so; warns when open days have no spends. Estimates only.
+- First real read, November: chicken ₹3.42L ≈ 1,554 kg at ₹220 vs 1,910 kg the recipes say (−19%); fish ₹1.12L ≈ 132 kg at ₹850 vs 168 kg (−21%); beef +10%; 6 of 30 open days had no spends. Recipes are mostly the app's guesses, so the gap is not yet evidence of anything.
+- Test: session harness, real data, phone, 1 Dec as the shown day: both cards draw, no card errors. Period Spends placement not opened. Repo Playwright suites not run (no playwright on this PC).
+- The traffic forecast + Gulf rates / oil build was handed to its own session (it uses v388); cloudflare/traffic/* edits in the folder are that session's.

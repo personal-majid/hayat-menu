@@ -749,7 +749,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v386';
+const BOARD='v387';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -2682,6 +2682,34 @@ function spRows(doc){ const out=[]; if(!doc) return out; const P=Object.values(d
   Object.values(doc.payments||{}).forEach(x=>{ if(x.deleted||x.flow==='in') return; const k=payKind(x); if(k==='receipt'||(k==='purchase'&&P.length)) return;
     out.push({g:k==='salary'?'salary':k==='expense'?'expense':spGrp(x.remarks,''),what:x.remarks?(k==='salary'&&x.party?x.party+' · ':'')+x.remarks:(x.party||k),amount:x.amount||0,to:x.party||'',mode:x.mode,by:x.by}); });
   return out; }
+/* v387 (Majid, 2 Dec): "I don't see the breakups and analysis on spend items" on the day's Spends page (they only drew in the month view),
+   and "assume the quantity purchased and dispensed on sales". VMENU spend lines carry NO quantity (every line is qty 1, unit BAG, amount only),
+   so: bought kg = rupees spent / your price per kg; used kg = dishes sold x the recipe per plate. Both are estimates and say so. */
+const MSP={};
+function mspGet(m){ const c=MSP[m]; if(c&&c.S&&Date.now()-c.at<1800000) return c.S; if(c&&c.busy) return c.S||null; if(c&&!c.S&&Date.now()-c.at<120000) return null;
+  MSP[m]={busy:true,S:c&&c.S,at:c?c.at:0}; monthDoc(m).then(S=>{ MSP[m]={S:S||null,at:Date.now()}; render(); }).catch(()=>{ MSP[m]={S:null,at:Date.now()}; }); return (c&&c.S)||null; }
+const BU=[['chicken','Chicken',/CHICKEN|KOZHI|BROILER/,/EGG|MASALA/],['fish','Fish & prawns',/FISH|PRAWN|MATHI|AILA|SEA ?FOOD/,null],['beef','Beef & mutton',/BEEF|MUTTON/,null],['rice','Rice',/(^|\s)RICE(\s|$)|BASMATI/,null],['oil','Oil',/(^|\s)OIL(\s|$)/,/DIESEL|ENGINE|COCONUT/]];
+function buyUse(S,from,to){ if(!S||!S.spend||!S.items) return ''; const by=Object.values(S.spend.byItem||{}), its=Object.values(S.items||{}).filter(x=>x.q>0); if(!by.length||!its.length) return '';
+  const used={}; BU.forEach(b=>used[b[0]]=0); its.forEach(x=>{ let r={}; try{ r=plateCost(x.n).r||{}; }catch(e){} BU.forEach(b=>{ if(r[b[0]]) used[b[0]]+=r[b[0]]*x.q; }); });
+  const openDays=Object.keys(INDEX).filter(d=>d>=from&&d<=to&&d<bizToday()&&nrev(d)>0), spDays=new Set(Object.keys(S.spend.byDay||{}).filter(d=>(S.spend.byDay[d]||[]).length)), miss=openDays.filter(d=>!spDays.has(d)).length;
+  const r1=v=>v>=100?Math.round(v):Math.round(v*10)/10; let tb=0, tu=0;
+  const rows=BU.map(([k,lab,re,not])=>{ const L=by.filter(x=>{ const n=String(x.n||'').toUpperCase(); return re.test(n)&&!(not&&not.test(n)); }), sp=L.reduce((a,x)=>a+(x.v||0),0), unit=(MAT.find(m=>m[0]===k)||[])[2]||'kg', pr=matPrice(k), g=!priceSet(k);
+    const bq=pr>0?sp/pr:0, uq=used[k]||0, uw=uq*pr, gap=sp-uw, pc=uw>0&&sp>0?Math.round(100*gap/uw):null; if(sp>0&&uw>0){ tb+=sp; tu+=uw; }
+    if(!sp&&!uq) return '';
+    return `<tr><td><b>${lab}</b><br><small>${L.length?esc(L.map(x=>String(x.n).trim()).slice(0,3).join(', ')):'no line of its own in spends'}</small></td><td class="r">${sp?rs(sp):'—'}<br><small>${sp?'≈ '+r1(bq)+' '+unit+' at ₹'+Math.round(pr)+(g?' (guess)':''):''}</small></td><td class="r">${uq?r1(uq)+' '+unit:'—'}<br><small>${uq?'worth '+rs(uw):''}</small></td><td class="r">${!sp?'<small>bought in a store bill?</small>':!uq?'<small>no recipe uses it</small>':`<b class="${pc>=15?'dn':pc<=-15?'up':''}">${gap>=0?'+':'−'}${rs(Math.abs(gap)).replace('−','')}</b><br><small>${pc>=0?'+':''}${pc}% ${gap>=0?'more bought':'less bought'}</small>`}</td></tr>`; }).join('');
+  if(!rows) return ''; const tp=tu>0?Math.round(100*(tb-tu)/tu):null;
+  return `<div class="card wide buyuse"><h2>Bought vs used <span class="n">${esc(rpName(from))} – ${esc(rpName(to))} · estimate</span></h2>
+    <div class="scroll"><table><tr><th>What</th><th class="r">Spent<br><small>≈ quantity bought</small></th><th class="r">Sales should have used</th><th class="r">Gap</th></tr>${rows}</table></div>
+    ${tp!=null?`<p class="note"><b>Together: ${rs(tb)} bought against ${rs(tu)} the sales explain (${tp>=0?'+':''}${tp}%).</b> A plus gap = waste, staff food, bigger portions than the recipe, stock still in the freezer, or a real price per kg above the one set. A minus gap = bought earlier, a spend not entered, or portions smaller than the recipe.</p>`:''}
+    ${miss?`<p class="note warn">⚠ ${miss} of ${openDays.length} open days have no spends entered, so "bought" reads low.</p>`:''}
+    <p class="note">Spends carry no quantity (every line is an amount), so the quantity bought is the amount ÷ your price per ${'kg'} or litre, and the quantity used is dishes sold × the recipe per plate. Set real prices and recipes in Dishes → Food cost → "set prices &amp; dish costs" to tighten this. Staff food is not in sales, so it shows here as a gap.</p></div>`; }
+function spMonthCards(day){ const one=m=>{ const S=mspGet(m), mn=new Date(m+'-15T12:00:00').toLocaleDateString('en-IN',{month:'long'}), n=S&&S.spend?Object.keys(S.spend.byDay||{}).filter(d=>(S.spend.byDay[d]||[]).length).length:0; return {m,S,mn,n}; };
+  const pm=m=>{ const x=new Date(m+'-15T12:00:00'); x.setMonth(x.getMonth()-1); return ymd(x).slice(0,7); };
+  let A=one(day.slice(0,7)); if(!A.S) return `<div class="card wide"><h2>Spends · ${A.mn}, item by item</h2><p class="note">⏳ Loading ${A.mn}'s spends…</p></div>`;
+  let pre=''; if(A.n<3){ const B=one(pm(A.m)); if(!B.S) return `<div class="card wide"><h2>Spends · ${B.mn}, item by item</h2><p class="note">⏳ ${A.mn} has ${A.n} day${A.n===1?'':'s'} of spends so far · loading ${B.mn}…</p></div>`; pre=`<p class="note" style="margin:0 2px 8px">${A.mn} has ${A.n} day${A.n===1?'':'s'} of spends so far, so this shows ${B.mn}.</p>`; A=B; }
+  if(!A.n) return `<div class="card wide"><h2>Spends · ${A.mn}, item by item</h2><p class="note">No spends entered in ${A.mn}.</p></div>`;
+  const cur=A.m===bizToday().slice(0,7), last=new Date(+A.m.slice(0,4),+A.m.slice(5,7),0).getDate(), to=cur?bizToday():A.m+'-'+String(last).padStart(2,'0');
+  return pre+SAFE(buyUse,'buyUse')(A.S,A.m+'-01',to)+spendExplorer(A.S.spend).replace('Spend · whole period','Spends · '+A.mn+(cur?' so far':'')+', item by item'); }
 function daySpendCard(doc,d){ const L=spRows(doc); const t={purchase:0,salary:0,expense:0}; L.forEach(x=>t[x.g]+=x.amount); const all=t.purchase+t.salary+t.expense;
   return `<div class="card wide expcard"><h2>Spends · ${esc(rpName(d))} <span class="n">${L.length} lines · ${rs(all)}</span></h2>
     <div class="expk">${['purchase','salary','expense'].map(k=>`<span><i style="background:${EXP_K[k][1]}"></i>${EXP_K[k][0]} <b>${rs(t[k])}</b></span>`).join('')}<span class="t">Total <b>${rs(all)}</b></span></div>
@@ -5377,7 +5405,7 @@ function period(){
     const itemCard=`<div class="card wide"><h2>Spend · by item <span class="n">${items.length} items · ${rs(spTot)}</span></h2><div class="scroll"><table><tr><th>Item</th><th class="m">Category</th><th class="r">Qty</th><th>Unit</th><th class="r m">Avg rate</th><th class="r">Total</th><th class="r">Share</th><th class="r m">Times</th></tr>${items.map(x=>`<tr><td>${esc(x.n)}</td><td class="m">${esc(x.cat)}</td><td class="r">${Math.round(x.q*100)/100}</td><td>${esc(x.unit)}</td><td class="r m">${rs(x.avg||0)}</td><td class="r"><b>${rs(x.v)}</b></td><td class="r">${spTot?Math.round(100*x.v/spTot):0}%</td><td class="r m">${x.lines}</td></tr>`).join('')}</table></div></div>`;
     const dayKeys=Object.keys(sp.byDay).sort().reverse();
     const dayCard=`<div class="card wide"><h2>Spend · day by day <span class="n">tap a day to open it</span></h2>${dayKeys.map(dk=>{ const L=sp.byDay[dk]; const t=L.reduce((n,x)=>n+x.v,0); return `<details class="dd"><summary><span>${dk}</span><small>${L.length} lines</small><b>${rs(t)}</b></summary><table><tr><th>Item</th><th class="m">Category</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate</th><th class="r">Total</th><th class="m">By</th></tr>${L.sort((a,b)=>b.v-a.v).map(x=>`<tr><td>${esc(x.n)}</td><td class="m">${esc(x.cat)}</td><td class="r">${x.q}</td><td>${esc(x.unit)}</td><td class="r">${rs(x.cost)}</td><td class="r"><b>${rs(x.v)}</b></td><td class="m">${esc(x.by)}</td></tr>`).join('')}</table></details>`; }).join('')||'<div class="note">No purchase lines in this span.</div>'}</div>`;
-    body=SAFE(spMissCard,'spMissCard')(PER.from,PER.to)+expDaily(pay,P,sp)+spDupCard()+spendExplorer(sp)+salaryCard(pay,P,sp)+spCompare(sp)+(Object.keys(partyBy).length>1?mini('Expenses · by who was paid',partyBy):'');   /* discounts live on People */ }
+    body=SAFE(spMissCard,'spMissCard')(PER.from,PER.to)+expDaily(pay,P,sp)+SAFE(buyUse,'buyUse')(S,PER.from,PER.to)+spDupCard()+spendExplorer(sp)+salaryCard(pay,P,sp)+spCompare(sp)+(Object.keys(partyBy).length>1?mini('Expenses · by who was paid',partyBy):'');   /* discounts live on People */ }
   else if(PTAB==='cash') body=cashPeriod();
   else body=mini('Voids · by person',voidBy)+voidCard;
   return bar+perAvg(S,prev)+k+tabs+`<div class="grid">${body}</div>`;
@@ -6488,7 +6516,7 @@ function render0(){ tabCarry(); if(VIEW!=='simple'&&TAB==='days') TAB='floor';
      TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(newsTop,'newsTop')()}${floor()}${newOrders()}${SAFE(trendNow,'trendNow')()}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(nextCust,'nextCust')()}${SAFE(dishPace,'dishPace')()}${SAFE(comingUp,'comingUp')()}${SAFE(newsCard,'newsCard')()}${lastGap()?`<div class="card wide lgcard">${lastGap()}</div>`:''}</div>${moreG('live','More live details','unpaid list · today & tomorrow outlook · days like today · by channel · tomorrow\'s dishes · kitchens · road traffic',`<div class="grid">${unrealized()}${outlook()}${SAFE(likeCard,'likeCard')()}${SAFE(chFc,'chFc')()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}${trafficCard()}</div>`)}${layoutFoot()}`:
      TAB==='floor'?`<div class="grid">${SAFE(newsTop,'newsTop')()}${floor()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(nextCust,'nextCust')()}${SAFE(trendNow,'trendNow')()}${SAFE(comingUp,'comingUp')()}${SAFE(newsCard,'newsCard')()}${outlook()}</div>${moreG('live2','More live details · tap to open','demand ahead · chicken prep · riders · kitchens · road traffic · tomorrow\'s dishes',`<div class="grid">${SAFE(demandAhead,'demandAhead')()}${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${trafficCard()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
-     TAB==='buy'?`<div class="grid">${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${drafts()}${payments()}</div>`:
+     TAB==='buy'?`<div class="grid">${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(DAY)}${drafts()}${payments()}</div>`:
      TAB==='patterns'?patterns():
      TAB==='lab'?SAFE(fcAccCard,'fcAccCard')()+lab():
      TAB==='similar'?`<div class="grid">${similar()}</div>`:
