@@ -749,7 +749,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v383';
+const BOARD='v384';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -813,7 +813,7 @@ function tbMomentum(R){ let WA=null; try{ WA=weekdayAvg(DAY); }catch(e){} const 
   const o={}; ['dine','counter','delivery'].forEach(c=>o[c]={t60:0,tb:0,u60:0,ub:0}); const SES={L:{t:0,n:0,u:0},E:{t:0,n:0,u:0}};   /* v382: dine-in before / from 4 pm, the app's lunch / evening line */
   R.forEach(r=>{ if(!isSale(r)||isLarge(r,DAY)||!o[r.kind]) return; const t=r.createdAt||r.settledAt; if(!t) return; const x=bm(t); if(x>m) return; const v=saleV(r); o[r.kind].tb+=v; if(x>m-60) o[r.kind].t60+=v; if(r.kind==='dine'){ const q=SES[x<660?'L':'E']; q.t+=v; q.n++; } });
   let n=0; D.forEach(d=>{ const x=dgDay(d); if(!x) return; n++; x.bs.forEach(([ch,ss,v,,mn])=>{ if(!o[ch]||mn>m) return; o[ch].ub+=v; if(mn>m-60) o[ch].u60+=v; if(ch==='dine'&&SES[ss]) SES[ss].u+=v; }); });
-  if(!n) return null; Object.values(o).forEach(c=>{ c.u60/=n; c.ub/=n; c.r=c.u60>0?c.t60/c.u60:1; }); SES.L.u/=n; SES.E.u/=n; o.ses=SES; o.lab=WD?WA.label:'usual'; return o; }
+  if(!n) return null; Object.values(o).forEach(c=>{ c.u60/=n; c.ub/=n; c.r=c.u60>0?c.t60/c.u60:1; }); SES.L.u/=n; SES.E.u/=n; o.ses=SES; o.lab=WD?(WA.dlab||WA.label):'usual'; return o; }
 /* v376: Live shows ONE line instead of the full top box (Majid, 29 Nov: "remove redundant items from Live which are on the
    Sales tab"). Same numbers as the box (customer bills Dine + CO + Delivery, paid + unpaid); tap = Sales with the full box. */
 function liveStrip(){ const R=recs().filter(r=>(r.status==='settled'||r.status==='open'||r.status==='due')&&KINDS.some(([k])=>k===r.kind)), live=DAY===bizToday();
@@ -839,7 +839,7 @@ function todayBox(){
   else { /* v310: a past day against its usual same weekday (last 4, pre-bookings out on both sides) — never yesterday */
     const big=R.filter(r=>r.kind!=='staff'&&isLarge(r,DAY)).reduce((n,r)=>n+val(r),0), wd=rpWd(DAY), D=Object.keys(INDEX).filter(d=>d<DAY&&d<bizToday()&&nrev(d)>0&&rpWd(d)===wd).sort().slice(-4);
     let WP=null; try{ WP=weekdayAvg(DAY); }catch(e){} const pick=!!(WP&&WP.days&&WP.days.length), D2=pick?WP.days:D, lb=pick?WP.label:'usual '+wd;
-    if(D2.length>=(pick?1:2)){ const usual=D2.reduce((n,d)=>n+nrev(d),0)/D2.length; if(usual>0){ const p=Math.round(100*((tot-big)-usual)/usual); cmp=`<span class="${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p)}% <small>vs ${esc(lb)} (${kfmt(usual)} · ${D2.length} day${D2.length===1?'':'s'})</small></span>`; } } }
+    if(D2.length>=(pick?1:2)){ const usual=WP&&WP.fc?WP.H.reduce((a,b)=>a+b,0):D2.reduce((n,d)=>n+nrev(d),0)/D2.length; if(usual>0){ const p=Math.round(100*((tot-big)-usual)/usual); cmp=`<span class="${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p)}% <small>vs ${esc(lb)} (${kfmt(usual)}${WP&&WP.fc?'':` · ${D2.length} day${D2.length===1?'':'s'}`})</small></span>`; } } }
   const bar=tot?`<div class="tbbar">${rows.map(x=>x.v?`<i class="k-${x.k}" style="width:${(100*x.v/tot).toFixed(1)}%"></i>`:'').join('')}</div>`:'';
   const MO=(()=>{ try{ return tbMomentum(R); }catch(e){ return null; } })();
   const moRow=x=>{ const m=MO&&MO[x.k]; if(!m||!TBMO.open||!live) return ''; const t=m.u60<300?['st','● quiet hour']:m.r>=1.25?['acc','▲ speeding up']:m.r<=0.75?['dec','▼ slowing']:['st','● steady'], bn=m.ub>0?Math.round(100*(m.tb-m.ub)/m.ub):null;
@@ -1341,7 +1341,7 @@ function spmWire(){ const b=$('spmCopy'); if(b) b.onclick=async()=>{ try{ await 
 /* v326: WHY HIGHER / LOWER. Tap the verdict on the top box. The shown day (by this minute when live, else the whole day)
    against its last 4 same weekdays at the same point (dgDay bills: customer bills made, pre-bookings out): which channel
    moved, more customers or bigger bills, big bills, discounts, lunch vs evening, plus the calendar, rain and the trend. */
-function whyData(cmp){ const live=DAY===bizToday(), v=live?bizMin(NOW):1440; let WA=null; if(cmp){ try{ WA=weekdayAvg(DAY); }catch(e){} } const WD=WA&&WA.days&&WA.days.length?WA.days:null, D=WD||tmDow(DAY,4), lab=WD?WA.label:'last '+D.length+' '+rpWd(DAY);
+function whyData(cmp){ const live=DAY===bizToday(), v=live?bizMin(NOW):1440; let WA=null; if(cmp){ try{ WA=weekdayAvg(DAY); }catch(e){} } const WD=WA&&WA.days&&WA.days.length?WA.days:null, D=WD||tmDow(DAY,4), lab=WD?(WA.dlab||WA.label):'last '+D.length+' '+rpWd(DAY);
   const need=D.concat(live?[]:[DAY]).filter(d=>CACHE[d]===undefined); if(need.length) return {need};
   const me=dgDay(DAY); if(!me) return null; const S=(x)=>{ const o={dine:[0,0],counter:[0,0],delivery:[0,0],all:[0,0],big:0,disc:0,L:0,E:0,b1:0,b2:0,b3:0,cb:{}};
     (x?x.bs:[]).forEach(([ch,ss,val,dc,mn])=>{ if(mn==null||mn>=v) return; const c=o[ch]?ch:'counter'; o[c][0]+=val; o[c][1]++; o.all[0]+=val; o.all[1]++; if(val>=2000) o.big++; if(dc>0) o.disc++; o[ss]+=val; const bk=mn<600?'b1':mn<840?'b2':'b3'; o[bk]+=val; o.cb[c+bk]=(o.cb[c+bk]||0)+val; }); return o; };   /* v380 blocks: before 3 pm · 3-7 pm · 7 pm on (business minutes 600 / 840) */
@@ -1569,7 +1569,7 @@ function trendData(){ const live=DAY===bizToday(), sel=trendSel(); let W=null; t
   const rising=rows.filter(r=>r.hot||r.up||r.rare).sort((a,b)=>(b.hot-a.hot)||(Math.max(b.z,b.z30)-Math.max(a.z,a.z30))).slice(0,12);
   const falling=rows.filter(r=>r.down&&!r.hot).sort((a,b)=>(b.top-a.top)||(a.z-b.z)).slice(0,6);
   const hrs=[...new Set(x.bs.map(b=>b[4]==null?null:Math.floor(b[4]/60)).filter(h=>h!=null&&h*60<=nowV))].sort((a,b)=>a-b);
-  return {rising,falling,n:U.length,v,a0,sel,hrs,live,lab:WD?W.label:'the last '+U.length+' '+rpWd(DAY)+'s'}; }
+  return {rising,falling,n:U.length,v,a0,sel,hrs,live,lab:WD?(W.dlab||W.label):'the last '+U.length+' '+rpWd(DAY)+'s'}; }
 function trendNow(compact){ const K=trendData(); if(!K) return ''; const capR=compact?3:(innerWidth<640?5:8), capF=compact?3:(innerWidth<640?3:4), hmB=m=>{ const c=(Math.round(m)+BH0*60)%1440, h=Math.floor(c/60); return (h%12||12)+':'+String(c%60).padStart(2,'0')+(h<12?' am':' pm'); }; if(K.wait){ if(!DG.busy) setTimeout(()=>dgLoad(K.wait),0); return `<div class="card wide trnow"><h2>📈 Trending now</h2><p class="note">Loading the last 4 ${rpWd(DAY)}s…</p></div>`; }
   const hl=h=>{ const c=(h+BH0)%24; return (c%12||12)+(c<12?' am':' pm'); };
   const what=K.sel==='now'?'by this time':K.sel==='day'?'whole day':'at '+hl(K.sel)+'–'+hl(K.sel+1);
@@ -2110,11 +2110,16 @@ function hbars(H,lo,hi,max,other,otherTag,cls,height,avgH,F,U,LG){ const n=hi-lo
     return wrap||uv(i)>0||(LG&&LG[i]>0)||cur(i)?`<div class="bc">${bar}${ub(i,v,nolab(i))}${lb(i,v)}${mk(i)}${cur(i)?cl(i,v,v+uv(i)+((LG&&LG[i])||0)):''}</div>`:bar; }).join('')+'</div>'; }
 /* the same weekday's hourly average, from the day index (no reads) */
 /* v333: what "usual" means on Sales by hour, Running total and the hour sheet — one switch (CMPSEL, localStorage hayat-cmpsel) */
-let CMPSEL='wd4'; try{ CMPSEL=localStorage.getItem('hayat-cmpsel')||'wd4'; }catch(e){}
+let CMPSEL='fc'; try{ CMPSEL=localStorage.getItem('hayat-cmpsel')||'fc'; if(!localStorage.getItem('hayat-cmpsel-v384')){ CMPSEL='fc'; localStorage.setItem('hayat-cmpsel','fc'); localStorage.setItem('hayat-cmpsel-v384','1'); } }catch(e){}   /* v384 (Majid, 2 Dec): the yardstick is the day's forecast, not 2 similar days */
 const CMP_OPTS=[['wd4','last 4 same weekdays'],['w2','last 2 weeks · every day'],['lastwd','last same weekday'],['wom','same weekday, same week of month'],['sim2','2 most similar days'],['wd','every same weekday']];
-function weekdayAvg(day){ const k=CMPSEL, dow=new Date(day+'T12:00:00').getDay(), wdN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dow];
+function weekdayAvg(day){ let k=CMPSEL; const dow=new Date(day+'T12:00:00').getDay(), wdN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dow];
   const prior=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].hours&&nrev(d)>0).sort();
   let L=null, lab='';
+  if(k==='fc'){ /* v384: hour by hour against the morning forecast (the locked one for today, else the plan made from the days before). Dishes and channels have no forecast, so those readers use days / dlab = the last 4 same weekdays */
+    let H=null; try{ const m0=day===bizToday()&&FCL.day===day&&FCL.doc&&FCL.doc.m0&&FCL.doc.m0.h; if(m0) H=FCL.doc.m0.h.slice(); else { if(!FC_BT) fcBacktest(); const M=fcModel(day); if(M&&M.prof) H=M.prof.map(v=>(v||0)*M.f); } }catch(e){}
+    const D4=prior.filter(d=>new Date(d+'T12:00:00').getDay()===dow).slice(-4);
+    if(H&&H.some(v=>v>0)) return {H:Array.from({length:24},(_,i)=>+H[i]||0),n:1,label:'the morning forecast',days:D4,dlab:'last '+D4.length+' '+wdN,fc:true};
+    k='wd4'; }
   if(k==='wd4'){ L=prior.filter(d=>new Date(d+'T12:00:00').getDay()===dow).slice(-4); lab='last '+L.length+' '+wdN; }
   else if(k==='w2'){ L=prior.slice(-14); lab='last 2 weeks'; }
   else if(k==='lastwd'){ L=prior.filter(d=>new Date(d+'T12:00:00').getDay()===dow).slice(-1); lab=L.length?'last '+wdN+' '+(+L[0].slice(8)):''; }
@@ -2129,10 +2134,10 @@ function weekdayAvg0(day){ const dow=new Date(day+'T12:00:00').getDay(); const d
   const A=Array(24).fill(0); days.forEach(d=>INDEX[d].hours.forEach((v,i)=>A[i]+=v||0)); return {H:A.map(v=>v/days.length),n:days.length}; }
 /* v378 (Majid, 1 Dec): ONE "usual" for Sales by hour, Running total, the takeaway lines and Trending (CMPSEL). The hours stay 12 pm - 12 am whatever is compared. */
 function hfix(...Hs){ let lo=(12-BH0+24)%24, hi=(24-BH0)%24; Hs.forEach(H=>(H||[]).forEach((v,i)=>{ if(v>0){ lo=Math.min(lo,i); hi=Math.max(hi,i); } })); return [lo,hi]; }
-const CMP_CH=[['wd4','4 same days'],['lastwd','last same day'],['y1','previous day'],['d7','last 7 days'],['wkd','weekdays / weekend'],['w2','last 2 weeks'],['wom','same week of month'],['sim2','2 similar days']];
+const CMP_CH=[['fc','forecast'],['wd4','4 same days'],['lastwd','last same day'],['y1','previous day'],['d7','last 7 days'],['wkd','weekdays / weekend'],['w2','last 2 weeks'],['wom','same week of month'],['sim2','2 similar days']];
 function cmpChips(){ let W=null; try{ W=OV.avg?weekdayAvg(DAY):null; }catch(e){} const we=[0,6].includes(new Date(DAY+'T12:00:00').getDay());
   const dl=W&&W.days&&W.days.length?W.days.map(d=>(+d.slice(8))+' '+new Date(d+'T12:00:00').toLocaleDateString('en-IN',{month:'short'})):null;
-  return `<div class="chips cmpchips"><span class="n">Usual =</span>${CMP_CH.map(([k,l])=>`<button type="button" class="chip${CMPSEL===k&&OV.avg?' on':''}" data-cmpchip="${k}">${k==='wkd'?(we?'weekend days':'weekdays'):l}</button>`).join('')}</div>${dl?`<div class="cmpdays">usual = ${esc(W.label)} · ${dl.length>6?dl[0]+' to '+dl[dl.length-1]:dl.join(', ')}</div>`:''}`; }
+  return `<div class="chips cmpchips"><span class="n">Usual =</span>${CMP_CH.map(([k,l])=>`<button type="button" class="chip${CMPSEL===k&&OV.avg?' on':''}" data-cmpchip="${k}">${k==='wkd'?(we?'weekend days':'weekdays'):l}</button>`).join('')}</div>${W&&W.fc?`<div class="cmpdays">usual = the morning forecast · ${kfmt(W.H.reduce((a,b)=>a+b,0))} for the day, hour by hour${W.days.length?' · dishes and channels compare with '+esc(W.dlab):''}</div>`:dl?`<div class="cmpdays">usual = ${esc(W.label)} · ${dl.length>6?dl[0]+' to '+dl[dl.length-1]:dl.join(', ')}</div>`:''}`; }
 function cmpLine(H,U,wa){ if(!wa||!wa.H) return null; const live=DAY===bizToday(), nowH=live?Math.floor(bizMin(NOW)/60):23, fr=live?(bizMin(NOW)%60)/60:1, D=Array(24).fill(null); let me=0, us=0;
   for(let i=0;i<24;i++){ if(i>nowH) break; const t=(H[i]||0)+(U&&U.H?U.H[i]||0:0), a=(wa.H[i]||0)*(i===nowH?fr:1); if(!(t>0)&&!(a>0)) continue; D[i]=t-a; me+=t; us+=a; }
   const run=sg=>{ let best=null, cur=null; for(let i=0;i<=nowH;i++){ const v=D[i]; if(v!=null&&sg*v>150){ cur=cur?[cur[0],i,cur[2]+v]:[i,i,v]; if(!best||Math.abs(cur[2])>Math.abs(best[2])) best=cur.slice(); } else cur=null; } return best; };
