@@ -1450,3 +1450,10 @@ What that means, and what to say if it comes up:
 - NOT merged: Compare (its "last 7 days / two days" page is different content from the period chart's "compare with"). Group C (never-tapped cards) untouched. Nothing was deleted from the code: newOrders, unrealized, dishPace, chFc, newsTop still exist.
 - TRAP: a bash heredoc into Python halves backslashes even with a quoted 'EOF' on this PC (Git Bash) - write chr(92) or keep backslashes out of patch scripts.
 - Test: session harness, laptop width (the pane's phone switch hangs), both layouts: Live and Sales card lists as above, every merged page and each old link (trend, growth, similar, traffic) draws, no card errors. Phone width and a live service day not tested. Repo Playwright suites not run.
+
+## v392 — Trending "Today so far" fixed · 5 biggest bills · Sales: by hour, running total, then Trending
+- Majid, 3 Dec. Trending (trendData): on a live day the "Today so far" chip compared today up to now with the usual WHOLE day (v = 1440), so almost nothing could rise. Now v = now for 'day' too: every dish sold today so far vs the usual by the same time; rows show bills and "last sold" instead of the last-30-min column (that column stays on "Now"). Past days unchanged (whole day).
+- bigBills(): the 5 biggest customer bills of the shown day, biggest first, "5 biggest bills · ₹X (n% of sales)" — was every bill of ₹2,000+ (BIGB), newest first, 6 shown. BIGB is still used by the Why sheet.
+- Sales order (both layouts): top box → 5 biggest bills → Sales by hour → Running total → Trending → Sales trend → Top dishes … owner-ux.js FIX: hourly −30, runLine / chRun −20, trendNow −15, stCard −10.
+- Asked, not built: whether Sales trend belongs on Dishes (no - it is money per day, not dishes) and whether Top dishes on Sales repeats the Dishes tab (yes).
+- Test: session harness, 2 Dec as the shown day, laptop width: order as above, 5 bills ₹4,700 … ₹1,620, Trending whole day rows with bills / last sold, no card errors. The live-day "Today so far" path was NOT run (the harness has no live day). Phone width not tested. Repo Playwright suites not run.
