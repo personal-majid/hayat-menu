@@ -1437,3 +1437,9 @@ What that means, and what to say if it comes up:
 
 ## v389 — classic layout: Live gets the short strip too
 - Majid, 3 Dec: his iPhone (Safari) showed the full Sales top box on Live while Firefox on the laptop showed the one-line strip — the layout choice (hayat-classic) is per device. kpis(): in CLASSIC the Live tab now draws liveStrip() instead of todayBox() (Sales keeps the full box; the rest of classic Live is unchanged: big bills, forecast check, Average a day, More numbers).
+
+## v390 — classic Live without Sales repeats · busy tables on the 🍽 icon
+- Majid, 3 Dec: "large bills are still repeating on live" (his phone is on the classic layout). kpis(): CLASSIC + Live returns only staleBar + liveStrip + forecast settings / traffic hint — Big bills, Forecast check and More numbers stay on Sales. Classic "More live details" no longer has Days like today (Sales has it). Classic Sales unchanged.
+- tblBadge() (called from ordBadge): #tblN on the 🍽 button = distinct dine tables with an open / due bill today (a bill without a table number counts as one); title "n of m tables busy". Dine colour (--k-dine), so it does not read like the red new-orders count.
+- TRAP hit while building: `if(a) if(b) return x; return y+kpis('more')` made kpis('more') call itself forever (stack overflow in every card after it). Keep the part!=='more' guard on BOTH returns.
+- Test: session harness, classic layout, 2 Dec as the shown day, laptop width: Live cards = strip, needs you, news, tables, new orders … (no bigBills / fcCheck / likeCard / More numbers), Sales still has them, no card errors. The badge number was only checked for size and place (the page script is not reachable from the test pane and the harness has no live day) — its count is unverified on a live day. Phone width not re-tested (the pane's size switch hung). Repo Playwright suites not run.
