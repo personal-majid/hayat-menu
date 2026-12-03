@@ -543,6 +543,13 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 .card[data-ck]{border-left:3px solid var(--cx,var(--line))}
 .card[data-ck]>h2{color:color-mix(in srgb,var(--cx,var(--muted)) 78%,var(--text))}
 .lgcard{border-left:3px solid var(--c-floor)} .bigb{border-left:3px solid var(--c-sales);padding-left:8px;border-radius:4px}
+.pc{font-weight:700} .pc.up{color:var(--k-up)} .pc.dn{color:var(--k-dn)} .pc.fl{color:var(--muted);font-weight:600}
+.hpend{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:2px 0 8px;padding:6px 8px;border:1px dashed var(--k-fc);border-radius:9px;background:var(--k-fcbg);color:var(--k-fc);font-size:13px} .hpend b{font-size:15px} .hpend span{font-size:12px;opacity:.9} .hpend.done{border-style:solid;border-color:var(--line);background:none;color:var(--muted)}
+.hwsheet .hwn{margin:0 0 6px;gap:4px} .hwx{display:grid;gap:1px;font-size:9.5px;color:var(--muted);text-align:center;margin:2px 0}
+.hwr{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:5px 0 3px;color:inherit;font:inherit;cursor:pointer} .hwr.we{background:color-mix(in srgb,var(--c-sales) 6%,transparent)} .hwr.cur .hwl b{color:var(--c-sales)}
+.hwl{display:flex;align-items:baseline;gap:6px;font-size:12px} .hwl i{font-style:normal;font-weight:700;margin-left:auto} .hwl em{font-style:normal;font-weight:700;font-size:11px;min-width:34px;text-align:right} .hwl em.up{color:var(--k-up)} .hwl em.dn{color:var(--k-dn)} .hwl em.fl{color:var(--muted)} .hwl small{color:var(--muted)}
+.hwb{display:grid;gap:1px;align-items:end;height:44px;margin-top:2px} .hwb i{display:block;background:color-mix(in srgb,var(--c-sales) 55%,var(--card));border-radius:2px 2px 0 0;min-width:0} .hwb i.pk{background:var(--c-sales)}
+@media(max-width:640px){ .hwb{height:38px} .sheet.hwsheet{padding-left:10px;padding-right:10px} }
 .ckey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin:10px 2px 0} .ckey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 
 .layfoot{text-align:center;margin:18px 0 6px}
@@ -703,12 +710,12 @@ details.moreg>.grid,details.moreg>.kpis{padding:10px 10px 12px}
 .card .scroll::-webkit-scrollbar-thumb{background:var(--line2);border-radius:99px}
 .search,.fld{min-height:42px;border-radius:11px}
 @media(max-width:640px){
- .wrap{padding:10px 11px calc(var(--dockh,120px) + 18px)}
- .grid{gap:10px}
- .card{padding:13px;border-radius:15px}
+ .wrap{padding:8px 8px calc(var(--dockh,120px) + 18px)}
+ .grid{gap:8px}
+ .card{padding:11px 10px;border-radius:14px}
  .card h2{font-size:13.5px}
  .pghead b{font-size:21px}
- .tbox{padding:13px 12px;margin-bottom:10px}
+ .tbox{padding:11px 10px;margin-bottom:8px}
  .tbn>b{font-size:34px}
  .tbt{font-size:12.5px}
  .tbt td{padding:7px 2px}
@@ -769,7 +776,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v394';
+const BOARD='v395';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -805,7 +812,7 @@ const isStaff=r=>{ const rem=String(r.remarks||'').trim(); const w=rem.split(/\s
   return false; };
 /* v383 (Majid, 2 Dec): "KING FISH 300 / 450 / 550" are ONE dish - the number is the price of that piece (checked on the bills: it is what was charged).
    Seafood names ending in a 3-4 digit number lose the number here, once, for the whole app; i.n0 keeps what VMENU wrote. VARP = dishes priced by the piece. */
-const SEA_RE=/FISH|PRAWN|POMFRET|AILA|AYALA|SQUID|KOONTHAL|MATHI|HAMMOOR|CHEMBALLY|MANDAL|CRAB|NEYMEEN/, VARP={};
+const SEA_RE=/FISH|PRAWN|POMFRET|AILA|AYALA|SQUID|KOONTHAL|KANAVA|MATHI|SARDINE|MACKEREL|HAMMOOR|HAMOUR|CHEMBALLY|MANDAL|CRAB|NJANDU|MEEN|AVOLI|CHOORA|TUNA|NATHOLI|KOZHUVA|ANCHOVY|CHEMMEEN|KONJU|LOBSTER|SEER|SNAPPER|SHERI|SRAVU|SHARK|SALMON|BASA|TILAPIA|MUSSEL|KALLUMMAKKAYA|KAKKA|SEA ?FOOD/, VARP={};   /* v395: more fish names, so a new fish on the menu lands with the fish */
 function dishName(n){ const u=String(n||'').trim().replace(/\s+/g,' '), m=u.match(/^(.*\D) (\d{3,4})$/); if(m&&SEA_RE.test(u.toUpperCase())){ const b=m[1].trim(); VARP[b.toUpperCase()]=1; return b; } return n; }
 function prep(doc){ if(doc&&doc.records) Object.values(doc.records).forEach(r=>{ (r.items||[]).forEach(i=>{ if(i&&i.n&&i.n0===undefined){ i.n0=i.n; i.n=dishName(i.n); } }); if(!r.kindRaw) r.kindRaw=r.kind; const dn=r.kindRaw!=='delivery'&&r.kindRaw!=='dine'&&DELIV_WORDS.test(String(r.remarks||'').trim()); r.viaNote=dn; r.kind=dn?'delivery':isStaff(r)?'staff':r.kindRaw; }); return doc; }
 
@@ -1956,7 +1963,7 @@ function tblView(){ let b=document.getElementById('tblv'); if(!TBLV){ if(b) b.re
   b.querySelector('.tblvb').scrollTop=sy; }
 document.addEventListener('click',e=>{ if(!e.target.closest) return; if(e.target.closest('#tblBtn')){ TBLV=TBLV===true?false:true; tblView(); } else if(e.target.closest('#ordBtn')){ TBLV=TBLV==='ord'?false:'ord'; tblView(); } });
 function tblBadge(){ const el=document.getElementById('tblN'); if(!el) return; let n=0, t=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const S=new Set(); Object.entries(DOC.records).forEach(([k,r])=>{ if(r.kind==='dine'&&(r.status==='open'||r.status==='due')) S.add(r.table||k); }); n=S.size; t=FLOOR&&FLOOR.tables?FLOOR.tables.filter(x=>x.active).length:0; } }catch(e){} el.hidden=!n; el.textContent=n; const b=document.getElementById('tblBtn'); if(b) b.title=n?(n+(t?' of '+t:'')+' tables busy · live tables and counter'):'live tables and counter'; }   /* v390: busy tables on the icon */
-function ordBadge(){ try{ tblBadge(); }catch(e){} const el=document.getElementById('ordN'); if(!el) return; let n=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const now=tsNow(); n=Object.values(DOC.records).filter(r=>isSale(r)&&r.createdAt&&mins(r.createdAt,now)>=0&&mins(r.createdAt,now)<=15).length; } }catch(e){} el.hidden=!n; el.textContent=n; }
+function ordBadge(){ try{ tblBadge(); }catch(e){} try{ pctPaint(); }catch(e){} const el=document.getElementById('ordN'); if(!el) return; let n=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const now=tsNow(); n=Object.values(DOC.records).filter(r=>isSale(r)&&r.createdAt&&mins(r.createdAt,now)>=0&&mins(r.createdAt,now)<=15).length; } }catch(e){} el.hidden=!n; el.textContent=n; }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&TBLV){ TBLV=false; tblView(); } });
 function lastGap(){ if(DAY!==bizToday()) return ''; const L=recs().filter(r=>r.kind!=='staff'&&r.status!=='void'&&r.status!=='cancelled');
   const nw=L.filter(r=>r.createdAt).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0], pd=L.filter(r=>r.status==='settled'&&r.settledAt).sort((a,b)=>String(b.settledAt).localeCompare(String(a.settledAt)))[0];
@@ -2129,6 +2136,26 @@ const kfmt=v=>v>=1e5?'₹'+(v/1e5).toFixed(v%1e5?1:0)+'L':v>=1000?'₹'+(v/1000)
 function yscale(max,fmt){ if(!(max>0)) return {top:1,step:1,html:''}; const raw=max/4, p=Math.pow(10,Math.floor(Math.log10(raw))), m=raw/p, step=(m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p; const top=Math.ceil(max/step-0.02)*step; let out=''; for(let v=step; v<=top*1.001; v+=step){ const pc=100*v/top; out+=`<i class="yg mn" style="bottom:${100*(v-step/2)/top}%"></i><i class="yg" style="bottom:${pc}%"></i><b class="yl" style="bottom:${pc}%">${(fmt||kfmt)(v)}</b>`; } return {top,step,html:out}; }
 function ygrid(max,fmt){ return yscale(max,fmt).html; }
 let HCUT=null;   /* v364: set by hourly() just before it calls hbars — each hour's bills (amount, channel) for the thin cut lines */
+/* v395 (Majid, 3 Dec): "in Sales by hour I need how much pending business is expected" + "an icon... a pop-up with the sale-by-hour
+   graph one below the other for a week, options for 2 weeks or a month". */
+function hPend(){ if(DAY!==bizToday()||MODE!=='day') return ''; let F=null; try{ F=fcToday(); }catch(e){} if(!F) return ''; const R=Array.isArray(F.rest)?F.rest:[], rest=R.reduce((a,b)=>a+(+b||0),0), nowH=F.nowH!=null?F.nowH:Math.floor(bizMin(NOW)/60), th=+R[nowH]||0, so=recs().filter(isSale).reduce((a,r)=>a+saleV(r),0);
+  if(rest<300) return `<div class="hpend done">🏁 Nothing more expected today · the day stands at <b>${kfmt(so)}</b></div>`;
+  return `<div class="hpend">⏳ Still expected today <b>~${kfmt(Math.round(rest/100)*100)}</b><span>~${kfmt(Math.round(th/100)*100)} in this hour · ~${kfmt(Math.round((rest-th)/100)*100)} after</span><span>by closing <b>~${kfmt(Math.round((so+rest)/100)*100)}</b></span></div>`; }
+const HW={n:7}; try{ const v=+localStorage.getItem('hayat-hw'); if(v===7||v===14||v===30) HW.n=v; }catch(e){}
+function hweekSheet(){ const old=document.getElementById('hwk'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='hwk';
+  const lo=(12-BH0+24)%24, hi=(24-BH0)%24, cols=hi-lo+1, end=DAY&&!String(DAY).includes('→')?DAY:bizToday(), days=Object.keys(INDEX).filter(d=>d<=end&&(INDEX[d].hours||[]).some(v=>v>0)).sort().slice(-HW.n).reverse();
+  const hl=i=>{ const c=(i+BH0)%24; return (c%12||12)+(c<12?'a':'p'); }; let mx=1; days.forEach(d=>{ for(let i=lo;i<=hi;i++) mx=Math.max(mx,+INDEX[d].hours[i]||0); });
+  const tot=days.reduce((a,d)=>a+nrev(d),0), avg=days.length?tot/days.length:0, gc=`grid-template-columns:repeat(${cols},minmax(0,1fr))`;
+  const row=d=>{ const H=INDEX[d].hours, t=nrev(d), dt=new Date(d+'T12:00:00'), we=dt.getDay()===0||dt.getDay()===6, pk=H.reduce((b,v,i)=>i>=lo&&i<=hi&&v>(H[b]||0)?i:b,lo), p=avg>0?Math.round(100*(t/avg-1)):0, today=d===bizToday();
+    return `<button type="button" class="hwr${we?' we':''}${d===end?' cur':''}" data-hwday="${d}"><span class="hwl"><b>${esc(dt.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))}</b>${today?' <small>so far</small>':''}<i>${kfmt(t)}</i>${today?'':`<em class="${p>=5?'up':p<=-5?'dn':'fl'}">${p>=0?'+':'−'}${Math.abs(p)}%</em>`}</span><span class="hwb" style="${gc}">${Array.from({length:cols},(_,k)=>{ const v=+H[lo+k]||0; return `<i class="${lo+k===pk&&v>0?'pk':''}" style="height:${Math.max(v>0?4:0,Math.round(100*v/mx))}%" title="${hl(lo+k)} ${kfmt(v)}"></i>`; }).join('')}</span></button>`; };
+  const ax=`<div class="hwx" style="${gc}">${Array.from({length:cols},(_,k)=>`<span>${hl(lo+k)}</span>`).join('')}</div>`;
+  box.innerHTML=`<div class="sheet hwsheet"><h2>Sales by hour · day by day <button class="x" id="hwX">✕</button></h2><div class="chips hwn">${[[7,'1 week'],[14,'2 weeks'],[30,'Month']].map(c=>`<button type="button" class="chip${HW.n===c[0]?' on':''}" data-hwn="${c[0]}">${c[1]}</button>`).join('')}</div>
+    <p class="note">${days.length} days up to ${esc(rpName(end))} · average ${kfmt(avg)} a day · same scale for every day, tallest bar = ${kfmt(mx)} · dark bar = that day's best hour · % = against this list's average · tap a day to open it</p>${ax}${days.map(row).join('')||'<p class="note">No days with sales yet.</p>'}${days.length>6?ax:''}</div>`;
+  document.body.appendChild(box); box.onclick=e=>{ if(e.target===box||e.target.id==='hwX'){ box.remove(); return; } const c=e.target.closest('[data-hwn]'); if(c){ HW.n=+c.dataset.hwn; try{ localStorage.setItem('hayat-hw',String(HW.n)); }catch(x){} hweekSheet(); return; } const r=e.target.closest('[data-hwday]'); if(r){ box.remove(); MODE='day'; TAB='sales'; setDay(r.dataset.hwday); render(); } }; }
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-hweek]')){ e.preventDefault(); hweekSheet(); } });
+/* coloured numbers (Majid, 3 Dec): every +n% / −n% in the sales and dish cards reads green / red, grey inside ±5% */
+function pctPaint(){ const RX=/(^|[^\w.])([+\u2212-]\d+(?:\.\d+)?%)/; document.querySelectorAll('#main .take,#main .trrow,#main .tbses,#main .lvstrip,#main .dgmr,#main .stbox,#main .hpend,#main .cmpdays,#main .bigbh').forEach(el=>{ const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT), L=[]; let n; while((n=tw.nextNode())) if(RX.test(n.nodeValue)&&!(n.parentNode.closest&&n.parentNode.closest('.pc,.up,.dn,.trt'))) L.push(n);
+  L.forEach(t=>{ let rest=t.nodeValue, m, f=document.createDocumentFragment(); while((m=RX.exec(rest))){ const at=m.index+m[1].length, v=parseFloat(m[2].replace('\u2212','-')); f.appendChild(document.createTextNode(rest.slice(0,at))); const sp=document.createElement('span'); sp.className='pc '+(v>=5?'up':v<=-5?'dn':'fl'); sp.textContent=m[2]; f.appendChild(sp); rest=rest.slice(at+m[2].length); } f.appendChild(document.createTextNode(rest)); t.parentNode.replaceChild(f,t); }); }); }
 function hbars(H,lo,hi,max,other,otherTag,cls,height,avgH,F,U,LG){ const n=hi-lo+1; const Y=yscale(max); max=Y.top; const CUT=HCUT; HCUT=null;
   const segs=(i,v)=>{ const L=CUT&&CUT[i]; if(!L||!L.length||!(v>0)) return ''; const tot=L.reduce((a,x)=>a+x[0],0); if(!(tot>0)) return ''; const px=(height||200)*v/max; if(!OV.ch&&px/L.length<3) return '';
     let c=0; return L.map(([a,k])=>{ const b=100*c/tot, h=100*a/tot; c+=a; return `<i class="bseg${OV.ch?' k'+k:''}" style="bottom:${b.toFixed(2)}%;height:${h.toFixed(2)}%"></i>`; }).join(''); };
@@ -2978,7 +3005,7 @@ function hourly(){
   if(showA&&wa) hk.push(`<span><i class="hk avl"></i>${esc((wa.label)||('avg '+dow))}</span>`);
   if(showY&&HY) hk.push('<span><i class="hk yl"></i>yesterday</span>');
   const hkey=`<div class="hkey">${hk.join('')}</div>`;
-  return `<div class="card hourcard"><h2>Sales by hour ${span||DAY===undefined?'':`<button type="button" class="slbtn${SL.open?' on':''}" id="slTog2" title="time slider: see the day as it stood at any time">⏱</button>`}<span class="n">${span?'avg per day · '+nd+' days':'tap an hour · <a href="#" data-rpgo>▶ replay the day</a>'}</span></h2>${span?'':cmpChips()+(CD?CD.html:'')+SAFE(takeHour,'takeHour')()}${(()=>{ if(!span){ const C=Array.from({length:24},()=>[]); SR.filter(r=>normal(r)).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))).forEach(r=>rparts(r).forEach(([t,a])=>{ const i=bh(t); if(i>=0&&a>0) C[i].push([a,r.kind==='dine'||r.kind==='delivery'?r.kind:'counter']); })); HCUT=C; } return ''; })()}${hbars(H,lo,hi,max,showY?HY:null,'y ',null,span?180:210,showA?wa.H:null,F,U,HL)}${hx(lo,hi)}${CD?`<div class="hx axed hdiff" style="grid-template-columns:repeat(${hi-lo+1},1fr)">`+Array.from({length:hi-lo+1},(_,j)=>{ const v=CD.D[lo+j]; if(v==null) return '<span></span>'; const a=Math.abs(v); return `<span class="${v>=300?'up':v<=-300?'dn':''}">${a<50?'0':(v>0?'+':'−')+(a/1000).toFixed(1)}</span>`; }).join('')+'</div><div class="hdnote">± row = each hour against usual, ₹K · dark step line = usual</div>':''}${span?'':SAFE(roadStrip,'roadStrip')(lo,hi)}${hkey}${ov}${lgNote}${span?'':lgStrip()}${span?'':hourCompare(H)}</div>`;
+  return `<div class="card hourcard"><h2>Sales by hour ${span||DAY===undefined?'':`<button type="button" class="slbtn${SL.open?' on':''}" id="slTog2" title="time slider: see the day as it stood at any time">⏱</button><button type="button" class="slbtn" data-hweek title="sales by hour, day by day: 1 week, 2 weeks or a month">📅</button>`}<span class="n">${span?'avg per day · '+nd+' days':'tap an hour · <a href="#" data-rpgo>▶ replay the day</a>'}</span></h2>${span?'':cmpChips()+(CD?CD.html:'')+SAFE(takeHour,'takeHour')()+SAFE(hPend,'hPend')()}${(()=>{ if(!span){ const C=Array.from({length:24},()=>[]); SR.filter(r=>normal(r)).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))).forEach(r=>rparts(r).forEach(([t,a])=>{ const i=bh(t); if(i>=0&&a>0) C[i].push([a,r.kind==='dine'||r.kind==='delivery'?r.kind:'counter']); })); HCUT=C; } return ''; })()}${hbars(H,lo,hi,max,showY?HY:null,'y ',null,span?180:210,showA?wa.H:null,F,U,HL)}${hx(lo,hi)}${CD?`<div class="hx axed hdiff" style="grid-template-columns:repeat(${hi-lo+1},1fr)">`+Array.from({length:hi-lo+1},(_,j)=>{ const v=CD.D[lo+j]; if(v==null) return '<span></span>'; const a=Math.abs(v); return `<span class="${v>=300?'up':v<=-300?'dn':''}">${a<50?'0':(v>0?'+':'−')+(a/1000).toFixed(1)}</span>`; }).join('')+'</div><div class="hdnote">± row = each hour against usual, ₹K · dark step line = usual</div>':''}${span?'':SAFE(roadStrip,'roadStrip')(lo,hi)}${hkey}${ov}${lgNote}${span?'':lgStrip()}${span?'':hourCompare(H)}</div>`;
 }
 
 /* v381 (Majid OK'd the clean-up, 1 Dec): Bills per hour is a SWITCH on Sales by hour, not a second chart.
@@ -6232,10 +6259,10 @@ function dgIng(n,t){ if(/KING ?FISH/.test(n)) return 'King fish'; if(/PRAWN/.tes
   if(/BEEF|MUTTON/.test(n)) return 'Beef & mutton'; if(/drinks|Tea/.test(t)) return 'Drinks'; if(t==='Mandi rice') return 'Rice, breads & other';
   if(/CHICKEN|ALFAHAM|ALFHAM|SHAWAYA|BROAST/.test(n)||/^(Alfaham|Chicken|Peri|Broast|Biriyani)/.test(t)) return 'Chicken'; return 'Rice, breads & other'; }
 function dgFam(n,v){ n=String(n||'').toUpperCase(); const t=dgType(n); return (v||DGV)==='ing'?dgIng(n,t):t; }
-function dgvSw(){ return `<div class="chips dgvsw"><button type="button" class="chip${DGV!=='ing'?' on':''}" data-dgv="type">By dish type</button><button type="button" class="chip${DGV==='ing'?' on':''}" data-dgv="ing">By ingredient</button><small>${DGV==='ing'?'King fish = its mandi + meals + pieces together':'King fish mandi counts as a mandi, King fish meals as Meals'}</small></div>`; }
+function dgvSw(){ return `<div class="chips dgvsw"><button type="button" class="chip${DGV!=='ing'?' on':''}" data-dgv="type">By dish type</button><button type="button" class="chip${DGV==='ing'?' on':''}" data-dgv="ing">By ingredient</button><small>${DGV==='ing'?'King fish, Prawns and Other fish shown apart':'every fish dish (mandi, meals, pieces, prawns) is in Fish & seafood'}</small></div>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-dgv]'); if(!b) return; e.preventDefault(); DGV=b.dataset.dgv==='ing'?'ing':'type'; try{ localStorage.setItem('hayat-dgv',DGV); }catch(x){} renderNow(); });
 function dgType(n){
-  if(SEA_RE.test(n)){ if(/MANDH?I/.test(n)) return /KING ?FISH/.test(n)?'King fish mandi':'Peri Peri, Honey & other mandi'; if(/MEALS/.test(n)) return 'Meals'; if(/BIRIYANI|BIRYANI/.test(n)) return 'Biriyani'; return 'Fish & seafood'; }
+  if(SEA_RE.test(n)) return 'Fish & seafood';   /* v395 (Majid, 3 Dec): every fish dish in the same fish group - king fish mandi, fish meals, fish biriyani, pieces, prawns. 'By ingredient' still splits King fish / Prawns / Other fish */
   if(/BEEF|MUTTON/.test(n)) return 'Beef & mutton';
   if(/^ALFAHAM MANDH?I/.test(n)) return 'Alfaham Mandi';
   if(/^CHICKEN MANDH?I/.test(n)) return 'Chicken Mandi';
