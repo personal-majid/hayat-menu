@@ -549,7 +549,24 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 .hwr{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:5px 0 3px;color:inherit;font:inherit;cursor:pointer} .hwr.we{background:color-mix(in srgb,var(--c-sales) 6%,transparent)} .hwr.cur .hwl b{color:var(--c-sales)}
 .hwl{display:flex;align-items:baseline;gap:6px;font-size:12px} .hwl i{font-style:normal;font-weight:700;margin-left:auto} .hwl em{font-style:normal;font-weight:700;font-size:11px;min-width:34px;text-align:right} .hwl em.up{color:var(--k-up)} .hwl em.dn{color:var(--k-dn)} .hwl em.fl{color:var(--muted)} .hwl small{color:var(--muted)}
 .hwb{display:grid;gap:1px;align-items:end;height:44px;margin-top:2px} .hwb i{display:block;background:color-mix(in srgb,var(--c-sales) 55%,var(--card));border-radius:2px 2px 0 0;min-width:0} .hwb i.pk{background:var(--c-sales)}
-@media(max-width:640px){ .hwb{height:38px} .sheet.hwsheet{padding-left:10px;padding-right:10px} }
+@media(max-width:640px){ .hwb{height:38px} .sheet.hwsheet{padding-left:10px;padding-right:10px}
+/* v398: day-by-day sheet - stat boxes, forecast bars, hour lines and the now line down every day */
+.hwst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 6px} @media (min-width:700px){ .hwst{grid-template-columns:repeat(5,minmax(0,1fr))} }
+.hwst>div{border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-width:0} .hwst small{display:block;font-size:10.5px;color:var(--muted)} .hwst b{display:block;font-size:17px;line-height:1.2} .hwst span{display:block;font-size:10.5px;color:var(--muted);line-height:1.25}
+.hwst em,.hwl em{font-style:normal;font-weight:700} .hwst em.up{color:var(--k-up)} .hwst em.dn{color:var(--k-dn)}
+.hwl em.fx{color:var(--fcink,#2b62c4);min-width:0;font-size:11.5px}
+.hwb>span{display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}
+.hwb i.fc{background:color-mix(in srgb,var(--fcink,#2b62c4) 20%,var(--card));border:1.5px dashed var(--fcink,#2b62c4);border-bottom:0;box-sizing:border-box}
+.hwsheet .hwb{height:48px}
+.hwst>div:last-child:nth-child(odd){grid-column:1/-1}
+.hwb i.fc+i{border-radius:0}
+.hwrows{position:relative}
+.hwg{position:absolute;inset:0;display:grid;gap:1px;pointer-events:none}
+.hwg span{border-left:1px solid var(--line);opacity:.55} .hwg span:first-child{border-left:0}
+.hwnow{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #d0342c;pointer-events:none;z-index:2}
+.hwnt{position:relative;height:16px} .hwnt b{position:absolute;top:0;transform:translateX(-50%);font-size:10.5px;color:#d0342c;white-space:nowrap}
+.hwr{position:relative}
+ }
 
 /* v396: now label above the plot + now line · yesterday in its own colour · stronger card colours */
 :root{--ycol:#b0238f} @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--ycol:#f08bd0} } :root[data-theme="dark"]{--ycol:#f08bd0}
@@ -790,7 +807,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v397';
+const BOARD='v398';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -2163,18 +2180,44 @@ let HCUT=null;   /* v364: set by hourly() just before it calls hbars — each ho
 function hPend(){ if(DAY!==bizToday()||MODE!=='day') return ''; let F=null; try{ F=fcToday(); }catch(e){} if(!F) return ''; const R=Array.isArray(F.rest)?F.rest:[], rest=R.reduce((a,b)=>a+(+b||0),0), nowH=F.nowH!=null?F.nowH:Math.floor(bizMin(NOW)/60), th=+R[nowH]||0, so=recs().filter(isSale).reduce((a,r)=>a+saleV(r),0);
   if(rest<300) return `<div class="hpend done">🏁 Nothing more expected today · the day stands at <b>${kfmt(so)}</b></div>`;
   return `<div class="hpend">⏳ Still expected today <b>~${kfmt(Math.round(rest/100)*100)}</b><span>~${kfmt(Math.round(th/100)*100)} in this hour · ~${kfmt(Math.round((rest-th)/100)*100)} after</span><span>by closing <b>~${kfmt(Math.round((so+rest)/100)*100)}</b></span></div>`; }
-const HW={n:7}; try{ const v=+localStorage.getItem('hayat-hw'); if(v===7||v===14||v===30) HW.n=v; }catch(e){}
-function hweekSheet(){ const old=document.getElementById('hwk'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='hwk';
-  const lo=(12-BH0+24)%24, hi=(24-BH0)%24, cols=hi-lo+1, end=DAY&&!String(DAY).includes('→')?DAY:bizToday(), days=Object.keys(INDEX).filter(d=>d<=end&&(INDEX[d].hours||[]).some(v=>v>0)).sort().slice(-HW.n).reverse();
-  const hl=i=>{ const c=(i+BH0)%24; return (c%12||12)+(c<12?'a':'p'); }; let mx=1; days.forEach(d=>{ for(let i=lo;i<=hi;i++) mx=Math.max(mx,+INDEX[d].hours[i]||0); });
-  const tot=days.reduce((a,d)=>a+nrev(d),0), avg=days.length?tot/days.length:0, gc=`grid-template-columns:repeat(${cols},minmax(0,1fr))`;
-  const row=d=>{ const H=INDEX[d].hours, t=nrev(d), dt=new Date(d+'T12:00:00'), we=dt.getDay()===0||dt.getDay()===6, pk=H.reduce((b,v,i)=>i>=lo&&i<=hi&&v>(H[b]||0)?i:b,lo), p=avg>0?Math.round(100*(t/avg-1)):0, today=d===bizToday();
-    return `<button type="button" class="hwr${we?' we':''}${d===end?' cur':''}" data-hwday="${d}"><span class="hwl"><b>${esc(dt.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))}</b>${today?' <small>so far</small>':''}<i>${kfmt(t)}</i>${today?'':`<em class="${p>=5?'up':p<=-5?'dn':'fl'}">${p>=0?'+':'−'}${Math.abs(p)}%</em>`}</span><span class="hwb" style="${gc}">${Array.from({length:cols},(_,k)=>{ const v=+H[lo+k]||0; return `<i class="${lo+k===pk&&v>0?'pk':''}" style="height:${Math.max(v>0?4:0,Math.round(100*v/mx))}%" title="${hl(lo+k)} ${kfmt(v)}"></i>`; }).join('')}</span></button>`; };
-  const ax=`<div class="hwx" style="${gc}">${Array.from({length:cols},(_,k)=>`<span>${hl(lo+k)}</span>`).join('')}</div>`;
-  box.innerHTML=`<div class="sheet hwsheet"><h2>Sales by hour · day by day <button class="x" id="hwX">✕</button></h2><div class="chips hwn">${[[7,'1 week'],[14,'2 weeks'],[30,'Month']].map(c=>`<button type="button" class="chip${HW.n===c[0]?' on':''}" data-hwn="${c[0]}">${c[1]}</button>`).join('')}</div>
-    <p class="note">${days.length} days up to ${esc(rpName(end))} · average ${kfmt(avg)} a day · same scale for every day, tallest bar = ${kfmt(mx)} · dark bar = that day's best hour · % = against this list's average · tap a day to open it</p>${ax}${days.map(row).join('')||'<p class="note">No days with sales yet.</p>'}${days.length>6?ax:''}</div>`;
-  document.body.appendChild(box); box.onclick=e=>{ if(e.target===box||e.target.id==='hwX'){ box.remove(); return; } const c=e.target.closest('[data-hwn]'); if(c){ HW.n=+c.dataset.hwn; try{ localStorage.setItem('hayat-hw',String(HW.n)); }catch(x){} hweekSheet(); return; } const r=e.target.closest('[data-hwday]'); if(r){ box.remove(); MODE='day'; TAB='sales'; setDay(r.dataset.hwday); render(); } }; }
-document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-hweek]')){ e.preventDefault(); hweekSheet(); } });
+/* v398 (Majid, 3 Dec): the day-by-day sheet grows - current time + stat boxes, Per hour | Running total, a now line and light
+   hour lines running down every day, today's row with its forecast (dashed) and expected close, and two more day lists:
+   the last 8 same weekdays and the days most like today (simDays). HW {n: 7|14|30|'wd8'|'sim', v: 'h'|'run'}. */
+const HW={n:7,v:'h'}; try{ const raw=localStorage.getItem('hayat-hw'); if(raw){ if(raw[0]==='{'){ const o=JSON.parse(raw); if([7,14,30,'wd8','sim'].includes(o.n)) HW.n=o.n; } else if([7,14,30].includes(+raw)) HW.n=+raw; } }catch(e){}
+function hweekSheet(){ const old=document.getElementById('hwk'), keep=old?(old.querySelector('.sheet')||{}).scrollTop||0:0; if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='hwk';
+  const lo=(12-BH0+24)%24, hi=(24-BH0)%24, cols=hi-lo+1, tdy=bizToday(), end=DAY&&!String(DAY).includes('→')?DAY:tdy, nowOn=end===tdy, run=HW.v==='run';
+  const has=d=>!!INDEX[d]&&(INDEX[d].hours||[]).some(v=>v>0), SIMM={}, wdn=new Date(end+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'});
+  let past=[]; if(HW.n==='wd8') past=tmDow(end,8).filter(has).reverse();
+  else if(HW.n==='sim'){ let R=null; try{ R=simDays(); }catch(e){} past=((R&&R.rows)||[]).filter(r=>r.d<end&&has(r.d)&&!(r.special&&r.special.length)).sort((a,b)=>b.match-a.match).slice(0,8).map(r=>{ SIMM[r.d]=Math.round(r.match); return r.d; }); }
+  else past=Object.keys(INDEX).filter(d=>d<end&&has(d)).sort().slice(-HW.n).reverse();
+  const {nowH,frac}=fcNow(); let F=null; if(nowOn){ try{ F=fcToday(); }catch(e){} } const RS=F&&Array.isArray(F.rest)?F.rest:null;
+  const ser=d=>{ const H=INDEX[d].hours||[], isT=d===end&&nowOn, a=[], f=[]; let c=0, cf=0; for(let i=0;i<=hi;i++){ const v=+H[i]||0, r=isT&&RS?Math.max(0,+RS[i]||0):0; if(run){ c+=v; cf+=r; if(i>=lo){ a.push(c); f.push(cf); } } else if(i>=lo){ a.push(v); f.push(r); } } return {a,f}; };
+  const bn=d=>{ const H=INDEX[d].hours||[]; let t=0; for(let i=0;i<nowH;i++) t+=+H[i]||0; return t+(+H[nowH]||0)*frac; };
+  const top=has(end)?[end]:[], all=top.concat(past), S={}; let mx=1; all.forEach(d=>{ const x=S[d]=ser(d); x.a.forEach((v,k)=>{ mx=Math.max(mx,v+x.f[k]); }); });
+  const hl=i=>{ const c=(i+BH0)%24; return (c%12||12)+(c<12?'a':'p'); }, gc=`grid-template-columns:repeat(${cols},minmax(0,1fr))`, mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  const avg=mean(past.map(nrev)), avgBy=nowOn?mean(past.map(bn)):0, so=top.length?nrev(end):0, fT=F?Math.max(so,+F.total||0):null, pc=(v,u)=>u>0?Math.round(100*(v/u-1)):null, pcs=p=>p==null?'':`<em class="${p>=5?'up':p<=-5?'dn':'fl'}">${p>=0?'+':'−'}${Math.abs(p)}%</em>`;
+  const sd=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}), tm=new Date(NOW).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+  const row=d=>{ const x=S[d], t=nrev(d), dt=new Date(d+'T12:00:00'), we=dt.getDay()===0||dt.getDay()===6, isE=d===end, isT=isE&&nowOn, H=INDEX[d].hours||[], pk=run?-1:H.reduce((b,v,i)=>i>=lo&&i<=hi&&v>(H[b]||0)?i:b,lo);
+    const mid=isT?`<small>so far</small>`:`<small>${SIMM[d]!=null?SIMM[d]+'% alike · ':''}${nowOn?'by now '+kfmt(bn(d)):''}</small>`, right=isT?`<i>${kfmt(t)}</i>${fT!=null&&fT-so>=300?`<em class="fx">→ ~${kfmt(fT)}</em>`:''}`:`<i>${kfmt(t)}</i>${isE?'':pcs(pc(t,avg))}`;
+    return `<button type="button" class="hwr${we?' we':''}${isE?' cur':''}" data-hwday="${d}"><span class="hwl"><b>${esc(sd(d))}</b>${mid}${right}</span><span class="hwb" style="${gc}">${x.a.map((v,k)=>{ const f=x.f[k]; return `<span title="${hl(lo+k)} ${kfmt(v)}${f>0?' + ~'+kfmt(f)+' forecast':''}">${f>0?`<i class="fc" style="height:${Math.max(3,Math.round(100*f/mx))}%"></i>`:''}<i class="${lo+k===pk&&v>0?'pk':''}" style="height:${Math.max(v>0?4:0,Math.round(100*v/mx))}%"></i></span>`; }).join('')}</span></button>`; };
+  const ax=`<div class="hwx" style="${gc}">${Array.from({length:cols},(_,k)=>`<span>${hl(lo+k)}</span>`).join('')}</div>`, np=(nowH-lo+frac)/cols, showNow=nowOn&&np>=0&&np<=1, nl=(100*np).toFixed(1);
+  const best=past.slice().sort((a,b)=>nrev(b)-nrev(a)), st=[];
+  if(nowOn){ st.push(`<div><small>Now</small><b>${esc(tm)}</b><span>${esc(sd(end))}</span></div>`);
+    if(top.length) st.push(`<div><small>Today so far</small><b>${kfmt(so)}</b><span>${avgBy>0?pcs(pc(so,avgBy))+' vs these days by now ('+kfmt(avgBy)+')':'—'}</span></div>`);
+    if(fT!=null) st.push(`<div><small>Expected close</small><b>~${kfmt(fT)}</b><span>${fT-so>=300?'~'+kfmt(fT-so)+' still to come':'nothing more expected'}${avg>0?' · '+pcs(pc(fT,avg))+' vs their close':''}</span></div>`); }
+  else if(top.length) st.push(`<div><small>${esc(sd(end))}</small><b>${kfmt(so)}</b><span>${avg>0?pcs(pc(so,avg))+' vs these days':''}</span></div>`);
+  if(past.length){ st.push(`<div><small>These ${past.length} days</small><b>${kfmt(avg)}</b><span>average close</span></div>`); st.push(`<div><small>Best · weakest</small><b>${kfmt(nrev(best[0]))}</b><span>${esc(sd(best[0]))} · weakest ${kfmt(nrev(best[best.length-1]))} ${esc(sd(best[best.length-1]))}</span></div>`); }
+  const chip=(a,k,l,on)=>`<button type="button" class="chip${on?' on':''}" data-${a}="${k}">${l}</button>`;
+  box.innerHTML=`<div class="sheet hwsheet"><h2>${run?'Running total':'Sales by hour'} · day by day <button class="x" id="hwX">✕</button></h2>
+    <div class="chips hwn">${chip('hwv','h','Per hour',!run)}${chip('hwv','run','Running total',run)}</div>
+    <div class="chips hwn">${chip('hwn',7,'1 week',HW.n===7)}${chip('hwn',14,'2 weeks',HW.n===14)}${chip('hwn',30,'Month',HW.n===30)}${chip('hwn','wd8','Last 8 '+esc(wdn),HW.n==='wd8')}${chip('hwn','sim','Days like today',HW.n==='sim')}</div>
+    ${st.length?`<div class="hwst">${st.join('')}</div>`:''}
+    <p class="note">${run?'each bar = sold from opening up to the end of that hour':'each bar = sold in that hour'} · one scale for every day, tallest = ${kfmt(mx)}${nowOn&&RS?' · dashed = today\'s forecast':''}${run?'':' · dark bar = best hour'} · % = against these days\' average · tap a day to open it</p>
+    ${all.length?`${showNow?`<div class="hwnt"><b style="left:${nl}%">now ${esc(tm)}</b></div>`:''}${ax}<div class="hwrows"><div class="hwg" style="${gc}">${'<span></span>'.repeat(cols)}</div>${showNow?`<i class="hwnow" style="left:${nl}%"></i>`:''}${all.map(row).join('')}</div>${all.length>6?ax:''}`:''}
+    ${past.length?'':`<p class="note">${HW.n==='sim'?'No similar days found yet — this needs some sales today and past days to match.':'No earlier days with sales in this list.'}</p>`}</div>`;
+  document.body.appendChild(box); if(keep) box.querySelector('.sheet').scrollTop=keep;
+  box.onclick=e=>{ if(e.target===box||e.target.id==='hwX'){ box.remove(); return; } const c=e.target.closest('[data-hwn]'), v=e.target.closest('[data-hwv]'); if(c||v){ if(c){ const k=c.dataset.hwn; HW.n=isNaN(+k)?k:+k; try{ localStorage.setItem('hayat-hw',JSON.stringify({n:HW.n})); }catch(x){} } else HW.v=v.dataset.hwv; hweekSheet(); return; } const r=e.target.closest('[data-hwday]'); if(r){ box.remove(); MODE='day'; TAB='sales'; setDay(r.dataset.hwday); render(); } }; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hweek]'); if(b){ e.preventDefault(); HW.v=b.dataset.hweek==='run'?'run':'h'; hweekSheet(); } });
 /* coloured numbers (Majid, 3 Dec): every +n% / −n% in the sales and dish cards reads green / red, grey inside ±5% */
 function pctPaint(){ const RX=/(^|[^\w.])([+\u2212-]\d+(?:\.\d+)?%)/; document.querySelectorAll('#main .take,#main .trrow,#main .tbses,#main .lvstrip,#main .dgmr,#main .stbox,#main .hpend,#main .cmpdays,#main .bigbh').forEach(el=>{ const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT), L=[]; let n; while((n=tw.nextNode())) if(RX.test(n.nodeValue)&&!(n.parentNode.closest&&n.parentNode.closest('.pc,.up,.dn,.trt'))) L.push(n);
   L.forEach(t=>{ let rest=t.nodeValue, m, f=document.createDocumentFragment(); while((m=RX.exec(rest))){ const at=m.index+m[1].length, v=parseFloat(m[2].replace('\u2212','-')); f.appendChild(document.createTextNode(rest.slice(0,at))); const sp=document.createElement('span'); sp.className='pc '+(v>=5?'up':v<=-5?'dn':'fl'); sp.textContent=m[2]; f.appendChild(sp); rest=rest.slice(at+m[2].length); } f.appendChild(document.createTextNode(rest)); t.parentNode.replaceChild(f,t); }); }); }
@@ -2935,7 +2978,7 @@ function runLine(){
   const svg=`<svg class="race rline" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${g}${band}${gapA}${WA?`<path d="${path(WA)}" class="rlwa"/>`:''}${Y0?`<path d="${path(Y0)}" class="rly"/>`:''}${fc?`<path d="${path(fc.mid)}" class="rlfc"/>`:''}${da?`<path d="${da}" class="rlact"/>`:''}<path d="${d}" class="rlnow"/><circle cx="${X(endX)}" cy="${Yp(t)}" r="5" class="rldot"/></svg>`;
   const yAt=(c,m)=>{ if(!c) return null; for(let i=1;i<c.length;i++) if(c[i][0]>=m){ const a=c[i-1], b2=c[i], f=(m-a[0])/(b2[0]-a[0]||1); return a[1]+(b2[1]-a[1])*f; } return c[c.length-1][1]; };
   const yNow=yAt(Y0,endX), wNow=yAt(WA,endX), pc=v=>v?`<b class="${t>=v?'up':'dn'}">${t>=v?'+':''}${Math.round(100*(t/v-1))}%</b>`:'';
-  return `<div class="card wide rlcard"><h2>Running total <span class="n">${live?'so far':'the whole day'} · like a share price</span></h2>${cmpChips()}${SAFE(takeRun,'takeRun')()}${svg}
+  return `<div class="card wide rlcard"><h2>Running total <button type="button" class="slbtn" data-hweek="run" title="running total, day by day: this week, same weekdays, days like today">📅</button><span class="n">${live?'so far':'the whole day'} · like a share price</span></h2>${cmpChips()}${SAFE(takeRun,'takeRun')()}${svg}
     <div class="ptkey rlkey"><span><i class="k-now"></i>today ${scrub?'by '+hm(tsNow())+' ':''}${rs(t)}${unpaidB>0?' (incl. '+rs(unpaidB)+' not paid yet)':''}</span>${da?`<span><i class="k-act"></i>what really came after: ${rs(aftT)} by now</span>`:''}${fc?`<span><i class="k-fc"></i>forecast ${rs(fc.mid[fc.mid.length-1][1])}${FC_SCN!=='neut'?' ('+FC_SCN_N[FC_SCN].toLowerCase()+')':''}</span><span><i class="k-band"></i>likely ${kfmt(fc.lo[fc.lo.length-1][1])}–${kfmt(fc.hi[fc.hi.length-1][1])}</span>`:''}${Y0?`<span><i class="k-y"></i>yesterday by now ${rs(yNow)} ${pc(yNow)}</span>`:''}${WA?`<span><i class="k-wa"></i>${esc((wa&&wa.label)||'usual')} by now ${rs(wNow)} ${pc(wNow)}</span>`:''}</div>
     </div>`;
 }
