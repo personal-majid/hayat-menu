@@ -527,6 +527,24 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 .hourcard .bseg.kdine,.hourcard .bseg.kcounter,.hourcard .bseg.kdelivery{opacity:.42} .hourcard .bseg{border-top-color:color-mix(in srgb,var(--card) 85%,transparent)}
 .hourcard .avgm{z-index:4;border-top:2.5px dashed var(--ink)} .hourcard .ym{z-index:4;border-top-color:color-mix(in srgb,var(--ink) 55%,var(--line2))}
 .trsel{flex-wrap:nowrap;overflow-x:auto;margin:2px 0 8px;padding-bottom:2px} .trsel .chip{flex:0 0 auto;font-size:12px} .trsel.trch{margin-top:-4px}
+/* v394 (Majid, 3 Dec): "smartly colour code items so I can spot them from the colours". One colour per KIND of card, on the
+   card's left edge and its title: sales money teal, dishes orange, what is coming blue, the floor right now purple,
+   the world outside green-grey, needs you red, spends brown. Channel colours (Dine / CO / Delivery) are unchanged. */
+:root{--c-sales:#0f766e;--c-dish:#c2570c;--c-fc:#1d66b8;--c-floor:#6656d0;--c-out:#4d7c5a;--c-alert:#b3261e;--c-spend:#8a5a2b}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--c-sales:#2dd4bf;--c-dish:#fb923c;--c-fc:#6fa9f0;--c-floor:#9a8ff0;--c-out:#86c79a;--c-alert:#ef6b62;--c-spend:#d6a56c} }
+:root[data-theme="dark"]{--c-sales:#2dd4bf;--c-dish:#fb923c;--c-fc:#6fa9f0;--c-floor:#9a8ff0;--c-out:#86c79a;--c-alert:#ef6b62;--c-spend:#d6a56c}
+[data-ck="hourly"],[data-ck="runLine"],[data-ck="chRun"],[data-ck="stCard"],[data-ck="bigBills"],[data-ck="discounts"],[data-ck="breakdown"],[data-ck="dayMatrix"],[data-ck="noticeCard"],[data-ck="pdCard"],[data-ck="pmCard"],[data-ck="weekCard"],[data-ck="billsCard"],[data-ck="closures"],[data-ck="waiters"],[data-ck="tables"],[data-ck="upsell"]{--cx:var(--c-sales)}
+[data-ck="trendNow"],[data-ck="dgMini"],[data-ck="topItems"],[data-ck="topDishes"],[data-ck="items"],[data-ck="catCard"],[data-ck="dishPage"],[data-ck="ofCard"],[data-ck="tmDishes"],[data-ck="prepCard"],[data-ck="dishPace"],[data-ck="trSmart"],[data-ck="trChart"],[data-ck="trSugg"],[data-ck="trPage"],[data-ck="juiceCard"],[data-ck="fcostCard"]{--cx:var(--c-dish)}
+[data-ck="outlook"],[data-ck="fcCheck"],[data-ck="likeCard"],[data-ck="nextCust"],[data-ck="demandAhead"],[data-ck="comingUp"],[data-ck="riderCard"],[data-ck="fcAccCard"],[data-ck="similar"],[data-ck="chFc"]{--cx:var(--c-fc)}
+[data-ck="floor"],[data-ck="newOrders"],[data-ck="kitchens"],[data-ck="unrealized"],[data-ck="lastGap"]{--cx:var(--c-floor)}
+[data-ck="newsCard"],[data-ck="trafficCard"],[data-ck="trfPage"],[data-ck="trfNextCard"],[data-ck="fxCard"],[data-ck="compPage"],[data-ck="calPage"],[data-ck="instaCard"],[data-ck="mvPage"],[data-ck="growthPage"]{--cx:var(--c-out)}
+[data-ck="alerts"],[data-ck="needsYou"],[data-ck="spMissCard"],[data-ck="spDupCard"],[data-ck="voids"]{--cx:var(--c-alert)}
+[data-ck="daySpendCard"],[data-ck="spMonthCards"],[data-ck="buyUse"],[data-ck="payments"],[data-ck="drafts"],[data-ck="cashCard"]{--cx:var(--c-spend)}
+.card[data-ck]{border-left:3px solid var(--cx,var(--line))}
+.card[data-ck]>h2{color:color-mix(in srgb,var(--cx,var(--muted)) 78%,var(--text))}
+.lgcard{border-left:3px solid var(--c-floor)} .bigb{border-left:3px solid var(--c-sales);padding-left:8px;border-radius:4px}
+.ckey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin:10px 2px 0} .ckey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
 .layfoot{text-align:center;margin:18px 0 6px}
 /* v368: card pictures */
 .cardpic{flex:none;margin-left:6px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:15px;line-height:1;cursor:pointer;opacity:.75;display:inline-flex;align-items:center;justify-content:center}
@@ -751,7 +769,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v393';
+const BOARD='v394';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -907,7 +925,7 @@ function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor';
 let CLASSIC=false; try{ CLASSIC=localStorage.getItem('hayat-classic')==='1'; }catch(e){}
 function setClassic(on){ CLASSIC=!!on; try{ localStorage.setItem('hayat-classic',CLASSIC?'1':'0'); }catch(e){} window.scrollTo(0,0); renderNow(); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-classic]'); if(!b) return; e.preventDefault(); const sh=$('dockSheet'); if(sh) sh.hidden=true; setClassic(b.dataset.classic==='1'); });
-const layoutFoot=()=>`<div class="note layfoot">${CLASSIC?'You are on the <b>classic layout</b> · <a href="#" data-classic="0">✦ switch to the new, shorter layout</a>':'Missing a card? <a href="#" data-classic="1">◧ Switch to the classic layout</a> (everything where it was before) · or open More at the bottom'}</div>`;
+const layoutFoot=()=>`<div class="ckey">${[['sales','sales money'],['dish','dishes'],['fc','what is coming'],['floor','the floor now'],['out','outside the shop'],['alert','needs you'],['spend','spends']].map(c=>`<span><i style="background:var(--c-${c[0]})"></i>${c[1]}</span>`).join('')}</div><div class="note layfoot">${CLASSIC?'You are on the <b>classic layout</b> · <a href="#" data-classic="0">✦ switch to the new, shorter layout</a>':'Missing a card? <a href="#" data-classic="1">◧ Switch to the classic layout</a> (everything where it was before) · or open More at the bottom'}</div>`;
 function kpis(part){
   /* the top of Live / Sales: todayBox() + the folded "More numbers" (the old 4 boxes were built here and thrown away until v294) */
   const R=recs(), settled=R.filter(r=>r.status==='settled'), open=R.filter(r=>r.status==='open'||r.status==='due'), live=DAY===bizToday();
@@ -5584,8 +5602,8 @@ function waiters(){
 }
 
 /* swipe left / right = the next / previous tab of the bottom bar (the date changes with ‹ › and the calendar) */
-function swipeTab(dir){ if(MODE==='day'){ const L=VIEW==='simple'?['floor','days','buy','items']:['floor','sales','buy','items'], cur=TGRP[TAB]||TAB, i=L.indexOf(cur); if(i<0) return; const j=i+dir; if(j<0||j>=L.length) return; TAB=TLAST[L[j]]&&TGRP[TLAST[L[j]]]===L[j]?TLAST[L[j]]:L[j]; }
-  else { const L=['overview','money','items'], cur=PTAB==='cash'?'money':PTAB, i=L.indexOf(cur); if(i<0) return; const j=i+dir; if(j<0){ MODE='day'; TAB='floor'; if(DAY!==bizToday()) setDay(bizToday()); } else if(j<L.length) PTAB=L[j]; else return; }
+function swipeTab(dir){ if(MODE==='day'){ const L=VIEW==='simple'?['floor','days','buy','items']:['floor','sales','items','patterns'], cur=TGRP[TAB]||TAB, i=L.indexOf(cur); if(i<0) return; const j=i+dir; if(j<0||j>=L.length) return; TAB=TLAST[L[j]]&&TGRP[TLAST[L[j]]]===L[j]?TLAST[L[j]]:L[j]; }
+  else { const L=VIEW==='simple'?['overview','money','items']:['overview','items'], cur=PTAB==='cash'?'money':PTAB, i=L.indexOf(cur); if(i<0) return; const j=i+dir; if(j<0){ MODE='day'; TAB='floor'; if(DAY!==bizToday()) setDay(bizToday()); } else if(j<L.length) PTAB=L[j]; else return; }
   window.scrollTo(0,0); render(); }
 /* the dock at the bottom: the mode's tabs, the range chips, the day pill. Collapsible; swipe the page to change tab. */
 /* Money and Insights each hold a few pages; a chip row on top switches between them and the tab remembers the last one */
@@ -6330,10 +6348,10 @@ function dock(){
   /* ONE menu for a day and for a span of days: Live · Sales · Spends · Items · More (Majid, 10 Oct 2026) */
   const SIM_=VIEW==='simple';
   const prim=SIM_?(MODE==='period'?[['@live','Today','live'],['overview','Sales','sales'],['money','Money','money'],['items','Dishes','items']]:[['floor','Today','live'],['days','Days','over'],['buy','Money','money'],['items','Dishes','items']])
-    :MODE==='period'?[['@live','Live','live'],['overview','Sales','sales'],['money','Spends','money'],['items','Dishes','items']]:[['floor','Live','live'],['sales','Sales','sales'],['buy','Spends','money'],['items','Dishes','items']];
-  const sec=MODE==='period'?[['people','People'],['voids','Voids']]:[['patterns','Insights'],['bills','Bills']];
+    :MODE==='period'?[['@live','Live','live'],['overview','Sales','sales'],['items','Dishes','items']]:[['floor','Live','live'],['sales','Sales','sales'],['items','Dishes','items'],['patterns','Insights','patterns']];   /* v394 (Majid, 3 Dec): Insights on the bar, Spends inside More */
+  const sec=SIM_?(MODE==='period'?[['people','People'],['voids','Voids']]:[['patterns','Insights'],['bills','Bills']]):MODE==='period'?[['money','💸 Spends'],['people','People'],['voids','Voids']]:[['buy','💸 Spends'],['bills','Bills']];
   const cur=MODE==='period'?(PTAB==='cash'?'money':PTAB):(TGRP[TAB]||TAB), attr=MODE==='period'?'data-ptab':'data-tab', inSec=sec.find(t=>t[0]===cur);
-  $('dockTabs').innerHTML=prim.map(t=>t[0]==='@live'?`<button class="dtab" data-golive="1" title="today, live">${svg(t[2])}<span>${t[1]}</span></button>`:`<button class="dtab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${svg(t[2])}<span>${t[1]}</span></button>`).join('')+(SIM_?`<button class="dtab" data-full="sales" title="every chart and number">${svg('patterns')}<span>Analysis</span></button><button id="dockMoreBtn" hidden></button>`:`<button class="dtab${inSec?' on':''}" id="dockMoreBtn" aria-expanded="${!$('dockSheet').hidden}">${svg('more')}<span>${inSec?inSec[1]:'More'}</span></button>`);
+  $('dockTabs').innerHTML=prim.map(t=>t[0]==='@live'?`<button class="dtab" data-golive="1" title="today, live">${svg(t[2])}<span>${t[1]}</span></button>`:`<button class="dtab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${svg(t[2])}<span>${t[1]}</span></button>`).join('')+(SIM_?`<button class="dtab" data-full="sales" title="every chart and number">${svg('patterns')}<span>Analysis</span></button><button id="dockMoreBtn" hidden></button>`:`<button class="dtab${inSec?' on':''}" id="dockMoreBtn" aria-expanded="${!$('dockSheet').hidden}">${svg('more')}<span>${inSec?inSec[1].replace('💸 ',''):'More'}</span></button>`);
   $('dockMore').innerHTML=(MODE==='period'?'':`<button class="tab rpgo" id="rpOpen">▶ Replay</button>`)+sec.map(t=>`<button class="tab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${t[1]}</button>`).join('')+`<a class="tab" href="captain.html" target="_blank" rel="noopener" title="tables, KOT, bills, UPI, cleaning · staff & tables in Admin">🧑‍🍳 Captain app ↗</a><button class="tab simv" data-simple="1">◧ Simple view</button>${CLASSIC?'<button class="tab" data-classic="0">✦ New layout</button>':'<button class="tab" data-classic="1">◧ Classic layout</button>'}<button class="tab" data-ownout="1" title="forget the sign-in on this browser">⎋ Sign out here</button><span class="tab ver" title="app version">App ${BOARD}</span>`;
   const sh=$('dockSheet'); $('dockMoreBtn').onclick=()=>{ sh.hidden=!sh.hidden; dockH(); };
   $$('#dockTabs [data-tab],#dockMore [data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); Q=''; sh.hidden=true; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
