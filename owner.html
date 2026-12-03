@@ -550,6 +550,20 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 .hwl{display:flex;align-items:baseline;gap:6px;font-size:12px} .hwl i{font-style:normal;font-weight:700;margin-left:auto} .hwl em{font-style:normal;font-weight:700;font-size:11px;min-width:34px;text-align:right} .hwl em.up{color:var(--k-up)} .hwl em.dn{color:var(--k-dn)} .hwl em.fl{color:var(--muted)} .hwl small{color:var(--muted)}
 .hwb{display:grid;gap:1px;align-items:end;height:44px;margin-top:2px} .hwb i{display:block;background:color-mix(in srgb,var(--c-sales) 55%,var(--card));border-radius:2px 2px 0 0;min-width:0} .hwb i.pk{background:var(--c-sales)}
 @media(max-width:640px){ .hwb{height:38px} .sheet.hwsheet{padding-left:10px;padding-right:10px} }
+
+/* v396: now label above the plot + now line · yesterday in its own colour · stronger card colours */
+:root{--ycol:#b0238f} @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--ycol:#f08bd0} } :root[data-theme="dark"]{--ycol:#f08bd0}
+.bars:has(.curl){margin-top:32px!important}
+.bars .curl{bottom:100%!important;top:auto;left:50%;transform:translate(-50%,-5px);opacity:1!important;font-size:12px;line-height:1.2;padding:2px 6px;white-space:nowrap;box-shadow:none;border:1px solid var(--ycol2,var(--line2));background:var(--card,#fff)}
+.bars .curl.cll{left:0;transform:translate(0,-5px)} .bars .curl.clr{left:auto;right:0;transform:translate(0,-5px)}
+.bars .curl small{display:inline!important;margin-left:3px;font-size:11px}
+.nowl{position:absolute;top:-5px;bottom:0;width:0;border-left:2px dashed #d0342c;z-index:5;pointer-events:none}
+.ym,.hourcard .ym{border-top-color:var(--ycol);z-index:4} .hkey .hk.yl{border-top-color:var(--ycol)!important}
+.card[data-ck]{border-left:5px solid var(--cx,var(--line))}
+.card[data-ck]>h2{color:var(--cx,inherit)}
+@supports (background:color-mix(in srgb,red 5%,white)){ .card[data-ck]{background:linear-gradient(to bottom,color-mix(in srgb,var(--cx,transparent) 13%,var(--card)) 0,var(--card) 64px)} }
+.lgcard{border-left-width:5px}
+[data-ck]:not(.card) .card{border-left:5px solid var(--cx,var(--line))} [data-ck]:not(.card) .card>h2{color:var(--cx,inherit)}
 .ckey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin:10px 2px 0} .ckey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 
 .layfoot{text-align:center;margin:18px 0 6px}
@@ -776,7 +790,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v395';
+const BOARD='v396';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -2165,14 +2179,16 @@ function hbars(H,lo,hi,max,other,otherTag,cls,height,avgH,F,U,LG){ const n=hi-lo
   const ub=(i,v,nolab)=>{ const u=uv(i), c=un(i); if(!(u>0)) return ''; return `<div class="bar un" data-h="${i}" style="position:absolute;left:0;right:0;bottom:${Math.min(100,100*(v||0)/max)}%;height:${Math.max(3,Math.min(100-Math.min(100,100*(v||0)/max),100*u/max))}%" data-t="${hlabel(i)}:00 ordered, not paid yet ${rs(u)} · ${c} bill${c===1?'':'s'}${v?' · paid '+rs(v):''}"></div>${!nolab&&u>=0.06*max?`<b class="unl" style="bottom:${Math.min(88,100*((v||0)+u)/max)}%">+${kfmt(u)}</b>`:''}`; };
   const cur=i=>F&&i===F.nowH&&(H[i]||0)+uv(i)>0;
   const nolab=i=>cur(i)||(window.innerWidth<640&&(cur(i-1)||cur(i+1)));   /* phones: the now label needs its neighbours' room */
-  const cl=(i,v,top)=>{ const u=uv(i); return `<b class="unl curl" style="bottom:${Math.min(90,100*top/max)}%">now ${kfmt(v+u)}${u>0?`<small>${kfmt(u)} unpaid</small>`:''}</b>`; };
-  const mk=(i)=>{ let o=''; const m=(v,c)=>{ if(!(v>0)) return ''; const pc=100*v/max; return `<i class="${c}${pc>100?' over':''}" style="bottom:${Math.min(100,pc)}%"></i>`; };
+  /* v396 (Majid, 3 Dec): the now label was blocking the bars - it sits ABOVE the plot now, and a thin line marks the minute we are in */
+  const cl=(i,v,top)=>{ const u=uv(i), j=i-lo; return `<b class="unl curl${j<2?' cll':j>n-3?' clr':''}">now ${kfmt(v+u)}${u>0?`<small>· ${kfmt(u)} unpaid</small>`:''}</b>`; };
+  const isNow=i=>!!(F&&i===F.nowH&&DAY===bizToday()), nl=i=>isNow(i)?`<i class="nowl" style="left:${(100*Math.max(0.04,Math.min(0.96,fcNow().frac))).toFixed(1)}%"></i>`:'';
+  const mk=(i)=>{ let o=nl(i); const m=(v,c)=>{ if(!(v>0)) return ''; const pc=100*v/max; return `<i class="${c}${pc>100?' over':''}" style="bottom:${Math.min(100,pc)}%"></i>`; };
     if(other&&otherTag==='y ') o+=m(other[i],'ym'); if(avgH){ o+=m(avgH[i],'avgm'); if(i>lo){ const a=Math.min(100,100*(avgH[i-1]||0)/max), b=Math.min(100,100*(avgH[i]||0)/max); if(Math.abs(a-b)>0.4) o+=`<i class="avgv" style="bottom:${Math.min(a,b).toFixed(2)}%;height:${Math.abs(a-b).toFixed(2)}%"></i>`; } } return o; };
   const wrap=!!(avgH||(other&&otherTag==='y '));
   return `<div class="bars axed" style="grid-template-columns:repeat(${n},1fr)${height?';height:'+height+'px':''}">`+Y.html+H.slice(lo,hi+1).map((v,j)=>{ const i=lo+j;
     if(F&&i>=F.nowH&&F.fcH[i]>v){ const bar=`<div class="bc"><div class="bar fc${F.fcH[i]>max*1.005?' over':''}${HSEL===i?' cur':''}" data-h="${i}" style="height:${Math.min(100,Math.max(2,100*F.fcH[i]/max))}%" data-t="${hlabel(i)}:00 forecast ${rs(F.fcH[i])}${v?' · so far '+rs(v):''}"></div>${cur(i)?cl(i,v,Math.max(F.fcH[i],v+uv(i)+((LG&&LG[i])||0))):''}${v?`<div class="bar" data-h="${i}" style="position:absolute;left:0;right:0;bottom:0;height:${Math.max(2,100*v/max)}%">${segs(i,v)}</div>`:''}${ub(i,v,nolab(i))}${lb(i,v)}${mk(i)}</div>`; return bar; }
     const bar=`<div class="bar${cls?' '+cls:''}${HSEL===i?' cur':''}" data-h="${i}" style="height:${Math.max(2,100*v/max)}%" data-t="${hlabel(i)}:00 ${rs(v)}${other?' · '+(otherTag||'')+rs(other[i]):''}${avgH?' · avg '+rs(avgH[i]):''}">${segs(i,v)}</div>`;
-    return wrap||uv(i)>0||(LG&&LG[i]>0)||cur(i)?`<div class="bc">${bar}${ub(i,v,nolab(i))}${lb(i,v)}${mk(i)}${cur(i)?cl(i,v,v+uv(i)+((LG&&LG[i])||0)):''}</div>`:bar; }).join('')+'</div>'; }
+    return wrap||uv(i)>0||(LG&&LG[i]>0)||cur(i)||isNow(i)?`<div class="bc">${bar}${ub(i,v,nolab(i))}${lb(i,v)}${mk(i)}${cur(i)?cl(i,v,v+uv(i)+((LG&&LG[i])||0)):''}</div>`:bar; }).join('')+'</div>'; }
 /* the same weekday's hourly average, from the day index (no reads) */
 /* v333: what "usual" means on Sales by hour, Running total and the hour sheet — one switch (CMPSEL, localStorage hayat-cmpsel) */
 let CMPSEL='fc'; try{ CMPSEL=localStorage.getItem('hayat-cmpsel')||'fc'; if(!localStorage.getItem('hayat-cmpsel-v384')){ CMPSEL='fc'; localStorage.setItem('hayat-cmpsel','fc'); localStorage.setItem('hayat-cmpsel-v384','1'); } }catch(e){}   /* v384 (Majid, 2 Dec): the yardstick is the day's forecast, not 2 similar days */
@@ -6649,8 +6665,8 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   else m.innerHTML=((TAB==='floor'||TAB==='sales')?kpis():'')+pgHead()+subNav()+
     (TAB==='sales'&&CLASSIC?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(likeCard,'likeCard')()}${SAFE(dayMatrix,'dayMatrix')()}${billsCard()}</div>${moreG('sales','More breakdowns','by section · type · payment · pace · bill times · waiters · upselling · tables · voids · discounts',breakdown()+pace()+closures()+waiters()+upsell()+tables()+voids()+discounts())}${layoutFoot()}`:
      TAB==='sales'?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(dgMini,'dgMini')()}${discounts()}${outlook()||SAFE(likeCard,'likeCard')()}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${moreG('sales2','More breakdowns · tap to open','what to notice · lunch and evening · more numbers · by section · payment · bill times · waiters · upselling · tables · voids',`<div class="grid">${SAFE(noticeCard,'noticeCard')()}${SAFE(dayMatrix,'dayMatrix')()}</div>`+kpis('more')+breakdown()+closures()+waiters()+upsell()+tables()+voids(),1)}${layoutFoot()}`:
-     TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(nextCust,'nextCust')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
-     TAB==='floor'?`<div class="grid">${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(nextCust,'nextCust')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}</div>${moreG('live2','More live details · tap to open','demand ahead · chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(demandAhead,'demandAhead')()}${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
+     TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
+     TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
      TAB==='buy'?`<div class="grid">${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(DAY)}${drafts()}${payments()}</div>`:
      TAB==='patterns'?patterns():

@@ -147,6 +147,9 @@
     /* v377: on Sales, Sales by hour → Running total → Sales trend is FIXED (Majid). No saved arrangement or auto order may change it. */
     var FIX = { hourly: -30, runLine: -20, chRun: -20, trendNow: -15, stCard: -10 };   /* v379: Trending leads Sales (Majid OK'd the mock, 1 Dec) */
     if(/(^|\/)sales$/.test(page)) list.forEach(function(c){ if(FIX[c.__uxk] != null){ c.style.order = String(FIX[c.__uxk]); c.classList.remove('uxmoved'); } });
+    /* v396 (Majid, 3 Dec): on Live, Next customer leads and Demand ahead follows the last-order boxes - no arrangement moves them */
+    var FIXL = { alerts: -50, nextCust: -40 };
+    if(/(^|\/)floor$/.test(page)) list.forEach(function(c){ if(FIXL[c.__uxk] != null){ c.style.order = String(FIXL[c.__uxk]); c.classList.remove('uxmoved'); } });
     var bar = $('uxHidBar'); if(bar) bar.remove();
     var hid = list.filter(function(c){ return c.classList.contains('uxhid'); });
     if(hid.length && !ARR){
