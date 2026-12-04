@@ -2,13 +2,14 @@
 title Hayat - delivery simulation
 cd /d "%~dp0.."
 echo.
-echo   DELIVERY SIMULATION - customer, office, kitchen and two riders on one screen
+echo   DELIVERY SIMULATION - customer, office, kitchen and two riders in ONE window
 echo   ----------------------------------------------------------------------------
 echo   Part 1: one online order, start to finish.
 echo   Part 2: rush hour - six orders, neighbours grouped into one rider trip.
 echo   Everything runs 10x fast in a pretend shop. The real Hayat orders are not touched.
-echo   Read the yellow bar at the bottom of the windows: it says what is happening.
-echo   It takes about 8 minutes. Do not click inside the windows while it plays.
+echo   Read the yellow bar at the bottom: it says what is happening.
+echo   Buttons on top: Full screen, zoom (- + Fit), Focus = one screen big. Each screen has its own - + fit.
+echo   It takes about 8 minutes. Zoom as you like, but do not click inside the screens while it plays.
 echo.
 
 where node >nul 2>&1 || (

@@ -3345,36 +3345,80 @@ function trackLine(o){
   return (sb ? sb + " drop" + (sb > 1 ? "s" : "") + " before yours · " : "") + where + " · " + f.txt;
 }
 
+/* v405: the map is built ONCE per order and then kept. Every repaint of
+   the order page (a status change, a rider ping, the autopilot) used to
+   throw the map away and fit it again, so a customer who had zoomed in
+   was yanked back about once a second. Now the live map is moved into
+   the new page, its two pins move in place, and it only re-frames by
+   itself until the person touches it (or taps the frame button). */
+var TMAP_BOX = null, TMAP_ID = "", TMAP_HAND = false, TDEST = null;
+function trackFollow(){
+  if(!TMAP || TMAP_HAND || !TDOTS || !TDEST) return;
+  try{
+    var a = TDEST.getLatLng(), b = TDOTS.getLatLng();
+    if(TMAP.getBounds().pad(-0.12).contains(a) && TMAP.getBounds().pad(-0.12).contains(b)) return;
+    TMAP.fitBounds([a, b], { padding:[40,40], maxZoom:16 });
+  }catch(e){}
+}
 function drawTrackMap(o){
-  var box = el("trackmap");
-  if(!box || !o.rLat) return;
+  if(!el("trackmap") || !o.rLat) return;
   loadLeaflet().then(function(){
+    var box = el("trackmap"); if(!box) return;
     var LF = window.L;
-    try{ if(box._leaflet_id){ box._leaflet_id = null; box.innerHTML = ""; } }catch(e){}
-    if(TMAP){ try{ TMAP._animatingZoom = false; TMAP.remove(); }catch(e){} TMAP = null; }   /* the last paint's map, or its listeners pile up */
-    TMAP = LF.map(box, { zoomControl:false, attributionControl:true, dragging:true });
-    tameMap(TMAP, box);
-    tileLayer(LF).addTo(TMAP);
+    o = STORE.order(o.id) || o;
+    if(!o.rLat) return;
 
     /* The second pin is the customer's door when we have it. When
        we do not, it is the kitchen, and it says so - a "You" pin
        standing on the restaurant is a lie the customer catches. */
     var known = !!(o.lat && o.lng);
     var dest = known ? [o.lat, o.lng] : [HOME.lat, HOME.lng];
-    LF.marker(dest, { icon: LF.divIcon({ className:"omark",
-      html:'<span class="dot" style="background:' + (known ? "#E4705A" : "#1B2410") + '"></span>' +
-           '<span class="tag">' + (known ? "You" : "Hayat") + '</span>',
-      iconSize:null, iconAnchor:[7,7] }) }).addTo(TMAP);
-
+    var dHtml = '<span class="dot" style="background:' + (known ? "#E4705A" : "#1B2410") + '"></span>' +
+                '<span class="tag">' + (known ? "You" : "Hayat") + '</span>';
     var r = o.riderId ? STORE.rider(o.riderId) : null;
-    var ride = LF.marker([o.rLat, o.rLng], { zIndexOffset:500, icon: LF.divIcon({
-      className:"omark bike",
-      html:'<span class="bikedot">\uD83C\uDFCD</span>' +
-           '<span class="tag">' + esc(r ? shortName(r.name) : "Rider") + '</span>',
-      iconSize:null, iconAnchor:[14,14] }) }).addTo(TMAP)
-      .bindPopup("<b>" + esc(r ? r.name : "Your rider") + "</b><br>" +
-                 "last seen " + when(o.rAt));
-    TDOTS = ride;
+    var rHtml = '<span class="bikedot">🏍</span>' +
+                '<span class="tag">' + esc(r ? shortName(r.name) : "Rider") + '</span>';
+    var pop = "<b>" + esc(r ? r.name : "Your rider") + "</b><br>" + "last seen " + when(o.rAt);
+
+    if(TMAP && TMAP_BOX && TMAP_ID === o.id && TDEST && TDOTS){
+      if(TMAP_BOX !== box){ box.parentNode.replaceChild(TMAP_BOX, box); box = TMAP_BOX; try{ TMAP.invalidateSize(); }catch(e){} }
+      TDEST.setLatLng(dest);
+      if(TDEST._hh !== dHtml){ TDEST.setIcon(LF.divIcon({ className:"omark", html:dHtml, iconSize:null, iconAnchor:[7,7] })); TDEST._hh = dHtml; }
+      TDOTS.setLatLng([o.rLat, o.rLng]);
+      if(TDOTS._hh !== rHtml){ TDOTS.setIcon(LF.divIcon({ className:"omark bike", html:rHtml, iconSize:null, iconAnchor:[14,14] })); TDOTS._hh = rHtml; }
+      try{ TDOTS.setPopupContent(pop); }catch(e){}
+      trackFollow();
+      drawRoute(o.id);
+      return;
+    }
+
+    try{ if(box._leaflet_id){ box._leaflet_id = null; box.innerHTML = ""; } }catch(e){}
+    if(TMAP){ try{ TMAP._animatingZoom = false; TMAP.remove(); }catch(e){} TMAP = null; }   /* another order's map, or its listeners pile up */
+    TMAP = LF.map(box, { zoomControl:false, attributionControl:true, dragging:true });
+    TMAP_BOX = box; TMAP_ID = o.id; TMAP_HAND = false;
+    tameMap(TMAP, box);
+    tileLayer(LF).addTo(TMAP);
+    /* a finger or a wheel on the map = the person is looking somewhere; stop re-framing */
+    ["pointerdown", "touchstart", "wheel"].forEach(function(k){
+      box.addEventListener(k, function(){ TMAP_HAND = true; }, { passive:true });
+    });
+
+    TDEST = LF.marker(dest, { icon: LF.divIcon({ className:"omark", html:dHtml, iconSize:null, iconAnchor:[7,7] }) }).addTo(TMAP);
+    TDEST._hh = dHtml;
+    TDOTS = LF.marker([o.rLat, o.rLng], { zIndexOffset:500, icon: LF.divIcon({
+      className:"omark bike", html:rHtml, iconSize:null, iconAnchor:[14,14] }) }).addTo(TMAP).bindPopup(pop);
+    TDOTS._hh = rHtml;
+
+    /* one button to see both pins again (and follow the rider again) */
+    var fit = LF.control({ position:"topright" });
+    fit.onAdd = function(){
+      var d = LF.DomUtil.create("div", "leaflet-bar maphome");
+      d.innerHTML = '<a href="#" title="Show the rider and you">⤢</a>';
+      LF.DomEvent.on(d, "click", function(e){ LF.DomEvent.stop(e); TMAP_HAND = false;
+        try{ TMAP.fitBounds([TDEST.getLatLng(), TDOTS.getLatLng()], { padding:[40,40], maxZoom:16 }); }catch(x){} });
+      return d;
+    };
+    fit.addTo(TMAP);
 
     TMAP.fitBounds([dest, [o.rLat, o.rLng]], { padding:[40,40], maxZoom:16 });
     TLINE = null; drawRoute(o.id);
@@ -5535,9 +5579,31 @@ document.addEventListener("keydown", function(e){
 /* the word in front of a console's tabs: which book this is */
 function tabCap(t){ return '<span class="tabcap">' + esc(t) + '</span>'; }
 
+/* v405: built once, then kept. Every repaint of the office console (a new
+   order, a status change, the autopilot's 5-second countdown, a rider's
+   ping) used to remove the map and build a new one: tiles flashed, an open
+   pin closed, and a zoom or drag in progress snapped back - "the map resets
+   every second". Now the live map is moved into the new page and its pins
+   are moved / changed in place. The view is set only when the map is first
+   built (the saved view, else the shop's patch) or when the person taps the
+   home button. */
+var AMAP_BOX = null, AMAP_PTS = [], ALAYER = null, ACLUS = null, OMARKS = {}, RSIG = {};
+function amapPin(store, id, ll, opts, html, pop){
+  var LF = window.L, m = store[id];
+  if(m){
+    m.setLatLng(ll);
+    if(m._hh !== html){ m.setIcon(LF.divIcon({ className:opts.cls, html:html, iconSize:null, iconAnchor:opts.anchor })); m._hh = html; }
+    if(m._pp !== pop){ m.setPopupContent(pop); m._pp = pop; }
+    if(m.options.zIndexOffset !== opts.z) m.setZIndexOffset(opts.z);
+    return m;
+  }
+  m = LF.marker(ll, { zIndexOffset:opts.z, icon: LF.divIcon({ className:opts.cls, html:html, iconSize:null, iconAnchor:opts.anchor }) })
+        .addTo(ALAYER).bindPopup(pop);
+  m._hh = html; m._pp = pop;
+  return (store[id] = m);
+}
 function drawAdminMap(list, blind){
-  var box = el("admap");
-  if(!box) return;
+  if(!el("admap")) return;
   list = list || [];
   /* A rider carrying an order with no customer pin still has a
      position of their own, and the office still wants to see it.
@@ -5545,29 +5611,36 @@ function drawAdminMap(list, blind){
   var riding = list.concat(blind || []);
 
   loadLeaflet().then(function(){
-    try{ if(box._leaflet_id){ box._leaflet_id = null; box.innerHTML = ""; } }catch(e){}
-    var LF = window.L;
-    /* Always open on the restaurant. Whatever happened last time,
-       wherever yesterday's orders were, the office looks at its
-       own kitchen first and moves out from there. */
-    /* Leaflet puts zoom top-left by default, which is exactly
-       where the Board / List / Map tabs float. Moved out of
-       their way rather than asking the office to aim. */
-    if(AMAP){ try{ AMAP._animatingZoom = false; AMAP.remove(); }catch(e){} AMAP = null; }   /* _animatingZoom: Leaflet's zoom-end timer outlives remove() and throws on the dead map */   /* the last paint's map, or its listeners pile up */
-    AMAP = LF.map(box, { zoomControl:false })
-             .setView([HOME.lat, HOME.lng], HOMEZOOM);   /* replaced by frameMap below */
-    LF.control.zoom({ position:"topright" }).addTo(AMAP);
-    tameMap(AMAP, box);
-    tileLayer(LF).addTo(AMAP);
+    var box = el("admap");
+    if(!box) return;               /* the page moved on while Leaflet loaded */
+    var LF = window.L, fresh = false;
+    if(AMAP && AMAP_BOX && ALAYER){
+      /* the repaint drew an empty box: put the live map in its place */
+      if(AMAP_BOX !== box){ box.parentNode.replaceChild(AMAP_BOX, box); box = AMAP_BOX; try{ AMAP.invalidateSize(); }catch(e){} }
+    } else {
+      fresh = true;
+      try{ if(box._leaflet_id){ box._leaflet_id = null; box.innerHTML = ""; } }catch(e){}
+      /* Leaflet puts zoom top-left by default, which is exactly
+         where the Board / List / Map tabs float. Moved out of
+         their way rather than asking the office to aim. */
+      if(AMAP){ try{ AMAP._animatingZoom = false; AMAP.remove(); }catch(e){} AMAP = null; }   /* _animatingZoom: Leaflet's zoom-end timer outlives remove() and throws on the dead map */
+      AMAP = LF.map(box, { zoomControl:false })
+               .setView([HOME.lat, HOME.lng], HOMEZOOM);   /* replaced by the saved view / frameMap below */
+      AMAP_BOX = box; OMARKS = {}; RMARKS = {}; RSIG = {}; ACLUS = null;
+      LF.control.zoom({ position:"topright" }).addTo(AMAP);
+      tameMap(AMAP, box);
+      tileLayer(LF).addTo(AMAP);
+      trafficLayer(LF, AMAP);
+      /* the restaurant, so the office can see how far each one is */
+      LF.circleMarker([HOME.lat, HOME.lng], {
+        radius:7, color:"#FFFFFF", weight:2, fillColor:"#1B2410", fillOpacity:1
+      }).addTo(AMAP).bindPopup("Hayat — the kitchen");
+      ALAYER = LF.layerGroup().addTo(AMAP);
+    }
 
-    if(HEAT) drawClusters(AMAP, list);
-    trafficLayer(LF, AMAP);
+    if(ACLUS){ try{ AMAP.removeLayer(ACLUS); }catch(e){} ACLUS = null; }
+    if(HEAT){ ACLUS = LF.layerGroup().addTo(AMAP); drawClusters(ACLUS, list); }
     trafficStrip(box); readTraffic();
-
-    /* the restaurant, so the office can see how far each one is */
-    LF.circleMarker([HOME.lat, HOME.lng], {
-      radius:7, color:"#FFFFFF", weight:2, fillColor:"#1B2410", fillOpacity:1
-    }).addTo(AMAP).bindPopup("Hayat \u2014 the kitchen");
 
     var pts = [[HOME.lat, HOME.lng]];
 
@@ -5577,30 +5650,29 @@ function drawAdminMap(list, blind){
        marked as old, so the office at least knows where they were.
        A rider with no position at all is still listed in the strip
        below, because "not on the map" must never read as "fine". */
-    var spots = ridersOnMap(riding);
-    RMARKS = {};
+    var spots = ridersOnMap(riding), seenR = {};
     spots.forEach(function(s){
       if(!s.lat) return;
-      pts.push([s.lat, s.lng]);
-      RMARKS[s.id] = LF.marker([s.lat, s.lng], { zIndexOffset: 500, icon: LF.divIcon({
-        className: "omark bike f-" + (s.own ? "old" : s.fresh.state),
-        html: '<span class="bikedot">\uD83C\uDFCD</span>' +
-              '<span class="tag">' + esc(shortName(s.name)) +
-              ' \u00b7 ' + s.jobs.length + (s.jobs.length > 1 ? " jobs" : " job") + '</span>',
-        iconSize: null, iconAnchor: [14, 14] }) })
-        .addTo(AMAP).bindPopup(
-          "<b>" + esc(s.name) + "</b><br>" +
-          esc(s.line) + "<br>" +
-          s.jobs.map(function(o){
-            return '<a href="#/admin/o/' + esc(o.id) + '">' + esc(o.id) + '</a> \u00b7 ' +
-                   esc(shortName(o.name)) + ' \u00b7 ' + esc(STEP[o.status].t);
-          }).join("<br>"));
+      pts.push([s.lat, s.lng]); seenR[s.id] = 1;
+      amapPin(RMARKS, s.id, [s.lat, s.lng], { cls:"omark bike f-" + (s.own ? "old" : s.fresh.state), anchor:[14, 14], z:500 },
+        '<span class="bikedot">🏍</span>' +
+        '<span class="tag">' + esc(shortName(s.name)) +
+        ' · ' + s.jobs.length + (s.jobs.length > 1 ? " jobs" : " job") + '</span>',
+        "<b>" + esc(s.name) + "</b><br>" +
+        esc(s.line) + "<br>" +
+        s.jobs.map(function(o){
+          return '<a href="#/admin/o/' + esc(o.id) + '">' + esc(o.id) + '</a> · ' +
+                 esc(shortName(o.name)) + ' · ' + esc(STEP[o.status].t);
+        }).join("<br>"));
     });
+    Object.keys(RMARKS).forEach(function(id){ if(!seenR[id]){ try{ ALAYER.removeLayer(RMARKS[id]); }catch(e){} delete RMARKS[id]; } });
     riderStrip(box, spots);
 
+    var seenO = {};
     list.forEach(function(o){
       pts.push([o.lat, o.lng]);
       if(HEAT) return;          /* the clusters are the picture now */
+      seenO[o.id] = 1;
       var wants = needsRider(o);
 
       /* Assigning from the pin, because the map is where you can
@@ -5613,43 +5685,38 @@ function drawAdminMap(list, blind){
       if(wants){
         picker = free.length
           ? '<div class="mpick"><select class="fld sel mini" data-massign="' + esc(o.id) + '">' +
-              '<option value="">Send a rider\u2026</option>' +
+              '<option value="">Send a rider…</option>' +
               free.map(function(r){
                 var st = riderState(r);
                 return '<option value="' + esc(r.id) + '">' + esc(r.name) +
-                       ' \u00b7 ' + esc(st.t) + '</option>';
+                       ' · ' + esc(st.t) + '</option>';
               }).join("") +
             '</select></div>'
           : '<div class="mpick"><a href="#/admin/riders">No rider is available</a></div>';
       }
 
-      LF.marker([o.lat, o.lng], {
-        zIndexOffset: wants ? 400 : 0,
-        icon: LF.divIcon({
-          className: "omark" + (wants ? " wants" : ""),
-          html: '<span class="dot" style="background:' + statusColour(o.status) + '"></span>' +
-                '<span class="tag">' + (wants ? '\u25CF ' : '') +
-                esc(shortName(o.name)) + ' \u00b7 ' + rupee(o.total) +
-                (o.riderId && o.status !== "delivered"
-                  ? ' \u00b7 \uD83C\uDFCD ' + esc(shortName((STORE.rider(o.riderId) || {}).name || "rider"))
-                  : '') + '</span>',
-          iconSize: null, iconAnchor: [7, 7]
-        })
-      }).addTo(AMAP).bindPopup(
-        "<b>" + esc(o.id) + "</b> \u00b7 " + esc(STEP[o.status].t) +
-        (wants ? ' \u00b7 <b class="wantsr">no rider yet</b>' : "") + "<br>" +
+      amapPin(OMARKS, o.id, [o.lat, o.lng], { cls:"omark" + (wants ? " wants" : ""), anchor:[7, 7], z: wants ? 400 : 0 },
+        '<span class="dot" style="background:' + statusColour(o.status) + '"></span>' +
+        '<span class="tag">' + (wants ? '● ' : '') +
+        esc(shortName(o.name)) + ' · ' + rupee(o.total) +
+        (o.riderId && o.status !== "delivered"
+          ? ' · 🏍 ' + esc(shortName((STORE.rider(o.riderId) || {}).name || "rider"))
+          : '') + '</span>',
+        "<b>" + esc(o.id) + "</b> · " + esc(STEP[o.status].t) +
+        (wants ? ' · <b class="wantsr">no rider yet</b>' : "") + "<br>" +
         esc(o.name) + "<br>" + rupee(o.total) +
-        (o.riderId ? " \u00b7 \ud83c\udfcd " + esc((STORE.rider(o.riderId) || {}).name || "rider") : "") +
-        (distLabel(o) ? " \u00b7 " + distLabel(o) + " away" : "") + "<br>" +
+        (o.riderId ? " · 🏍 " + esc((STORE.rider(o.riderId) || {}).name || "rider") : "") +
+        (distLabel(o) ? " · " + distLabel(o) + " away" : "") + "<br>" +
         picker +
         '<a href="#/admin/o/' + esc(o.id) + '"><b>Open the order</b></a><br>' +
         '<a href="' + esc(mapsFromShop(o)) + '" target="_blank" rel="noopener">Google Maps</a>' +
         ' &middot; ' +
-        '<a href="' + esc(waCustomer(o, msgOnWay(o))) + '" target="_blank" rel="noopener">WhatsApp</a>'
-      );
+        '<a href="' + esc(waCustomer(o, msgOnWay(o))) + '" target="_blank" rel="noopener">WhatsApp</a>');
     });
+    Object.keys(OMARKS).forEach(function(id){ if(!seenO[id]){ try{ ALAYER.removeLayer(OMARKS[id]); }catch(e){} delete OMARKS[id]; } });
+    AMAP_PTS = pts;
 
-    /* the kitchen sits in the middle: the office reads distance from it */
+    if(!fresh) return;           /* a kept map keeps the view the person is looking at */
     /* Three kilometres round the shop, stretched to hold anyone
        further out. The office's view of its own patch, every time. */
     if(AVIEW && AVIEW.c) AMAP.setView(AVIEW.c, AVIEW.z);
@@ -5659,13 +5726,14 @@ function drawAdminMap(list, blind){
     var home = LF.control({ position:"topright" });
     home.onAdd = function(){
       var d = LF.DomUtil.create("div", "leaflet-bar maphome");
-      d.innerHTML = '<a href="#" title="Show everything">\u2302</a>';
-      LF.DomEvent.on(d, "click", function(e){ LF.DomEvent.stop(e); AVIEW = null; saveView(); frameMap(AMAP, pts); });
+      d.innerHTML = '<a href="#" title="Show everything">⌂</a>';
+      LF.DomEvent.on(d, "click", function(e){ LF.DomEvent.stop(e); AVIEW = null; saveView(); frameMap(AMAP, AMAP_PTS); });
       return d;
     };
     home.addTo(AMAP);
     watchSize(box, AMAP);
   }).catch(function(err){
+    var box = el("admap"); if(!box) return;
     box.innerHTML = '<div class="mapfail">The map is not loading here.<br><small>' +
       esc(String(err && err.message || err)) + '</small></div>';
   });
@@ -10741,6 +10809,7 @@ function nudgePins(){
       var o = STORE.order(h[1]);
       if(o && o.rLat){
         TDOTS.setLatLng([o.rLat, o.rLng]);
+        trackFollow();
         var n = el("trackNote"); if(n) n.innerHTML = trackLine(o);
         wireTrackPin(h[1]);
       }
@@ -10770,7 +10839,7 @@ STORE.onChange(callSync);
 window.addEventListener("hashchange", callSync);
 /* v400 delivery autopilot: tried after every change and every 5 s (a hold running out is not a change) */
 STORE.onChange(dispatchSoon);
-setInterval(function(){ if(STORE.dispatchSettings().assign){ dispatchTick(); if(Object.keys(DISPATCH_HOLD).some(function(k){ return DISPATCH_HOLD[k].until; }) && /^#\/admin\/?$/.test(location.hash) && !document.querySelector(".sheetwrap")){ LASTSIG = ""; fire(); }   /* the "waiting n min" line counts down */ } }, 5000);
+setInterval(function(){ if(STORE.dispatchSettings().assign){ dispatchTick(); if(Object.keys(DISPATCH_HOLD).some(function(k){ return DISPATCH_HOLD[k].until; }) && /^#\/admin\/?$/.test(location.hash) && ADVIEW !== "map" && !document.querySelector(".sheetwrap")){ LASTSIG = ""; fire(); }   /* the "waiting n min" line counts down */ } }, 5000);
 STORE.onChange(function(){
   if(applyMenu()){ LASTSIG = ""; }        /* a menu switch is a repaint, always */
   var sig = quietSig();
@@ -10930,7 +10999,12 @@ window.SHOP = {
                                          .filter(function(c){ return c.items.length; }); },
   store: STORE,
   flow: FLOW,
-  dispatch: { tick: dispatchTick, order: bestDropOrder, resequence: tripResequence, holds: function(){ return DISPATCH_HOLD; } }   /* test hooks */
+  dispatch: { tick: dispatchTick, order: bestDropOrder, resequence: tripResequence, holds: function(){ return DISPATCH_HOLD; } },   /* test hooks */
+  /* test hooks: where a map is looking ('admin' office map, 'track' the customer's), and a person's zoom */
+  mapView: function(w){ var m = w === "track" ? TMAP : AMAP; if(!m) return null;
+    try{ var c = m.getCenter(); return { lat: c.lat, lng: c.lng, z: m.getZoom(), id: m._leaflet_id, on: document.contains(m.getContainer()) }; }catch(e){ return null; } },
+  mapZoom: function(w, dz){ var m = w === "track" ? TMAP : AMAP; if(!m) return false; if(w === "track") TMAP_HAND = true;
+    m.setZoom(m.getZoom() + (dz || 1), { animate:false }); return true; }
 };
 paintFab();
 
