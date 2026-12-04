@@ -998,7 +998,7 @@ function catGrid(){
 function sresHtml(t){
   var q = S.q.trim(); if(!q){ S.best = null; return ''; }
   var R = searchMenu(q).slice(0, 8), D = draftOf(t.id); S.best = R[0] || null;
-  if(!R.length) return '<div class="sres" id="sres"><div class="sr none">No dish matches “' + esc(q) + '” · try first letters: <b>cmf</b> = Chicken Mandi Full</div></div>';
+  if(!R.length) return '<div class="sres" id="sres"><button class="sr srnew" data-a="newdish">＋ Add “' + esc(q) + '” as a new dish</button><div class="sr none">No dish matches “' + esc(q) + '” · try first letters: <b>cmf</b> = Chicken Mandi Full</div></div>';
   var qOf = function(x, label){ return D.filter(function(l){ return l.id === x.id && l.label === label; }).reduce(function(n, l){ return n + l.q; }, 0); };
   return '<div class="sres" id="sres">' + R.map(function(r, i){ var x = r.x, chs = r.sz ? r.chs : x.ch.map(function(c, j){ return j; });
     if(oos(x.id)) return '<div class="sr oosx" data-a="oos" data-lp="qty" data-id="' + esc(x.id) + '" data-i="0"><span class="nm">' + esc(x.name) + ' <small>🚫 out of stock today</small></span></div>';
@@ -1137,7 +1137,7 @@ function menuAdmin(){
     '<div class="seg"><button class="' + (src !== 'web' ? 'on' : '') + '" data-a="msrc" data-v="pos">VMENU list</button><button class="' + (src === 'web' ? 'on' : '') + '" data-a="msrc" data-v="web">Website menu</button></div>' +
     '<button class="btn" data-a="mrebuild" style="width:100%;margin-top:10px;min-height:44px">↻ Learn again from VMENU now</button></div>' +
     '<div class="card"><h2>Prices & hide</h2><p class="sub">A price typed here wins over VMENU’s. Hidden dishes vanish from every captain phone.</p><input id="mq" placeholder="Find a dish…" value="' + esc(S.mq || '') + '" autocomplete="off" style="margin-bottom:8px">' +
-    shown.map(function(f){ var off = E.hide[f.id]; return '<div class="mrow' + (off ? ' off' : '') + '"><div class="mh"><b>' + esc(f.name) + '</b><small>' + esc(f.cat || '') + (f.q ? ' · ' + Math.round(f.q) + ' sold' : '') + (f.kit ? ' · ' + esc(String(f.kit).toLowerCase()) : '') + '</small><button class="mini' + (off ? ' on' : '') + '" data-a="mhide" data-id="' + esc(f.id) + '">' + (off ? 'Hidden' : 'Hide') + '</button></div><div class="mps">' +
+    shown.map(function(f){ var off = E.hide[f.id]; return '<div class="mrow' + (off ? ' off' : '') + '"><div class="mh"><b>' + esc(f.name) + '</b><small>' + esc(f.cat || '') + (f.q ? ' · ' + Math.round(f.q) + ' sold' : '') + (f.kit ? ' · ' + esc(String(f.kit).toLowerCase()) : '') + (f.new ? ' · <b style="color:var(--acc)">🆕 added by ' + esc(f.by || 'staff') + (f.at ? ' · ' + new Date(f.at).toLocaleDateString('en-IN', { day:'numeric', month:'short' }) : '') + '</b>' : '') + '</small><button class="mini' + (off ? ' on' : '') + '" data-a="mhide" data-id="' + esc(f.id) + '">' + (off ? 'Hidden' : 'Hide') + '</button></div><div class="mps">' +
       (f.ch || []).map(function(c){ var k = f.id + '|' + c.label, v = E.price[k] != null ? E.price[k] : c.price; return '<label><small>' + esc(c.label || 'Price') + '</small><input data-mp="' + esc(k) + '" inputmode="numeric" value="' + esc(v) + '"' + (E.price[k] != null ? ' class="ed"' : '') + '></label>'; }).join('') + '</div></div>'; }).join('') +
     '<button class="btn pri" data-a="msave" style="width:100%;margin-top:12px">Save menu changes</button></div>' +
     '<div class="card"><h2>Add a dish VMENU has not sold yet</h2><div class="adj"><label class="f" style="margin:0">Name<input id="maName" autocomplete="off"></label><label class="f" style="margin:0">Category<select id="maCat">' + CATS.map(function(c){ return '<option>' + esc(c[0]) + '</option>'; }).join('') + '<option>Others</option></select></label></div>' +
@@ -1209,6 +1209,41 @@ addEventListener('popstate', function(){
   if(HIST.srch){ HIST.srch = false; srchDone(true); return; }   /* phone Back: close the search, stay on the table */
   if(S.view === 'order'){ var bt = curTable(); if(backToBill(bt)){ setMode(bt, 'bill'); S.q = ''; pushHist('order'); ux('back', { to:'bill', phone:1 }); render(); window.scrollTo(0, 0); return; } S.view = 'floor'; S.q = ''; render(); }
 });
+/* v403 NEW DISH FROM AN EMPTY SEARCH: a waiter / cashier types a dish the menu does not have -> "＋ Add as a new dish" ->
+   name, category, kitchen, one price or Qtr / Half / Full -> saved in settings/pos_edits.add (the same list the office's
+   Admin → Menu "add dish" writes, so every phone sees it at once and a menu rebuild never drops it), marked new:true + by
+   so the office can check it, and the first size goes straight onto this table's order. */
+var ND = {};
+var ND_KIT = [['MAIN KITCHEN', '🍳 Main kitchen'], ['JUICE KITCHEN', '🥤 Juice counter'], ['NO KOT', '🧃 No ticket (bottled, you bring it)']];
+function ndRead(){ var g = function(id){ var e = $(id); return e ? e.value : undefined; };
+  if(g('ndName') != null) ND.name = g('ndName'); if(g('ndCat') != null) ND.cat = g('ndCat');
+  ['p1', 'pq', 'ph', 'pf'].forEach(function(k){ var v = g('nd' + k); if(v != null) ND[k] = v.replace(/\D/g, ''); }); }
+function newDishSheet(q){
+  if(q != null){ var pn = parseName(q); ND = { name:titleCase(pn.fam || q), cat:catName(q), kit:DR_SOFT.test(q) ? 'NO KOT' : DR_JUICE.test(q) ? 'JUICE KITCHEN' : 'MAIN KITCHEN', sz:/mandi|alfaham|alfam|shawaya|kabsa|majboos/i.test(q) ? '3' : '1', p1:'', pq:'', ph:'', pf:'' }; }
+  var cats = CATS.map(function(c){ return c[0]; }).concat(['Others']); MENU.forEach(function(c){ if(cats.indexOf(c.name) < 0) cats.push(c.name); });
+  var inp = function(id, lab, v){ return '<label class="ndp"><span>' + lab + '</span><input id="nd' + id + '" inputmode="numeric" placeholder="₹" value="' + esc(v || '') + '"></label>'; };
+  sheet('<h2>New dish</h2><p class="sub">Not on the menu yet. It is added for every phone and goes on this order. The office sees it marked new.</p>' +
+    '<div class="nd"><label class="ndf"><span>Name</span><input id="ndName" value="' + esc(ND.name) + '" autocomplete="off"></label>' +
+    '<label class="ndf"><span>Category</span><select id="ndCat">' + cats.map(function(c){ return '<option' + (c === ND.cat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>' +
+    '<div class="ndf"><span>Goes to</span><div class="ndc">' + ND_KIT.map(function(k){ return '<button class="chip' + (ND.kit === k[0] ? ' on' : '') + '" data-a="ndkit" data-v="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="ndf"><span>Sizes</span><div class="ndc"><button class="chip' + (ND.sz === '1' ? ' on' : '') + '" data-a="ndsz" data-v="1">One price</button><button class="chip' + (ND.sz === '3' ? ' on' : '') + '" data-a="ndsz" data-v="3">Qtr · Half · Full</button></div></div>' +
+    '<div class="ndps">' + (ND.sz === '3' ? inp('pq', 'Qtr', ND.pq) + inp('ph', 'Half', ND.ph) + inp('pf', 'Full', ND.pf) : inp('p1', 'Price', ND.p1)) + '</div>' +
+    '<p class="ndwarn" id="ndWarn"></p><button class="btn pri" data-a="ndsave" style="width:100%">✓ Add dish and put it on the order</button></div>');
+  var f = $(ND.sz === '3' ? 'ndph' : 'ndp1'); if(f && q == null) f.focus();
+}
+function newDishSave(btn){ ndRead(); var w = $('ndWarn'), nm = String(ND.name || '').replace(/\s+/g, ' ').trim();
+  var ch = ND.sz === '3' ? [['Qtr', ND.pq], ['Half', ND.ph], ['Full', ND.pf]].filter(function(c){ return +c[1] > 0; }).map(function(c){ return { label:c[0], price:+c[1] }; }) : (+ND.p1 > 0 ? [{ label:'', price:+ND.p1 }] : []);
+  if(nm.length < 2){ w.textContent = 'Type the dish name.'; return; } if(!ch.length){ w.textContent = 'Type at least one price.'; return; }
+  if(ch.some(function(c){ return c.price > 20000; })){ w.textContent = 'That price looks too big. Check it.'; return; }
+  var dup = searchMenu(nm).filter(function(r){ return r.x.name.toLowerCase() === nm.toLowerCase(); })[0]; if(dup){ w.textContent = '“' + dup.x.name + '” is already on the menu. Search for it.'; return; }
+  ch.forEach(function(c){ c.kit = ND.kit; });
+  var id = 'm-' + slug(nm) + '-' + Date.now().toString(36).slice(-4), dish = clean({ id:id, name:nm, cat:ND.cat || catName(nm), kit:ND.kit, q:0, ch:ch, new:true, by:who(), at:Date.now() }), er = ref('settings', 'pos_edits');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  S.F.runTransaction(S.D, async function(tx){ var sn = await tx.get(er), cur = sn.exists() ? sn.data() : {}, add = (cur.add || []).slice(); add.push(dish); var nx = Object.assign({}, cur, { add:add }); tx.set(er, clean(nx)); return nx; })
+    .then(function(nx){ POSE = nx; usePos();
+      closeSheet(); S.q = ''; var qi = $('q'); if(qi) qi.value = ''; var t = curTable(), x = BYID[id];
+      if(t && x){ addAndSnack(t, x, 0, 1, 'new'); } toast('Added “' + esc(nm) + '”' + (x ? ' · on the order' : ' · switch the menu to VMENU in Setup to see it'), x ? 'good' : 'bad'); orderRefresh(); ux('newdish', { name:nm, sizes:ch.length }); })
+    .catch(function(e){ btn.disabled = false; btn.textContent = '✓ Add dish and put it on the order'; fail('Not saved', e); }); }
 function sheet(html, side){
   closeSheet(); pushHist('sheet');
   var w = document.createElement('div'); w.className = 'scrim' + (side ? ' side' : ''); w.id = 'scrim';
@@ -1802,6 +1837,10 @@ document.addEventListener('click', function(e){
     var tt = tableById(tid); if(tt && !openOrder(tt) && !draftCount(tid) && !(S.draft[tid] && S.draft[tid].pax)) guestSheet(tt);   /* seat them: one tap for how many */
     return; }
   if(a === 'omode' && t){ var mm = el.dataset.m; setMode(t, mm === 'search' ? 'menu' : mm); if(mm === 'bill'){ S.q = ''; } render(); window.scrollTo(0, 0); if(mm === 'search'){ var qi = $('q'); if(qi) qi.focus(); } return; }
+  if(a === 'newdish'){ newDishSheet(S.q.trim()); return; }
+  if(a === 'ndsz'){ ND.sz = el.dataset.v; ndRead(); newDishSheet(null); return; }
+  if(a === 'ndkit'){ ND.kit = el.dataset.v; ndRead(); newDishSheet(null); return; }
+  if(a === 'ndsave'){ newDishSave(el); return; }
   if(a === 'add' && t){ var x = BYID[el.dataset.id]; if(!x) return; addAndSnack(t, x, +el.dataset.i, 1, el.closest('#sres') ? 'search' : el.closest('#scrim') ? 'sheet' : 'quick:' + (S.cat || 'now')); orderRefresh(); return; }
   if(a === 'sug' && t){ var xs = BYID[el.dataset.id]; if(!xs) return; addAndSnack(t, xs, +el.dataset.i, +el.dataset.q || 1, 'suggest:' + (el.className.replace('sug', '').trim() || 'pair')); closeSheet(); setMode(t, 'menu'); orderRefresh(); return; }
   if(a === 'rep' && t){ ux('add', { via:'repeat', n:el.dataset.n }); var o4 = openOrder(t), kk = o4 && (o4.kots || []).filter(function(z){ return z.kind === 'kot' && String(z.n) === el.dataset.n; })[0]; if(!kk) return;
