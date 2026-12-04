@@ -1501,3 +1501,12 @@ What that means, and what to say if it comes up:
 - .hwg = light hour lines down every row; .hwnow = red dashed now line down the whole list with "now h:mm" above the axis (only when the shown day is today). One scale for all rows.
 - 📅 also on the Running total card title (data-hweek="run"); the one on Sales by hour opens Per hour.
 - Test: session harness, 375 px frame, live 3 Dec 7 pm: all five lists and both views draw, 13 hour lines, now line, forecast bars on today, stats change per list, no card errors. Not run: a past day as the shown day, laptop width, dark theme, repo Playwright suites.
+
+## v399 — Why sheet: its own "Compare with" · step charts · school and holidays first · picture
+- Majid, 4 Dec: Why compared only with one standard set; wanted last same weekday, several same weekdays, similar days; picture export like the other cards; "make the analysis interesting to see"; "Sabarimala you mention is overrated, school exams and holidays play a major role to me".
+- WHYC (localStorage hayat-whyc): '' same as charts (CMPSEL) · lastwd · wd2 · wd4 · wd8 · sim (best 4 of simDays, specials out) · y1 · d7. whyDays(k) → {D, lab}; whyData(true | key). Chips (.whych, data-whyc) at the top of the sheet redraw it. Missing past days load and the sheet redraws by itself (whySheet(1), at most 10 tries) instead of "open this again".
+- wyFall(U,T,steps): step chart from usual to today, once by time of day (lunch / 3–7 pm / dinner) and once by channel; bars start above zero (says from where) so small steps show. "Today against each compared day": one bar per compared day by this time, today highlighted, rank, 📚 / 🏖 / 🎉 on exam, school-holiday and public-holiday days.
+- whySchool(D) box right under the headline: exam days / school holidays / holiday, eve, day after — on the day, or starting within 10 days — each with its measured past effect from calEffects(); and whether the compared days include such days ("usual is tilted").
+- Sabarimala season is no longer named in the Why sheet's "Around the shop" (dayTags still has it; the forecast never used it as a factor). Do not present it as a cause.
+- 🖼 in the sheet title (data-whypic) → cardPic(sheet), full height.
+- Test: session harness, phone-width frame, live 4 Dec: all 8 choices change headline, days and bars; picture made (720 px wide); no sideways overflow; no card errors. Not run: a past day as the shown day, a day inside exams or a holiday, laptop width, dark theme, repo Playwright suites.
