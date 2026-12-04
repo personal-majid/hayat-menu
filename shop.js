@@ -553,14 +553,6 @@ var STORE = {
       var justAccepting = (o.kind === "ticket" && s === "accepted");
       if(!justAccepting) return null;
     }
-    /* v400: an accepted website / phone order goes on the kitchen screen by itself - one KOT, the shape the counter writes */
-    if(s === "accepted" && !(o.kots && o.kots.length) && (o.lines || []).length && o.kind !== "ticket" &&
-       o.source !== "counter" && o.source !== "captain" && o.type !== "counter" && STORE.dispatchSettings().kitchen !== false){
-      var kNow = Date.now();
-      extra = Object.assign({}, extra || {}, { kotN:1, kitchenAt:kNow,
-        kots:[{ n:1, kind:"kot", at:kNow, by:"online", lines:o.lines.map(function(l){
-          return { k:l.k || "", name:l.name, label:l.label || "", note:l.note || "", q:l.q, station:kotStation(l) }; }) }] });
-    }
     o.status = s;
     if(extra) for(var k in extra) o[k] = extra[k];
     (o.log = o.log || []).push({ s:s, at:Date.now() });
@@ -647,10 +639,6 @@ var STORE = {
     var o = DB.orders[id];
     if(!o) return;
     o.rLat = +lat.toFixed(6); o.rLng = +lng.toFixed(6); o.rAt = Date.now();
-    /* v400: one bike, several parcels - every order out on this rider's trip carries the position, so each customer sees the rider */
-    var mates = [];
-    if(o.riderId) Object.keys(DB.orders).forEach(function(mk){ var x = DB.orders[mk];
-      if(x !== o && x.riderId === o.riderId && x.status === "on_way"){ x.rLat = o.rLat; x.rLng = o.rLng; x.rAt = o.rAt; mates.push(x.id); } });
     /* The rider keeps their own last position too. An order's
        position is wiped when it is delivered; the rider is still
        somewhere, and the office wants to see where before the
@@ -661,7 +649,6 @@ var STORE = {
       FB.api.updateDoc(FB.api.doc(FB.db, "orders", id),
         { rLat:o.rLat, rLng:o.rLng, rAt:o.rAt })
         .catch(function(e){ console.warn("ping", e); });
-      mates.forEach(function(mid){ FB.api.updateDoc(FB.api.doc(FB.db, "orders", mid), { rLat:o.rLat, rLng:o.rLng, rAt:o.rAt }).catch(function(){}); });
       if(r) FB.api.updateDoc(FB.api.doc(FB.db, "riders", r.id),
         { lat:r.lat, lng:r.lng, at:r.at, seen:r.at, offAuto:false, avail:r.avail })
         .catch(function(e){ console.warn("ping rider", e); });
@@ -1206,23 +1193,6 @@ var STORE = {
     });
     return fixed;
   },
-  /* ---- delivery autopilot (v400): kitchen screen, ready step, auto-assign, grouping ---- */
-  dispatchSettings: function(){ return Object.assign({ kitchen:true, assign:false, group:true, km:1.5, wait:4, max:3 }, DB.settings.dispatch || {}); },
-  saveDispatchSettings: function(patch){
-    var now = Object.assign({}, DB.settings.dispatch || {}, patch, { id:"dispatch", at: Date.now() });
-    DB.settings.dispatch = now;
-    if(FB){ FB.api.setDoc(FB.api.doc(FB.db, "settings", "dispatch"), now, { merge:true }).catch(function(e){ console.warn("saveDispatchSettings", e); }); fire(); }
-    else lsWrite();
-    return now;
-  },
-  /* a few fields on an order, nothing recomputed (trip tags, ready time) */
-  tag: function(id, patch){
-    var o = DB.orders[id]; if(!o) return null;
-    for(var k in patch) o[k] = patch[k];
-    if(FB){ FB.api.updateDoc(FB.api.doc(FB.db, "orders", id), patch).catch(function(e){ console.warn("tag", e); }); fire(); }
-    else lsWrite();
-    return o;
-  },
   /* ---- rider app switches (v296): today strip, earnings per delivery, slide to confirm ---- */
   riderSettings: function(){ return Object.assign({ today:true, earn:0, slide:true }, DB.settings.rider || {}); },
   saveRiderSettings: function(patch){
@@ -1462,9 +1432,7 @@ document.addEventListener("change", function(e){
   if(!sel || !sel.dataset || !sel.dataset.massign) return;
   if(!sel.value) return;
   var id = sel.dataset.massign;
-  var was0 = (STORE.order(id) || {}).riderId;
   var o = STORE.setStatus(id, "assigned", { riderId: sel.value });
-  if(o){ tripResequence(sel.value); if(was0 && was0 !== sel.value) tripResequence(was0); }
   var r = STORE.rider(sel.value);
   if(o && r){
     shopToast(r.name + " is on " + id + ".");
@@ -3167,8 +3135,6 @@ setInterval(function(){
 var OICON = { placed:"\uD83E\uDDFE", accepted:"\uD83D\uDC68\u200D\uD83C\uDF73", assigned:"\uD83D\uDEF5", on_way:"\uD83D\uDEF5", delivered:"\u2705" };
 function orderHero(o, at){
   var s = STEP[o.status] || { t:o.status, s:"" }, eta = "", left = null;
-  if(kitchenState(o) === "ready") s = { t:"Packed and ready", s: walkIn(o) ? "Ready for you to collect." : "Waiting for the rider." };
-  else if(o.status === "on_way" && stopsBefore(o)) s = { t:"On the way", s:"The rider has " + stopsBefore(o) + " drop" + (stopsBefore(o) > 1 ? "s" : "") + " before yours." };
   if(o.status === "delivered"){ var dl = (o.log || []).filter(function(l){ return l.s === "delivered"; })[0]; eta = dl ? "Delivered at " + when(dl.at) : "Delivered"; }
   else if(!isLater(o)){ left = Math.round((o.at + etaRange(o.lat, o.lng)[1] * 60000 - Date.now()) / 60000); eta = left > 1 ? "Arriving in ~" + left + " min" : "Any minute now"; }
   else eta = "Coming " + whenWanted(o);
@@ -3341,8 +3307,7 @@ function trackLine(o){
              : km < 1   ? Math.round(km*1000) + " m away"
                         : km.toFixed(1) + " km away");
   if(f.state !== "live") return "Last seen " + f.txt;
-  var sb = stopsBefore(o);
-  return (sb ? sb + " drop" + (sb > 1 ? "s" : "") + " before yours · " : "") + where + " · " + f.txt;
+  return where + " \u00b7 " + f.txt;
 }
 
 function drawTrackMap(o){
@@ -4095,151 +4060,6 @@ function bundleFor(o){
   return out.sort(function(a,b){ return a.km - b.km; });
 }
 /* ============================================================
-   DELIVERY AUTOPILOT (v400)
-   Three steps the office used to do by hand, each with its own
-   switch in Riders -> Delivery autopilot (settings/dispatch):
-
-     kitchen  an accepted online order shows on the kitchen screen
-              (STORE.setStatus writes its KOT). The kitchen's Ready
-              tap writes readyAt on the order (kds.html).
-     assign   a ready delivery is given to a free rider by this
-              office screen. OFF until Majid switches it on.
-     group    ready orders within "km" of each other ride together,
-              up to "max" drops. A ready order waits up to "wait"
-              minutes for a neighbour that is still cooking.
-
-   Only an office screen runs it. Two office screens reach the
-   same answer from the same orders (riders are picked in a fixed
-   order), so they do not fight.
-   ============================================================ */
-function kitchenState(o){
-  if(!o || o.status !== "accepted" || !o.kitchenAt) return "";
-  return o.readyAt ? "ready" : "cooking";
-}
-function riderLive(riderId){
-  return STORE.orders().filter(function(o){ return o.riderId === riderId && (o.status === "assigned" || o.status === "on_way"); });
-}
-/* the shortest way round: every order of the drops tried when there are few, nearest-next when there are many; no pin = last */
-function bestDropOrder(start, jobs){
-  var pinned = jobs.filter(function(o){ return o.lat && o.lng; }), blind = jobs.filter(function(o){ return !(o.lat && o.lng); });
-  var len = function(list){ var d = 0, la = start.lat, ln = start.lng; list.forEach(function(o){ d += kmBetween(la, ln, o.lat, o.lng); la = o.lat; ln = o.lng; }); return d; };
-  var best = pinned.slice();
-  if(pinned.length > 1 && pinned.length <= 6){
-    var bestD = Infinity;
-    (function walk(done, left){
-      if(!left.length){ var d = len(done); if(d < bestD - 1e-9){ bestD = d; best = done; } return; }
-      left.forEach(function(o, i){ walk(done.concat([o]), left.slice(0, i).concat(left.slice(i + 1))); });
-    })([], pinned.slice().sort(function(a,b){ return String(a.id).localeCompare(String(b.id)); }));
-  } else if(pinned.length > 6){
-    var left = pinned.slice(), at = start; best = [];
-    while(left.length){ left.sort(function(a,b){ return kmBetween(at.lat, at.lng, a.lat, a.lng) - kmBetween(at.lat, at.lng, b.lat, b.lng); }); at = left.shift(); best.push(at); }
-  }
-  return best.concat(blind);
-}
-/* number a rider's live jobs as one trip: stop 1 of 3, 2 of 3... One job is not a trip. */
-function tripResequence(riderId){
-  var jobs = riderLive(riderId);
-  if(!jobs.length) return [];
-  if(jobs.length < 2){ if(jobs[0].trip) STORE.tag(jobs[0].id, { trip:null, tripSeq:null, tripN:null }); return jobs; }
-  var r = STORE.rider(riderId), out = jobs.some(function(o){ return o.status === "on_way"; });
-  var start = (out && r && r.lat && staleness(r.at).state === "live") ? { lat:r.lat, lng:r.lng } : HOME;
-  var seq = bestDropOrder(start, jobs);
-  var trip = (jobs.filter(function(o){ return o.trip; })[0] || {}).trip || ("T" + Date.now().toString(36).slice(-5).toUpperCase());
-  seq.forEach(function(o, i){
-    if(o.trip !== trip || o.tripSeq !== i + 1 || o.tripN !== seq.length) STORE.tag(o.id, { trip:trip, tripSeq:i + 1, tripN:seq.length });
-  });
-  return seq;
-}
-function stopsBefore(o){
-  if(!o || !o.trip || !o.tripSeq) return 0;
-  return STORE.orders().filter(function(x){ return x.trip === o.trip && x.id !== o.id && (x.status === "assigned" || x.status === "on_way") && (x.tripSeq || 0) < o.tripSeq; }).length;
-}
-var DISPATCH_BUSY = false, DISPATCH_HOLD = {}, DISPATCH_DUE = null;
-function dispatchTick(){
-  var S = STORE.dispatchSettings();
-  if(!S.assign || DISPATCH_BUSY) return 0;
-  if(FB ? (ME.role !== "office" || !LIVE) : myVoice() !== "office") return 0;
-  DISPATCH_BUSY = true;
-  var made = 0;
-  try{
-    var now = Date.now(), km = +S.km || 1.5, max = Math.max(1, Math.min(6, Math.round(+S.max || 3))),
-        wait = Math.max(0, +S.wait || 0) * 60000, group = S.group !== false;
-    var pool = STORE.orders().filter(function(o){
-      return o.status === "accepted" && !o.riderId && o.kitchenAt && !walkIn(o) && (o.lines || []).length; });
-    var ready = pool.filter(function(o){ return o.readyAt; }).sort(function(a,b){ return a.readyAt - b.readyAt || String(a.id).localeCompare(String(b.id)); });
-    var cooking = pool.filter(function(o){ return !o.readyAt; });
-    var near = function(a, b){ return !!(a.lat && b.lat) && kmBetween(a.lat, a.lng, b.lat, b.lng) <= km; };
-    var d0 = dayStartOf(now), doneBy = {};
-    STORE.orders().forEach(function(o){ if(o.status === "delivered" && o.riderId && o.at >= d0) doneBy[o.riderId] = (doneBy[o.riderId] || 0) + 1; });
-    var riders = STORE.riders().filter(function(r){ return !r.off && r.avail !== false; })
-      .sort(function(a,b){ return (doneBy[a.id] || 0) - (doneBy[b.id] || 0) || String(a.id).localeCompare(String(b.id)); });
-    var free = riders.filter(function(r){ return riderState(r).k === "free"; });
-    var used = {}, hold = {};
-    ready.forEach(function(seed){
-      if(used[seed.id]) return;
-      var cl = [seed];
-      if(group) ready.filter(function(x){ return x !== seed && !used[x.id] && near(seed, x); })
-        .sort(function(a,b){ return kmBetween(seed.lat, seed.lng, a.lat, a.lng) - kmBetween(seed.lat, seed.lng, b.lat, b.lng); })
-        .forEach(function(x){ if(cl.length < max) cl.push(x); });
-      cl.forEach(function(x){ used[x.id] = 1; });
-      /* a neighbour is still on the stove: wait for it, but not for ever */
-      var first = Math.min.apply(null, cl.map(function(x){ return x.readyAt; }));
-      var mate = group && cl.length < max && wait > 0 && now - first < wait ? cooking.filter(function(c){ return near(seed, c); })[0] : null;
-      if(mate){ cl.forEach(function(x){ hold[x.id] = { until:first + wait, name:mate.name || mate.id }; }); return; }
-      /* a rider still loading at the shop for the same area takes it along; else the next free rider */
-      var r = null;
-      if(group) r = riders.filter(function(x){ var j = riderLive(x.id);
-        return j.length && j.length + cl.length <= max && j.every(function(y){ return y.status === "assigned"; }) && j.some(function(y){ return near(seed, y); }); })[0] || null;
-      if(!r) r = free.shift() || null;
-      if(!r){ cl.forEach(function(x){ hold[x.id] = { until:0, name:"" }; }); return; }      /* nobody free: it stays ready, the next change tries again */
-      cl.forEach(function(o){ if(STORE.setStatus(o.id, "assigned", { riderId:r.id, autoAt:now })) made++; });
-      tripResequence(r.id);
-      try{ shopToast(r.name + " takes " + (cl.length > 1 ? cl.length + " drops in one trip" : (cl[0].name || cl[0].id)) + "."); }catch(e){}
-    });
-    DISPATCH_HOLD = hold;
-  }catch(e){ try{ console.warn("dispatch", e); }catch(x){} }
-  DISPATCH_BUSY = false;
-  return made;
-}
-function dispatchSoon(){
-  if(DISPATCH_DUE) return;
-  DISPATCH_DUE = setTimeout(function(){ DISPATCH_DUE = null; dispatchTick(); }, 600);
-}
-/* the line on an office card that says where the food is */
-function kitchenChip(o){
-  var k = kitchenState(o);
-  if(!k) return "";
-  if(k === "cooking") return '<div class="kchip cooking">🍳 In the kitchen · ' + Math.max(0, Math.round((Date.now() - o.kitchenAt) / 60000)) + ' min</div>';
-  var h = DISPATCH_HOLD[o.id], auto = STORE.dispatchSettings().assign && !walkIn(o);
-  var why = !auto ? "" : !h ? " · finding a rider" : h.until
-    ? " · waiting up to " + Math.max(1, Math.ceil((h.until - Date.now()) / 60000)) + " min for " + shortName(h.name) + "’s order nearby"
-    : " · no rider free yet";
-  return '<div class="kchip ready">✅ Ready' + (walkIn(o) ? "" : " · packed") + esc(why) + '</div>';
-}
-function tripTag(o){
-  return (o.trip && o.tripN > 1 && (o.status === "assigned" || o.status === "on_way"))
-    ? '<span class="triptag">Trip · stop ' + o.tripSeq + ' of ' + o.tripN + '</span>' : "";
-}
-/* Riders -> Delivery autopilot: the switches */
-function dispatchCard(){
-  var S = STORE.dispatchSettings();
-  var tg = function(k, t, sub){ var on = !!S[k]; return '<button class="opt rtog' + (on ? " on" : "") + '" data-dset="' + k + '" aria-pressed="' + on + '"><b>' + (on ? "✅ " : "⬜ ") + esc(t) + '</b><small>' + esc(sub) + '</small></button>'; };
-  var num = function(k, t){ return '<label class="rearn">' + esc(t) + '<input class="fld" data-dnum="' + k + '" inputmode="decimal" value="' + esc(String(S[k])) + '"></label>'; };
-  return '<div class="rappcard" id="dispatchCard"><h3 class="mini">Delivery autopilot</h3>' +
-    tg("kitchen", "Accepted orders go to the kitchen screen", "online and phone orders show there by themselves; the kitchen taps Ready") +
-    tg("assign", "Give ready orders to a free rider", "when the kitchen taps Ready, this office screen picks the rider") +
-    tg("group", "Group nearby orders into one trip", "orders close to each other go on one bike, nearest drop first") +
-    num("km", "Group orders within (km)") + num("wait", "Wait for a nearby order still cooking (minutes)") + num("max", "Most drops on one trip") +
-  '</div>';
-}
-function wireDispatchCard(main, again){
-  main.querySelectorAll("[data-dset]").forEach(function(b){ b.onclick = function(){ var k = b.dataset.dset, p = {}; p[k] = !STORE.dispatchSettings()[k]; STORE.saveDispatchSettings(p); again(); dispatchSoon(); }; });
-  main.querySelectorAll("[data-dnum]").forEach(function(i){ i.onchange = function(){
-    var k = i.dataset.dnum, v = +i.value, lim = { km:[0.2, 10], wait:[0, 20], max:[1, 6] }[k];
-    if(!isFinite(v)) v = lim[0]; v = Math.max(lim[0], Math.min(lim[1], k === "max" ? Math.round(v) : v));
-    var p = {}; p[k] = v; STORE.saveDispatchSettings(p); shopToast("Saved."); again(); }; });
-}
-/* ============================================================
    KOT AND BILL
    Two kitchens: MAIN (mandi, alfaham, breads, meals, biryani, beef)
    and FRONT (the grill counter, fish, gravies, salads, drinks).
@@ -4579,11 +4399,9 @@ function boardCard(o){
       '<span class="btot">' + rupee(o.total) + '</span>' +
       payTag(o) +
       (discountLabel(o) ? '<span class="offtag">' + esc(discountLabel(o)) + '</span>' : '') +
-      (rider ? '<span class="rname">🏍 ' + esc(rider.name) + '</span>' : '') + tripTag(o) +
+      (rider ? '<span class="rname">🏍 ' + esc(rider.name) + '</span>' : '') +
       '<span class="bid">' + esc(o.id) + '</span>' +
     '</div>' +
-
-    kitchenChip(o) +
 
     act +
 
@@ -4754,9 +4572,7 @@ function assignSheet(id){
   box.querySelectorAll("[data-asg]").forEach(function(b){
     b.onclick = function(){
       var r = STORE.rider(b.dataset.asg);
-      var was0 = (STORE.order(id) || {}).riderId;
       var done = STORE.setStatus(id, "assigned", { riderId: b.dataset.asg });
-      if(done){ tripResequence(b.dataset.asg); if(was0 && was0 !== b.dataset.asg) tripResequence(was0); }
       box.remove();
       if(done && r){ try{ window.open(wa(r.phone, riderMsg(done, r)), "_blank"); }catch(e){} }
       shopToast(r ? r.name + " has it." : "Assigned.");
@@ -7913,12 +7729,10 @@ function paintRiders(main){
     '<input class="fld" id="rName"  placeholder="Rider name">' +
     '<input class="fld" id="rPhone" placeholder="Phone with country code, e.g. 919844326842" inputmode="tel">' +
     '<button class="shopbtn" id="rAdd">Add rider</button>' +
-    dispatchCard() +
     riderAppCard() +
     '<div class="dockroom"></div>' +
     officeDock("riders"));
   wireRiderAppCard(main, function(){ paintRiders(main); });
-  wireDispatchCard(main, function(){ paintRiders(main); });
 
   var addRider = function(){
     var n = el("rName").value.trim(), p = el("rPhone").value.trim();
@@ -8373,8 +8187,7 @@ function viewDriveHome(main){
 
   var mine = STORE.orders().filter(function(o){
     return o.riderId === me.id && o.status !== "delivered" && o.status !== "cancelled";
-  }).sort(function(a,b){ return (a.tripSeq || 99) - (b.tripSeq || 99) || (a.at || 0) - (b.at || 0); });   /* v400: a grouped trip reads in drop order */
-  var tripN = mine.filter(function(o){ return o.trip && o.tripN > 1; }).length;
+  });
   /* today = this business day (05:00 cut), from the delivered step in each order's log */
   var d0 = dayStartOf(Date.now());
   var doneToday = STORE.orders().filter(function(o){
@@ -8410,10 +8223,9 @@ function viewDriveHome(main){
     '</button>' +
 
     troubleStrip() +
-    (tripN > 1 ? '<div class="tripbar"><b>🛵 One trip · ' + tripN + ' drops</b><small>Take all the parcels together. Deliver in this order.</small></div>' : '') +
     (mine.length ? mine.map(function(o){
         return '<a class="jobcard" href="#/drive/' + esc(o.id) + '">' +
-          '<div class="brow"><b>' + esc(o.id) + '</b>' + (o.trip && o.tripN > 1 ? '<span class="stoptag">Stop ' + o.tripSeq + ' of ' + o.tripN + '</span>' : '') +
+          '<div class="brow"><b>' + esc(o.id) + '</b>' +
             '<span class="status s-' + o.status + '">' + esc(STEP[o.status].t) + '</span>' +
             '<span class="btime">' + when(o.at) + '</span></div>' +
           '<div class="bname">' + esc(o.name) + '</div>' +
@@ -8487,17 +8299,13 @@ function viewDrive(main, id){
     }).join(" \u00b7 ") + '</div>' +
     '<div class="total"><span>Collect</span><b>' + rupee(o.total) + '</b></div></div>' +
     '<div class="status big s-' + o.status + '">' + esc(STEP[o.status].t) + '</div>' +
-    (o.trip && o.tripN > 1 ? '<p class="shopnote tripline">Stop ' + o.tripSeq + ' of ' + o.tripN + ' on this trip' +
-      (stopsBefore(o) ? ' · ' + stopsBefore(o) + ' drop' + (stopsBefore(o) > 1 ? 's' : '') + ' before this one' : ' · this one is next') + '</p>' : '') +
     payBlock(o, "rider") +
     (next && next === "delivered" && STORE.riderSettings().slide !== false
       ? '<div class="slide" id="dvSlide" role="slider" aria-label="Slide to mark delivered" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">' +
           '<span class="slt">Slide to mark delivered</span><span class="slk">\u203a</span></div>' +
         '<button class="linky slidealt" id="dvGo">or tap here to mark delivered</button>'
       : next ? '<button class="shopbtn" id="dvGo">' + esc(doWord(next)) + '</button>'
-          : '<p class="shopnote">Done. Thank you.</p>' +
-            (function(){ var nx = riderLive(me.id).sort(function(a,b){ return (a.tripSeq || 99) - (b.tripSeq || 99); })[0];
-              return nx ? '<button class="shopbtn" id="dvNext" data-go="#/drive/' + esc(nx.id) + '">Next stop: ' + esc(nx.name || nx.id) + ' ›</button>' : ''; })()) +
+          : '<p class="shopnote">Done. Thank you.</p>') +
     /* Read from the order, not set by hand, so a repaint cannot
        quietly undo it - that is how the last one went wrong. */
     '<div class="gpsrow"><span class="gpsdot' + (o.rAt ? " on" : "") + '" id="gpsDot"></span>' +
@@ -8524,8 +8332,6 @@ function viewDrive(main, id){
        seconds, which is how a rider decides the app is broken.
        The permission ask still rides on this same tap. */
     STORE.setStatus(id, next);
-    /* v400: one trip leaves the shop together - picking up one parcel picks up the rest */
-    if(next === "on_way" && o.trip) riderLive(me.id).forEach(function(x){ if(x.id !== id && x.trip === o.trip && x.status === "assigned") STORE.setStatus(x.id, "on_way"); });
 
     if(moving && !native()){
       askGps().then(function(ok){
@@ -10715,7 +10521,7 @@ function quietSig(){
   for(var i = 0; i < ids.length; i++){
     var x = DB.orders[ids[i]];
     o[ids[i]] = [x.status, x.editedAt, x.paid, x.payMode, x.riderId, x.total, x.lat, x.lng,
-                 (x.notes || []).length, x.cancelWhy, x.wantAt, x.doorAt, x.roadKm, x.kitchenAt, x.readyAt, x.trip, x.tripSeq, x.tripN];
+                 (x.notes || []).length, x.cancelWhy, x.wantAt, x.doorAt, x.roadKm];
   }
   var r = {}, rk = Object.keys(DB.riders);
   for(var j = 0; j < rk.length; j++){
@@ -10766,9 +10572,6 @@ function nudgePins(){
 var PAINT_DUE = null;
 STORE.onChange(callSync);
 window.addEventListener("hashchange", callSync);
-/* v400 delivery autopilot: tried after every change and every 5 s (a hold running out is not a change) */
-STORE.onChange(dispatchSoon);
-setInterval(function(){ if(STORE.dispatchSettings().assign){ dispatchTick(); if(Object.keys(DISPATCH_HOLD).some(function(k){ return DISPATCH_HOLD[k].until; }) && /^#\/admin\/?$/.test(location.hash) && !document.querySelector(".sheetwrap")){ LASTSIG = ""; fire(); }   /* the "waiting n min" line counts down */ } }, 5000);
 STORE.onChange(function(){
   if(applyMenu()){ LASTSIG = ""; }        /* a menu switch is a repaint, always */
   var sig = quietSig();
@@ -10927,8 +10730,7 @@ window.SHOP = {
   liveMenu: function(){ return liveMenu().map(function(c){ return Object.assign({}, c, { items: (c.items || []).filter(onSale) }); })
                                          .filter(function(c){ return c.items.length; }); },
   store: STORE,
-  flow: FLOW,
-  dispatch: { tick: dispatchTick, order: bestDropOrder, resequence: tripResequence, holds: function(){ return DISPATCH_HOLD; } }   /* test hooks */
+  flow: FLOW
 };
 paintFab();
 

@@ -134,15 +134,15 @@ function webOpen(){ const out=[], now=Date.now();
       const lb=l.note&&l.base!=null?l.base:l.label;   /* new captain lines: base = size, note = the cook's note (old lines: note inside label) */
       items.push({n:kesc(l.name+(lb?' ('+lb+')':'')),st:l.station||'',nt:kesc(l.note||''),q:+l.q||0,t:k.at,cancel:k.kind==='cancel',reason:kesc(k.reason||''),round:k.n,note:kesc(k.note||''),hold:!!(k.hold&&!k.fireAt),fire:k.fireAt||0,pri:k.pri||''}); }); });
     if(!items.length) continue;
-    out.push({invoiceId:'w'+kesc(o.id),orderAt:o.at,items,table:kesc(o.table||''),section:o.mode==='dinein'?kesc(o.section||''):'',type:o.mode==='dinein'?'':'Parcel',token:kesc(o.token||(o.kitchenAt?o.id:'')),online:!!o.kitchenAt,del:!!o.kitchenAt&&o.type!=='pickup',cust:kesc(o.kitchenAt?(o.name||''):''),taker:kesc(String(o.by||'').replace(/^SIM · /,'')),pax:o.pax||0,trial:!!o.trial,web:true,src:o.source||'',onote:kesc(o.note||'')}); }
+    out.push({invoiceId:'w'+kesc(o.id),orderAt:o.at,items,table:kesc(o.table||''),section:o.mode==='dinein'?kesc(o.section||''):'',type:o.mode==='dinein'?'':'Parcel',token:kesc(o.token||''),taker:kesc(String(o.by||'').replace(/^SIM · /,'')),pax:o.pax||0,trial:!!o.trial,web:true,src:o.source||'',onote:kesc(o.note||'')}); }
   return out; }
-function tickets(scr,all){ const key=scr||ST.screen, mine=new Set(ST.custom[key]||SCREENS[key].st), out=[];   /* scr = another screen's tickets, all = done ones too (v400: is the whole order ready?) */
+function tickets(){ const mine=new Set(stations()), out=[];
   for(const o of OPEN.concat(webOpen())){ const base=tms(o.orderAt), groups={};
     for(const it of o.items||[]){ const st=kdsSt(it.n,it.st).filter(s=>mine.has(s)); if(!st.length) continue;
       const t=tms(it.t)||base; const k=String(Math.round((t||0)/60000))+(o.web&&it.round!=null&&!it.cancel?'r'+it.round:'')+(it.cancel?'c':'');   /* web/captain: one card per KOT round, even two rounds in the same minute */ (groups[k]=groups[k]||{t,items:[],st:new Set(),cancel:!!it.cancel,reason:it.reason||'',round:it.round,note:it.note||'',hold:!!it.hold,fire:it.fire||0,pri:it.pri||''}).items.push(it); st.forEach(s=>groups[k].st.add(s)); }
-    const ks=Object.keys(groups).sort(); ks.forEach((k,idx)=>{ const g=groups[k], id=key+'_'+o.invoiceId+'_'+k;
+    const ks=Object.keys(groups).sort(); ks.forEach((k,idx)=>{ const g=groups[k], id=ST.screen+'_'+o.invoiceId+'_'+k;
       const mg={}; g.items.forEach(it=>{ const n=String(it.n).trim(), nt=it.nt||'', key=n+'|'+nt; (mg[key]=mg[key]||{n,nt,q:0}).q+=(+it.q||1); }); g.items=Object.values(mg);   /* "less spicy" stays its own line */
-      if(DONE[id]&&!all) return; out.push({id,inv:o.invoiceId,round:k,addon:!g.cancel&&(idx>0||(g.t&&base&&g.t-base>60000)),t:g.t,items:g.items,st:[...g.st],o,cancel:g.cancel,reason:g.reason,kotN:g.round,note:g.note,hold:g.hold,fire:g.fire,pri:g.pri}); }); }
+      if(DONE[id]) return; out.push({id,inv:o.invoiceId,round:k,addon:!g.cancel&&(idx>0||(g.t&&base&&g.t-base>60000)),t:g.t,items:g.items,st:[...g.st],o,cancel:g.cancel,reason:g.reason,kotN:g.round,note:g.note,hold:g.hold,fire:g.fire,pri:g.pri}); }); }
   /* urgent first, held KOTs last, then oldest first */
   return out.sort((a,b)=>((b.pri==='urgent')-(a.pri==='urgent'))||((a.hold?1:0)-(b.hold?1:0))||((a.t||0)-(b.t||0))); }
 function render(){ const now=Date.now(), T=tickets();
@@ -157,7 +157,7 @@ function render(){ const now=Date.now(), T=tickets();
       const ks=KST[k.id]||{}, held=k.hold&&!k.cancel;
       return '<div class="tk '+(k.cancel?'cx':held?'hold':c)+(k.pri==='urgent'?' urg':'')+(o.trial?' trial':'')+'"><div class="hd"><span class="tb">'+where+'</span><span class="age">'+Math.floor(age)+'′</span></div>'
         +'<div class="who">'+(o.taker?'👤 '+o.taker:'')+(o.pax?' · 👥 '+o.pax:'')+'</div>'
-        +'<div class="tags">'+(o.trial?'<span class="tag tr">TRIAL · practice</span>':'')+(k.pri==='urgent'?'<span class="tag ur">⚡ URGENT</span>':k.pri==='norush'?'<span class="tag">🐢 no rush</span>':'')+(held?'<span class="tag hl">⏸ HOLD · wait for fire</span>':'')+(k.fire&&!held?'<span class="tag ur">🔥 FIRE NOW</span>':'')+(k.cancel?'<span class="tag cx">✕ CANCEL'+(k.reason?' · '+k.reason:'')+'</span>':'')+(par?'<span class="tag par">Parcel · pack it</span>':'')+(k.addon?'<span class="tag add">+ Add-on</span>':'')+'<span class="tag">KOT'+(k.kotN&&!k.cancel?' #'+k.kotN:'')+' '+(k.t?hm(k.t):'')+'</span>'+(o.online?'<span class="tag par">🌐 Online · '+(o.del?'🛵 delivery':'pickup')+(o.cust?' · '+o.cust:'')+'</span>':o.web&&!o.src.match(/captain|sim/)?'<span class="tag">counter</span>':'')+'</div>'
+        +'<div class="tags">'+(o.trial?'<span class="tag tr">TRIAL · practice</span>':'')+(k.pri==='urgent'?'<span class="tag ur">⚡ URGENT</span>':k.pri==='norush'?'<span class="tag">🐢 no rush</span>':'')+(held?'<span class="tag hl">⏸ HOLD · wait for fire</span>':'')+(k.fire&&!held?'<span class="tag ur">🔥 FIRE NOW</span>':'')+(k.cancel?'<span class="tag cx">✕ CANCEL'+(k.reason?' · '+k.reason:'')+'</span>':'')+(par?'<span class="tag par">Parcel · pack it</span>':'')+(k.addon?'<span class="tag add">+ Add-on</span>':'')+'<span class="tag">KOT'+(k.kotN&&!k.cancel?' #'+k.kotN:'')+' '+(k.t?hm(k.t):'')+'</span>'+(o.web&&!o.src.match(/captain|sim/)?'<span class="tag">counter</span>':'')+'</div>'
         +(o.onote?'<div class="knote onote">📌 '+o.onote+'</div>':'')+(k.note?'<div class="knote">📝 '+k.note+'</div>':'')
         +'<ul class="it">'+k.items.map((it,i)=>{ const x=strike.has(k.id+'#'+i); return '<li class="'+(x?'x':'')+'" data-s="'+k.id+'#'+i+'"><span class="q">'+(it.q||1)+'×</span><span>'+it.n+(it.nt?'<em class="inote">📝 '+it.nt+'</em>':'')+'</span></li>'; }).join('')+'</ul>'
         +'<div class="ft">'+(held?'<span>waiting for the waiter to fire</span>':ks.prepAt?'<span class="tmr">🔥 cooking <b>'+mmss(now-ks.prepAt)+'</b> / '+Math.round(prep)+' min</span>':ks.acceptAt?'<span class="tmr">👍 in queue <b>'+mmss(now-ks.acceptAt)+'</b></span><button class="st go" data-st="prep" data-id="'+k.id+'" data-inv="'+k.inv+'" data-r="'+k.round+'">🔥 Start</button>':'<span>target '+Math.round(prep)+' min</span><button class="st" data-st="acc" data-id="'+k.id+'" data-inv="'+k.inv+'" data-r="'+k.round+'">👍 Accept</button><button class="st go" data-st="prep" data-id="'+k.id+'" data-inv="'+k.inv+'" data-r="'+k.round+'">🔥 Start</button>')
@@ -167,12 +167,6 @@ function render(){ const now=Date.now(), T=tickets();
   $('main').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>kstate(b.dataset.id,b.dataset.inv,b.dataset.r,b.dataset.st));
   bindRecent(); if(fresh&&ST.sound) beep(); first=false; }
 let RECENT=[];
-/* v400: an online order the office accepted (kitchenAt) is READY when every kitchen screen has tapped Ready on its part.
-   readyAt on the order is what the office board, the customer and the delivery autopilot read. Undo takes it back while no rider has it. */
-function webAllDone(oid){ const inv='w'+oid; return Object.keys(SCREENS).every(s=>tickets(s,true).filter(t=>t.inv===inv&&!t.cancel).every(t=>DONE[t.id])); }
-async function webReady(k,on){ const o=k&&k.o; if(!o||!o.web||!o.online) return; const oid=String(o.invoiceId).slice(1), w=WEB.find(x=>x.id===oid); if(!w) return;
-  try{ if(on){ if(!w.readyAt&&webAllDone(oid)){ w.readyAt=Date.now(); await FB.fs.updateDoc(FB.fs.doc(FB.db,'orders',oid),{readyAt:w.readyAt}); } }
-       else if(w.readyAt&&w.status==='accepted'&&!w.riderId){ w.readyAt=null; await FB.fs.updateDoc(FB.fs.doc(FB.db,'orders',oid),{readyAt:null}); } }catch(e){ console.warn('ready',e); } }
 const mmss=ms=>{ const s=Math.max(0,Math.round(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 /* accept (seen, in the queue) and start (cooking, own timer) - the waiter's phone shows both */
 async function kstate(id,inv,round,st){ const k=tickets().find(x=>x.id===id), now=Date.now(), cur=KST[id]||{};
@@ -182,9 +176,9 @@ setInterval(()=>{ if(document.querySelector('.tmr')) render(); },15000);
 function recentHtml(){ return RECENT.length?'<div class="recent">Done just now: '+RECENT.slice(-5).reverse().map(r=>'<button data-u="'+r.id+'">↩ '+r.lab+'</button>').join('')+'</div>':''; }
 function bindRecent(){ document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>unbump(b.dataset.u)); }
 async function bump(id,inv,round){ const k=tickets().find(x=>x.id===id); DONE[id]={local:true}; RECENT.push({id,lab:k?(k.o.type==='Parcel'?'Parcel #'+(k.o.token||''):(SEC[k.o.section]||'')+' '+(k.o.table||'')):id}); render();
-  try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'kds',id),{screen:ST.screen,inv:Number(inv)||inv,round,doneAt:FB.fs.serverTimestamp(),kotAt:k&&k.t?new Date(k.t):null,items:k?k.items.map(i=>i.n):[],table:k?(k.o.table||null):null,section:k?(k.o.section||null):null,parcel:k?k.o.type==='Parcel':false}); webReady(k,true); }
+  try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'kds',id),{screen:ST.screen,inv:Number(inv)||inv,round,doneAt:FB.fs.serverTimestamp(),kotAt:k&&k.t?new Date(k.t):null,items:k?k.items.map(i=>i.n):[],table:k?(k.o.table||null):null,section:k?(k.o.section||null):null,parcel:k?k.o.type==='Parcel':false}); }
   catch(e){ delete DONE[id]; RECENT=RECENT.filter(r=>r.id!==id); render(); alert('Could not save: '+(e.code||e.message)); } }
-async function unbump(id){ const d0=DONE[id], r0=RECENT.slice(), k0=tickets(null,true).find(x=>x.id===id); delete DONE[id]; webReady(k0,false); RECENT=RECENT.filter(r=>r.id!==id); render(); try{ await FB.fs.deleteDoc(FB.fs.doc(FB.db,'kds',id)); }catch(e){ if(d0) DONE[id]=d0; RECENT=r0; render(); alert('Could not undo: '+(e.code||e.message)); } }
+async function unbump(id){ const d0=DONE[id], r0=RECENT.slice(); delete DONE[id]; RECENT=RECENT.filter(r=>r.id!==id); render(); try{ await FB.fs.deleteDoc(FB.fs.doc(FB.db,'kds',id)); }catch(e){ if(d0) DONE[id]=d0; RECENT=r0; render(); alert('Could not undo: '+(e.code||e.message)); } }
 let AC=null; function beep(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); [0,0.18].forEach(d=>{ const o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=880; o.connect(g); g.connect(AC.destination); g.gain.setValueAtTime(0.25,AC.currentTime+d); g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d+0.15); o.start(AC.currentTime+d); o.stop(AC.currentTime+d+0.16); }); }catch(e){} }
 function feed(){ const f=$('feed'); if(!META){ f.className='pill bad'; f.textContent='no data from the shop PC yet'; return; }
   const last=Math.max(tms(META.openAt)||0,tms(META.lastRunAt)||0), m=(Date.now()-last)/60000;
