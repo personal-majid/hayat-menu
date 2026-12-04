@@ -71,6 +71,9 @@ export async function run(env, now){
      Its errors go to settings/outlook_health, never to the traffic health line. */
   if(!res.news && slot >= '10:00'){ try{ const oh = (await fs.get('settings/outlook_health')) || {}, same = oh.day === day;
       if(!same || ((!oh.fc || !oh.fx || !oh.br) && (oh.tries || 0) < 6)) res.outlook = await outlook(fs, key, routes, day, now, same ? oh : null); }catch(e){ res.outlookErr = e.message; } }
+  /* 5. v400: where Hayat stands on Google, once a day (only with the PLACES_KEY secret) */
+  if(env.PLACES_KEY && !res.news && !res.outlook && slot >= '11:00'){ try{ const gh = (await fs.get('settings/gbiz_health')) || {}, same = gh.day === day;
+      if(!same || (!gh.ok && (gh.tries || 0) < 3)) res.rank = await rank(fs, env.PLACES_KEY, day, now, same ? gh : null); }catch(e){ res.rankErr = e.message; } }
   await health(fs, res); return res;
 }
 /* v387 OUTLOOK. fc: TomTom's travel time for a FUTURE departure (departAt) at each clock hour 12:00-23:00 India time today,
@@ -103,6 +106,28 @@ export async function outlook(fs, key, routes, day, now, prev){
       const n = Object.keys(d).length; if(!n) throw new Error('Brent file had no rows'); await fs.patch('settings/brent', { at, d }, ['at', 'd']); o.br = n; }
   }catch(e){ o.err = String(e.message || e).slice(0, 300); }
   try{ await fs.patch('settings/outlook_health', o, null); }catch(e){}
+  return o;
+}
+/* v400 GOOGLE RANK. Once a day from 11:00 India time, only when the PLACES_KEY secret is set: Google Places Text Search (New)
+   for each search word at each point -> where Hayat stands in the first 20. Only place IDs are asked for (field mask places.id)
+   and only IDs are stored (Google lets place IDs be kept; names and ratings may not be). gbiz_rank/{YYYY-MM}
+   {d:{day:{"mandi@shop":{r (0 = not in the first 20), n, top:[5 ids]}}}}; settings/gbiz_health {day, at, ok, n, tries, err}.
+   Words and points: settings/gbiz {q:[..], pts:[{id,n,p:[lat,lng]}], pid}. Never in a run that fetched news or the outlook. */
+const GB_Q = ['mandi', 'mandhi', 'restaurant', 'best restaurant', 'alfaham', 'family restaurant'];
+const GB_PTS = [{ id: 'shop', n: 'At the shop', p: [11.0065785, 76.1270507] }, { id: 'pmna', n: 'Perinthalmanna', p: [10.9764, 76.2269] }, { id: 'mlp', n: 'Malappuram', p: [11.0509, 76.0711] }];
+const GB_PID = 'ChIJ6e-dHwDLpzsRJqS5O3bgSV8';
+export const gbKey = (q, id) => String(q).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') + '@' + id;
+export async function rank(fs, pkey, day, now, prev){
+  const o = { day, at: now.toISOString(), ok: false, n: 0, tries: ((prev && prev.tries) || 0) + 1, err: '' }, D = {};
+  try{ const cfg = (await fs.get('settings/gbiz')) || {}, Q = (Array.isArray(cfg.q) && cfg.q.length ? cfg.q : GB_Q).slice(0, 8), P = (Array.isArray(cfg.pts) && cfg.pts.length ? cfg.pts : GB_PTS).slice(0, 4), pid = cfg.pid || GB_PID;
+    for(const q of Q) for(const p of P){
+      const r = await fetch('https://places.googleapis.com/v1/places:searchText', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Goog-Api-Key': pkey, 'X-Goog-FieldMask': 'places.id' },
+        body: JSON.stringify({ textQuery: q, pageSize: 20, locationBias: { circle: { center: { latitude: p.p[0], longitude: p.p[1] }, radius: 5000 } } }) });
+      if(!r.ok) throw new Error('Google HTTP ' + r.status + ' ' + (await r.text()).replace(/\s+/g, ' ').slice(0, 160));
+      const ids = (((await r.json()) || {}).places || []).map(x => x.id); D[gbKey(q, p.id)] = { r: ids.indexOf(pid) + 1, n: ids.length, top: ids.slice(0, 5) }; o.n++; }
+    await fs.patch('gbiz_rank/' + day.slice(0, 7), { d: { [day]: D } }, ['d.`' + day + '`']); o.ok = true;
+  }catch(e){ o.err = String(e.message || e).slice(0, 300); }
+  try{ await fs.patch('settings/gbiz_health', o, null); }catch(e){}
   return o;
 }
 /* v350 NEWS & EVENTS (ChatGPT review P05-001/005/007/010/020/023): free Google News RSS searches for what can move a day at
