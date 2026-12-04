@@ -2493,6 +2493,23 @@ function viewLanding(main){
             '<span>\uD83D\uDD52 ' + etaRange()[0] + '\u2013' + etaRange()[1] + ' min</span><span>\uD83D\uDCB5 Cash or UPI</span></div></div>' +
       '</div>' +
 
+      /* v405: the three things a Google visitor wants straight away - WhatsApp, call, the way here.
+         Same number as the Google Business Profile, so the listing and the site agree. */
+      (C().whatsapp
+        ? '<div class="pcontact">' +
+            '<a class="pcwa" href="' + esc(wa(C().whatsapp, C().whatsappText || "Hi Hayat")) + '" target="_blank" rel="noopener">' +
+              '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.4z"/></svg>' +
+              '<span><b>WhatsApp</b><small>Order or ask</small></span></a>' +
+            (canDial()
+              ? '<a class="pccall" href="tel:+' + esc(phoneWa(C().whatsapp)) + '">'
+              : '<button class="pccall shownum" data-num="+' + esc(phoneWa(C().whatsapp)) + '">') +
+              '<span class="pci">\u260E</span><span><b>Call</b><small>' + esc(prettyPhone(C().whatsapp)) + '</small></span>' +
+            (canDial() ? '</a>' : '</button>') +
+            '<a class="pcmap" href="https://www.google.com/maps/search/?api=1&amp;query=Hayat+Fish+and+Mandi+Makkaraparamba&amp;query_place_id=ChIJ6e-dHwDLpzsRJqS5O3bgSV8" target="_blank" rel="noopener">' +
+              '<span class="pci">\uD83D\uDCCD</span><span><b>Directions</b><small>On NH 966</small></span></a>' +
+          '</div>'
+        : '') +
+
       (live
         ? '<a class="landlive" href="#/o/' + esc(live.id) + '">' +
             '<div><b>' + esc(STEP[live.status] ? STEP[live.status].t : "On its way") + '</b>' +

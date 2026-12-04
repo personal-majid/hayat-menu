@@ -249,7 +249,7 @@ window.CONFIG = {
      Shown on the phone landing page, so somebody arriving at
      half past eleven at night knows before they start typing.
      24-hour clock. Leave it out and nothing is claimed. */
-  hours: { open: "11:00", close: "01:00" },
+  hours: { open: "11:30", close: "00:30" },
 
   reviewLink: "https://maps.google.com/?cid=6866265905315816486",
 
@@ -308,7 +308,7 @@ window.CONFIG = {
   },
 
   /* ---- 4b. WHATSAPP ---------------------------------------- */
-  whatsapp: "919844326842",
+  whatsapp: "918296786116",
   whatsappText: "Hi Hayat, I would like to order",
 
   /* ---- 4c. CELEBRATE WITH HAYAT ----------------------------- */

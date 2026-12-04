@@ -6,6 +6,20 @@
        --pv-ok:#2F7D4F; --pv-okw:rgba(47,125,79,.12); --pv-serif:"Cormorant","Cormorant Garamond",Georgia,serif }
 html[data-theme="night"]{ --pv-dark:#2C2113; --pv-sh:0 12px 30px rgba(0,0,0,.45); --pv-ok:#7BC48F; --pv-okw:rgba(123,196,143,.14) }
 
+/* ---------- v405: WhatsApp · Call · Directions under the hero ---------- */
+html[data-theme] .pcontact{display:grid;grid-template-columns:1.1fr 1.1fr 1fr;gap:6px;margin:-4px 0 16px}
+html[data-theme] .pcontact>a,html[data-theme] .pcontact>button{display:flex;align-items:center;gap:6px;min-height:56px;padding:8px 7px;
+  border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--cream);text-decoration:none;
+  font:inherit;text-align:left;cursor:pointer;box-shadow:var(--pv-sh);min-width:0}
+html[data-theme] .pcontact b{display:block;font-size:13px;line-height:1.15}
+html[data-theme] .pcontact small{display:block;font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme] .pcontact span{min-width:0}
+html[data-theme] .pcontact .pcwa{background:#1FA855;color:#fff;border-color:#1FA855}
+html[data-theme] .pcontact .pcwa svg{width:22px;height:22px;flex:none}
+html[data-theme] .pcontact .pci{font-size:18px;flex:none}
+html[data-theme] .pcontact>a:active,html[data-theme] .pcontact>button:active{transform:scale(.97)}
+@media (max-width:360px){ html[data-theme] .pcontact small{display:none} }
+
 /* ---------- landing: photo hero ---------- */
 html[data-theme] .phero{position:relative;height:clamp(230px,62vw,320px);margin:-4px -4px 16px;border-radius:0 0 26px 26px;
   overflow:hidden;background:var(--deep);box-shadow:var(--pv-sh);isolation:isolate}
