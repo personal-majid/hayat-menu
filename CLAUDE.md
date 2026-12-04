@@ -1525,3 +1525,8 @@ What that means, and what to say if it comes up:
 - TRAP hit in v400: `git add -A` in this shared folder committed another session's half-done shop.js / app.css / kds.html and pushed them live for a few minutes (taken out by the next commit). ALWAYS `git add` named files only.
 - Worker deploy (`npx.cmd wrangler deploy`) was refused by the session's safety check on 5 Dec: the v400 rank code is in the repo but NOT deployed; Majid must run it.
 - Tested on the harness at phone width: drafts show, an edit survives a redraw, the numbers card reads 120 days and offers the file, no overflow, no card errors. Not tested: the file opening on a real phone, a festival draft (none within 10 days).
+
+## v402 — sheet pictures cut into pages (sharp on WhatsApp)
+- Majid, 5 Dec: "the why export image is not clear when shared on WhatsApp". Cause: cardPic made ONE picture of the whole sheet (720 x ~5,000+ px); WhatsApp shrinks the long side to about 1,600 px, so the words blurred.
+- cardPic0: pixelRatio 3 when the canvas stays under ~14M px (else 2); when the card is taller than 1.9 x its width, picSplit(blob, marks, pr, bg) cuts it into pages <= 1.6 x width at the nearest gap between sections (marks = tops of the first three levels of children), each page stamped "2 / 5". Phones share all pages in one share sheet (navigator.share files[]); elsewhere the preview shows every page with "Save all n". Ordinary cards are one picture as before, now 3x.
+- Tested on the harness (desktop pane, 375 px frame): Why sheet -> 5 pages of 1080 x 1185-1725, no card errors. NOT tested: the share sheet on a real phone, how WhatsApp shows them.

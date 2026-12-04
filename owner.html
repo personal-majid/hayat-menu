@@ -812,7 +812,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v401';
+const BOARD='v402';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -7063,22 +7063,36 @@ function picCaption(card,title){ const on=[], seen=new Set(), add=t=>{ t=String(
   return ['Hayat',when].concat(on).join(' · '); }
 async function cardPic(card){ const st=card.classList&&card.classList.contains('sheet')?[card.style.maxHeight,card.style.overflow,card.style.height]:null; if(st){ card.style.maxHeight='none'; card.style.overflow='visible'; card.style.height='auto'; }
   try{ return await cardPic0(card); } finally{ if(st){ card.style.maxHeight=st[0]; card.style.overflow=st[1]; card.style.height=st[2]; } } }
+/* v402: cut one tall picture into pages no taller than 1.6 x its width, at the nearest gap between sections (marks = CSS px from the
+   top), each with a small "2 / 5" corner. */
+async function picSplit(blob,marks,pr,bg){ const img=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(blob); });
+  const W=img.naturalWidth, H=img.naturalHeight, maxH=Math.round(W*1.6), M=[...new Set(marks.map(y=>Math.round(y*pr)))].filter(y=>y>0&&y<H).sort((a,b)=>a-b), cuts=[0];
+  while(H-cuts[cuts.length-1]>maxH*1.12){ const c=cuts[cuts.length-1], ok=M.filter(y=>y>c+maxH*0.45&&y<=c+maxH); cuts.push(ok.length?ok[ok.length-1]:c+maxH); } cuts.push(H);
+  const out=[], n=cuts.length-1; for(let i=0;i<n;i++){ const y=cuts[i], h=cuts[i+1]-y, c=document.createElement('canvas'); c.width=W; c.height=h; const x=c.getContext('2d'); x.fillStyle=bg||'#fff'; x.fillRect(0,0,W,h); x.drawImage(img,0,y,W,h,0,0,W,h);
+    const fs=Math.round(W/36); x.font='700 '+fs+'px system-ui,sans-serif'; const t=(i+1)+' / '+n, tw=x.measureText(t).width; x.fillStyle='rgba(0,0,0,.55)'; x.fillRect(W-tw-fs*1.4,h-fs*1.9,tw+fs*1.0,fs*1.5); x.fillStyle='#fff'; x.fillText(t,W-tw-fs*0.9,h-fs*0.8);
+    out.push(await new Promise(ok=>c.toBlob(ok,'image/png'))); }
+  URL.revokeObjectURL(img.src); return out.filter(Boolean); }
 async function cardPic0(card){ const btn=card.querySelector('.cardpic'); if(btn) btn.textContent='⏳';
   let stamp=null;
   try{ await h2iLoad(); const bg=getComputedStyle(document.body).backgroundColor||'#fff', h2=card.querySelector(':scope>h2'), title=h2?picTitle(h2):'Hayat';
     stamp=document.createElement('div'); stamp.className='picstamp'; stamp.textContent=picCaption(card,title); h2?h2.after(stamp):card.prepend(stamp);
-    const isSh=card.classList&&card.classList.contains('sheet'), fullH=isSh?card.scrollHeight:0;
-    const blob=await window.htmlToImage.toBlob(card,Object.assign({pixelRatio:2,backgroundColor:bg,skipFonts:true,filter:picKeep},isSh?{height:fullH,style:{maxHeight:'none',height:fullH+'px',overflow:'visible',transform:'none',animation:'none'}}:{}));
+    const isSh=card.classList&&card.classList.contains('sheet'), fullH=isSh?card.scrollHeight:0, cw=card.offsetWidth||360, ch=fullH||card.offsetHeight||0;
+    /* v402: WhatsApp shrinks a picture until its long side is about 1600 px, so one very tall picture of a whole sheet came out blurred.
+       A tall picture is now cut into phone-sized pages at the gaps between sections, and drawn 3x when the device can hold it. */
+    const pr=cw*ch*9<=14e6?3:2, top0=card.getBoundingClientRect().top, marks=ch>cw*1.9?[...card.querySelectorAll(':scope>*,:scope>*>*,:scope>*>*>*')].map(e=>Math.round(e.getBoundingClientRect().top-top0)).filter(y=>y>40):[];
+    const blob0=await window.htmlToImage.toBlob(card,Object.assign({pixelRatio:pr,backgroundColor:bg,skipFonts:true,filter:picKeep},isSh?{height:fullH,style:{maxHeight:'none',height:fullH+'px',overflow:'visible',transform:'none',animation:'none'}}:{}));
     stamp.remove(); stamp=null;
     if(btn) btn.textContent='🖼';
-    const name='hayat-'+String(title).replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').slice(0,40).toLowerCase()+'-'+DAY+'.png', file=new File([blob],name,{type:'image/png'});
-    if(window.matchMedia('(hover:none)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:'Hayat · '+title.trim()}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
-    const url=URL.createObjectURL(blob), w=document.createElement('div'); w.className='picwrap';
-    w.innerHTML=`<div class="picbox"><img alt="" src="${url}"><div class="picbtns"><a class="pri" href="${url}" download="${esc(name)}">⬇ Save picture</a>${window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write?'<button type="button" data-piccopy>📋 Copy</button>':''}${navigator.canShare&&navigator.canShare({files:[file]})?'<button type="button" data-picshare>↗ Share</button>':''}<button type="button" data-picx>✕ Close</button></div></div>`;
-    document.body.appendChild(w); const close=()=>{ w.remove(); URL.revokeObjectURL(url); };
+    let parts=[blob0]; if(marks.length){ try{ parts=await picSplit(blob0,marks,pr,bg); }catch(e){ parts=[blob0]; } }
+    const blob=parts[0], base='hayat-'+String(title).replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').slice(0,40).toLowerCase()+'-'+DAY, name=base+'.png', files=parts.map((b,i)=>new File([b],parts.length>1?base+'-'+(i+1)+'of'+parts.length+'.png':name,{type:'image/png'})), file=files[0];
+    if(window.matchMedia('(hover:none)').matches&&navigator.canShare&&navigator.canShare({files})){ try{ await navigator.share({files,title:'Hayat · '+title.trim()}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+    const urls=parts.map(b=>URL.createObjectURL(b)), url=urls[0], w=document.createElement('div'); w.className='picwrap';
+    w.innerHTML=`<div class="picbox">${parts.length>1?`<p class="note" style="margin:0">${parts.length} pictures, so the words stay sharp on WhatsApp.</p>`:''}${urls.map(u=>`<img alt="" src="${u}">`).join('')}<div class="picbtns">${parts.length>1?'<button type="button" class="pri" data-picall>⬇ Save all '+parts.length+'</button>':`<a class="pri" href="${url}" download="${esc(name)}">⬇ Save picture</a>`}${window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write?'<button type="button" data-piccopy>📋 Copy</button>':''}${navigator.canShare&&navigator.canShare({files})?'<button type="button" data-picshare>↗ Share</button>':''}<button type="button" data-picx>✕ Close</button></div></div>`;
+    document.body.appendChild(w); const close=()=>{ w.remove(); urls.forEach(u=>URL.revokeObjectURL(u)); };
     w.onclick=async e=>{ if(e.target===w||e.target.closest('[data-picx]')) return close();
       if(e.target.closest('[data-piccopy]')){ try{ await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); e.target.textContent='✓ Copied'; }catch(x){ e.target.textContent='Copy not allowed here'; } }
-      if(e.target.closest('[data-picshare]')){ try{ await navigator.share({files:[file],title:'Hayat · '+title.trim()}); }catch(x){} } };
+      if(e.target.closest('[data-picall]')){ files.forEach((f,i)=>setTimeout(()=>{ const a=document.createElement('a'); a.href=urls[i]; a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); },i*350)); }
+      if(e.target.closest('[data-picshare]')){ try{ await navigator.share({files,title:'Hayat · '+title.trim()}); }catch(x){} } };
   }catch(e){ if(stamp) stamp.remove(); console.warn('card picture',e); if(btn){ btn.textContent='⚠'; btn.title='could not make the picture: '+(e&&e.message||e); setTimeout(()=>{ btn.textContent='🖼'; },2500); } return; }
   if(btn) btn.textContent='🖼'; }
 function addPics(){ $$('#main .card').forEach(c=>{ if(c.querySelector('.cardpic')||c.closest('.uxbar')||c.offsetHeight<80) return; const h=c.querySelector(':scope>h2'); if(!h) return; const b=document.createElement('button'); b.type='button'; b.className='cardpic'; b.title='picture of this card · share / save / copy'; b.setAttribute('aria-label','picture of this card'); b.textContent='🖼'; b.onclick=e=>{ e.stopPropagation(); e.preventDefault(); cardPic(c); }; const sh=h.querySelector('.sh'); sh?h.insertBefore(b,sh):h.appendChild(b); }); }
