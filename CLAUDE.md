@@ -1571,3 +1571,6 @@ What that means, and what to say if it comes up:
 
 ## v407 — Instagram line on the menu's landing page
 - viewLanding: .pcig under the WhatsApp / Call / Directions strip, "Follow us on Instagram @hayat_fish_n_mandi" (C().instagram, already set in config.js - the "placeholder" note under Still open is out of date). Reason: Google says the profile is "not eligible" for social links; the site linking to the account helps Google match them. Styles in premium.css. owner.html BOARD caught up to v407 (was v405).
+
+## v408 — menu site found on Google search
+- index.html head: title "Hayat Fish and Mandi — Mandi, Broast & Mangalapuram Fish Fry | Makkaraparamba, Perinthalmanna, Malappuram", meta description + og with the words people type (Google suggestions 5 Dec: "perinthalmanna mandi shop", "mandhi spot", "kuzhimandi", "alfaham mandi", "broasted chicken", "restaurants open now"), and a schema.org Restaurant JSON-LD block (same name / address / phone / hours as the Google profile, geo, areaServed, sameAs Instagram, keywords). NO prices and NO offers anywhere public (tourists pay list price; discounts are for locals only). Never "family restaurant"; the fish fry is the "Mangalapuram fish fry".
