@@ -1214,7 +1214,7 @@ What that means, and what to say if it comes up:
 - Test: scratchpad oh/t-st.mjs (19 × laptop + phone = 38; fake data now has today's log + INDEX hours so fcModel works); oh/t-of.mjs 34 still green.
 
 ## v411 — Yesterday and So far during open hours
-- Majid, 5 Dec: the morning screen's Yesterday / So far cards were only seen before the first bill. dsOpen() = one wide card on Live (both layouts, after the outlook / Coming up): yesterday (or last open day) ₹, bills, avg, ▲▼ vs the last 4 same weekdays; this week and this month before today; buttons Whole day / Items / Spends / This week / This month / Last 30 days. wireDayStart() is now ONE delegated document click listener for every [data-ds] (morning screen + Live card).
+- Majid, 5 Dec: the morning screen's Yesterday / So far cards were only seen before the first bill. v412: kept SMALL on purpose (Majid: not prominent) - dsOpen() = one slim line strip (.dsopen: yesterday ₹ · bills · ▲▼, week, month; each ₹ is a link), was one wide card on Live (both layouts, after the outlook / Coming up): yesterday (or last open day) ₹, bills, avg, ▲▼ vs the last 4 same weekdays; this week and this month before today; buttons Whole day / Items / Spends / This week / This month / Last 30 days. wireDayStart() is now ONE delegated document click listener for every [data-ds] (morning screen + Live card).
 - Google Cloud for the Places key: zamanyemenmandhi@gmail.com is blocked from Cloud until 2-step verification is on; hayatfishandmandi@gmail.com opens Cloud but has never accepted the Cloud terms and has no billing account. Both steps are Majid's.
 
 ## WISHLIST (Majid, 27 Nov) — parked; when he asks, remind him in short words

@@ -604,6 +604,7 @@ body:has(#tblv) .sheetwrap{z-index:115}
 .fcmini b.ok{color:#1e7a3c} .fcmini b.dn{color:#b3261e} .fcmini b.up{color:#1e7a3c} .fcmini .fcmq{margin-left:auto;font-weight:700} .grid>.wide{min-width:0} .grid>.wide>.bigb{margin:0}
 .dsheet .dsch{margin:2px 0 10px}
 .dskp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 6px}
+.dsopen{padding:8px 12px!important;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut,#777);box-shadow:none}.dsopen .dsa{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink,inherit);text-decoration:underline dotted;cursor:pointer}.dsopen .up{color:var(--up,#2a8a4a)}.dsopen .dn{color:var(--dn,#c0392b)}
 .dskp>div{background:var(--soft);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}
 .dskp small{font-size:11.5px;color:var(--muted);font-weight:700}.dskp b{font-size:22px;font-weight:800}.dskp b.up{color:#1e7a3c}.dskp b.dn{color:#b3261e}.dskp em{font-style:normal;font-size:11.5px;color:var(--muted)}
 .dsmix{font-size:13px;color:var(--muted);margin:4px 0 8px}
@@ -812,7 +813,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v411';
+const BOARD='v412';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -6903,9 +6904,8 @@ function dsOpen(){ const y=lastOpen(), Y=INDEX[y]; if(!Y) return '';
   const rng=(a,b)=>Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<DAY&&INDEX[d].rev>0), P=periodPresets(), wk=rng(P[0][1],P[0][2]), mo=rng(P[2][1],P[2][2]), tot=L=>L.reduce((n,d)=>n+nrev(d),0);
   const btn=(k,t,s2)=>`<button type="button" class="dsb" data-ds="${k}"><b>${t}</b>${s2?`<small>${s2}</small>`:''}</button>`;
   const yn=y===addDays(DAY,-1)?'Yesterday':'Last open day';
-  return `<div class="card wide dscard dsopen"><h2>🌙 ${yn} · ${esc(rpName(y))} <span class="n">and so far</span></h2>
-    <div class="dskp"><div><small>${yn}</small><b>${rs(yv)}</b><em>${Y.bills||0} bills${Y.bills?` · avg ${rs(yv/Y.bills)}`:''}${yd!=null?` · <b class="${yd>=0?'up':'dn'}">${yd>=0?'▲':'▼'} ${Math.round(Math.abs(yd)*100)}%</b> vs last ${same.length} ${esc(rpWd(y))}s`:''}</em></div>${[['This week',wk],['This month',mo]].map(([n,L])=>`<div><small>${n} · before today</small>${L.length?`<b>${rs(tot(L))}</b><em>${L.length} day${L.length===1?'':'s'} · ${rs(tot(L)/L.length)}/day</em>`:`<b>—</b><em>starts today</em>`}</div>`).join('')}</div>
-    <div class="dsrow">${btn('yday','Whole day','yesterday')}${btn('yitems','Items','what sold')}${btn('yspend','Spends','paid out')}${btn('week','This week','day by day')}${btn('month','This month','sales vs spend')}${btn('l30','Last 30 days','trends')}</div></div>`; }
+  const ys=y===addDays(DAY,-1)?'Yesterday':esc(rpName(y)), k=v=>'₹'+(v>=1e5?(v/1e5).toFixed(2)+'L':(v/1e3).toFixed(1)+'K');
+  return `<div class="card wide dsopen"><span class="dsl"><b>🌙 ${ys}</b> <button type="button" class="dsa" data-ds="yday">${k(yv)}</button> · ${Y.bills||0} bills${yd!=null?` · <b class="${yd>=0?'up':'dn'}">${yd>=0?'▲':'▼'}${Math.round(Math.abs(yd)*100)}%</b>`:''}</span>${wk.length?`<span class="dsl">week <button type="button" class="dsa" data-ds="week">${k(tot(wk))}</button> · ${k(tot(wk)/wk.length)}/day</span>`:''}${mo.length?`<span class="dsl">month <button type="button" class="dsa" data-ds="month">${k(tot(mo))}</button> · ${k(tot(mo)/mo.length)}/day</span>`:''}</div>`; }
 let DS_WIRED=0;
 function wireDayStart(){ if(DS_WIRED) return; DS_WIRED=1; document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.closest('[data-ds]'); if(!b) return; const k=b.dataset.ds, y=lastOpen(), P=periodPresets();
   if(k==='cal'){ const c=$('dPick'); if(c) c.click(); return; }
