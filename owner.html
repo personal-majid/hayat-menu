@@ -539,7 +539,13 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--c-sales:#2dd4bf;--c-dish:#fb923c;--c-fc:#6fa9f0;--c-floor:#9a8ff0;--c-out:#86c79a;--c-alert:#ef6b62;--c-spend:#d6a56c} }
 :root[data-theme="dark"]{--c-sales:#2dd4bf;--c-dish:#fb923c;--c-fc:#6fa9f0;--c-floor:#9a8ff0;--c-out:#86c79a;--c-alert:#ef6b62;--c-spend:#d6a56c}
 [data-ck="hourly"],[data-ck="runLine"],[data-ck="chRun"],[data-ck="stCard"],[data-ck="bigBills"],[data-ck="discounts"],[data-ck="breakdown"],[data-ck="dayMatrix"],[data-ck="noticeCard"],[data-ck="pdCard"],[data-ck="pmCard"],[data-ck="weekCard"],[data-ck="billsCard"],[data-ck="closures"],[data-ck="waiters"],[data-ck="tables"],[data-ck="upsell"]{--cx:var(--c-sales)}
-[data-ck="trendNow"],[data-ck="dgMini"],[data-ck="topItems"],[data-ck="topDishes"],[data-ck="items"],[data-ck="catCard"],[data-ck="dishPage"],[data-ck="ofCard"],[data-ck="tmDishes"],[data-ck="prepCard"],[data-ck="dishPace"],[data-ck="trSmart"],[data-ck="trChart"],[data-ck="trSugg"],[data-ck="trPage"],[data-ck="juiceCard"],[data-ck="fcostCard"]{--cx:var(--c-dish)}
+[data-ck="trendNow"],[data-ck="dgMini"],[data-ck="topItems"],[data-ck="topDishes"],[data-ck="items"],[data-ck="catCard"],[data-ck="dishPage"],[data-ck="ofCard"],[data-ck="pushCard"],[data-ck="tmDishes"],[data-ck="prepCard"],[data-ck="dishPace"],[data-ck="trSmart"],[data-ck="trChart"],[data-ck="trSugg"],[data-ck="trPage"],[data-ck="juiceCard"],[data-ck="fcostCard"]{--cx:var(--c-dish)}
+.puform{display:grid;gap:8px;margin:8px 0 4px}.puform label{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}.puform input,.puform select{font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;max-width:100%}
+.punote input{flex:1;min-width:180px}.pufold>summary{cursor:pointer;font-weight:600;padding:4px 0}
+.purow{border-top:1px solid var(--line);padding:10px 0 4px}.puhd{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.pupill{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--line)}.pu-up{background:#1f9a3a22;color:#167a2c}.pu-dn{background:#c4202022;color:#b01818}.pu-shop,.pu-early{background:#e6a10a22;color:#9a6a00}
+.putab{margin:6px 0;font-size:13px}.putab th small{display:block;font-weight:400}.putab small{font-weight:400}.putab td small.up,.putab td small.dn{display:inline;margin-left:4px}.puact{display:flex;gap:6px;flex-wrap:wrap}
+
 [data-ck="outlook"],[data-ck="fcCheck"],[data-ck="likeCard"],[data-ck="nextCust"],[data-ck="demandAhead"],[data-ck="comingUp"],[data-ck="riderCard"],[data-ck="fcAccCard"],[data-ck="similar"],[data-ck="chFc"]{--cx:var(--c-fc)}
 [data-ck="floor"],[data-ck="newOrders"],[data-ck="kitchens"],[data-ck="unrealized"],[data-ck="lastGap"]{--cx:var(--c-floor)}
 [data-ck="newsCard"],[data-ck="trafficCard"],[data-ck="trfPage"],[data-ck="trfNextCard"],[data-ck="fxCard"],[data-ck="compPage"],[data-ck="calPage"],[data-ck="instaCard"],[data-ck="mvPage"],[data-ck="growthPage"]{--cx:var(--c-out)}
@@ -813,7 +819,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v415';
+const BOARD='v416';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -2598,7 +2604,7 @@ const LAB_SPANS={
   gulf:[['2025-07-04','2025-08-24'],['2025-12-08','2026-01-04'],['2026-03-16','2026-03-29'],['2026-07-03','2026-08-30'],['2026-12-14','2027-01-03']]
 };
 let EVENTS={};   /* settings/events {e:{'YYYY-MM-DD|n':{d,kind,note,oneoff}}} */
-const LAB_KINDS=[['launch','New dish / menu'],['reel','Instagram reel / post'],['board','Outdoor board / signage'],['offer','Offer / promotion'],['match','Big match'],['wedding','Wedding season / local event'],['strike','Hartal / strike'],['rain','Heavy rain / alert'],['gulf','Gulf news (war, jobs)'],['fest','Festival / pooram'],['other','Other']];
+const LAB_KINDS=[['launch','New dish / menu'],['reel','Instagram reel / post'],['board','Outdoor board / signage'],['offer','Offer / promotion'],['status','WhatsApp status'],['influencer','Influencer'],['match','Big match'],['wedding','Wedding season / local event'],['strike','Hartal / strike'],['rain','Heavy rain / alert'],['gulf','Gulf news (war, jobs)'],['fest','Festival / pooram'],['other','Other']];
 const inSpan=(d,L)=>L.some(([a,b])=>d>=a&&d<=b);
 const addDays=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return ymd(x); };
 const evOf=d=>Object.values(EVENTS).filter(e=>e&&e.d===d);
@@ -3816,6 +3822,92 @@ function ofWire(){ if(!$('ofA')) return;
       const o=rd.querySelector('[data-ofgo]'); if(o) o.onclick=e=>{ e.preventDefault(); MODE='day'; TAB='sales'; setDay(d); render(); }; };
     r.onmouseenter=show; r.onclick=show; }); }
 function ofTrack(n){ const id='d:'+n; if(!OF.s.includes(id)){ OF.s.push(id); if(OF.s.length>6) OF.s.shift(); } ofSave(); render(); const c=document.querySelector('.ofc'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'}); }
+/* v416: PUSHES LOG (Majid, 27 Nov wishlist). A push = a WhatsApp status, Insta reel, outdoor board, offer, influencer… for ONE dish or
+   dish group through one channel, from–to. Stored as an office event in settings/events with push:1, tg ('g:Group' | 'd:DISH'), ch, d1,
+   so the Forecast lab, What moved sales and the Offer check see it too. Result = plates a day and plates per 100 bills of that channel
+   during the push vs the same weekdays 1 and 2 weeks earlier (outside the push); the first 3 days read separately. Customer bills only,
+   pre-bookings out (dgDay). Per 100 bills is the fair test: plates up with per 100 flat = the whole shop was busier, not the dish. */
+const PUSH_KINDS=['status','reel','board','offer','influencer','other'];
+let PU={open:0,del:'',f:{kind:'status',tg:'',ch:'all',d:'',d1:'',note:''},msg:''};
+const puKind=k=>((LAB_KINDS.find(x=>x[0]===k)||[0,k])[1]);
+const puName=tg=>!tg?'—':tg[0]==='g'?tcase(tg.slice(2))+' (group)':tcase(tg.slice(2));
+const puCh=c=>c==='all'||!c?'All channels':((DA_CH.find(x=>x[0]===c)||[0,c])[1]);
+function pushList(){ const lo=dgAdd(bizToday(),-90); return Object.entries(EVENTS||{}).filter(([,e])=>e&&e.push&&e.d&&e.tg&&(e.d1||e.d)>=lo).map(([id,e])=>Object.assign({id},e)).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.at||0)-(a.at||0)); }
+function puDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(); }
+function puVal(d,tg,ch){ const x=dgDay(d); if(!x) return null; const k='T'+(ch&&ch!=='all'?ch:'all'), nm=tg.slice(2);
+  const m=tg[0]==='g'?(x.gt[nm]||x.gi[nm]||{}):(x.ic[nm]||{}), r=m[k]||[0,0];
+  return {q:r[1],v:r[0],b:(x.b[k]||[0,0])[1],ball:(x.b.Tall||[0,0])[1]}; }
+/* the days a push needs: push days (finished, open) + the same weekday 1 and 2 weeks earlier, outside the push */
+function pushPlan(e,all){ const last=all[all.length-1]||'', end=e.d1&&e.d1<last?e.d1:last, inP=d=>d>=e.d&&d<=(e.d1||'9999');
+  const P=all.filter(d=>d>=e.d&&d<=end), have=new Set(all), bef=d=>[7,14].map(k=>dgAdd(d,-k)).filter(x=>have.has(x)&&!inP(x));
+  return {P,bef,need:[...new Set(P.concat(...P.map(bef)))]}; }
+function pushRes(e,all){ const {P,bef}=pushPlan(e,all); if(!P.length) return {n:0};
+  const sum=(D)=>{ let q=0,b=0,ba=0,v=0,n=0; D.forEach(d=>{ const r=puVal(d,e.tg,e.ch); if(!r) return; q+=r.q; b+=r.b; ba+=r.ball; v+=r.v; n++; }); return n?{q:q/n,v:v/n,p:b?100*q/b:null,ba:ba/n,n}:null; };
+  const part=D=>{ const B=D.map(bef).filter(x=>x.length); const flat=[].concat(...D.map(d=>{ const x=bef(d); return x; }));
+    return {dur:sum(D),bef:B.length?sum(flat):null}; };
+  const all3=part(P.slice(0,3)), full=part(P);
+  const ch=(a,b)=>a!=null&&b?a/b-1:null, F=full.dur, B=full.bef;
+  const qq=F&&B?ch(F.q,B.q):null, pp=F&&B?ch(F.p,B.p):null, sh=F&&B?ch(F.ba,B.ba):null;
+  let vd='none', vt='no clear change';
+  if(!B||!F) { vd='na'; vt='nothing to compare with yet'; }
+  else if(Math.max(F.q,B.q)<2){ vd='na'; vt='too few plates a day to tell'; }
+  else if(P.length<3){ vd='early'; vt='early read'; }
+  else if(pp!=null&&pp>=.15&&qq>=.15){ vd='up'; vt='▲ worked'; }
+  else if(qq>=.15&&(pp==null||pp<.15)){ vd='shop'; vt='plates up, but the whole shop was busier'; }
+  else if(pp!=null&&pp<=-.10){ vd='dn'; vt='▼ dropped'; }
+  return {n:P.length,first:all3,full,qq,pp,sh,vd,vt,running:!e.d1||e.d1>=bizToday()}; }
+function pushCard(){ const all=puDays(); if(!all.length) return ''; const L=pushList();
+  const pick=all.slice(-7), need=[...new Set(pick.concat(...L.map(e=>pushPlan(e,all).need)))].filter(d=>CACHE[d]===undefined);
+  if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide puc"><h2>📣 Pushes</h2><p class="note">Loading ${need.length} days of bills… (once; kept on this device)</p></div>`; }
+  const f=PU.f, today=bizToday(), pc=(x)=>x==null?'':`<small class="${x<=-.05?'dn':x>=.05?'up':''}">${x>=0?'+':''}${Math.round(x*100)}%</small>`, n1=v=>v==null?'—':Math.round(v*10)/10;
+  /* picker names from the last 7 finished days */
+  const G={}, IT={}; pick.forEach(d=>{ const x=dgDay(d); if(!x) return; [x.gt,x.gi].forEach(gg=>Object.entries(gg).forEach(([g,m])=>{ G[g]=(G[g]||0)+((m.Tall||[0])[0]); })); Object.entries(x.ic).forEach(([nm,m])=>{ IT[nm]=(IT[nm]||0)+((m.Tall||[0])[0]); }); });
+  const gl=Object.keys(G).filter(g=>g!=='Other').sort((a,b)=>G[b]-G[a]), il=Object.keys(IT).sort((a,b)=>IT[b]-IT[a]).slice(0,300);
+  const form=`<details class="pufold"${PU.open?' open':''}><summary data-pu="fold">＋ Add a push</summary><div class="puform">
+    <label>What <select data-puf="kind">${PUSH_KINDS.map(k=>`<option value="${k}"${f.kind===k?' selected':''}>${EV_IC[k]||'•'} ${esc(puKind(k))}</option>`).join('')}</select></label>
+    <label>For <select data-puf="tgg"><option value="">dish group…</option>${gl.map(g=>`<option value="g:${esc(g)}"${f.tg==='g:'+g?' selected':''}>${esc(g)}</option>`).join('')}</select>
+      or <input data-puf="tgd" list="puIL" placeholder="a dish…" autocomplete="off" value="${f.tg[0]==='d'?esc(tcase(f.tg.slice(2))):''}"><datalist id="puIL">${il.map(x=>`<option value="${esc(tcase(x))}">`).join('')}</datalist></label>
+    <div class="chips"><span class="n">Channel:</span>${[['all','All']].concat(DA_CH.map(([c,l])=>[c,l])).map(([c,l])=>`<button type="button" class="chip${f.ch===c?' on':''}" data-pu="ch|${c}">${l}</button>`).join('')}</div>
+    <label>From <input type="date" data-puf="d" value="${f.d||today}"></label><label>To <input type="date" data-puf="d1" value="${f.d1}"> <small>empty = still running</small></label>
+    <label class="punote">Note <input data-puf="note" maxlength="80" placeholder="e.g. reel by @…, ₹299 offer" value="${esc(f.note)}"></label>
+    <button type="button" class="chip on" data-pu="save">Save push</button>${PU.msg?` <span class="note">${esc(PU.msg)}</span>`:''}</div></details>`;
+  const rows=L.map(e=>{ const R=pushRes(e,all), F=R.full||{}, B=F.bef, D=F.dur, F3=R.first||{}, starts=e.d>=today;
+    const cell=(X,Y)=>!X?'—':`${n1(X.q)} <small>a day</small>${X.p!=null?` · ${n1(X.p)} <small>per 100 bills</small>`:''}${Y?` ${pc(Y.q&&X.q!=null?X.q/Y.q-1:null)}`:''}`;
+    const res=starts?`<p class="note">Starts counting ${e.d===today?'tomorrow morning (today is not finished)':'on '+esc(rpName(e.d))}.</p>`
+      :!R.n?'<p class="note">No finished open day inside it yet.</p>'
+      :`<table class="datab putab"><tr><th></th><th class="r">Before<small>same weekdays 1–2 weeks earlier</small></th>${R.n>3?`<th class="r">First 3 days</th>`:''}<th class="r">${R.n>3?'All ':''}${R.n} day${R.n===1?'':'s'}</th></tr>
+        <tr><td>Plates a day</td><td class="r">${n1(B&&B.q)}</td>${R.n>3?`<td class="r">${n1(F3.dur&&F3.dur.q)}${pc(F3.dur&&B&&B.q?F3.dur.q/B.q-1:null)}</td>`:''}<td class="r"><b>${n1(D&&D.q)}</b>${pc(R.qq)}</td></tr>
+        <tr><td>Per 100 bills <small>${esc(puCh(e.ch))}</small></td><td class="r">${n1(B&&B.p)}</td>${R.n>3?`<td class="r">${n1(F3.dur&&F3.dur.p)}${pc(F3.dur&&B&&B.p?F3.dur.p/B.p-1:null)}</td>`:''}<td class="r"><b>${n1(D&&D.p)}</b>${pc(R.pp)}</td></tr>
+        <tr><td>₹ a day</td><td class="r">${B?rs(B.v):'—'}</td>${R.n>3?`<td class="r">${F3.dur?rs(F3.dur.v):'—'}</td>`:''}<td class="r">${D?rs(D.v):'—'}</td></tr>
+        <tr><td><small>Whole shop, bills a day</small></td><td class="r"><small>${B?Math.round(B.ba):'—'}</small></td>${R.n>3?`<td class="r"><small>${F3.dur?Math.round(F3.dur.ba):'—'}</small></td>`:''}<td class="r"><small>${D?Math.round(D.ba):'—'}</small>${pc(R.sh)}</td></tr></table>`;
+    const del=PU.del===e.id;
+    return `<div class="purow"><div class="puhd"><b>${EV_IC[e.kind]||'•'} ${esc(puName(e.tg))}</b> <span class="n">${esc(puKind(e.kind))} · ${esc(puCh(e.ch))} · ${esc(rpName(e.d))} – ${e.d1?esc(rpName(e.d1)):'still running'}</span>
+      ${!starts&&R.n?`<span class="pupill pu-${R.vd}">${esc(R.vt)}</span>`:''}</div>${e.note?`<div class="n">${esc(e.note)}</div>`:''}${res}
+      <div class="puact"><button type="button" class="chip" data-pu="of|${esc(e.id)}">📈 Open in Offer check</button><button type="button" class="chip${del?' on':''}" data-pu="del|${esc(e.id)}">${del?'Tap again to remove':'✕ Remove'}</button></div></div>`; }).join('');
+  return `<div class="card wide puc"><h2>📣 Pushes <span class="n">WhatsApp status, reels, boards, offers — did the dish move?</span></h2>${form}
+    ${L.length?rows:'<p class="note">No pushes in the last 90 days. Add one when you post a status, a reel or put up a board — from the next morning this shows whether that dish actually sold more.</p>'}
+    <p class="note">Before = for each push day, the same weekday one and two weeks earlier (outside the push). <b>Per 100 bills</b> is the fair test: if plates go up but per 100 bills does not, the whole shop was busier, not the dish. Under 3 days = early read. Customer bills only, pre-bookings left out.</p></div>`; }
+/* one delegated listener: the card is redrawn often (live snapshots), so no per-draw wiring */
+document.addEventListener('input',e=>{ const t=e.target.closest&&e.target.closest('[data-puf]'); if(!t) return; const k=t.dataset.puf, v=t.value;
+  if(k==='tgg'){ PU.f.tg=v; const i=document.querySelector('[data-puf="tgd"]'); if(i&&v) i.value=''; }
+  else if(k==='tgd'){ const u=v.trim().toUpperCase().replace(/\s+/g,' '); if(u){ PU.f.tg='d:'+u; const s=document.querySelector('[data-puf="tgg"]'); if(s) s.value=''; } else if(PU.f.tg[0]==='d') PU.f.tg=''; }
+  else PU.f[k]=v; },true);
+document.addEventListener('toggle',e=>{ if(e.target.classList&&e.target.classList.contains('pufold')) PU.open=e.target.open?1:0; },true);
+document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('[data-pu]'); if(!b) return; const ds=b.dataset.pu, cut=ds.indexOf('|'), k=cut<0?ds:ds.slice(0,cut), v=cut<0?'':ds.slice(cut+1); if(k==='fold') return;
+  e.preventDefault();
+  if(k==='ch'){ PU.f.ch=v; renderNow(); return; }
+  if(k==='save'){ const f=PU.f, d=f.d||bizToday();
+    if(!f.tg){ PU.msg='Pick a dish group or type a dish.'; renderNow(); return; }
+    if(f.tg[0]==='d'){ const ok=[...document.querySelectorAll('#puIL option')].some(o=>o.value.toUpperCase()===f.tg.slice(2)); if(!ok){ PU.msg='That dish was not sold in the last 7 days — pick it from the list.'; renderNow(); return; } }
+    if(f.d1&&f.d1<d){ PU.msg='"To" is before "From".'; renderNow(); return; }
+    const id=d+'|'+Date.now().toString(36), val={d,kind:f.kind,note:f.note.trim(),oneoff:false,push:1,tg:f.tg,ch:f.ch,at:Date.now()}; if(f.d1) val.d1=f.d1;
+    EVENTS[id]=val; LAB.res=null; PU.f={kind:f.kind,tg:'',ch:'all',d:'',d1:'',note:''}; PU.open=0; PU.msg=''; renderNow();
+    try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','events'),{e:{[id]:val}},{merge:true}); }catch(err){ PU.msg='Not saved: '+(err.message||err); PU.open=1; renderNow(); }
+    return; }
+  if(k==='del'){ if(PU.del!==v){ PU.del=v; renderNow(); setTimeout(()=>{ if(PU.del===v){ PU.del=''; render(); } },4000); return; }
+    PU.del=''; delete EVENTS[v]; LAB.res=null; renderNow(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','events'),{e:{[v]:FB.fs.deleteField()}},{merge:true}); }catch(err){} return; }
+  if(k==='of'){ const ev=(EVENTS||{})[v]; if(!ev) return; OF.a=ev.d; OF.b=ev.d1||''; OF.s=[ev.tg,'x:bills']; OF.ch=ev.ch||'all'; OF.ses='T'; ofSave();
+    MODE='day'; TAB='dish'; renderNow(); window.scrollTo(0,0); setTimeout(()=>{ const c=document.querySelector('.ofc'); if(c) c.scrollIntoView({block:'start'}); },60); } });
 function tmDishes(){ if(DAY!==bizToday()) return ''; const t=dgAdd(DAY,1), D=tmDow(t,6); if(D.length<3) return '';
   const need=D.filter(d=>CACHE[d]===undefined); if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide"><h2>Tomorrow's dishes</h2><p class="note">Loading ${need.length} past ${rpWd(t)}s…</p></div>`; }
   let F=null; try{ F=fcModel(t); }catch(e){} const lvl=D.reduce((a,d)=>a+nrev(d),0)/D.length, k=F&&F.plan&&lvl?Math.max(.8,Math.min(1.2,F.plan/lvl)):1;
@@ -5144,7 +5236,7 @@ function instaWire(){ const sv=$('igSave'); if(sv) sv.onclick=async()=>{ const u
    lunch / evening, weekday, dish category, dish · 3 what we did (events): 14 days after vs 14 before, same weekdays, against
    how much any two fortnights normally differ. ---- */
 let GROW={sel:null,res:{},busy:false};
-const EV_IC={launch:'🍽',reel:'📱',board:'🪧',offer:'🏷',match:'🏏',wedding:'💍',strike:'✊',rain:'🌧',gulf:'✈',fest:'🎊',other:'•'};
+const EV_IC={launch:'🍽',reel:'📱',board:'🪧',offer:'🏷',status:'💬',influencer:'🤳',match:'🏏',wedding:'💍',strike:'✊',rain:'🌧',gulf:'✈',fest:'🎊',other:'•'};
 function changePts(V,maxK){ const sd=a=>{ const m=mean(a); return Math.sqrt(a.reduce((x,v)=>x+(v-m)**2,0)/Math.max(1,a.length-1)); };
   const diffs=V.slice(1).map((v,i)=>v-V[i]), noise=Math.max(1,sd(diffs)/Math.SQRT2), out=[];
   const go=(a,b,depth)=>{ if(depth>=(maxK||3)||b-a<4) return; let best=null; for(let k=a+2;k<=b-2;k++){ const L=V.slice(a,k), R=V.slice(k,b), d=mean(R)-mean(L), t=Math.abs(d)/(noise*Math.sqrt(1/L.length+1/R.length)); if(!best||t>best.t) best={k,t,d,m0:mean(L),m1:mean(R)}; }
@@ -7007,8 +7099,8 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   if(MODE==='period'){ m.innerHTML=(PTAB==='money'||PTAB==='cash'?`<div class="subnav">${[['money','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${PTAB===t[0]?'on':''}" data-ptab="${t[0]}">${t[1]}</button>`).join('')}</div>`:'')+period()+`<div class="note">board ${BOARD}</div>`; }
   else if(VIEW==='simple'&&(()=>{ if(!['floor','days','buy','cash','items'].includes(TAB)) TAB='floor'; const sm=simpleMain(live); if(sm==null) return false; m.innerHTML=sm+`<div class="note">Day log ${esc(DOC.updatedAt||'')} · board ${BOARD} · <a href="#" data-full="sales">full analysis</a></div>`; return true; })()){}
   else m.innerHTML=((TAB==='floor'||TAB==='sales')?kpis():'')+pgHead()+subNav()+
-    (TAB==='sales'&&CLASSIC?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(likeCard,'likeCard')()}${SAFE(dayMatrix,'dayMatrix')()}${billsCard()}</div>${moreG('sales','More breakdowns','by section · type · payment · pace · bill times · waiters · upselling · tables · voids · discounts',breakdown()+pace()+closures()+waiters()+upsell()+tables()+voids()+discounts())}${layoutFoot()}`:
-     TAB==='sales'?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(dgMini,'dgMini')()}${discounts()}${outlook()||SAFE(likeCard,'likeCard')()}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${moreG('sales2','More breakdowns · tap to open','what to notice · lunch and evening · more numbers · by section · payment · bill times · waiters · upselling · tables · voids',`<div class="grid">${SAFE(noticeCard,'noticeCard')()}${SAFE(dayMatrix,'dayMatrix')()}</div>`+kpis('more')+breakdown()+closures()+waiters()+upsell()+tables()+voids(),1)}${layoutFoot()}`:
+    (TAB==='sales'&&CLASSIC?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(pushCard,'pushCard')()}${SAFE(likeCard,'likeCard')()}${SAFE(dayMatrix,'dayMatrix')()}${billsCard()}</div>${moreG('sales','More breakdowns','by section · type · payment · pace · bill times · waiters · upselling · tables · voids · discounts',breakdown()+pace()+closures()+waiters()+upsell()+tables()+voids()+discounts())}${layoutFoot()}`:
+     TAB==='sales'?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(pushCard,'pushCard')()}${discounts()}${outlook()||SAFE(likeCard,'likeCard')()}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${moreG('sales2','More breakdowns · tap to open','what to notice · lunch and evening · more numbers · by section · payment · bill times · waiters · upselling · tables · voids',`<div class="grid">${SAFE(noticeCard,'noticeCard')()}${SAFE(dayMatrix,'dayMatrix')()}</div>`+kpis('more')+breakdown()+closures()+waiters()+upsell()+tables()+voids(),1)}${layoutFoot()}`:
      TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
      TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
@@ -7020,7 +7112,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='growth'?growthPage():
      TAB==='price'?`<div class="grid">${pricePage()}</div>`:
      TAB==='dgrp'?`<div class="grid">${dgPage()}</div>`:
-     TAB==='dish'?`<div class="grid">${SAFE(ofCard,'ofCard')()}${SAFE(dishPage,'dishPage')()}</div><div class="pghead" id="trendsPart"><b>Trends</b><span>what changed, compare anything over time, combo and price ideas</span></div><div class="grid">${SAFE(trPage,'trPage')()}</div>`:
+     TAB==='dish'?`<div class="grid">${SAFE(pushCard,'pushCard')()}${SAFE(ofCard,'ofCard')()}${SAFE(dishPage,'dishPage')()}</div><div class="pghead" id="trendsPart"><b>Trends</b><span>what changed, compare anything over time, combo and price ideas</span></div><div class="grid">${SAFE(trPage,'trPage')()}</div>`:
      TAB==='drivers'?`<div class="grid">${SAFE(mvPage,'mvPage')()}</div><div class="pghead" id="growPart"><b>Why we grew</b><span>week by week, what grew, what we did</span></div>${SAFE(growthPage,'growthPage')()}`:
      TAB==='ai'?`<div class="grid">${SAFE(aiPage,'aiPage')()}</div>`:
      TAB==='traffic'?`<div class="grid">${SAFE(trfPage,'trfPage')()}</div>`:
