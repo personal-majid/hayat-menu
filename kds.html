@@ -128,6 +128,8 @@ const kesc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 function webOpen(){ const out=[], now=Date.now();
   /* captain-app TRIAL orders show only when Setup → Settings → "Show trial orders on the kitchen screen" is on */
   for(const o of WEB.concat(KDSTRIAL?TRIAL:[])){ if(!o.kots||!o.kots.length||(o.noKds&&!o.trial)) continue;
+    /* v417: a ticket whose newest KOT is over 12 h old is gone - a screen left open for days kept 54-day-old trial tickets (the listener's 12 h cutoff is fixed when it starts) */
+    if(now-Math.max(+o.at||0,...o.kots.map(k=>+k.at||0))>12*3600e3) continue;
     const gone=o.status==='cancelled'||(o.status==='delivered'&&(o.mode==='delivery'||o.type==='delivery'||o.type==='pickup'));   /* a PAID bill keeps its uncooked tickets (counter bills are paid before cooking); only cancelled / handed-over orders clear */
     const items=[]; o.kots.forEach(k=>{ if(gone&&!(k.kind==='cancel'&&now-(k.at||0)<45*60000)) return; (k.lines||[]).forEach(l=>{ if(l.station==='none') return;   /* bottled drinks: the waiter brings them */
       if(k.skip&&k.skip.includes(l.station)) return;   /* kitchens the waiter switched off for this KOT (kot.skip = captain station keys) */
@@ -191,6 +193,9 @@ async function unbump(id){ const d0=DONE[id], r0=RECENT.slice(), k0=tickets(null
 let AC=null; function beep(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); [0,0.18].forEach(d=>{ const o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=880; o.connect(g); g.connect(AC.destination); g.gain.setValueAtTime(0.25,AC.currentTime+d); g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d+0.15); o.start(AC.currentTime+d); o.stop(AC.currentTime+d+0.16); }); }catch(e){} }
 function feed(){ const f=$('feed'); if(!META){ f.className='pill bad'; f.textContent='no data from the shop PC yet'; return; }
   const last=Math.max(tms(META.openAt)||0,tms(META.lastRunAt)||0), m=(Date.now()-last)/60000;
+  /* v417: between 00:45 and 10:30 (India time) the shop is shut - an idle shop PC then is normal, not a fault */
+  const ist=(new Date().getUTCHours()*60+new Date().getUTCMinutes()+330)%1440, shut=ist>45&&ist<630;
+  if(m>3&&shut){ f.className='pill'; f.textContent='● closed · opens 11:30'; return; }
   if(m>3){ f.className='pill bad'; f.textContent='⚠ orders '+Math.round(m)+' min old: is the shop PC on?'; } else { f.className='pill ok'; f.textContent='● live'; } }
 setInterval(()=>{ $('clk').textContent=hm(Date.now()); feed(); if(FB) render(); },15000); $('clk').textContent=hm(Date.now());
 $('snd').textContent=ST.sound?'🔔':'🔇'; $('snd').onclick=()=>{ ST.sound=!ST.sound; save(); $('snd').textContent=ST.sound?'🔔':'🔇'; if(ST.sound) beep(); };

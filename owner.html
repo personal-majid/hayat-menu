@@ -521,6 +521,8 @@ html[data-theme="dark"] .trt.hot{background:#4a2a14;color:#ffc9a3} html[data-the
 .bseg.kdine{background:var(--k-dine,#2a8f86)} .bseg.kcounter{background:var(--k-counter,#7a5bb5)} .bseg.kdelivery{background:var(--k-delivery,#e0734f)}
 html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 .chkey{display:inline-flex;gap:6px;align-items:center;font-size:12px} .chkey i{display:inline-block;width:10px;height:10px;border-radius:2px} .chkey .kdine{background:var(--k-dine,#2a8f86)} .chkey .kcounter{background:var(--k-counter,#7a5bb5)} .chkey .kdelivery{background:var(--k-delivery,#e0734f)}
+.cmpsel{margin-top:6px} .cmpsel label{display:inline-flex;align-items:center;gap:6px;font-size:12.5px} .cmpsel select{font:inherit;font-weight:700;padding:6px 26px 6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);max-width:100%}
+.card .scroll table.itw{min-width:0;width:100%} table.itw td:nth-child(2){white-space:normal;word-break:break-word} @media (max-width:640px){ table.itw .m, table.itw th:first-child, table.itw td:first-child{display:none} table.itw td, table.itw th{padding:7px 6px;font-size:13px} }
 .cmpchips{margin-top:6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px} .cmpchips .chip{font-size:12px;white-space:nowrap;flex:0 0 auto} .cmpchips .n{white-space:nowrap}
 .dgml{display:flex;flex-direction:column;gap:4px} .dgmr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(60px,1.4fr) auto 64px;gap:10px;align-items:center;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:7px 2px;cursor:pointer;min-height:40px}
 .dgmr:hover{background:var(--soft2)} .dgmn{font-weight:600;justify-self:start} .dgmb{position:relative;height:12px;background:var(--soft2,#eee);border-radius:4px} .dgmb i{display:block;height:100%;background:var(--k-dine,#2a8f86);border-radius:4px} .dgmb em{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--ink,#333)}
@@ -819,7 +821,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v416';
+const BOARD='v417';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1146,7 +1148,7 @@ function ncTrack(v,p,bs){ let L={day:'',g:[]}; try{ L=JSON.parse(localStorage.ge
 /* v363: the 14-day replay takes ~2 s the first time; it runs after the page is drawn, never inside a redraw */
 let NCBL=0; function ncBackLater(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), T=all.slice(-14); if(T.length<7) return null; if(NCB.k===T[T.length-1]+'|'+all.length) return NCB.r;
   if(!NCBL){ NCBL=1; (window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{ NCBL=0; try{ ncBack(); }catch(e){} render(); },{timeout:4000}); } return null; }
-function nextCust(){ if(DAY!==bizToday()||!DOC) return ''; const D=tmDow(DAY,6), all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort().slice(-14);
+function nextCust(){ if(DAY!==bizToday()||!DOC||afterClose()) return ''; const D=tmDow(DAY,6), all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort().slice(-14);
   const need=[...new Set(tmDow(DAY,NC_P.same).concat(ncDays(DAY,NC_P.all),all,...all.map(d=>tmDow(d,NC_P.same).concat(ncDays(d,NC_P.all)))))].filter(d=>CACHE[d]===undefined);
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide nccard"><h2>Next customer</h2><p class="note">Learning from ${need.length} past days… (once; kept on this device)</p></div>`; }
   const v=bizMin(NOW), cl=closeMin(DAY), x=dgDay(DAY)||{bs:[]}, so=x.bs.filter(b=>b[4]!=null&&b[4]<=v).length;
@@ -1196,12 +1198,19 @@ function newsTop(){ if(DAY!==bizToday()) return ''; newsLoad(); const ORD=['shut
   return `<div class="card wide nwtop"><h2>⭐ Matters for Hayat <span class="n">from the news · last 2 days</span></h2>${L.map(x=>`<a class="nwt" href="${esc(x.l||'#')}" target="_blank" rel="noopener"><span class="ic">${c(x)}</span><span><b>${esc(String(x.t).replace(/\s+-\s+[^-]+$/,''))}</b><small>${esc(x.why||'you marked this 📌')} · ${esc(x.s||'')}</small></span></a>`).join('')}</div>`; }
 function newsCard(){ if(DAY!==bizToday()) return ''; newsLoad(); const L=NEWS.items; if(!L.length&&!NEWS.h) return '';
   const ago=x=>{ const m=Math.round((Date.now()-new Date(x.p||x.seen).getTime())/60000); return m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d'; };
-  const pri=c=>NEWS_C.findIndex(x=>x[0]===c), S=L.slice().sort((a,b)=>(b.ok?1:0)-(a.ok?1:0)||(b.imp?1:0)-(a.imp?1:0)||pri(a.c)-pri(b.c)), show=NEWS.all?S:S.slice(0,8);
-  const row=x=>{ const c=NEWS_C.find(k=>k[0]===x.c)||['','📰','']; return `<div class="nwi${x.ok?' ok':''}"><span class="ic">${c[1]}</span><span class="tx"><a href="${esc(x.l||'#')}" target="_blank" rel="noopener">${x.imp?'⭐ ':''}${esc(x.t)}</a>${x.why?`<small class="nwhy">${esc(x.why)}</small>`:''}<small>${esc(c[2])} · ${esc(x.s||'')} · ${ago(x)} ago</small></span><button class="chip${x.ok?' on':''}" data-newsok="${esc(x.day)}|${esc(x.id)}" title="mark: this affects our sales">📌</button></div>`; };
+  const pri=c=>NEWS_C.findIndex(x=>x[0]===c), S0=L.slice().sort((a,b)=>(b.ok?1:0)-(a.ok?1:0)||(b.imp?1:0)-(a.imp?1:0)||pri(a.c)-pri(b.c));
+  /* v417: one story = one row. Headlines of the same kind sharing 3+ real words (or half their words) are the same story
+     (5 Dec: 7 of 8 rows were the same Kerala Blasters match). The best-ranked report leads; the rest are counted under it. */
+  const STOPW=/^(the|and|for|with|from|into|over|this|that|will|have|after|their|about|today|tomorrow|news|live|latest|update|updates|kerala|india|indian|says|said)$/,
+    tok=x=>new Set(String(x.t).replace(/\s+-\s+[^-]+$/,'').toLowerCase().split(/[^a-z0-9\u0d00-\u0d7f]+/).filter(w=>w.length>=4&&!STOPW.test(w))), G=[];
+  S0.forEach(x=>{ const t=tok(x); const g=G.find(g=>g.c===x.c&&(()=>{ let n=0; t.forEach(w=>{ if(g.t.has(w)) n++; }); return n>=3||n>=Math.min(t.size,g.t.size)*0.5&&n>=2; })());
+    if(g){ g.n++; t.forEach(w=>g.t.add(w)); } else G.push({x,c:x.c,t,n:1}); });
+  const S=G, show=NEWS.all?S:S.slice(0,3);
+  const row=g=>{ const x=g.x, c=NEWS_C.find(k=>k[0]===x.c)||['','📰','']; return `<div class="nwi${x.ok?' ok':''}"><span class="ic">${c[1]}</span><span class="tx"><a href="${esc(x.l||'#')}" target="_blank" rel="noopener">${x.imp?'⭐ ':''}${esc(String(x.t).replace(/\s+-\s+[^-]+$/,''))}</a>${x.why?`<small class="nwhy">${esc(x.why)}</small>`:''}<small>${esc(c[2])} · ${esc(x.s||'')} · ${ago(x)} ago${g.n>1?` · <b>${g.n-1} more report${g.n>2?'s':''} on this</b>`:''}</small></span><button class="chip${x.ok?' on':''}" data-newsok="${esc(x.day)}|${esc(x.id)}" title="mark: this affects our sales">📌</button></div>`; };
   const cnt={}; L.forEach(x=>cnt[x.c]=(cnt[x.c]||0)+1);
   return `<div class="card wide newsc"><h2>📰 News & alerts <span class="n">last 2 days · ${NEWS_C.filter(c=>cnt[c[0]]).map(c=>c[1]+' '+cnt[c[0]]).join(' · ')||'nothing yet'}</span></h2>
     ${L.length?show.map(row).join(''):'<p class="note">No matching news in the last 2 days.</p>'}
-    ${S.length>8?`<button class="chip" data-newsall="1">${NEWS.all?'▴ Fewer':'▾ All '+S.length}</button>`:''}
+    ${S.length>3?`<button class="chip" data-newsall="1">${NEWS.all?'▴ Fewer':'▾ All '+S.length+' stories'}</button>`:''}
     <p class="note">${NEWS.h&&NEWS.h.at?`Read ${T(NEWS.h.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})} by the free collector (every hour). `:'The collector has not run yet. '}Tap 📌 when something really touches Hayat (a hartal here, a big match, a road block) — those days get measured later. Headlines never change the forecast by themselves; use the nudges (⚙ on the top box) for today.</p></div>`; }
 document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('[data-newsok]'); if(b){ const [d,id]=b.dataset.newsok.split('|'), it=NEWS.items.find(x=>x.id===id&&x.day===d); if(!it) return; it.ok=!it.ok;
     try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'news',d),{items:{[id]:{ok:it.ok,okBy:(FB&&FB.name)||'',okAt:tsNow()}}},{merge:true}); }catch(x){} render(); return; }
@@ -1590,7 +1599,10 @@ function chRestH(F){ if(!F||!F.rest) return null; const D=tmDow(DAY,4); if(D.len
   const mx=chMix(D), kc=chKind(DAY); return {mx,D,kc,H:F.rest.map((v,i)=>{ const sh=chAdj(mx.at(i),i<CHF_L?'L':'E',kc), o={}; CHF_CH.forEach(([c])=>o[c]=(v>0?v:0)*sh[c]); return o; })}; }
 function chClose(F){ const C=chRestH(F); if(!C||C.need) return null; const x=dgDay(DAY)||{b:{}}, o={}; CHF_CH.forEach(([c])=>o[c]=Math.round(((x.b['T'+c]||[0])[0])+C.H.reduce((a,h)=>a+(h[c]||0),0))); return o; }
 const nowMinOf=()=>Math.round((NOW-dayStartMs(DAY))/60000);
-function demandAhead(){ if(DAY!==bizToday()) return ''; let F=null; try{ F=fcToday(); }catch(e){} if(!F||!F.rest) return '';
+/* v417 closed mode: today, 15 min after closing, or before 10:30 (business minute 330). No live warnings and no empty live cards then. */
+function afterClose(){ return DAY===bizToday()&&nowMinOf()>closeMin(DAY)+15; }
+function shopShut(){ if(DAY!==bizToday()) return false; const v=nowMinOf(); return v>closeMin(DAY)+15||v<330; }
+function demandAhead(){ if(DAY!==bizToday()||afterClose()) return ''; let F=null; try{ F=fcToday(); }catch(e){} if(!F||!F.rest) return '';
   const C=chRestH(F); if(!C) return ''; if(C.need) return `<div class="card wide"><h2>Demand ahead</h2><p class="note">Loading ${C.need} past days of bills… (once, kept on this phone)</p></div>`;
   const {nowH,frac}=fcNow(), m0=Math.max(1,(1-frac)*60), v=nowMinOf();
   const win=w=>{ const o={}, b={}; CHF_CH.forEach(([c])=>{ o[c]=0; b[c]=0; }); let used=0; for(let i=nowH;i<24&&used<w;i++){ const av=i===nowH?m0:60, tk=Math.min(av,w-used), f=tk/av, ss=i<CHF_L?'L':'E';
@@ -2239,7 +2251,7 @@ function ygrid(max,fmt){ return yscale(max,fmt).html; }
 let HCUT=null;   /* v364: set by hourly() just before it calls hbars — each hour's bills (amount, channel) for the thin cut lines */
 /* v395 (Majid, 3 Dec): "in Sales by hour I need how much pending business is expected" + "an icon... a pop-up with the sale-by-hour
    graph one below the other for a week, options for 2 weeks or a month". */
-function hPend(){ if(DAY!==bizToday()||MODE!=='day') return ''; let F=null; try{ F=fcToday(); }catch(e){} if(!F) return ''; const R=Array.isArray(F.rest)?F.rest:[], rest=R.reduce((a,b)=>a+(+b||0),0), nowH=F.nowH!=null?F.nowH:Math.floor(bizMin(NOW)/60), th=+R[nowH]||0, so=recs().filter(isSale).reduce((a,r)=>a+saleV(r),0);
+function hPend(){ if(DAY!==bizToday()||MODE!=='day'||afterClose()) return ''; let F=null; try{ F=fcToday(); }catch(e){} if(!F) return ''; const R=Array.isArray(F.rest)?F.rest:[], rest=R.reduce((a,b)=>a+(+b||0),0), nowH=F.nowH!=null?F.nowH:Math.floor(bizMin(NOW)/60), th=+R[nowH]||0, so=recs().filter(isSale).reduce((a,r)=>a+saleV(r),0);
   if(rest<300) return `<div class="hpend done">🏁 Nothing more expected today · the day stands at <b>${kfmt(so)}</b></div>`;
   return `<div class="hpend">⏳ Still expected today <b>~${kfmt(Math.round(rest/100)*100)}</b><span>~${kfmt(Math.round(th/100)*100)} in this hour · ~${kfmt(Math.round((rest-th)/100)*100)} after</span><span>by closing <b>~${kfmt(Math.round((so+rest)/100)*100)}</b></span></div>`; }
 /* v398 (Majid, 3 Dec): the day-by-day sheet grows - current time + stat boxes, Per hour | Running total, a now line and light
@@ -2331,7 +2343,7 @@ function hfix(...Hs){ let lo=(12-BH0+24)%24, hi=(24-BH0)%24; Hs.forEach(H=>(H||[
 const CMP_CH=[['fc','forecast'],['wd4','4 same days'],['lastwd','last same day'],['y1','previous day'],['d7','last 7 days'],['wkd','weekdays / weekend'],['w2','last 2 weeks'],['wom','same week of month'],['sim2','2 similar days']];
 function cmpChips(){ let W=null; try{ W=OV.avg?weekdayAvg(DAY):null; }catch(e){} const we=[0,6].includes(new Date(DAY+'T12:00:00').getDay());
   const dl=W&&W.days&&W.days.length?W.days.map(d=>(+d.slice(8))+' '+new Date(d+'T12:00:00').toLocaleDateString('en-IN',{month:'short'})):null;
-  return `<div class="chips cmpchips"><span class="n">Usual =</span>${CMP_CH.map(([k,l])=>`<button type="button" class="chip${CMPSEL===k&&OV.avg?' on':''}" data-cmpchip="${k}">${k==='wkd'?(we?'weekend days':'weekdays'):l}</button>`).join('')}</div>${W&&W.fc?`<div class="cmpdays">usual = the morning forecast · ${kfmt(W.H.reduce((a,b)=>a+b,0))} for the day, hour by hour${W.days.length?' · dishes and channels compare with '+esc(W.dlab):''}</div>`:dl?`<div class="cmpdays">usual = ${esc(W.label)} · ${dl.length>6?dl[0]+' to '+dl[dl.length-1]:dl.join(', ')}</div>`:''}`; }
+  return `<div class="cmpchips cmpsel"><label><span class="n">Compare with</span> <select data-cmpsel="1" aria-label="compare with">${CMP_CH.map(([k,l])=>`<option value="${k}"${CMPSEL===k&&OV.avg?' selected':''}>${k==='wkd'?(we?'weekend days':'weekdays'):l}</option>`).join('')}<option value="off"${OV.avg?'':' selected'}>nothing (hide the usual line)</option></select></label></div>${W&&W.fc?`<div class="cmpdays">usual = the morning forecast · ${kfmt(W.H.reduce((a,b)=>a+b,0))} for the day, hour by hour${W.days.length?' · dishes and channels compare with '+esc(W.dlab):''}</div>`:dl?`<div class="cmpdays">usual = ${esc(W.label)} · ${dl.length>6?dl[0]+' to '+dl[dl.length-1]:dl.join(', ')}</div>`:''}`; }
 function cmpLine(H,U,wa){ if(!wa||!wa.H) return null; const live=DAY===bizToday(), nowH=live?Math.floor(bizMin(NOW)/60):23, fr=live?(bizMin(NOW)%60)/60:1, D=Array(24).fill(null); let me=0, us=0;
   for(let i=0;i<24;i++){ if(i>nowH) break; const t=(H[i]||0)+(U&&U.H?U.H[i]||0:0), a=(wa.H[i]||0)*(i===nowH?fr:1); if(!(t>0)&&!(a>0)) continue; D[i]=t-a; me+=t; us+=a; }
   const run=sg=>{ let best=null, cur=null; for(let i=0;i<=nowH;i++){ const v=D[i]; if(v!=null&&sg*v>150){ cur=cur?[cur[0],i,cur[2]+v]:[i,i,v]; if(!best||Math.abs(cur[2])>Math.abs(best[2])) best=cur.slice(); } else cur=null; } return best; };
@@ -3195,7 +3207,7 @@ function items(g){
   g=g||itemsOf(DOC&&DOC.records);
   let rows=Object.values(g).sort((a,b)=>b.v-a.v); if(Q) rows=rows.filter(r=>(r.n+' '+(r.cat||'')).toLowerCase().includes(Q));
   const tot=rows.reduce((n,r)=>n+r.v,0);
-  return (Q?'':topItems(rows,tot)+catCard(rows,tot))+`<div class="card wide"><h2>Item‑wise <span class="n">${rows.length} items · ${rs(tot)}</span></h2><input class="search" id="q" placeholder="Search item or category…" value="${esc(Q)}"><div class="scroll"><table><tr><th>#</th><th>Item</th><th class="m">Category</th><th class="r">Qty</th><th class="r m">Bills</th><th class="r">Sales</th><th class="r">Share</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="m">${esc(r.cat||'')}</td><td class="r">${r.q}</td><td class="r m">${r.bills}</td><td class="r">${rs(r.v)}</td><td class="r">${tot?Math.round(100*r.v/tot):0}%</td></tr>`).join('')}</table></div></div>`;
+  return (Q?'':topItems(rows,tot)+catCard(rows,tot))+`<div class="card wide"><h2>Item‑wise <span class="n">${rows.length} items · ${rs(tot)}</span></h2><input class="search" id="q" placeholder="Search item or category…" value="${esc(Q)}"><div class="scroll"><table class="itw nostack"><tr><th>#</th><th>Item</th><th class="m">Category</th><th class="r">Qty</th><th class="r m">Bills</th><th class="r">Sales</th><th class="r">Share</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="m">${esc(r.cat||'')}</td><td class="r">${r.q}</td><td class="r m">${r.bills}</td><td class="r">${rs(r.v)}</td><td class="r">${tot?Math.round(100*r.v/tot):0}%</td></tr>`).join('')}</table></div></div>`;
 }
 
 /* v315: COMPETITORS — Google "Popular times" busyness read by the Busy Board collector (Android phone via Termux, or the
@@ -6520,7 +6532,7 @@ function pdWire(){ if(MODE==='day') return;
   const nn=$('pdN'); if(nn) nn.onchange=()=>{ PD.n=+nn.value; pdSave(); render(); };
   $$('button[data-pmm]').forEach(b=>{ b.onclick=()=>{ PM.m=b.dataset.pmm; try{ localStorage.setItem('hayat-pm',JSON.stringify(PM)); }catch(e){} render(); }; }); }
 document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('[data-cmpchip]'); if(!c) return; const k=c.dataset.cmpchip; if(CMPSEL===k&&OV.avg){ OV.avg=false; } else { CMPSEL=k; OV.avg=true; } try{ localStorage.setItem('hayat-cmpsel',CMPSEL); localStorage.setItem('hayat-ov',JSON.stringify(OV)); }catch(x){} render(); });
-document.addEventListener('change',e=>{ const t=e.target; if(t&&t.matches&&t.matches('select[data-cmpsel]')){ CMPSEL=t.value; try{ localStorage.setItem('hayat-cmpsel',CMPSEL); }catch(x){} render(); return; } if(t&&t.matches&&t.matches('select[data-topsel]')){ TOPN=+t.value; try{ localStorage.setItem('hayat-topn',TOPN); }catch(x){} render(); } });
+document.addEventListener('change',e=>{ const t=e.target; if(t&&t.matches&&t.matches('select[data-cmpsel]')){ if(t.value==='off') OV.avg=false; else { CMPSEL=t.value; OV.avg=true; } try{ localStorage.setItem('hayat-cmpsel',CMPSEL); localStorage.setItem('hayat-ov',JSON.stringify(OV)); }catch(x){} render(); return; } if(t&&t.matches&&t.matches('select[data-topsel]')){ TOPN=+t.value; try{ localStorage.setItem('hayat-topn',TOPN); }catch(x){} render(); } });
 /* v307: TRENDS — compare channels, dish groups and dishes day by day or week by week, with events on the chart;
    "What is different" finds what moved yesterday, today so far, this week, and what has been rising or falling for weeks
    (each against its own same weekdays, so a Sunday is never compared with a Monday); suggestions for combos and price
@@ -6859,12 +6871,12 @@ let MOREG={}; try{ MOREG=JSON.parse(localStorage.getItem('hayat-more')||'{}')||{
 function moreG(key,title,what,html,shut){ if(!html||!String(html).trim()) return ''; return `<details class="moreg" data-mg="${key}"${(shut?MOREG[key]===true:MOREG[key]!==false)?' open':''}><summary><b>${title}</b><small>${esc(what)}</small></summary><div class="grid">${html}</div></details>`; }
 function moreWire(){ $$('details.moreg').forEach(d=>d.ontoggle=()=>{ MOREG[d.dataset.mg]=d.open; try{ localStorage.setItem('hayat-more',JSON.stringify(MOREG)); }catch(e){} if(d.open){ try{ fitTables(); }catch(e){} } }); }
 /* Live: ONE outlook card - today (how it will end) | tomorrow */
-let OUTT='today'; try{ OUTT=localStorage.getItem('hayat-out')||'today'; }catch(e){}
-function outlook(){ if(DAY!==bizToday()||!INDEX||!Object.keys(INDEX).length) return ''; const t=OUTT;   /* todayLab / tmCardBig are '' exactly when INDEX is empty, else both give a card: build only the tab on show */
+let OUTPICK=false, OUTT='today'; try{ OUTT=localStorage.getItem('hayat-out')||'today'; }catch(e){}
+function outlook(){ if(DAY!==bizToday()||!INDEX||!Object.keys(INDEX).length) return ''; const t=OUTT==='today'&&!OUTPICK&&afterClose()?'tom':OUTT;   /* v417: after closing the day is in the top box; open on Tomorrow unless picked */   /* todayLab / tmCardBig are '' exactly when INDEX is empty, else both give a card: build only the tab on show */
   const seg=`<div class="outseg wide" role="tablist"><button type="button" role="tab" data-out="today" class="${t==='today'?'on':''}" aria-selected="${t==='today'}">☀️ Today · how it ends</button><button type="button" role="tab" data-out="tom" class="${t==='tom'?'on':''}" aria-selected="${t==='tom'}">🌙 Tomorrow</button>${CLASSIC?'':`<button type="button" role="tab" data-out="fc" class="${t==='fc'?'on':''}" aria-selected="${t==='fc'}">🔒 Forecast check</button><button type="button" role="tab" data-out="like" class="${t==='like'?'on':''}" aria-selected="${t==='like'}">🔍 Days like today</button>`}</div>`;
   if(!CLASSIC&&(t==='fc'||t==='like')){ const h=t==='fc'?SAFE(fcCheck,'fcCheck')():SAFE(likeCard,'likeCard')(); return seg+(h||'<div class="card wide"><div class="note">Nothing to show here yet today.</div></div>'); }   /* v381: three forecast cards in one */
   return seg+(t==='tom'?tmCardBig():todayLab()); }
-function outWire(){ $$('[data-out]').forEach(b=>b.onclick=()=>{ OUTT=b.dataset.out; try{ localStorage.setItem('hayat-out',OUTT); }catch(e){} render(); }); }
+function outWire(){ $$('[data-out]').forEach(b=>b.onclick=()=>{ OUTPICK=true; OUTT=b.dataset.out; try{ localStorage.setItem('hayat-out',OUTT); }catch(e){} render(); }); }
 function avgWin(a,b){ const L=Object.keys(INDEX).filter(d=>d>=a&&d<=b&&(INDEX[d].rev||0)>0), v=L.reduce((n,d)=>n+(INDEX[d].rev||0),0), bl=L.reduce((n,d)=>n+(INDEX[d].bills||0),0); return {n:L.length,avg:L.length?v/L.length:0,ab:bl?v/bl:0}; }
 function avgStrip(){
   const live=DAY===bizToday(), y=addDays(DAY,-1), x=new Date(DAY+'T12:00:00'), mon=addDays(DAY,-((x.getDay()+6)%7)), m1=DAY.slice(0,8)+'01';
@@ -7121,7 +7133,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='comp'?`<div class="grid">${SAFE(compPage,'compPage')()}</div>`:
      TAB==='gbiz'?`<div class="grid">${SAFE(gbPage,'gbPage')()}</div>`:
      TAB==='cash'?`<div class="grid">${cashCard(DAY)}${payments()}</div>`:`<div class="grid">${items()}${fcostCard(itemsOf(recs()))}${juiceCard(itemsOf(recs()),dayLines(DOC))}</div>`)+
-    (DOC?`<div class="note">Day log ${esc(DOC.updatedAt||'')} · ${DOC.count||0} records · shop PC appends every minute · board ${BOARD}</div>`:`<div class="note">No bills today yet · board ${BOARD}</div>`);
+    (DOC?`<div class="note">Day log ${esc(DOC.updatedAt||'')} · ${DOC.count||0} records · shop PC sends changes every minute · app ${BOARD}</div>`:`<div class="note">No bills today yet · board ${BOARD}</div>`);
   document.documentElement.style.setProperty('--toph',(document.querySelector('.top')||{offsetHeight:52}).offsetHeight+'px');
   { const to=$('tmOpen'); if(to) to.onclick=e=>{ e.preventDefault(); TMR.open=!TMR.open; tmSave(); render(); }; const tdo=$('tdOpen'); if(tdo) tdo.onclick=e=>{ e.preventDefault(); TMR.topen=!TMR.topen; tmSave(); render(); }; $$('[data-tmf]').forEach(b=>b.onclick=()=>{ TMR.f=b.dataset.tmf; tmSave(); render(); }); $$('[data-tmn]').forEach(b=>b.onclick=()=>{ TMR.n=+b.dataset.tmn; tmSave(); render(); }); }
   { const oe=$('ohEdit'); if(oe) oe.onclick=e=>{ e.preventDefault(); ohSheet(); }; }
@@ -7335,14 +7347,17 @@ function addPics(){ $$('#main .card').forEach(c=>{ if(c.querySelector('.cardpic'
 function addShare(){ try{ addPics(); }catch(e){} $$('.card h2').forEach(h=>{ if(h.querySelector('.sh')) return; const b=document.createElement('button'); b.className='sh'; b.title='share on WhatsApp'; b.textContent='📤'; b.onclick=e=>{ e.stopPropagation(); e.preventDefault(); shareText(cardText(h.closest('.card')),''); }; h.appendChild(b); });
   const k=document.querySelector('.kpis'); if(k&&!k.querySelector('.sh')){ const b=document.createElement('button'); b.className='sh kpish'; b.title='share the summary'; b.textContent='📤'; b.onclick=()=>shareText(kpiText(),MODE==='period'?PER.label:'Day'); k.appendChild(b); } }
 /* ---- phones: a table that does not fit becomes stacked row-cards, never a sideways scroll ---- */
-function fitTables(){ if(window.innerWidth>640) return; $$('main table, #main table').forEach(t=>{ t.classList.remove('stack'); const host=t.closest('.scroll')||t.parentElement; if(t.scrollWidth>host.clientWidth+2){ const heads=[...t.querySelectorAll('tr th')].map(txt); t.querySelectorAll('tr').forEach(tr=>[...tr.children].forEach((td,i)=>{ if(td.tagName==='TD') td.dataset.h=heads[i]||''; })); t.classList.add('stack'); } }); }
+function fitTables(){ if(window.innerWidth>640) return; $$('main table, #main table').forEach(t=>{ t.classList.remove('stack'); if(t.classList.contains('nostack')) return; const host=t.closest('.scroll')||t.parentElement; if(t.scrollWidth>host.clientWidth+2){ const heads=[...t.querySelectorAll('tr th')].map(txt); t.querySelectorAll('tr').forEach(tr=>[...tr.children].forEach((td,i)=>{ if(td.tagName==='TD') td.dataset.h=heads[i]||''; })); t.classList.add('stack'); } }); }
 function stamp(){ const l=$('live'); if(!DOC){ l.className='live bad'; l.lastElementChild.textContent='no data'; return; }
   if(DAY!==bizToday()){ l.className='live'; l.lastElementChild.textContent=({file:'from file',cache:'from this device',firebase:'from Firebase'}[SRC[DAY]]||'')+' · '+DAY; return; }
-  const age=Math.max(0,Math.round((Date.now()-T(DOC.updatedAt))/60000)); const pok=(pcPulse()||{}).ok; l.className='live'+(age>6&&!pok?' bad':''); l.lastElementChild.textContent=age>6&&pok?'live · quiet '+age+' min':(age>6?'stale · ':'live · ')+age+' min ago'; }
+  const age=Math.max(0,Math.round((Date.now()-T(DOC.updatedAt))/60000)); const pok=(pcPulse()||{}).ok;
+  if(shopShut()){ l.className='live'; l.lastElementChild.textContent='closed · last change '+T(DOC.updatedAt).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}); return; }
+  l.className='live'+(age>6&&!pok?' bad':''); l.lastElementChild.textContent=age>6&&pok?'live · quiet '+age+' min':(age>6?'stale · ':'live · ')+age+' min ago'; }
 /* the shop PC's own health note (watchdog.py, every 5 min) */
 let HEALTH=null;
 function healthPill(){ const el=$('pc'); if(!el) return; if(!HEALTH){ el.hidden=true; return; } el.hidden=false;
   const age=Math.round((NOW-T(HEALTH.at))/60000), bad=age>12||!HEALTH.ok; el.className='live'+(bad?' bad':'');
+  if(shopShut()&&age>12){ el.className='live'; el.lastElementChild.textContent='shop PC off · closed'; el.title='last check-in '+HEALTH.at; return; }
   const bads=Object.entries(HEALTH.tasks||{}).filter(([k,t])=>!t.ok).map(([k])=>k.replace('Hayat ','')).join(', ');
   el.lastElementChild.textContent='shop PC '+(age>12?'silent '+age+' min':bad?'fixing: '+bads:'ok'); el.title=(HEALTH.host||'')+' · '+HEALTH.at+(HEALTH.disk?' · disk free '+HEALTH.disk+' GB':'')+((HEALTH.actions||[]).length?'\n'+HEALTH.actions.join('\n'):''); }
 
