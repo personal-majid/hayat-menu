@@ -2510,6 +2510,14 @@ function viewLanding(main){
           '</div>'
         : '') +
 
+      /* v407: Instagram on the landing page - Google matches a profile to its Instagram
+         partly by the business's own website linking to it. */
+      (C().instagram
+        ? '<a class="pcig" href="https://www.instagram.com/' + esc(C().instagram) + '/" target="_blank" rel="noopener">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg>' +
+            '<span>Follow us on Instagram <b>@' + esc(C().instagram) + '</b></span><span class="pcgo">\u203A</span></a>'
+        : '') +
+
       (live
         ? '<a class="landlive" href="#/o/' + esc(live.id) + '">' +
             '<div><b>' + esc(STEP[live.status] ? STEP[live.status].t : "On its way") + '</b>' +
