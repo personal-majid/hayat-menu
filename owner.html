@@ -49,6 +49,32 @@ select,button.tb{font:inherit;padding:6px 10px;border:1px solid var(--line);bord
 @media (min-width:900px){.grid{grid-template-columns:1fr 1fr}} @media (min-width:1300px){.grid{grid-template-columns:1fr 1fr 1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
 .card.wide{grid-column:1/-1}
+/* v419 phone card frame: title on one line + a ⋯ menu (picture, share, slider, day by day); the "compare with" / filter controls fold into one line */
+@media (max-width:640px){
+  .card{position:relative}
+  .card>h2{flex-wrap:wrap;row-gap:2px;position:relative}
+  .card>h2.cfm{padding-right:38px}
+  .card>h2>.n{order:5;flex:1 0 100%;margin:0;float:none;font-size:11.5px;line-height:1.35}
+  .ckmore{position:absolute;right:-6px;top:-8px;width:40px;height:38px;border:0;background:transparent;font-size:20px;font-weight:800;line-height:1;color:var(--muted);border-radius:10px;cursor:pointer;letter-spacing:1px}
+  .card>h2.ckopen .ckmore{background:var(--line)}
+  .card>h2 .ckm{display:none}
+  .card>h2.ckopen .ckm{display:flex;flex-direction:column;position:absolute;right:-4px;top:32px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.2);padding:5px;min-width:220px}
+  .ckm>button{display:flex!important;align-items:center;justify-content:flex-start!important;gap:10px;width:100%!important;height:auto!important;margin:0!important;padding:11px 10px!important;border:0!important;background:transparent!important;opacity:1!important;font-size:17px!important;text-align:left;border-radius:8px!important;cursor:pointer}
+  .ckm>button:active{background:var(--line)!important}
+  .ckm>button small{font-size:14px;font-weight:650;color:var(--ink);letter-spacing:0;text-transform:none}
+  .copt{margin:4px 0 8px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card)}
+  .copt>summary{list-style:none;padding:9px 0;font-size:13px;font-weight:650;cursor:pointer;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .copt>summary::-webkit-details-marker{display:none}
+  .copt>summary b{font-weight:800}
+  .copt>summary::after{content:'  ▾';color:var(--muted)} .copt[open]>summary::after{content:'  ▴'}
+  .copt[open]{padding-bottom:8px}
+  .copt>*:not(summary){margin-top:6px}
+  .card .take{background:transparent;padding:1px 0 1px 10px;border-left:3px solid var(--line);border-radius:0;font-size:13px;margin:2px 0 8px}
+  .stbox{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .stbox div{padding:6px 7px;border-radius:10px} .stbox b{font-size:15px} .stbox small,.stbox em{font-size:10.5px;line-height:1.3}
+  .ptkey>span{white-space:nowrap}
+}
+.ptkey{flex-wrap:wrap;row-gap:4px}
 .grid>.grid{grid-column:1/-1}
 /* v418 laptop layout: Live and Sales in two columns. Cards pair up side by side (hourly | running total, trending | dish groups ...);
    only the long day-by-day charts, the tables floor, the outlook and the folds keep a full row. dense = a short card fills the gap next to a long one. */
@@ -831,7 +857,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v418';
+const BOARD='v419';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -2086,7 +2112,30 @@ function tblView(){ let b=document.getElementById('tblv'); if(!TBLV){ if(b) b.re
   b.querySelector('.tblvb').scrollTop=sy; }
 document.addEventListener('click',e=>{ if(!e.target.closest) return; if(e.target.closest('#tblBtn')){ TBLV=TBLV===true?false:true; tblView(); } else if(e.target.closest('#ordBtn')){ TBLV=TBLV==='ord'?false:'ord'; tblView(); } });
 function tblBadge(){ const el=document.getElementById('tblN'); if(!el) return; let n=0, t=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const S=new Set(); Object.entries(DOC.records).forEach(([k,r])=>{ if(r.kind==='dine'&&(r.status==='open'||r.status==='due')) S.add(r.table||k); }); n=S.size; t=FLOOR&&FLOOR.tables?FLOOR.tables.filter(x=>x.active).length:0; } }catch(e){} el.hidden=!n; el.textContent=n; const b=document.getElementById('tblBtn'); if(b) b.title=n?(n+(t?' of '+t:'')+' tables busy · live tables and counter'):'live tables and counter'; }   /* v390: busy tables on the icon */
-function ordBadge(){ try{ tblBadge(); }catch(e){} try{ pctPaint(); }catch(e){} const el=document.getElementById('ordN'); if(!el) return; let n=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const now=tsNow(); n=Object.values(DOC.records).filter(r=>isSale(r)&&r.createdAt&&mins(r.createdAt,now)>=0&&mins(r.createdAt,now)<=15).length; } }catch(e){} el.hidden=!n; el.textContent=n; }
+/* v419 phone card frame. Moves the header icons (they keep their own click handlers) into a ⋯ menu,
+   and folds the compare / filter controls of the chart cards into one summary line. Phone only; a redraw starts fresh. */
+const CFO={};
+const CF_OPT={hourly:'.cmpchips,.cmpdays,.ovs', runLine:'.cmpchips,.cmpdays', chRun:'.cmpchips,.cmpdays', stCard:'.trchips'};
+function cardFrame(){ if(!matchMedia('(max-width:640px)').matches) return;
+  document.querySelectorAll('#main .card>h2').forEach(h=>{ if(h.dataset.cf) return; h.dataset.cf='1';
+    const bs=[...h.querySelectorAll(':scope>.cardpic,:scope>.sh,:scope>.slbtn')]; if(!bs.length) return;
+    const m=document.createElement('span'); m.className='ckm';
+    bs.forEach(b=>{ const l=b.classList.contains('cardpic')?'Picture · save or copy':b.classList.contains('sh')?'Share on WhatsApp':String(b.title||'').split(':')[0];
+      const sm=document.createElement('small'); sm.textContent=l.charAt(0).toUpperCase()+l.slice(1); b.appendChild(sm); m.appendChild(b); });
+    const k=document.createElement('button'); k.type='button'; k.className='ckmore'; k.setAttribute('aria-label','more for this card'); k.textContent='⋯';
+    h.classList.add('cfm'); h.appendChild(k); h.appendChild(m); });
+  Object.keys(CF_OPT).forEach(key=>{ const c=document.querySelector('#main [data-ck="'+key+'"]'); if(!c||c.querySelector(':scope>.copt')) return;
+    const els=[...c.querySelectorAll(':scope>'+CF_OPT[key].split(',').join(',:scope>'))]; if(!els.length) return;
+    let sum;
+    if(key==='stCard') sum='Showing <b>'+esc([...c.querySelectorAll(':scope>.trchips .chip.on')].map(x=>x.textContent.trim()).join(' · ')||'all')+'</b> · change';
+    else { const sel=c.querySelector(':scope>.cmpchips select'); const o=sel&&sel.selectedOptions[0]; sum='Compare with <b>'+esc(o?o.textContent.trim():'—')+'</b>'+(key==='hourly'?' · lines':''); }
+    const d=document.createElement('details'); d.className='copt'; d.open=!!CFO[key]; d.innerHTML='<summary>⚙ '+sum+'</summary>';
+    els[0].before(d); els.forEach(e=>d.appendChild(e)); d.addEventListener('toggle',()=>{ CFO[key]=d.open; }); });
+}
+document.addEventListener('click',e=>{ const k=e.target.closest&&e.target.closest('.ckmore'); const open=document.querySelector('h2.ckopen');
+  if(k){ const h=k.parentNode; if(open&&open!==h) open.classList.remove('ckopen'); h.classList.toggle('ckopen'); e.preventDefault(); e.stopPropagation(); return; }
+  if(open) setTimeout(()=>open.classList.remove('ckopen'),0); },true);
+function ordBadge(){ try{ tblBadge(); }catch(e){} try{ pctPaint(); }catch(e){} try{ cardFrame(); }catch(e){ console.warn('cardFrame',e); } const el=document.getElementById('ordN'); if(!el) return; let n=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const now=tsNow(); n=Object.values(DOC.records).filter(r=>isSale(r)&&r.createdAt&&mins(r.createdAt,now)>=0&&mins(r.createdAt,now)<=15).length; } }catch(e){} el.hidden=!n; el.textContent=n; }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&TBLV){ TBLV=false; tblView(); } });
 function lastGap(){ if(DAY!==bizToday()) return ''; const L=recs().filter(r=>r.kind!=='staff'&&r.status!=='void'&&r.status!=='cancelled');
   const nw=L.filter(r=>r.createdAt).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0], pd=L.filter(r=>r.status==='settled'&&r.settledAt).sort((a,b)=>String(b.settledAt).localeCompare(String(a.settledAt)))[0];
@@ -7287,7 +7336,7 @@ let H2I=null; function h2iLoad(){ if(window.htmlToImage) return Promise.resolve(
 /* v369: the picture shows the chart and its numbers, not the controls. Chip rows, tick boxes, drop-downs, date boxes and
    buttons are left out; what they are set to is written as one line under the title (picCaption). Data rows that happen to be
    buttons (big bills, trending, dish groups, top box rows) stay. */
-const PIC_OUT='.cardpic,.sh,.x,.chips,.ovs,.cmpchips,.trsel,.rtsw,.tbmot,.nctog,.trall,.chip,.tab,select,input,textarea,label,h2 button,h2 a,.moreg>summary .x';
+const PIC_OUT='.ckmore,.ckm,.copt>summary,.cardpic,.sh,.x,.chips,.ovs,.cmpchips,.trsel,.rtsw,.tbmot,.nctog,.trall,.chip,.tab,select,input,textarea,label,h2 button,h2 a,.moreg>summary .x';
 const PIC_KEEP='.bigbi,.trrow,.dgmr,[data-drill],[data-day],[data-bfk]';
 function picKeep(n){ if(!n||n.nodeType!==1||!n.matches) return true; if(n.matches(PIC_KEEP)) return true; return !n.matches(PIC_OUT); }
 function picTitle(h2){ const c=h2.cloneNode(true); c.querySelectorAll('button,a,.sh,.x,select,input,label').forEach(x=>x.remove()); return (c.textContent||'').replace(/\s+/g,' ').trim()||'Hayat'; }
