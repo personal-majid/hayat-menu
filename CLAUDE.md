@@ -1213,6 +1213,10 @@ What that means, and what to say if it comes up:
 - Placement: first card on the day Sales tab; first card on period Overview. The old pdCard "Sales by day" moved into the period "More analysis" fold (not deleted).
 - Test: scratchpad oh/t-st.mjs (19 × laptop + phone = 38; fake data now has today's log + INDEX hours so fcModel works); oh/t-of.mjs 34 still green.
 
+## v411 — Yesterday and So far during open hours
+- Majid, 5 Dec: the morning screen's Yesterday / So far cards were only seen before the first bill. dsOpen() = one wide card on Live (both layouts, after the outlook / Coming up): yesterday (or last open day) ₹, bills, avg, ▲▼ vs the last 4 same weekdays; this week and this month before today; buttons Whole day / Items / Spends / This week / This month / Last 30 days. wireDayStart() is now ONE delegated document click listener for every [data-ds] (morning screen + Live card).
+- Google Cloud for the Places key: zamanyemenmandhi@gmail.com is blocked from Cloud until 2-step verification is on; hayatfishandmandi@gmail.com opens Cloud but has never accepted the Cloud terms and has no billing account. Both steps are Majid's.
+
 ## WISHLIST (Majid, 27 Nov) — parked; when he asks, remind him in short words
 - WhatsApp (iPhone only — WhatsApp Web is NOT possible on his phone): "Send to Hayat" iOS Shortcut in the share sheet → app Inbox; nightly Shortcut uploads the accounts group's photos (Save to Photos: Always for that group only) → read spends / sales / cash amounts, compare with VMENU + cash tab; kitchen group = "Export chat without media" → Send to Hayat → list unanswered updates; app → WhatsApp fast send (card image + text, wa.me for people, share sheet for groups, contacts stored in the app). Staff statuses cannot be read on iPhone.
 - "What to notice" as the brain: situation → what is happening → what to do → did it help (track record per action). Customer-flow alert (no new table for N min vs usual), roads busier / quieter than usual alert (traffic IS saved: route trip times every 15 min since 25 Nov, road speed since 25 Nov).
