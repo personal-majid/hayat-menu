@@ -812,7 +812,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v409';
+const BOARD='v410';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -4915,6 +4915,33 @@ function hoursSheet(){ const old=document.getElementById('drill'); if(old) old.r
   document.body.appendChild(box); box.onclick=e=>{ if(e.target===box) box.remove(); }; $('drillX').onclick=()=>box.remove();
   $('shSave').onclick=async()=>{ const dow={}; $$('[data-shd]',box).forEach(i=>{ if(i.value) dow[i.dataset.shd]=i.value; }); SHOPH={close:$('shClose').value||CLOSE_DEF,dow}; FC_BT=null;
     try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','shophours'),SHOPH); }catch(e){ alert('Could not save: '+(e.code||e)); return; } box.remove(); render(); }; }
+/* v410: TELEGRAM ALERTS settings. The hayat-traffic Worker (cloudflare/traffic/telegram.js, 1-minute cron) sends the messages, so they
+   arrive with this app closed. settings/telegram {chat, chatName, on, kinds:{bill,addon,void,web,staff}, test}; settings/tg_health = last run. */
+const TG_KINDS=[['bill','🧾 New bills'],['addon','➕ Add-ons (more items on a bill)'],['void','✂ Voids'],['web','🌐 Online orders (website)'],['staff','🍛 Staff food (off = left out)']], TG_DEF={bill:true,addon:true,void:true,web:true,staff:false};
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-tgset]'); if(b){ e.preventDefault(); tgSheet(); } });   /* page-wide: the morning screen does not run the usual wiring */
+async function tgSheet(){ const old=document.getElementById('drill'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='drill';
+  box.innerHTML=`<div class="sheet"><h2>📨 Telegram alerts <button class="x" id="drillX">✕</button></h2><p class="sub">Loading…</p></div>`; document.body.appendChild(box);
+  box.onclick=e=>{ if(e.target===box) box.remove(); }; $('drillX').onclick=()=>box.remove();
+  let C={}, H=null; try{ const [c,h]=await Promise.all([FB.fs.getDoc(FB.fs.doc(FB.db,'settings','telegram')),FB.fs.getDoc(FB.fs.doc(FB.db,'settings','tg_health'))]); C=c.exists()?c.data():{}; H=h.exists()?h.data():null; }catch(e){}
+  if(!document.body.contains(box)) return;
+  const K=Object.assign({},TG_DEF,C.kinds||{}), ago=t=>{ const m=Math.round((Date.now()-new Date(t).getTime())/60000); return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'; };
+  const st=C.chat?`✅ Connected to <b>${esc(C.chatName||'your Telegram')}</b>`:H&&/waiting/.test(H.err||'')?'⏳ The Worker is running. Open your bot in Telegram and send it any message.':'Not set up yet: follow the steps below.';
+  const hl=H&&H.at?`<p class="sub">Last check ${ago(H.at)}${H.err?` · <span style="color:#c0392b">${esc(H.err)}</span>`:H.sent?` · ${H.sent} sent`:''}${Date.now()-new Date(H.at).getTime()>45*60000?' · ⚠ no check for a while: is the Worker deployed with its 1-minute cron?':''}</p>`:'';
+  box.querySelector('.sheet').innerHTML=`<h2>📨 Telegram alerts <button class="x" id="drillX">✕</button></h2><p>${st}</p>${hl}
+    <p class="sub">A message for every new bill, add-on KOT and void, even with this app closed. They arrive about 1–2 minutes after the bill (the shop PC syncs every minute, the Worker checks every minute). More than 5 at once come as one list.</p>
+    ${C.chat?`<label style="display:block;margin:8px 0"><input type="checkbox" id="tgOn" ${C.on!==false?'checked':''}> <b>Send alerts</b></label>
+    ${TG_KINDS.map(([k,n])=>`<label style="display:block;margin:4px 0 4px 18px"><input type="checkbox" data-tgk="${k}" ${K[k]?'checked':''}> ${n}</label>`).join('')}
+    <div class="tabs" style="margin-top:10px"><button class="tab on" id="tgSave">Save</button><button class="tab" id="tgTest">🔔 Send a test</button></div>`:''}
+    <details ${C.chat?'':'open'} style="margin-top:12px"><summary><b>How to set it up (once, free)</b></summary><ol style="padding-left:18px;line-height:1.5">
+      <li>In Telegram open <b>@BotFather</b>, send <code>/newbot</code>, give it a name (e.g. Hayat Alerts) and a username ending in <code>bot</code>. Copy the token it gives you and keep it private.</li>
+      <li>On the PC, in the folder <code>hayat-menu\\cloudflare\\traffic</code>, run <code>npx.cmd wrangler secret put TG_TOKEN</code> and paste the token. Then <code>npx.cmd wrangler deploy</code>.</li>
+      <li>Open your new bot in Telegram and send it any message, e.g. “hi”. Within a minute it answers “✅ Hayat alerts connected”.</li></ol>
+      <p class="sub">The token lives only on Cloudflare, never in this app.</p></details>`;
+  $('drillX').onclick=()=>box.remove();
+  const save=async extra=>{ const kinds={}; $$('[data-tgk]',box).forEach(i=>kinds[i.dataset.tgk]=i.checked);
+    try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','telegram'),Object.assign({on:$('tgOn').checked,kinds},extra||{}),{merge:true}); return true; }catch(e){ alert('Could not save: '+(e.code||e)); return false; } };
+  if($('tgSave')) $('tgSave').onclick=async()=>{ if(await save()){ $('tgSave').textContent='✓ Saved'; setTimeout(()=>{ const b=$('tgSave'); if(b) b.textContent='Save'; },2000); } };
+  if($('tgTest')) $('tgTest').onclick=async()=>{ if(await save({test:true})) $('tgTest').textContent='✓ Test asked · arrives within a minute'; }; }
 /* v326: how much today's pace moves the rest of the day: weight = FC_PACE0 + share of the day expected so far × FC_PACE (was 0 + share × 0.25) */
 let FC_SHIFT=0, FC_SHIFTS=[-60,-30,0,30,60], FC_SHIFTPEN=1.0; let FC_PACE=0.35, FC_PACE0=0.1, FC_CAP=[0.6,1.6];   /* v336: with the self-corrected plan, a little less pace: 1/3/5/7/9 pm 11.8/10.6/10.0/9.7/6.1% (0.5: 11.8/11.1/10.2/10.0/6.2) */   /* replay 7 Oct-25 Nov, 50 days, cuts 1/3/5/7/9 pm: day-close miss 15.3/13.6/11.9/10.8/7.0% -> 12.9/12.8/11.0/10.6/6.4% */
 function fcLive(day,H,nowH,frac,open,mode){
@@ -6661,7 +6688,7 @@ function dock(){
   const sec=SIM_?(MODE==='period'?[['people','People'],['voids','Voids']]:[['patterns','Insights'],['bills','Bills']]):MODE==='period'?[['money','💸 Spends'],['people','People'],['voids','Voids']]:[['buy','💸 Spends'],['bills','Bills']];
   const cur=MODE==='period'?(PTAB==='cash'?'money':PTAB):(TGRP[TAB]||TAB), attr=MODE==='period'?'data-ptab':'data-tab', inSec=sec.find(t=>t[0]===cur);
   $('dockTabs').innerHTML=prim.map(t=>t[0]==='@live'?`<button class="dtab" data-golive="1" title="today, live">${svg(t[2])}<span>${t[1]}</span></button>`:`<button class="dtab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${svg(t[2])}<span>${t[1]}</span></button>`).join('')+(SIM_?`<button class="dtab" data-full="sales" title="every chart and number">${svg('patterns')}<span>Analysis</span></button><button id="dockMoreBtn" hidden></button>`:`<button class="dtab${inSec?' on':''}" id="dockMoreBtn" aria-expanded="${!$('dockSheet').hidden}">${svg('more')}<span>${inSec?inSec[1].replace('💸 ',''):'More'}</span></button>`);
-  $('dockMore').innerHTML=(MODE==='period'?'':`<button class="tab rpgo" id="rpOpen">▶ Replay</button>`)+sec.map(t=>`<button class="tab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${t[1]}</button>`).join('')+`<a class="tab" href="captain.html" target="_blank" rel="noopener" title="tables, KOT, bills, UPI, cleaning · staff & tables in Admin">🧑‍🍳 Captain app ↗</a><button class="tab simv" data-simple="1">◧ Simple view</button>${CLASSIC?'<button class="tab" data-classic="0">✦ New layout</button>':'<button class="tab" data-classic="1">◧ Classic layout</button>'}<button class="tab" data-ownout="1" title="forget the sign-in on this browser">⎋ Sign out here</button><span class="tab ver" title="app version">App ${BOARD}</span>`;
+  $('dockMore').innerHTML=(MODE==='period'?'':`<button class="tab rpgo" id="rpOpen">▶ Replay</button>`)+sec.map(t=>`<button class="tab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${t[1]}</button>`).join('')+`<a class="tab" href="captain.html" target="_blank" rel="noopener" title="tables, KOT, bills, UPI, cleaning · staff & tables in Admin">🧑‍🍳 Captain app ↗</a><button class="tab simv" data-simple="1">◧ Simple view</button>${CLASSIC?'<button class="tab" data-classic="0">✦ New layout</button>':'<button class="tab" data-classic="1">◧ Classic layout</button>'}<button class="tab" data-tgset="1" title="a Telegram message for every new bill, add-on and void">📨 Telegram alerts</button><button class="tab" data-ownout="1" title="forget the sign-in on this browser">⎋ Sign out here</button><span class="tab ver" title="app version">App ${BOARD}</span>`;
   const sh=$('dockSheet'); $('dockMoreBtn').onclick=()=>{ sh.hidden=!sh.hidden; dockH(); };
   $$('#dockTabs [data-tab],#dockMore [data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); Q=''; sh.hidden=true; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
   $$('#dockTabs [data-ptab],#dockMore [data-ptab]').forEach(b=>b.onclick=()=>{ PTAB=b.dataset.ptab; Q=''; sh.hidden=true; render(); });

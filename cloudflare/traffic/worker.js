@@ -24,12 +24,15 @@
      FIREBASE_PROJECT  h-menu (optional)
    Writes go through the Firestore REST API with the web key, which works because the live rules are open
    (Majid's choice). If the rules are ever made strict, this worker needs a service-account token instead. */
+import { tg } from './telegram.js';
 const TT = 'https://api.tomtom.com';
 const DEF_ROUTES = [{ n: 'Perinthalmanna → Malappuram', a: [10.9764, 76.2269], b: [11.0509, 76.0711] }, { n: 'Malappuram → Perinthalmanna', a: [11.0509, 76.0711], b: [10.9764, 76.2269] }];
 const DEF_POINTS = [{ id: 'shop', n: 'NH 966 at Hayat', p: [11.0065785, 76.1270507] }];
 
 export default {
-  async scheduled(ev, env, ctx){ ctx.waitUntil(run(env)); },
+  /* two crons: every 15 minutes = traffic / news / outlook (run), every minute = v410 Telegram alerts (tgRun). Each is its own
+     invocation, so each keeps its own free-plan budget (10 ms CPU, 50 outside requests). */
+  async scheduled(ev, env, ctx){ ctx.waitUntil(ev && ev.cron === '* * * * *' ? tgRun(env) : run(env)); },
   /* GET / = the last run's result; it runs now only when the last run is over 10 minutes old (the URL is public, so
      opening it repeatedly never spends extra TomTom calls) */
   async fetch(req, env){ const J = o => new Response(JSON.stringify(o, null, 1), { headers: { 'content-type': 'application/json' } });
@@ -76,6 +79,10 @@ export async function run(env, now){
       if(!same || (!gh.ok && (gh.tries || 0) < 3)) res.rank = await rank(fs, env.PLACES_KEY, day, now, same ? gh : null); }catch(e){ res.rankErr = e.message; } }
   await health(fs, res); return res;
 }
+/* v410: Telegram alerts (telegram.js). Does nothing until the TG_TOKEN secret is set. */
+export async function tgRun(env, now){ now = now || new Date(); if(!env.TG_TOKEN) return { off: 'no TG_TOKEN secret' };
+  try{ const site = await siteKeys(Object.assign({ TOMTOM_KEY: 'x' }, env)), fs = firestore(Object.assign({}, env, { FIREBASE_API_KEY: env.FIREBASE_API_KEY || site.fb }));
+    return await tg(env, fs, slotOf(now).day, now); }catch(e){ return { err: String(e.message || e) }; } }
 /* v387 OUTLOOK. fc: TomTom's travel time for a FUTURE departure (departAt) at each clock hour 12:00-23:00 India time today,
    per route -> traffic_fc/{day} {at, day, r:{"0":{n, h:{"12":{t, free, hist}}}}} (about 24 requests a day). It is LOGGED so the
    owner app can score it against what the 15-minute log later recorded; it is shown only with that score.
@@ -208,7 +215,19 @@ function firestore(env){ const P = env.FIREBASE_PROJECT || 'h-menu', K = env.FIR
     async get(path){ const r = await fetch(base + path + '?key=' + K); if(r.status === 404) return null; const j = await r.json(); if(!r.ok) throw new Error((j.error && j.error.message) || 'HTTP ' + r.status); return dec({ mapValue: { fields: j.fields || {} } }); },
     async patch(path, obj, mask){ const fields = enc(obj).mapValue.fields, q = (mask || Object.keys(obj)).map(f => 'updateMask.fieldPaths=' + encodeURIComponent(f)).join('&');
       const r = await fetch(base + path + '?' + q + '&key=' + K, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
-      if(!r.ok){ const j = await r.json().catch(() => ({})); throw new Error((j.error && j.error.message) || 'HTTP ' + r.status); } } };
+      if(!r.ok){ const j = await r.json().catch(() => ({})); throw new Error((j.error && j.error.message) || 'HTTP ' + r.status); } },
+    /* v410: several docs in one request, optional field mask (e.g. records.k12.ver); returns plain objects (null = missing) in the order asked */
+    async batch(paths, mask){ const name = p => `projects/${P}/databases/(default)/documents/${p}`, body = { documents: paths.map(name) }; if(mask) body.mask = { fieldPaths: mask };
+      const r = await fetch(base.replace(/documents\/$/, 'documents:batchGet') + '?prettyPrint=false&key=' + K, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json(); if(!r.ok) throw new Error((j.error && j.error.message) || (j[0] && j[0].error && j[0].error.message) || 'HTTP ' + r.status);
+      const by = {}; (Array.isArray(j) ? j : []).forEach(x => { if(x.found) by[x.found.name] = dec({ mapValue: { fields: x.found.fields || {} } }); });
+      return paths.map(p => by[name(p)] || null); },
+    /* v410: docs of a collection with field > since, oldest first (max 20), only the selected fields */
+    async query(coll, field, since, select){ const q = { from: [{ collectionId: coll }], where: { fieldFilter: { field: { fieldPath: field }, op: 'GREATER_THAN', value: enc(since) } }, orderBy: [{ field: { fieldPath: field }, direction: 'ASCENDING' }], limit: 20 };
+      if(select) q.select = { fields: select.map(f => ({ fieldPath: f })) };
+      const r = await fetch(base.replace(/documents\/$/, 'documents:runQuery') + '?prettyPrint=false&key=' + K, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ structuredQuery: q }) });
+      const j = await r.json(); if(!r.ok) throw new Error((j.error && j.error.message) || (j[0] && j[0].error && j[0].error.message) || 'HTTP ' + r.status);
+      return (Array.isArray(j) ? j : []).filter(x => x.document).map(x => dec({ mapValue: { fields: x.document.fields || {} } })); } };
 }
 export function enc(v){ if(v === null || v === undefined) return { nullValue: null }; if(typeof v === 'boolean') return { booleanValue: v };
   if(typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }; if(typeof v === 'string') return { stringValue: v };

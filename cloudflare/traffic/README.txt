@@ -54,3 +54,17 @@ IF IT STOPS
 PRIVACY / TERMS
    Only TomTom's public traffic API is used, with your own key, inside its free terms. No Google Maps data is
    copied and nothing about customers is read or sent.
+
+TELEGRAM ALERTS (v410) - a message for every new bill, add-on and void, with the owner app closed
+   A second cron (every minute) reads today's day log and website orders and sends Telegram messages.
+   It does NOTHING until the TG_TOKEN secret exists. Set up once:
+   1. Telegram -> @BotFather -> /newbot -> a name + a username ending in "bot" -> copy the token. Keep it private.
+   2. In this folder:   npx.cmd wrangler secret put TG_TOKEN     (paste the token)
+                        npx.cmd wrangler deploy                   (adds the 1-minute cron)
+   3. Open your bot in Telegram and send it "hi". Within a minute it replies "Hayat alerts connected".
+   Owner app -> More -> "Telegram alerts": on / off, which kinds (new bills, add-ons, voids, online orders, staff food), send a test.
+   Cost: free. 1,440 runs a day (free plan: 100,000 requests a day). Each run reads only each bill's version stamp
+   (about 14 KB for a whole day), then just the bills that changed. Up to 5 messages a minute; more come as one list.
+   If deploy says the account has too many cron triggers (free plan: 5 per account), tell Claude: the two crons can be
+   folded into one.
+   Health: settings/tg_health (shown in the owner app's Telegram box).
