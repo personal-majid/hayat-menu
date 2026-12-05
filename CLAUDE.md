@@ -1223,6 +1223,13 @@ What that means, and what to say if it comes up:
 - Stops on Google's robot check (/sorry page or "unusual traffic"), never tries to get past it. My test browser hit that page on 5 Dec after a few quick searches, so the robot was NOT run end to end; a background fetch of the results page returns no names (Google draws them with its scripts), hence the visible tab chain.
 - RK_Q: mandi / kuzhimandi Perinthalmanna + Malappuram, broast, alfaham mandi, fish fry Perinthalmanna, restaurant Makkaraparamba / Perinthalmanna, mandi near me.
 
+## v414 — card / sheet pictures never cut through a component
+- Majid, 5 Dec: "the image is breaking irrespective of the graph… nothing should cut in between the components even if it's long".
+- Two bugs in v402: (1) cut points were measured on the live page while the picture leaves out chips / buttons / selects (picKeep), so every cut landed ~130 px off — through charts; (2) with no gap in reach it cut at a fixed height.
+- cardPic0 now hides the left-out pieces while measuring (and uses that height for sheets). picBlocks(): a COMPONENT is kept whole = anything drawn as a box (background, border, background image), svg / canvas / img / table / list / details / button, a flex row; only a plain wrapper is opened to find gaps. A short heading line sticks to what follows it.
+- picSplit: splits only when the picture is taller than 2.2 × its width (about a phone screen); pages aim for 2 × width, a page with no gap in reach GROWS to the next gap (a long component makes a long page, never a cut); a short tail stays on the last page. "2 / 3 · continues" sits in its own strip under the page, not on the content.
+- Checked on the harness: Why sheet 3 pages, both step charts and every box whole; dish sheet one picture. Not checked on a real phone / WhatsApp.
+
 ## WISHLIST (Majid, 27 Nov) — parked; when he asks, remind him in short words
 - WhatsApp (iPhone only — WhatsApp Web is NOT possible on his phone): "Send to Hayat" iOS Shortcut in the share sheet → app Inbox; nightly Shortcut uploads the accounts group's photos (Save to Photos: Always for that group only) → read spends / sales / cash amounts, compare with VMENU + cash tab; kitchen group = "Export chat without media" → Send to Hayat → list unanswered updates; app → WhatsApp fast send (card image + text, wa.me for people, share sheet for groups, contacts stored in the app). Staff statuses cannot be read on iPhone.
 - "What to notice" as the brain: situation → what is happening → what to do → did it help (track record per action). Customer-flow alert (no new table for N min vs usual), roads busier / quieter than usual alert (traffic IS saved: route trip times every 15 min since 25 Nov, road speed since 25 Nov).
