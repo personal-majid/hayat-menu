@@ -1608,3 +1608,11 @@ What that means, and what to say if it comes up:
 - Owner app: More → "📨 Telegram alerts" (tgSheet, page-wide click listener because the morning screen does not run the wiring): connected name, last check + error, Send alerts on/off, kinds, 🔔 Send a test (settings/telegram.test → the Worker sends and clears it), set-up steps.
 - Delay: shop PC sync (~1 min) + cron (≤1 min).
 - Tests: session scratchpad t-tg.mjs (29: no token = no requests, connect via getUpdates, baseline, quiet minute 4 requests, new bill, ₹0 KOT waits, add-on, void, staff off/on, delivery by note, 7 at once = one list, 429 retried once, website order + counter order skipped, off/on no flood, test button, bill beyond the scan window, new day baseline, 220 bills = 8 requests, cron routing). Real Firestore probe (read-only, 4 Dec): masked scan 13.5 KB, two bills 3.9 KB, orders runQuery OK. NOT tested: a real bot / token, a real deploy (cron count on the free account: limit 5 per account — BoardReady's worker may use some).
+
+## v415 — next customer re-tuned on every day
+- Replay of every day 14 Jul – 4 Dec from the export (bills.csv: customer bills, pre-bookings out, ordered minute), every 10 min, each day only from days before it; tuned on 62 days, checked on 61 unseen days (scratchpad nc/nc.py, grid.py, amt.py, agg.py).
+- ncRate (NC_P): 8 same weekdays (was 6), each bill spread ±45 min (was ±10), half-mixed with the last 14 open days (ncDays) scaled to the weekday's level; channel read over the next 60 min (was 15). Unseen days: wait within ±5 min 65.1 → 66.5%, ±3 min 50.7 → 52.6%, channel 57.3 → 59.2%.
+- Limits measured: a model that KNEW the day's real arrival rate (cheating) reaches only 68.5% within ±5 min and 67% channel — the rest is chance. Always guessing dine-in = 56.7%. By how busy: said "≤4 min" → 85% within ±5 min, "5–10 min" 63%, "over 10 min" 28%.
+- Amount: one bill within ±15% of any guess ~12–14% (even knowing the true channel 19%); next 30 / 60 min ₹ within 15% only 16 / 21%. Majid's 10–15% amount target is not reachable per bill or per hour; the card says so.
+- Tested and rejected (no gain on unseen days): heavier / lighter pace weight, last 30–90 min pace, self-exciting bump after an arrival, today's own channel mix, "last channel repeats".
+- ncBack also reports busy / quiet hit rates; the card prints them.

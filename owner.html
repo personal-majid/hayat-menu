@@ -813,7 +813,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v414';
+const BOARD='v415';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1093,16 +1093,25 @@ const agoTxt=ms=>{ const m=Math.max(0,Math.floor((Date.now()-ms)/60000)); return
 const NC_CH=[['dine','Dine-in'],['counter','CO'],['delivery','Delivery']], NC_C={};
 const NC_SIDE=/POROTTA|PAROTTA|PARATHA|CHAPP?ATH?I|NAAN|KUBOOS|KHUBOOS|BREAD|WATER|\bTEA\b|COFFEE|JUICE|LIME|SODA|SHAKE|MOJITO|LASSI|\bML\b|LTR|PARCEL|CARRY|MAYO|SALAD|PICKLE|CHUTNEY|EXTRA/;   /* v342: side breads / drinks are not a kitchen cue */
 const bizMin=t=>{ const x=new Date(t); return ((x.getHours()*60+x.getMinutes())-BH0*60+1440)%1440; };
-function ncRate(day){ if(NC_C[day]) return NC_C[day]; const D=tmDow(day,6); if(D.length<3) return null; const R={}, V={}, F={}; NC_CH.forEach(([c])=>{ R[c]=new Float32Array(1440); V[c]=[]; F[c]={}; });
-  D.forEach(d=>{ const x=dgDay(d); if(!x) return; x.bs.forEach(([ch,,v,,mn,fm])=>{ if(!R[ch]||mn==null||mn<0) return; for(let m=Math.max(0,mn-10);m<=Math.min(1439,mn+10);m++) R[ch][m]+=1/21; V[ch].push([mn,v]); Object.keys(fm||{}).forEach(f=>{ if(NC_SIDE.test(f)||DR_SOFT.test(f)) return; (F[ch][f]=F[ch][f]||[]).push(mn); }); }); });
-  NC_CH.forEach(([c])=>{ for(let m=0;m<1440;m++) R[c][m]/=D.length; });
+/* v415: tuned on every day 14 Jul - 4 Dec (replay, each day only from days before it; 61 unseen days): 8 same weekdays (was 6),
+   each bill spread +-45 min (was +-10), half-mixed with the last 14 open days scaled to the weekday's level, channel read over the
+   next 60 min (was 15). Wait within +-5 min 65.1 -> 66.5% (a model that KNEW the day's real rate: 68.5%), channel 57.3 -> 59.2%. */
+const NC_P={same:8,w:45,mix:0.5,all:14,cw:60};
+function ncDays(day,n){ return Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&tmOK(d)).sort().slice(-n); }
+function ncRate(day){ if(NC_C[day]) return NC_C[day]; const D=tmDow(day,NC_P.same); if(D.length<3) return null; const A=ncDays(day,NC_P.all), R={}, V={}, F={}, Q={}; NC_CH.forEach(([c])=>{ R[c]=new Float32Array(1440); Q[c]=new Float32Array(1440); V[c]=[]; F[c]={}; });
+  const W=NC_P.w, add=(T,days,keep)=>{ let n=0; days.forEach(d=>{ const x=dgDay(d); if(!x) return; n++; x.bs.forEach(([ch,,v,,mn,fm])=>{ if(!T[ch]||mn==null||mn<0) return; const a=Math.max(0,mn-W), b=Math.min(1439,mn+W), inc=1/(b-a+1); for(let m=a;m<=b;m++) T[ch][m]+=inc;
+      if(keep){ V[ch].push([mn,v]); Object.keys(fm||{}).forEach(f=>{ if(NC_SIDE.test(f)||DR_SOFT.test(f)) return; (F[ch][f]=F[ch][f]||[]).push(mn); }); } }); }); return n; };
+  const nD=add(R,D,1)||1, nA=add(Q,A,0);
+  NC_CH.forEach(([c])=>{ for(let m=0;m<1440;m++) R[c][m]/=nD; });
+  if(nA&&NC_P.mix){ let sR=0,sQ=0; NC_CH.forEach(([c])=>{ for(let m=0;m<1440;m++){ Q[c][m]/=nA; sR+=R[c][m]; sQ+=Q[c][m]; } }); const sc=sQ?sR/sQ:1;
+    NC_CH.forEach(([c])=>{ for(let m=0;m<1440;m++) R[c][m]=(1-NC_P.mix)*R[c][m]+NC_P.mix*Q[c][m]*sc; }); }
   const cum=new Float32Array(1441); for(let m=0;m<1440;m++) cum[m+1]=cum[m]+NC_CH.reduce((a,[c])=>a+R[c][m],0);
-  const o={R,V,F,cum,n:D.length}; if(D.every(d=>dgDay(d))) NC_C[day]=o; return o; }
+  const o={R,V,F,cum,n:D.length}; if(D.every(d=>dgDay(d))&&A.every(d=>dgDay(d))) NC_C[day]=o; return o; }
 function ncAt(day,v,soFar,close){ const M=ncRate(day); if(!M) return null; const exp=M.cum[v]; let k=exp>3?Math.max(0.5,Math.min(1.6,(soFar+2)/(exp+2))):1; k=1+(k-1)*0.5;
   const end=Math.min(1440,close||1440), lam=m=>NC_CH.reduce((a,[c])=>a+M.R[c][m],0)*k;
   let L=0, med=null, q25=null, q75=null; const P={}; for(let m=v,t=0;m<Math.min(end,v+180);m++,t++){ L+=lam(m); if(q25==null&&L>=0.2877) q25=t+1; if(q75==null&&L>=1.3863) q75=t+1; if(t===4) P[5]=1-Math.exp(-L); if(t===9) P[10]=1-Math.exp(-L); if(t===14) P[15]=1-Math.exp(-L); if(med==null&&L>=Math.LN2) med=t+1; }
   [5,10,15].forEach(x=>{ if(P[x]==null) P[x]=1-Math.exp(-L); });
-  const ch={}; let tot=0; NC_CH.forEach(([c])=>{ let a=0; for(let m=v;m<Math.min(end,v+15);m++) a+=M.R[c][m]; ch[c]=a; tot+=a; }); NC_CH.forEach(([c])=>ch[c]=tot?ch[c]/tot:1/3);
+  const ch={}; let tot=0; NC_CH.forEach(([c])=>{ let a=0; for(let m=v;m<Math.min(end,v+NC_P.cw);m++) a+=M.R[c][m]; ch[c]=a; tot+=a; }); NC_CH.forEach(([c])=>ch[c]=tot?ch[c]/tot:1/3);
   const top=NC_CH.map(x=>x[0]).sort((a,b)=>ch[b]-ch[a])[0], near=M.V[top].filter(([m])=>Math.abs(m-v)<=45).map(x=>x[1]).sort((a,b)=>a-b);
   const amt=near.length?near[Math.floor(near.length/2)]:null, dish=Object.entries(M.F[top]).map(([f,L2])=>[f,L2.filter(m=>Math.abs(m-v)<=45).length]).sort((a,b)=>b[1]-a[1]).slice(0,2).filter(x=>x[1]>=2).map(x=>x[0]);
   let n5=0; for(let m=v;m<Math.min(end,v+5);m++) n5+=lam(m);
@@ -1113,12 +1122,12 @@ function ncAt(day,v,soFar,close){ const M=ncRate(day); if(!M) return null; const
   return {med,q25,q75,P,ch,top,amt,dish,k,n5,seq,win,lo:near.length?near[Math.floor(near.length*0.25)]:null,hi:near.length?near[Math.floor(near.length*0.75)]:null}; }
 let NCB={k:'',r:null};
 function ncBack(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), T=all.slice(-14); if(T.length<7) return null; const key=T[T.length-1]+'|'+all.length; if(NCB.k===key) return NCB.r;
-  let n=0,hit=0,ch=0,am=0,amn=0; const cal={5:[0,0],10:[0,0],15:[0,0]};
+  let n=0,hit=0,ch=0,am=0,amn=0; const cal={5:[0,0],10:[0,0],15:[0,0]}, bz={b:[0,0],q:[0,0]};
   T.forEach(d=>{ const x=dgDay(d); if(!x||!ncRate(d)) return; const B=x.bs.filter(b=>b[4]!=null&&b[4]>=0).sort((a,b)=>a[4]-b[4]); if(B.length<20) return; const first=B[0][4], last=B[B.length-1][4];
     for(let v=first+10; v<last; v+=10){ const so=B.filter(b=>b[4]<v).length, nx=B.find(b=>b[4]>=v); if(!nx) break; const p=ncAt(d,v,so,last+1); if(!p||p.med==null) continue; const w=nx[4]-v+1;
-      n++; if(Math.abs(p.med-w)<=5) hit++; [5,10,15].forEach(m=>{ cal[m][0]+=p.P[m]; cal[m][1]+=w<=m?1:0; }); if(nx[0]===p.top) ch++; if(p.lo!=null){ amn++; if(nx[2]>=p.lo&&nx[2]<=p.hi) am++; } } });
+      n++; const ok=Math.abs(p.med-w)<=5; if(ok) hit++; if(p.med<=4){ bz.b[0]++; bz.b[1]+=ok; } else if(p.med>10){ bz.q[0]++; bz.q[1]+=ok; } [5,10,15].forEach(m=>{ cal[m][0]+=p.P[m]; cal[m][1]+=w<=m?1:0; }); if(nx[0]===p.top) ch++; if(p.lo!=null){ amn++; if(nx[2]>=p.lo&&nx[2]<=p.hi) am++; } } });
   if(n<30) return NCB={k:key,r:null}, null;
-  return (NCB={k:key,r:{n,days:T.length,hit:hit/n,ch:ch/n,am:amn?am/amn:null,cal:Object.fromEntries([5,10,15].map(m=>[m,[cal[m][0]/n,cal[m][1]/n]]))}}).r; }
+  return (NCB={k:key,r:{n,days:T.length,hit:hit/n,ch:ch/n,busy:bz.b[0]>=20?bz.b[1]/bz.b[0]:null,quiet:bz.q[0]>=20?bz.q[1]/bz.q[0]:null,am:amn?am/amn:null,cal:Object.fromEntries([5,10,15].map(m=>[m,[cal[m][0]/n,cal[m][1]/n]]))}}).r; }
 /* v325: every 5 min the live guess is kept (this device, localStorage hayat-nclog, today only); when the next NEW bill is
    made after it, the guess is scored: wait within ±5 min, channel right, amount inside the usual range. */
 function ncTrack(v,p,bs){ let L={day:'',g:[]}; try{ L=JSON.parse(localStorage.getItem('hayat-nclog')||'null')||L; }catch(e){} if(L.day!==DAY) L={day:DAY,g:[]};
@@ -1132,7 +1141,7 @@ function ncTrack(v,p,bs){ let L={day:'',g:[]}; try{ L=JSON.parse(localStorage.ge
 let NCBL=0; function ncBackLater(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), T=all.slice(-14); if(T.length<7) return null; if(NCB.k===T[T.length-1]+'|'+all.length) return NCB.r;
   if(!NCBL){ NCBL=1; (window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{ NCBL=0; try{ ncBack(); }catch(e){} render(); },{timeout:4000}); } return null; }
 function nextCust(){ if(DAY!==bizToday()||!DOC) return ''; const D=tmDow(DAY,6), all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort().slice(-14);
-  const need=[...new Set(D.concat(all,...all.map(d=>tmDow(d,6))))].filter(d=>CACHE[d]===undefined);
+  const need=[...new Set(tmDow(DAY,NC_P.same).concat(ncDays(DAY,NC_P.all),all,...all.map(d=>tmDow(d,NC_P.same).concat(ncDays(d,NC_P.all)))))].filter(d=>CACHE[d]===undefined);
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide nccard"><h2>Next customer</h2><p class="note">Learning from ${need.length} past days… (once; kept on this device)</p></div>`; }
   const v=bizMin(NOW), cl=closeMin(DAY), x=dgDay(DAY)||{bs:[]}, so=x.bs.filter(b=>b[4]!=null&&b[4]<=v).length;
   if(v>=cl) return `<div class="card wide nccard"><h2>Next customer</h2><p class="note">Closed for today.</p></div>`;
@@ -1146,7 +1155,7 @@ function nextCust(){ if(DAY!==bizToday()||!DOC) return ''; const D=tmDow(DAY,6),
     <div class="ncbig"><div><small>Next customer expected in</small><b>${p.med==null?'—':p.q75!=null&&p.q75<=3?'any minute':`${Math.max(1,p.q25||1)}–${p.q75||Math.round(p.med*2)} min`}</b><em>${p.med!=null?'most likely around '+hm(p.med)+(rush?' · <b>rush hour</b>':''):'quiet till closing'}</em></div>
       <div><small>Most likely</small><b>${nm[p.top]} ${pc(p.ch[p.top])}</b><em>${NC_CH.filter(c=>c[0]!==p.top).map(([c,l])=>l+' '+pc(p.ch[c])).join(' · ')}</em></div>
       <div><small>About</small><b>${p.amt?rs(Math.round(p.amt/10)*10):'—'}</b><em>${p.lo?'usually '+rs(p.lo)+'–'+rs(p.hi):''}${p.dish.length?'<br>'+esc(p.dish.map(tcase).join(' + ')):''}</em></div></div>
-    <p class="note">${p.win[30]?`Next 30 min: ~${Math.round(p.win[30].n)} new customer${Math.round(p.win[30].n)===1?'':'s'} expected. `:''}${B?` <b>How right is this?</b> Replayed every 10 min on the last ${B.days} days (${B.n} checks): the wait landed within ±5 min <b>${pc(B.hit)}</b> of the time · it said "within 10 min ${pc(B.cal[10][0])}" and it happened ${pc(B.cal[10][1])} · channel right ${pc(B.ch)} · amount inside the usual range ${B.am!=null?pc(B.am):'—'}.`:''} One customer's exact minute is random, so ±5 min holds in busy hours, not quiet ones.</p>
+    <p class="note">${p.win[30]?`Next 30 min: ~${Math.round(p.win[30].n)} new customer${Math.round(p.win[30].n)===1?'':'s'} expected. `:''}${B?` <b>How right is this?</b> Replayed every 10 min on the last ${B.days} days (${B.n} checks): the wait landed within ±5 min <b>${pc(B.hit)}</b> of the time · it said "within 10 min ${pc(B.cal[10][0])}" and it happened ${pc(B.cal[10][1])} ${B.busy!=null?` (when it said "within ~4 min": ${pc(B.busy)}${B.quiet!=null?' · when it said "over 10 min": '+pc(B.quiet):''})`:''} · channel right ${pc(B.ch)} · amount inside the usual range ${B.am!=null?pc(B.am):'—'}.`:''} One customer's exact minute is random, so ±5 min holds in busy hours, not quiet ones. The amount is only a rough middle: one bill lands within ±15% of it about 1 time in 8.</p>
     ${TK.n?`<p class="note nctk"><b>Today, live:</b> ${TK.n} guesses checked against the real next customer · wait within ±5 min <b>${pc(TK.hit)}</b> · channel right ${pc(TK.ch)} · amount in range ${TK.am!=null?pc(TK.am):'—'}${TK.recent.length?' · last: '+TK.recent.map(g=>`said ${g.med} min, came in ${g.r.w}`).join('; '):''} <small>(kept on this device)</small></p>`:`<p class="note nctk">Today's guesses are being kept and will be checked against each real new customer.</p>`}${det}${rush?'':`<button class="chip nctog" id="ncTog">${NC_OPEN?'▴ Less':'▾ Next 3 customers'}</button>`}</div>`; }
 let NC_OPEN=false; try{ NC_OPEN=localStorage.getItem('hayat-ncopen')==='1'; }catch(e){}
 /* v320: COMING UP on Live — the next 14 days from the calendar (holidays, festivals, school / Gulf breaks, Sabarimala,
