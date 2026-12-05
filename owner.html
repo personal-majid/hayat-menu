@@ -813,7 +813,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v412';
+const BOARD='v413';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3309,7 +3309,8 @@ async function gbLoad(){ if(GBZ.busy||!FB||!FB.fs) return; GBZ.busy=true; try{ c
 function gbRankCard(){ const H=GBZ.health||{}, D=GBZ.rank;
   if(!D||Date.now()-GBZ.rat>10*60e3){ setTimeout(gbLoad,0); if(!D) return `<div class="card wide"><h2>🔎 Where Hayat stands on Google</h2><p class="note">Loading…</p></div>`; }
   const days=Object.keys(D).sort(), last=days[days.length-1];
-  if(!last) return `<div class="card wide"><h2>🔎 Where Hayat stands on Google <span class="n">not switched on</span></h2>
+  if(!last) return '';
+  if(0) return `<div class="card wide"><h2>🔎 Where Hayat stands on Google <span class="n">not switched on</span></h2>
     <p class="note">${H.err?'⚠ Last try failed: '+esc(H.err)+'<br>':''}This checks once a day where Hayat comes when someone searches <b>mandi</b>, <b>mandhi</b>, <b>restaurant</b>, <b>best restaurant</b>, <b>alfaham</b> or <b>family restaurant</b> - at the shop, in Perinthalmanna and in Malappuram. It needs your own Google key, which only you can make:</p>
     <ol class="note" style="margin:6px 0 0 18px;line-height:1.6"><li>Open <b>console.cloud.google.com</b> with the shop's Google account. Make a project and switch on <b>Places API (New)</b>.</li><li>Credentials → Create API key. Restrict the key to Places API (New).</li><li>On the laptop, in the folder <b>cloudflare/traffic</b>, run <b>npx.cmd wrangler secret put PLACES_KEY</b> and paste the key.</li><li>The first numbers show here after 11 am the next day.</li></ol>
     <p class="note">The app asks Google only for place IDs, about 18 searches a day. Check the price shown in your Google Cloud account before switching on - I could not confirm the free limit.</p></div>`;
@@ -3378,7 +3379,37 @@ function sgCard(){ const head=n=>`<div class="card wide"><h2>🔍 What people se
     ${SG_SEEDS.map(s=>T[s.replace(/[.\/]/g,' ')]?row(s,T[s.replace(/[.\/]/g,' ')]):'').join('')}
     <div class="row" style="margin-top:8px"><button class="chip" id="sgAgain"${SG.busy?' disabled':''}>↻ Ask Google again now</button><a class="chip" href="${trends}" target="_blank" rel="noopener">Google Trends, Kerala ↗</a></div>
     ${SG.err?`<p class="note">⚠ ${esc(SG.err)}</p>`:''}<p class="note">Saved once a day the first time this page opens (${ds.length} day${ds.length>1?'s':''} saved so far). Google Trends cannot be read by the app; the link opens it.</p></div>`; }
-function gbPage(){ return sgCard()+gbRankCard()+gbPostCard()+gbContCard()+gbRevCard()+gbTodoCard(1)+gbTodoCard(0)+
+/* v413 WHERE HAYAT RANKS, CHECKED FROM THIS PHONE (free, no key). "Check all" opens ONE Google tab; the Hayat userscript
+   (collector/hayat-busy.user.js 1.2) goes through every search in that tab (Google local results, udm=local), notes Hayat's
+   place among the names Google shows and saves rank_phone/{YYYY-MM} d.{day}.{search-key} = {q, r (0 = not shown, -1 = could
+   not read), n, top:[names], at}. Results depend on where the phone is: check from the shop for a fair trend. */
+const RK_Q=['mandi perinthalmanna','kuzhimandi perinthalmanna','mandi malappuram','kuzhimandi malappuram','broast perinthalmanna','alfaham mandi perinthalmanna','fish fry perinthalmanna','restaurant makkaraparamba','restaurant perinthalmanna','mandi near me'];
+let RK={d:null,busy:false,at:0,pin:localStorage.getItem('hayat-rkpin')!=='0'};
+const rkKey=q=>q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''), rkUrl=q=>'https://www.google.com/search?q='+encodeURIComponent(q)+'&udm=local&hl=en'+(RK.pin?'&uule='+encodeURIComponent(rkUule()):'');
+/* "search as if at the shop": Google's uule location parameter (text form, base64) at Hayat's map point, so the list does not
+   change with where the phone happens to be. Not an official Google feature; if Google ignores it, the phone's own place is used. */
+const RK_AT=[11.0065785,76.1270507];
+function rkUule(){ return 'a+'+btoa(`role:1\nproducer:12\nprovenance:6\ntimestamp:${Date.now()*1000}\nlatlng{\nlatitude_e7:${Math.round(RK_AT[0]*1e7)}\nlongitude_e7:${Math.round(RK_AT[1]*1e7)}\n}\nradius:3000\n`); }
+async function rkLoad(){ if(RK.busy||!FB||!FB.fs) return; RK.busy=true; try{ const t=bizToday(), m1=t.slice(0,7), m0=addDays(m1+'-01',-1).slice(0,7), D={};
+    const L=await Promise.all([m0,m1].map(m=>FB.fs.getDoc(FB.fs.doc(FB.db,'rank_phone',m)).then(d=>d.exists()?d.data():null).catch(()=>null)));
+    L.forEach(x=>{ if(x&&x.d) Object.entries(x.d).forEach(([d,v])=>{ D[d]=v; }); }); RK.d=D; }catch(e){ RK.d=RK.d||{}; } RK.at=Date.now(); RK.busy=false; if(TAB==='gbiz'&&!gbTyping()) render(); }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&TAB==='gbiz'){ RK.at=0; rkLoad(); } });
+function rkCard(){ const head=n=>`<div class="card wide"><h2>🔎 Where Hayat ranks on Google <span class="n">${n}</span></h2>`, v=document.documentElement.dataset.hayatBusy||'';
+  if(!RK.d||Date.now()-RK.at>5*60e3) setTimeout(rkLoad,0);
+  const D=RK.d||{}, days=Object.keys(D).sort(), last={}, prev={};
+  RK_Q.forEach(q=>{ const k=rkKey(q), ds=days.filter(d=>D[d][k]); const a=ds[ds.length-1]; if(a){ last[k]={...D[a][k],day:a}; const b=ds.filter(d=>d<a).pop(); if(b) prev[k]={...D[b][k],day:b}; } });
+  const any=Object.keys(last).length, inTop=Object.values(last).filter(x=>x.r>0).length;
+  const setup=!v?`<p class="note"><b>One-time setup on your phone</b> (free): install the <b>Userscripts</b> app (iPhone, App Store) or <b>Tampermonkey</b> (Android Firefox / laptop), then open <a href="collector/hayat-busy.user.js" target="_blank" rel="noopener">this script</a> and add it. Turn it on for this site and google.com. The same script reads competitors' busy times.</p>`
+    :v<'1.2'?`<p class="note">⚠ Your Hayat script is version ${esc(v)}. Open <a href="collector/hayat-busy.user.js" target="_blank" rel="noopener">the script</a> again and update it to 1.2 for the rank check.</p>`:'';
+  const pl=x=>!x?'—':x.r>0?'#'+x.r:x.r===0?'not shown':'?';
+  const rows=RK_Q.map(q=>{ const k=rkKey(q), a=last[k], b=prev[k]; const dl=a&&b&&a.r>0&&b.r>0?b.r-a.r:a&&b&&a.r>0&&b.r===0?1:a&&b&&a.r===0&&b.r>0?-1:0;
+    return `<tr><td><a href="${rkUrl(q)}" target="_blank" rel="noopener" data-rank-run='${esc(JSON.stringify([q]))}'>${esc(q)}</a></td><td><b>${pl(a)}</b>${a&&a.n?`<small> of ${a.n}</small>`:''}${dl?` <small class="${dl>0?'up':'dn'}">${dl>0?'▲':'▼'}${b.r>0&&a.r>0?Math.abs(dl):''}</small>`:''}</td><td><small>${a?esc(a.day.slice(5)):''}</small></td><td><small>${a&&a.top?a.top.slice(0,3).map(x=>/hayat/i.test(x)?'<b>'+esc(x)+'</b>':esc(x)).join(' · '):''}</small></td></tr>`; }).join('');
+  return head(any?`in Google's list for ${inTop} of ${any} searches`:'not checked yet')+
+    `<p class="note">Tap <b>Check all</b>: one Google tab opens and goes through all ${RK_Q.length} searches by itself (about 30 seconds), then come back here. Free - it is just your phone searching Google. With 📍 on, Google is asked for results as if you stood at the shop, wherever the phone is.</p>${setup}
+    <div class="row"><a class="chip" href="${rkUrl(RK_Q[0])}" target="_blank" rel="noopener" data-rank-run='${esc(JSON.stringify(RK_Q))}' style="font-weight:700">▶ Check all ${RK_Q.length}</a><button class="chip${RK.pin?' on':''}" id="rkPin">📍 ${RK.pin?'As if at the shop (Makkaraparamba)':'Where this phone is'}</button>${RK.busy?' <small class="note">loading…</small>':''}</div>
+    <div style="overflow-x:auto"><table class="gbrk" style="margin-top:8px"><tr><th>Search</th><th>Hayat</th><th>When</th><th>Top 3</th></tr>${rows}</table></div>
+    <p class="note">#1 = first in Google's list of places. “not shown” = Hayat is not among the places Google lists for that search. Google shows each person a slightly different list, so watch the trend week to week. Tap a search to check just that one.</p></div>`; }
+function gbPage(){ return sgCard()+rkCard()+gbRankCard()+gbPostCard()+gbContCard()+gbRevCard()+gbTodoCard(1)+gbTodoCard(0)+
   `<div class="card wide"><h2>📱 Instagram</h2><p class="note">Followers, weekly reach and which posts moved sales are on <a href="#" data-tab="drivers">What moved sales → Instagram</a>${INSTA&&INSTA.account?` · now <b>${esc(INSTA.account.followers)}</b> followers`:INSTA_CFG.url?'':' (not connected yet - the steps are on that page)'}. The weekly reels and stories job is in “This week” above.</p></div>`; }
 /* v401 CONTACTS FROM BILLS + POST DRAFTS (Google & Insta page).
    Contacts: every mobile number on a customer bill of the last 120 finished days + today -> a contacts file (.vcf) the shop
@@ -3436,6 +3467,7 @@ function gbWire(){ if(TAB!=='gbiz') return;
     $$('[data-gbcopy]').forEach(b=>b.onclick=()=>{ const t=$('gbPx'+b.dataset.gbcopy); if(!t) return; try{ navigator.clipboard.writeText(t.value); }catch(e){ t.select(); try{ document.execCommand('copy'); }catch(_){} } b.textContent='✓ Copied'; });
     $$('[data-gbposted]').forEach(b=>b.onclick=()=>{ const w=document.querySelector('[data-gbt="post"][data-gbw="1"]'); if(w&&!w.classList.contains('on')) w.click(); else b.textContent='✓ Marked'; }); }
   $$('[data-gbsel]').forEach(b=>b.onclick=()=>{ GBZ.sel=b.dataset.gbsel; render(); });
+  { const rp=$('rkPin'); if(rp) rp.onclick=()=>{ RK.pin=!RK.pin; localStorage.setItem('hayat-rkpin',RK.pin?'1':'0'); render(); }; }
   $$('[data-sgo]').forEach(b=>b.onclick=()=>{ SG.open=SG.open===b.dataset.sgo?'':b.dataset.sgo; render(); });
   { const a=$('sgAgain'); if(a) a.onclick=()=>sgLoad(true); }
   $$('[data-gbt]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.gbt, wk=b.dataset.gbw==='1', mon=gbMon(), T=GBZ.todo=GBZ.todo||{}; let o;
