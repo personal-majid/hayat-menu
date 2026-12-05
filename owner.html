@@ -812,7 +812,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v408';
+const BOARD='v409';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3283,12 +3283,12 @@ const GB_Q0=['mandi','mandhi','restaurant','best restaurant','alfaham','family r
 const gbKey=(q,id)=>String(q).trim().toLowerCase().replace(/[^a-z0-9]+/g,'-')+'@'+id;
 let GBZ={todo:null,log:null,health:null,rank:null,rat:0,busy:false,sel:''};
 const GB_ONCE=[
- ['cat','Main category = Mandi restaurant','Google Business Profile → Edit profile → Business category. If "Mandi restaurant" is not offered, use Arab restaurant. Add Restaurant and Family restaurant as extra categories.'],
+ ['cat','Main category = Mandi restaurant','Google Business Profile → Edit profile → Business category. If "Mandi restaurant" is not offered, use Arab restaurant. Add Restaurant and Seafood restaurant as extra categories.'],
  ['hours','Opening hours right for every day','Also add special hours for Eid, Ramadan and holidays. Wrong hours lose travellers on the highway.'],
  ['phone','Phone, WhatsApp and website link filled','Website = the menu site. Add the order link as the "Order online" link.'],
- ['menu','Menu with prices typed in','Edit profile → Menu. Type each dish; write "Mandi (Mandhi)" once so both spellings are there.'],
- ['desc','Description says what you are known for','750 letters. Say mandi / mandhi, alfaham, family seating, AC hall, parking, NH 966, Makkaraparamba, between Malappuram and Perinthalmanna. Plain sentences, no word lists.'],
- ['attr','Dine-in, takeaway, delivery, family, parking ticked','Edit profile → More. Each tick is something people filter by.'],
+ ['menu','Dish names on Google, NO prices','Edit profile → Menu or Products: dish names and photos only, price left empty (travellers pay list price; offers are for locals). Write "Mandi (Mandhi)" and "Kuzhimandi" once so every spelling is there.'],
+ ['desc','Description says what you are known for','750 letters. Say mandi / mandhi / kuzhimandi, Broast, Mangalapuram fish fry, alfaham, groups, parking, NH 966, Makkaraparamba, between Malappuram and Perinthalmanna. Plain sentences, no word lists.'],
+ ['attr','Dine-in, takeaway, delivery, groups, parking ticked','Edit profile → More. Each tick is something people filter by.'],
  ['name','Business name is only the real name','Do not add "best mandi" to the name. Google suspends profiles for that.'],
  ['same','Same name, address and phone everywhere','Instagram bio, the menu site, Justdial, Zomato, Swiggy. Google checks that they agree.'],
  ['qr','Review QR printed at the counter and on the bill','The QR is on this page. A happy table scans it and lands on the stars.'],
@@ -3296,7 +3296,7 @@ const GB_ONCE=[
 const GB_WEEK=[
  ['photos','Add 3 new photos to Google','A dish, the hall with people, the front from the highway. Phone photos in daylight are fine.'],
  ['reply','Reply to every new review','Thank the good ones by name of the dish. Answer a bad one calmly with what you changed.'],
- ['post','One Google post','An offer, a new dish or a festival greeting, with a photo. Posts run out after a week.'],
+ ['post','One Google post','A dish, the Mangalapuram fish fry, Broast or a festival greeting, with a photo. No prices or discounts on Google. Posts run out after a week.'],
  ['ask','Ask 10 happy tables for a review','Best moment: when the bill is paid and they say the food was good. Show the QR.'],
  ['reels','2 Instagram reels and 3 stories','Reels: the mandi being opened, the alfaham on the grill. Tag the place as Hayat, Makkaraparamba.'],
  ['log','Write this week\'s review count on this page','So the app can show reviews next to sales.']];
@@ -3335,7 +3335,49 @@ function gbTodoCard(week){ const T=GBZ.todo||{}, mon=gbMon(), done=week?((T.wk||
   return `<div class="card"><h2>${week?'📅 This week':'🧱 Set up once'} <span class="n">${n} of ${L.length} done${week?' · week of '+esc(mon):''}</span></h2>
     ${L.map(x=>`<button class="gbt${done[x[0]]?' on':''}" data-gbt="${x[0]}" data-gbw="${week?1:0}"><i>${done[x[0]]?'✓':''}</i><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></button>`).join('')}
     ${week?'<p class="note">These start again every Monday. Fresh photos, replies and reviews are what Google calls being "prominent".</p>':'<p class="note">Google ranks by three things: how well the profile matches the search, how near the person is, and how well known the place is. Nobody can pay for a higher place.</p>'}</div>`; }
-function gbPage(){ return gbRankCard()+gbPostCard()+gbContCard()+gbRevCard()+gbTodoCard(1)+gbTodoCard(0)+
+/* v409 WHAT PEOPLE SEARCH NEAR US. Google's search suggestions (the words Google offers while someone types) for our
+   dishes + towns, read from THIS phone (Google answers by where the phone is, so open it in Kerala). Saved once a day in
+   search_sug/{business day} {at, q:{seed:[suggestions]}} so days can be compared; "new" = not seen on any of the last
+   14 saved days. Read-only from Google (JSONP, no key). Trends itself blocks programs: a link opens it by hand. */
+const SG_SEEDS=['mandi perinthalmanna','mandhi perinthalmanna','mandi malappuram','mandi makkaraparamba','kuzhimandi perinthalmanna','kuzhimandi malappuram','broast perinthalmanna','broast malappuram','alfaham perinthalmanna','fish fry perinthalmanna','shawarma perinthalmanna','restaurant perinthalmanna','restaurant makkaraparamba','restaurant malappuram','mandi near me','broast near me','restaurants open now'];
+const SG_RIV=/\b(nahdi|midway|majlis|soofi|al ?baik|albaik|zaatar)\b/i, SG_US=/\bhayat\b/i;
+let SG={days:null,busy:false,err:'',at:0,open:''};
+function sgOne(q){ return new Promise(res=>{ const cb='__sg'+Date.now().toString(36)+Math.random().toString(36).slice(2,7), s=document.createElement('script'); let done=false;
+  const end=v=>{ if(done) return; done=true; try{ delete window[cb]; }catch(e){ window[cb]=undefined; } s.remove(); res(v); };
+  window[cb]=d=>end(Array.isArray(d)&&Array.isArray(d[1])?d[1].map(x=>String(x).toLowerCase()).filter(x=>x!==q):null);
+  s.onerror=()=>end(null); setTimeout(()=>end(null),8000);
+  s.src='https://suggestqueries.google.com/complete/search?client=chrome&hl=en&gl=in&q='+encodeURIComponent(q)+'&callback='+cb; document.head.appendChild(s); }); }
+async function sgLoad(fetchNow){ if(SG.busy||!FB||!FB.fs) return; SG.busy=true; SG.err=''; render();
+  try{ const t=bizToday(), D=[]; for(let i=0;i<15;i++) D.push(addDays(t,-i));
+    const L=await Promise.all(D.map(d=>FB.fs.getDoc(FB.fs.doc(FB.db,'search_sug',d)).then(x=>x.exists()?[d,x.data()]:null).catch(()=>null)));
+    SG.days={}; L.forEach(x=>{ if(x&&x[1]&&x[1].q) SG.days[x[0]]=x[1]; });
+    if(fetchNow||!SG.days[t]){ const q={}; let ok=0; for(let i=0;i<SG_SEEDS.length;i+=4){ const R=await Promise.all(SG_SEEDS.slice(i,i+4).map(sgOne)); R.forEach((r,j)=>{ if(r){ q[SG_SEEDS[i+j].replace(/[.\/]/g,' ')]=r.slice(0,20); ok++; } }); }
+      if(ok){ const v={at:new Date().toISOString(),q}; SG.days[t]=v; try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'search_sug',t),v); }catch(e){} } else SG.err='Google did not answer from this phone. Try again on a phone network.'; }
+  }catch(e){ SG.err=String(e&&e.message||e); SG.days=SG.days||{}; }
+  SG.at=Date.now(); SG.busy=false; if(TAB==='gbiz'&&!gbTyping()) render(); }
+function sgCard(){ const head=n=>`<div class="card wide"><h2>🔍 What people search near us <span class="n">${n}</span></h2>`;
+  const trends='https://trends.google.com/trends/explore?date=today%2012-m&geo=IN-KL&q=mandi,broast,alfaham,kuzhimandi,shawarma';
+  if(!SG.days){ if(!SG.busy) setTimeout(()=>sgLoad(false),0); return head('loading')+`<p class="note">⏳ Asking Google what people type…</p></div>`; }
+  const ds=Object.keys(SG.days).sort(), last=ds[ds.length-1];
+  if(!last) return head(SG.busy?'asking Google…':'nothing yet')+`<p class="note">${SG.err?'⚠ '+esc(SG.err):'⏳ Asking Google…'}</p></div>`;
+  const T=SG.days[last].q||{}, seen=new Set(); ds.filter(d=>d<last).forEach(d=>Object.values(SG.days[d].q||{}).forEach(L=>L.forEach(x=>seen.add(x))));
+  const old=ds.length>1, all=[]; Object.values(T).forEach(L=>L.forEach(x=>all.push(x)));
+  const uniq=[...new Set(all)], riv=uniq.filter(x=>SG_RIV.test(x)), us=uniq.filter(x=>SG_US.test(x)), nw=old?uniq.filter(x=>!seen.has(x)):[];
+  const W={}, STOP=/^(in|near|me|the|and|of|for|at|to|a|perinthalmanna|malappuram|makkaraparamba|kerala|restaurant|restaurants|mandi|mandhi|broast|kuzhimandi|alfaham|fish|fry|shawarma|now|open|best)$/;
+  uniq.forEach(x=>new Set(x.split(/\s+/)).forEach(w=>{ if(w.length>2&&!STOP.test(w)&&!/^\d+$/.test(w)) W[w]=(W[w]||0)+1; }));
+  const words=Object.entries(W).filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,14);
+  const tag=x=>SG_US.test(x)?'<b style="color:var(--pv-ok,#2a7a3a)">'+esc(x)+'</b>':SG_RIV.test(x)?'<span style="color:#b3261e">'+esc(x)+'</span>':esc(x);
+  const row=(s,L)=>{ const op=SG.open===s; return `<button class="gbt${op?' on':''}" data-sgo="${esc(s)}" style="width:100%"><i>${L.length}</i><span><b>${esc(s)}</b><small>${op?L.map(x=>(old&&!seen.has(x)?'🆕 ':'')+tag(x)).join('<br>'):L.slice(0,3).map(tag).join(' · ')+(L.length>3?' …':'')}</small></span></button>`; };
+  return head(`${esc(last)}${SG.busy?' · asking…':''}`)+
+    `<p class="note">The words Google offers while someone types, from where this phone is. They show what people around here look for. <span style="color:#b3261e">Red</span> = another mandi place, <b style="color:var(--pv-ok,#2a7a3a)">green</b> = Hayat${old?', 🆕 = not seen in the last 14 days':''}.</p>
+    ${us.length?`<p class="note">✓ Hayat shows up: ${us.map(tag).join(' · ')}</p>`:`<p class="note">Hayat is not in any suggestion yet. Google suggests a name only after many people type it, so more reviews and more people searching “hayat mandi” move this.</p>`}
+    ${riv.length?`<p class="note"><b>Other places people type:</b> ${riv.slice(0,10).map(tag).join(' · ')}</p>`:''}
+    ${nw.length?`<p class="note"><b>🆕 New this time:</b> ${nw.slice(0,12).map(tag).join(' · ')}</p>`:''}
+    ${words.length?`<p class="note"><b>Words people add:</b> ${words.map(w=>esc(w[0])+' <small>×'+w[1]+'</small>').join(' · ')}. Words that fit Hayat belong in the Google description and posts.</p>`:''}
+    ${SG_SEEDS.map(s=>T[s.replace(/[.\/]/g,' ')]?row(s,T[s.replace(/[.\/]/g,' ')]):'').join('')}
+    <div class="row" style="margin-top:8px"><button class="chip" id="sgAgain"${SG.busy?' disabled':''}>↻ Ask Google again now</button><a class="chip" href="${trends}" target="_blank" rel="noopener">Google Trends, Kerala ↗</a></div>
+    ${SG.err?`<p class="note">⚠ ${esc(SG.err)}</p>`:''}<p class="note">Saved once a day the first time this page opens (${ds.length} day${ds.length>1?'s':''} saved so far). Google Trends cannot be read by the app; the link opens it.</p></div>`; }
+function gbPage(){ return sgCard()+gbRankCard()+gbPostCard()+gbContCard()+gbRevCard()+gbTodoCard(1)+gbTodoCard(0)+
   `<div class="card wide"><h2>📱 Instagram</h2><p class="note">Followers, weekly reach and which posts moved sales are on <a href="#" data-tab="drivers">What moved sales → Instagram</a>${INSTA&&INSTA.account?` · now <b>${esc(INSTA.account.followers)}</b> followers`:INSTA_CFG.url?'':' (not connected yet - the steps are on that page)'}. The weekly reels and stories job is in “This week” above.</p></div>`; }
 /* v401 CONTACTS FROM BILLS + POST DRAFTS (Google & Insta page).
    Contacts: every mobile number on a customer bill of the last 120 finished days + today -> a contacts file (.vcf) the shop
@@ -3376,10 +3418,10 @@ function gbcSave(L){ const txt=gbcVcf(L), name='hayat-customers-'+bizToday()+'.v
 function gbPosts(){ const tc=s=>String(s).toLowerCase().replace(/(^|[ (])([a-z])/g,(m,a,b)=>a+b.toUpperCase()), L=[], t=bizToday();
   let top=''; try{ const I=itemsOf((DOC&&DOC.records)||{}), rows=(Array.isArray(I)?I:Object.values(I||{})).filter(r=>r&&r.n&&!LG_NOTMAIN.test(String(r.n).toUpperCase())&&!NC_SIDE.test(String(r.n).toUpperCase())); rows.sort((a,b)=>(b.v||0)-(a.v||0)); if(rows[0]) top=tc(sizeOf(rows[0].n).fam); }catch(e){}
   const foot='\n\nDine-in · Takeaway · Home delivery\nOrder on WhatsApp '+GB_TEL+'\nHayat, NH 966, Makkaraparamba (between Malappuram and Perinthalmanna)';
-  if(top) L.push({id:'dish',t:'Favourite of the day',x:`Today's favourite at Hayat: ${top}.\nCooked fresh, served hot. Come with the family or take it home.\n\nMandi (Mandhi) · Alfaham · Meals`+foot,ph:'Photo: this dish on the table, in daylight.'});
+  if(top) L.push({id:'dish',t:'Favourite of the day',x:`Today's favourite at Hayat: ${top}.\nCooked fresh, served hot. Come over or take it home.\n\nMandi (Mandhi) · Alfaham · Meals`+foot,ph:'Photo: this dish on the table, in daylight.'});
   try{ const F=calList().filter(e=>!e.off&&(e.kind==='festival'||e.kind==='public'||e.kind==='ramadan')&&e.d0>=t&&e.d0<=addDays(t,10)).sort((a,b)=>a.d0<b.d0?-1:1)[0];
-    if(F) L.push({id:'fest',t:'Coming up · '+F.name+' ('+F.d0+')',x:`${F.name} greetings from all of us at Hayat.\nPlanning a family meal or a get-together? Book a table or order mandi for the whole family - tell us a day before for big orders.`+foot,ph:'Photo: a full mandi platter, or the hall set for a family.'}); }catch(e){}
-  L.push({id:'fam',t:'Any week · family and travellers',x:`On the road between Malappuram and Perinthalmanna? Stop at Hayat for mandi (mandhi), alfaham and meals.\nAC family hall, parking, quick service for travellers.`+foot,ph:'Photo: the front of the restaurant from the highway.'});
+    if(F) L.push({id:'fest',t:'Coming up · '+F.name+' ('+F.d0+')',x:`${F.name} greetings from all of us at Hayat.\nPlanning a get-together? Book a table or order mandi for the whole group - tell us a day before for big orders.`+foot,ph:'Photo: a full mandi platter, or the hall set for a group.'}); }catch(e){}
+  L.push({id:'fam',t:'Any week · travellers',x:`On the road between Malappuram and Perinthalmanna? Stop at Hayat for mandi (kuzhimandi), crispy Broast and our Mangalapuram fish fry.\nBig dining hall, parking, quick service for travellers.`+foot,ph:'Photo: the front of the restaurant from the highway.'});
   return L; }
 function gbPostCard(){ const L=gbPosts();
   return `<div class="card wide"><h2>📝 Posts ready to use <span class="n">${L.length} drafts · change any word</span></h2>
@@ -3393,6 +3435,8 @@ function gbWire(){ if(TAB!=='gbiz') return;
     $$('[data-gbcopy]').forEach(b=>b.onclick=()=>{ const t=$('gbPx'+b.dataset.gbcopy); if(!t) return; try{ navigator.clipboard.writeText(t.value); }catch(e){ t.select(); try{ document.execCommand('copy'); }catch(_){} } b.textContent='✓ Copied'; });
     $$('[data-gbposted]').forEach(b=>b.onclick=()=>{ const w=document.querySelector('[data-gbt="post"][data-gbw="1"]'); if(w&&!w.classList.contains('on')) w.click(); else b.textContent='✓ Marked'; }); }
   $$('[data-gbsel]').forEach(b=>b.onclick=()=>{ GBZ.sel=b.dataset.gbsel; render(); });
+  $$('[data-sgo]').forEach(b=>b.onclick=()=>{ SG.open=SG.open===b.dataset.sgo?'':b.dataset.sgo; render(); });
+  { const a=$('sgAgain'); if(a) a.onclick=()=>sgLoad(true); }
   $$('[data-gbt]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.gbt, wk=b.dataset.gbw==='1', mon=gbMon(), T=GBZ.todo=GBZ.todo||{}; let o;
     if(wk){ T.wk=T.wk||{}; o=T.wk[mon]=T.wk[mon]||{}; } else o=T.done=T.done||{};
     const v=o[id]?'':new Date().toISOString(); if(v) o[id]=v; else delete o[id]; render();
