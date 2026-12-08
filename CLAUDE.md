@@ -1644,3 +1644,10 @@ What that means, and what to say if it comes up:
 - Phone styles: takeaway lines (.card .take) are plain lines with a thin left rule (were grey boxes); Sales trend boxes 3 across, smaller; chart legends (.ptkey) wrap (also on laptops — the Sales trend legend broke into narrow columns).
 - PIC_OUT leaves .ckmore / .ckm / .copt>summary out of card pictures.
 - Laptop unchanged (no ⋯, no folds).
+
+## v420 — no more page drift while reading · Sales trend series back on phones
+- Majid, 9 Dec: "the page auto scrolls… I am over sales trend and it pushes the scroll down, many locations"; Sales trend on the phone showed no All / Dine / CO / Delivery / Dine lunch / Dine dinner choice.
+- Cause 1: v419's cardFrame() ran from ordBadge (setTimeout) AFTER render had restored the reading place, so folding the controls shrank cards above and the page jumped. Now cardFrame() runs inside renderNow before OwnerUX.after / anchorSet.
+- Cause 2: anchorGet() pinned the first card whose TOP was on screen - while reading a tall chart (top above the screen) it pinned the card BELOW it, so every redraw pushed the page down. Now it pins the card under the reading line (a third down the screen), keeping its offset; fallback = first card with its top on screen.
+- Sales trend: series and range rows always visible (stCard left CF_OPT); on phones they are single sideways-scrolling chip rows (.trchips.strow); labels "All sales" / "CO"; title says the series ("📈 Sales trend · Dine dinner"). Phone month boxes 3 across (.card .stbox).
+- Tests (scratchpad audit): jump2 (svg top steady over 5 redraws, was drifting −600 px), jump3 (card under the reading line steady at many scroll positions, Sales + Live, 390 and 1440 px), st420 (each series chip changes title + boxes, no overflow at 390 px).

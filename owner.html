@@ -70,9 +70,11 @@ select,button.tb{font:inherit;padding:6px 10px;border:1px solid var(--line);bord
   .copt[open]{padding-bottom:8px}
   .copt>*:not(summary){margin-top:6px}
   .card .take{background:transparent;padding:1px 0 1px 10px;border-left:3px solid var(--line);border-radius:0;font-size:13px;margin:2px 0 8px}
-  .stbox{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .stbox div{padding:6px 7px;border-radius:10px} .stbox b{font-size:15px} .stbox small,.stbox em{font-size:10.5px;line-height:1.3}
+  .card .stbox{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .card .stbox div{padding:6px 7px;border-radius:10px;min-width:0} .card .stbox b{font-size:15px} .card .stbox small,.card .stbox em{font-size:10.5px;line-height:1.3}
   .ptkey>span{white-space:nowrap}
+  .trchips.strow{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;scrollbar-width:none}
+  .trchips.strow::-webkit-scrollbar{display:none} .trchips.strow>*{flex:none}
 }
 .ptkey{flex-wrap:wrap;row-gap:4px}
 .grid>.grid{grid-column:1/-1}
@@ -857,7 +859,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v419';
+const BOARD='v420';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -2115,7 +2117,7 @@ function tblBadge(){ const el=document.getElementById('tblN'); if(!el) return; l
 /* v419 phone card frame. Moves the header icons (they keep their own click handlers) into a ⋯ menu,
    and folds the compare / filter controls of the chart cards into one summary line. Phone only; a redraw starts fresh. */
 const CFO={};
-const CF_OPT={hourly:'.cmpchips,.cmpdays,.ovs', runLine:'.cmpchips,.cmpdays', chRun:'.cmpchips,.cmpdays', stCard:'.trchips'};
+const CF_OPT={hourly:'.cmpchips,.cmpdays,.ovs', runLine:'.cmpchips,.cmpdays', chRun:'.cmpchips,.cmpdays'};
 function cardFrame(){ if(!matchMedia('(max-width:640px)').matches) return;
   document.querySelectorAll('#main .card>h2').forEach(h=>{ if(h.dataset.cf) return; h.dataset.cf='1';
     const bs=[...h.querySelectorAll(':scope>.cardpic,:scope>.sh,:scope>.slbtn')]; if(!bs.length) return;
@@ -6394,7 +6396,7 @@ function pdGroups(days,u){ if(u==='d') return days.map(d=>({k:d,D:[d],lab:String
    series' share on the same weekday over the last 4 weeks. Customer bills only, pre-bookings out (dgDay). */
 let ST={s:'all',r:'month',from:'',to:''}; try{ Object.assign(ST,JSON.parse(localStorage.getItem('hayat-st')||'{}')); }catch(e){}
 const stSave=()=>{ try{ localStorage.setItem('hayat-st',JSON.stringify(ST)); }catch(e){} };
-const ST_S=[['all','All','Tall','#1b1a17'],['dine','Dine-in','Tdine','#12805d'],['dineL','Dine lunch','Ldine','#d08a1a'],['dineE','Dine dinner','Edine','#1d66b8'],['counter','Counter','Tcounter','#6656d0'],['delivery','Delivery','Tdelivery','#c4532a'],['L','Lunch (all)','Lall','#b8862f'],['E','Evening (all)','Eall','#3f5d8a']];
+const ST_S=[['all','All sales','Tall','#1b1a17'],['dine','Dine-in','Tdine','#12805d'],['dineL','Dine lunch','Ldine','#d08a1a'],['dineE','Dine dinner','Edine','#1d66b8'],['counter','CO','Tcounter','#6656d0'],['delivery','Delivery','Tdelivery','#c4532a'],['L','Lunch (all)','Lall','#b8862f'],['E','Evening (all)','Eall','#3f5d8a']];
 const stKey=s=>(ST_S.find(x=>x[0]===s)||ST_S[0])[2];
 function stRange(){ const t=bizToday(), first=Object.keys(INDEX).filter(d=>nrev(d)>0).sort()[0]||t, ref=MODE==='period'&&PER&&PER.to?(PER.to<t?PER.to:t):(DAY||t);
   const mStart=d=>d.slice(0,8)+'01', mEnd=d=>{ const x=new Date(+d.slice(0,4),+d.slice(5,7),0); return ymd(x); };
@@ -6416,9 +6418,10 @@ function stCard(){ const [a,b]=stRange(), t=bizToday(), key=stKey(ST.s), col=(ST
   const shareDays=fut.length?[...new Set(fut.slice(0,7).flatMap(d=>[1,2,3,4,5,6].map(k=>addDays(d,-7*k))))].filter(d=>d<t&&nrev(d)>0):[];
   const need=[...new Set(past.concat(shareDays))].filter(d=>CACHE[d]===undefined);
   const chip=(k,v,l)=>`<button class="chip${String(ST[k])===String(v)?' on':''}" data-st="${k}|${v}">${l}</button>`;
-  const head=`<h2>📈 Sales trend <span class="n">${esc(rpName(a))} – ${esc(rpName(b))} · customer bills, pre-bookings shown as dots</span></h2>
-    <div class="chips trchips">${ST_S.map(([v,l])=>chip('s',v,l)).join('')}</div>
-    <div class="chips trchips"><span class="n">Show:</span>${chip('r','month','This month')}${chip('r','lmonth','Last month')}${chip('r','3m','3 months')}${chip('r','all','Since the start')}${MODE==='period'?chip('r','period','This period'):''}${chip('r','custom','From – to')}
+  const sNm=(ST_S.find(x=>x[0]===ST.s)||ST_S[0])[1];
+  const head=`<h2>📈 Sales trend · ${esc(sNm)} <span class="n">${esc(rpName(a))} – ${esc(rpName(b))} · customer bills, pre-bookings shown as dots</span></h2>
+    <div class="chips trchips strow">${ST_S.map(([v,l])=>chip('s',v,l)).join('')}</div>
+    <div class="chips trchips strow"><span class="n">Show:</span>${chip('r','month','This month')}${chip('r','lmonth','Last month')}${chip('r','3m','3 months')}${chip('r','all','Since the start')}${MODE==='period'?chip('r','period','This period'):''}${chip('r','custom','From – to')}
       ${ST.r==='custom'?`<input type="date" id="stFrom" value="${ST.from||a}"> – <input type="date" id="stTo" value="${ST.to||b}">`:''}</div>`;
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide stc">${head}<p class="note">Loading ${need.length} days of bills… (once; kept on this device)</p></div>`; }
   const val=d=>{ const x=dgDay(d); return x?((x.b[key]||[0])[0]):null; };
@@ -7120,7 +7123,14 @@ function wireDayStart(){ if(DS_WIRED) return; DS_WIRED=1; document.addEventListe
    none, so the ~50 redraws while Live loads made the page slide ("scrolling down down down"). Before a redraw: the first card at the
    top of the screen (data-ck + its n-th copy) and its offset; after: scroll by the difference. Only when the page is scrolled. */
 function anchorGet(){ if(window.scrollY<40) return null; const top=(document.querySelector('.top')&&!document.body.classList.contains('tophid'))?document.querySelector('.top').getBoundingClientRect().bottom:0;
-  const L=[...document.querySelectorAll('#main [data-ck]')], seen={}; let part=null; for(const e of L){ const k=e.dataset.ck; seen[k]=(seen[k]||0)+1; const r=e.getBoundingClientRect(); if(r.top>=top-2&&r.top<innerHeight-40&&r.height>0) return {k,n:seen[k],t:r.top}; if(!part&&r.bottom>top+8) part={k,n:seen[k],t:r.top}; } return part; }
+  /* v420: the card under the reading line (a third down the visible area) is the one held still. Before, the FIRST card whose top was
+     on screen was held - while reading the middle of a tall card that was the card BELOW it, so anything growing in the card being read
+     pushed the page ("I am over Sales trend and it pushes the scroll down"). Nested cards: the innermost one under the line wins. */
+  const line=top+(innerHeight-top)/3, L=[...document.querySelectorAll('#main [data-ck]')], seen={}; let hit=null, first=null;
+  for(const e of L){ const k=e.dataset.ck; seen[k]=(seen[k]||0)+1; const r=e.getBoundingClientRect(); if(!r.height) continue;
+    if(r.top<=line&&r.bottom>line) hit={k,n:seen[k],t:r.top};
+    if(!first&&r.top>=top-2&&r.top<innerHeight-40) first={k,n:seen[k],t:r.top}; }
+  return hit||first; }
 function anchorSet(a){ if(!a) return; const L=[...document.querySelectorAll('#main [data-ck]')].filter(e=>e.dataset.ck===a.k), e=L[a.n-1]; if(!e) return; const d=e.getBoundingClientRect().top-a.t; if(Math.abs(d)>1){ ANC_SET=1; window.scrollTo({top:window.scrollY+d,behavior:'instant'}); setTimeout(()=>{ ANC_SET=0; },0); } }
 let ANC=null, ANC_H=0, ANC_SET=0;
 /* v363: a card still loading keeps the height it had last time on this page (per device), so nothing jumps when it fills in */
@@ -7139,7 +7149,7 @@ const RQ={t:null,last:0,boot:Date.now()};
 function render(){ const ev=window.event, user=ev&&ev.isTrusted&&/^(click|input|change|keydown|keyup|submit|pointerup|touchend|popstate|hashchange)$/.test(ev.type);
   if(user) return renderNow(); const gap=(!ESS||Date.now()-RQ.boot<15000)?1200:400, wait=RQ.last+gap-Date.now();
   if(wait<=0&&!RQ.t) return renderNow(); if(!RQ.t) RQ.t=setTimeout(()=>{ RQ.t=null; renderNow(); },Math.max(0,wait)); }
-function renderNow(){ if(RQ.t){ clearTimeout(RQ.t); RQ.t=null; } RQ.last=Date.now(); try{ if(TBLV) setTimeout(tblView,0); setTimeout(ordBadge,0); }catch(e){} if(PS.drag){ PS.pend=true; return; } FC_MEMO={}; const AN=anchorGet(), P0=window.__PERF, t0=P0?performance.now():0; try{ render0(); if(P0){ P0.n++; const dt=performance.now()-t0; P0.ms+=dt; P0.list.push(Math.round(dt)); } } finally{ FC_MEMO=null; } try{ if(window.OwnerUX) OwnerUX.after(); }catch(e){ console.warn('OwnerUX',e); } try{ ckHold(); }catch(e){} try{ anchorSet(AN); ancTake(); }catch(e){} }
+function renderNow(){ if(RQ.t){ clearTimeout(RQ.t); RQ.t=null; } RQ.last=Date.now(); try{ if(TBLV) setTimeout(tblView,0); setTimeout(ordBadge,0); }catch(e){} if(PS.drag){ PS.pend=true; return; } FC_MEMO={}; const AN=anchorGet(), P0=window.__PERF, t0=P0?performance.now():0; try{ render0(); if(P0){ P0.n++; const dt=performance.now()-t0; P0.ms+=dt; P0.list.push(Math.round(dt)); } } finally{ FC_MEMO=null; } try{ cardFrame(); }catch(e){ console.warn('cardFrame',e); } try{ if(window.OwnerUX) OwnerUX.after(); }catch(e){ console.warn('OwnerUX',e); } try{ ckHold(); }catch(e){} try{ anchorSet(AN); ancTake(); }catch(e){} }
 /* v298: a card that cannot draw shows a small note in its place - it no longer blanks the rest of the page.
    Every card's first element also carries data-ck="<its function>" so usage + Arrange know which card it is. */
 const CARD_ERR={};
