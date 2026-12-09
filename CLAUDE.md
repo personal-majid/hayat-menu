@@ -1651,3 +1651,11 @@ What that means, and what to say if it comes up:
 - Cause 2: anchorGet() pinned the first card whose TOP was on screen - while reading a tall chart (top above the screen) it pinned the card BELOW it, so every redraw pushed the page down. Now it pins the card under the reading line (a third down the screen), keeping its offset; fallback = first card with its top on screen.
 - Sales trend: series and range rows always visible (stCard left CF_OPT); on phones they are single sideways-scrolling chip rows (.trchips.strow); labels "All sales" / "CO"; title says the series ("📈 Sales trend · Dine dinner"). Phone month boxes 3 across (.card .stbox).
 - Tests (scratchpad audit): jump2 (svg top steady over 5 redraws, was drifting −600 px), jump3 (card under the reading line steady at many scroll positions, Sales + Live, 390 and 1440 px), st420 (each series chip changes title + boxes, no overflow at 390 px).
+
+## v421 — Dishes page on phones (UI audit step 3, part 2)
+- Top dishes legend: the phone rule `.topit .tpq{grid-area:q}` (meant for the ranked rows) also hit the legend's plate count and pushed it onto its own line, and names were cut ("KING FISH MA…"). Now `.topit .tpr .tpq` only; on phones legend names wrap, one row per dish.
+- Dishes by group (catCard): the bars never had a colour anywhere (--tp1… was defined only on .topit) → the palette now covers .catc too. Phones: name + ₹ + "% · sold" on one line, bar full width under it.
+- Food cost per dish (table.fcd nostack): one compact row per dish on phones (Price and Fixed share hidden, .m); was a stacked label/value block per dish. Profit after fixed costs (table.prf nostack, display:table forced): two columns, the source ("this month so far ÷ 9 days") as a small line under the label (laptop too).
+- Page title "Dishes" (was "Items"); "Dish by dish" card (was "Item-wise"), search "Search dish or group…".
+- Coming up: on the same day, school exams / holidays come before the Sabarimala season (Majid: school matters more).
+- Tests (scratchpad audit): s421 (Live / Sales / Dishes at 390 and 1440, no overflow, 0 card / page errors; Dishes 5,162 → 4,800 px), jump3 bad 0 at 390 + 1440, st420 green. Live cards during service (Tables, Next customer, last order) NOT re-checked: the harness had no open day.
