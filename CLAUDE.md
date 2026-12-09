@@ -1659,3 +1659,10 @@ What that means, and what to say if it comes up:
 - Page title "Dishes" (was "Items"); "Dish by dish" card (was "Item-wise"), search "Search dish or group…".
 - Coming up: on the same day, school exams / holidays come before the Sabarimala season (Majid: school matters more).
 - Tests (scratchpad audit): s421 (Live / Sales / Dishes at 390 and 1440, no overflow, 0 card / page errors; Dishes 5,162 → 4,800 px), jump3 bad 0 at 390 + 1440, st420 green. Live cards during service (Tables, Next customer, last order) NOT re-checked: the harness had no open day.
+
+## v422 — Live on phones during service · betting pages out of the news
+- Checked Live as a real evening: test copy of 8 Dec with Playwright's clock at 20:05 and every bill made after 20:05 cut from the day log (settled after 20:05 → open again) - scratchpad audit/live421.js. Without the cut, bills "from the future" made the app think the shop had closed and hid Next customer / Demand ahead.
+- Live strip (phones): one row - ₹ left, bills / ±% / by closing in the middle, a › on the right (was a second line just for "Sales ›"); 91 → 61 px.
+- Next customer (phones): the wait gets its own row with "most likely around" beside it, Most likely + About side by side; "rush hour" stays small and orange (it was a 22 px block line).
+- News: NEWS_BET drops betting / odds / fantasy pages ("Handicap & Odds Prediction", "Correct Score & Betting Tips", Dream11) when the news loads - they showed as Kerala Blasters match news.
+- Tests: live421 at 390 + 1440 (no overflow, 0 card / page errors), jump3 bad 0.
