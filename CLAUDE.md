@@ -1674,3 +1674,7 @@ What that means, and what to say if it comes up:
 - compPage (Insights → Competitors) also leads with the readings now; compPhone (tap-to-read list + one-time setup) and Places read sit in moreG('cmpSetup', shut by default).
 - Every TAB==='comp' / 'gbiz' render trigger and compWire / gbWire also accept 'around'. No new Firestore reads: same loaders, same documents.
 - Test: jsdom on a served test copy with a hook into the page IIFE (scratch, not in the repo), sample crowd data for 3 days, FB=null, fetch stubbed, at 390 and 1440 width: card order as above, Hayat row highlighted, setup fold shut and holding the reader list, bar shows 6 tabs with Around on, swipe Live → Around, 0 card errors, 0 page errors, no card overflow. Not run: a real browser (no Chromium here), dark theme, the repo Playwright suites, live Firebase data.
+
+## v424 — "Places read": the add form no longer looks like a required step
+- Majid, 12 Dec: "That ui is asking google place id ... add yourself". Every place in collector/places.mjs (Hayat, Dosa Land, Miya Miya, HAJISFOODPARK, Heaven Dine and the rest) already carries its place id; the Name / Area / place id form is only for adding a NEW place. It now sits in a shut "＋ Add a new place" fold, and the note says no typing is needed. Miya Miya's id points at a Chattipparamb / Mundiyanthara listing - may be a different branch; unconfirmed.
+- Test: same jsdom harness at 390 + 1440: form inside a shut fold, 0 card / page errors, no overflow.

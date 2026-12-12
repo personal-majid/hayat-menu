@@ -860,7 +860,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v423';
+const BOARD='v424';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3363,8 +3363,8 @@ function compPage(parts){ setTimeout(compAsk,0); if(!CMP2.data||Date.now()-CMP2.
     <p class="note">Readings exist only for hours the collector ran, so compare days of the same weekday. Hayat's real sales are on Sales / Trends — here both sides are measured the same way (Google busyness), which is what makes them comparable.</p></div>`;
   const sg=sig.length?`<div class="card wide"><h2>Crowd signals <span class="n">bus stands, malls, markets — how busy the towns are</span></h2><div class="scroll"><table>${sig.map(id=>{ const x=lastOf(id); return `<tr><td>${esc(N[id].name)} <small class="n">${esc(N[id].area||'')}</small></td><td class="r">${pct(x&&x.now)}</td><td>${vs(x)}</td></tr>`; }).join('')}</table></div></div>`:'';
   const mng=`<div class="card wide"><h2>Places read <span class="n">${ids.length} on · ${off.size} off · the collector reads the ones on</span></h2><div class="chips trchips">${Object.keys(N).map(id=>`<button class="chip${off.has(id)?'':' on'}" data-cmpo="${esc(id)}">${esc(N[id].name)}</button>`).join('')}</div>
-    <div class="calf"><label>Name <input id="cmpN"></label><label>Area <input id="cmpA" placeholder="Malappuram / Perinthalmanna / Makkaraparamba / highway"></label><label>Google place id <input id="cmpP" placeholder="ChIJ…"></label><button class="chip on" id="cmpAdd">＋ Add</button></div>
-    <p class="note">Tap a name to stop or start reading it (fewer places = a quicker hourly run). New places need their Google place id.</p></div>`;
+    <details class="cpsel"><summary>＋ Add a new place (only then is a Google place id needed)</summary><div class="calf"><label>Name <input id="cmpN"></label><label>Area <input id="cmpA" placeholder="Malappuram / Perinthalmanna / Makkaraparamba / highway"></label><label>Google place id <input id="cmpP" placeholder="ChIJ…"></label><button class="chip on" id="cmpAdd">＋ Add</button></div></details>
+    <p class="note">Every place listed here already has its Google place id, so nothing needs typing. Tap a name to stop or start reading it (fewer places = a quicker hourly run).</p></div>`;   /* v424 (Majid, 12 Dec): the add form read like a required step */
   const setup=moreG('cmpSetup','Read places · setup','tap a place to read it now, choose the places, one-time setup',compPhone()+mng,true);   /* v423 (Majid, 12 Dec): readings first, setup folded at the end */
   if(parts) return {now,est,cmp,sg,setup};
   return now+est+cmp+sg+setup; }
