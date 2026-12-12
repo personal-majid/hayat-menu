@@ -1666,3 +1666,11 @@ What that means, and what to say if it comes up:
 - Next customer (phones): the wait gets its own row with "most likely around" beside it, Most likely + About side by side; "rush hour" stays small and orange (it was a 22 px block line).
 - News: NEWS_BET drops betting / odds / fantasy pages ("Handicap & Odds Prediction", "Correct Score & Betting Tips", Dream11) when the news loads - they showed as Kerala Blasters match news.
 - Tests: live421 at 390 + 1440 (no overflow, 0 card / page errors), jump3 bad 0.
+
+## v423 — Around us on the bottom bar (competitors, Google, Insta up front)
+- Majid, 12 Dec: "Competitor page is hidden too down insight and even the Google trend and Insta" - wants the remote traffic view built around them. He picked a bottom bar tab.
+- dock(): full day view = Live · Around · Sales · Dishes · Insights · More (6). #dockTabs is now grid-auto-flow:column (any count) instead of repeat(5). swipeTab day list has 'around' after 'floor'. Period and simple views unchanged.
+- aroundPage() (TAB 'around', in NODOC_OK, PG_N): Competitors Right now + Busiest 7 days → Google (sgCard, rkCard, gbRankCard) → Instagram (instaCard with weeksData(60)) → Us vs them + crowd signals → "Read places · setup" fold. compPage(true) returns its parts {now,est,cmp,sg,setup}; the loading / no-readings states still come back as a string.
+- compPage (Insights → Competitors) also leads with the readings now; compPhone (tap-to-read list + one-time setup) and Places read sit in moreG('cmpSetup', shut by default).
+- Every TAB==='comp' / 'gbiz' render trigger and compWire / gbWire also accept 'around'. No new Firestore reads: same loaders, same documents.
+- Test: jsdom on a served test copy with a hook into the page IIFE (scratch, not in the repo), sample crowd data for 3 days, FB=null, fetch stubbed, at 390 and 1440 width: card order as above, Hayat row highlighted, setup fold shut and holding the reader list, bar shows 6 tabs with Around on, swipe Live → Around, 0 card errors, 0 page errors, no card overflow. Not run: a real browser (no Chromium here), dark theme, the repo Playwright suites, live Firebase data.
