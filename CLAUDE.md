@@ -1678,3 +1678,9 @@ What that means, and what to say if it comes up:
 ## v424 — "Places read": the add form no longer looks like a required step
 - Majid, 12 Dec: "That ui is asking google place id ... add yourself". Every place in collector/places.mjs (Hayat, Dosa Land, Miya Miya, HAJISFOODPARK, Heaven Dine and the rest) already carries its place id; the Name / Area / place id form is only for adding a NEW place. It now sits in a shut "＋ Add a new place" fold, and the note says no typing is needed. Miya Miya's id points at a Chattipparamb / Mundiyanthara listing - may be a different branch; unconfirmed.
 - Test: same jsdom harness at 390 + 1440: form inside a shut fold, 0 card / page errors, no overflow.
+
+## v425 — Past busyness on Around (old Busy Board history)
+- Majid (12 Dec): "we had some historical data, why can't we check them on the UI". The old collector (repo personal-majid/scrap_any, worker "busyboard" on the majid-develop-fast Cloudflare account, D1 db busyboard) saved hourly Google busyness per place. Its GET /api/hist?kind=b&months=12 is public (CORS *, no key; rows t,p,a,k,n,u,l, t = IST 'YYYY-MM-DD HH:MM:SS').
+- bbhLoad(force) fetches it at most every 6 h; bbhSum() keeps only a summary {first,last,n,live,P:{name:{a,k,c:{'dow_hour':[sum,count]}}}} in localStorage 'hayat-bbh' (~6 KB for 40 days x 4 places). On error it keeps showing the last copy on the phone.
+- bbhCard() on Around, right after Right now / Busiest 7 days: weekday chips (All days, Sun..Sat), table place x hour (avg busy, light orange tint), Hayat first (name matches /hayat/i), food places only (kind spot/shop = crowd signals, left out), Hayat's busiest hour, day and rank, "No new readings since …" when the last reading is over 3 days old. Chips wired in gbWire.
+- Tested with jsdom on sample rows only (390 and 1440 width, 0 card errors, 0 overflow, 500 answer handled). The real D1 rows were NOT read: how far back they go shows in the card once live.
