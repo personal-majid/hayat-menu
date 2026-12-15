@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
       row("Microphone (table talk)", has(Manifest.permission.RECORD_AUDIO), "Allow", v -> ask(Manifest.permission.RECORD_AUDIO));
       row("App usage (know when the order app is open)", usageOn(this), "Open", v -> open(Settings.ACTION_USAGE_ACCESS_SETTINGS, false));
     }
-    text("If \"Allow\" does nothing or says \"Restricted setting\": App info → ⋮ (top right) → Allow restricted settings, then come back.", 13, false, MUTE);
+    text("If \"Allow\" does nothing, or Android says \"denied access to SMS\" or \"Restricted setting\": App info → ⋮ (top right) → Allow restricted settings, then come back and tap Allow again.", 13, false, BAD);
     button("App info", v -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true));
 
     if (dining) {
@@ -274,6 +274,9 @@ public class MainActivity extends Activity {
     if (System.currentTimeMillis() - lastStep < 1500) return;
     lastStep = System.currentTimeMillis();
     String[] mp = missingPerms();
+    if (mp.length > 0 && tries.getOrDefault("perms", 0) == 1 && tryStep("perms")) {   // refused straight away (e.g. "App was denied access to SMS"): Android's restricted-settings lock
+      say("Android locked it. Tap ⋮ (top right) → Allow restricted settings → confirm. Then Permissions → allow SMS, Call logs, Contacts. Then press Back.");
+      open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); return; }
     if (mp.length > 0 && tryStep("perms")) { say("Tap Allow on each question (calls, SMS, contacts, notifications)."); requestPermissions(mp, 7); return; }
     if (!notesOn(this) && tryStep("notes")) {
       if (restricted("notes")) { say("Android blocked it. Tap ⋮ (top right) → Allow restricted settings, then press Back."); open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); return; }
