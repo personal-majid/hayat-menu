@@ -15,9 +15,9 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** Is there a newer Hayat Phones? The GitHub build publishes phones-version.json next to the APK. */
+/** Is there a newer Hayat Phones? The GitHub build copies the APK and phones-version.json into the website (apk/). */
 public class Upd {
-  public static final String BASE = "https://github.com/personal-majid/hayat-menu/releases/download/phones-latest/";
+  public static final String BASE = "https://personal-majid.github.io/hayat-menu/apk/";
   public static final String APK = BASE + "hayat-phones.apk";
 
   public static long mine(Context c) {

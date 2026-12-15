@@ -44,7 +44,7 @@
     el.innerHTML = '<div class="ha-box"><h2 style="margin:0 0 8px">Who are you?</h2>' +
       '<select id="haWho" class="ha-f">' + list.map(function(p){ return '<option value="' + esc(p.id) + '" data-r="' + esc(p.role || '') + '">' + esc(p.name) + '</option>'; }).join('') + '</select>' +
       '<input id="haCode" class="ha-f" type="password" inputmode="numeric" autocomplete="off" placeholder="Your code">' +
-      '<button id="haGo" class="ha-b">Sign in</button><p id="haNote" class="ha-n">' + (note || 'Once per phone. Ask Majid if you do not have a code.') + '</p></div>';
+      '<button id="haGo" class="ha-b">Sign in</button><p id="haNote" class="ha-n">' + (note || 'Once per phone. Ask Majid if you do not have a code.') + '</p><p class="ha-n"><a href="./apk.html">📲 Install the shop-phone app (Android)</a></p></div>';
     var busy = false;
     var go = async function(){
       if(busy) return; busy = true;

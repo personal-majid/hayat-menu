@@ -48,7 +48,7 @@ input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-ra
 (function(){
 'use strict';
 const API=(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).get('api'))||'https://hayat-phones.majidkhn.workers.dev';   /* ?api= only for local tests */
-const APK='https://github.com/personal-majid/hayat-menu/releases/download/phones-latest/hayat-phones.apk';
+const APK='https://personal-majid.github.io/hayat-menu/apk/hayat-phones.apk';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let TOK=localStorage.getItem('hayat-phones-own')||'';
@@ -117,7 +117,7 @@ function draw(){
 }
 
 function setupOwner(){
-  return `<div class="card"><h2>Make this browser the owner</h2>
+  return `<div class="card"><h2>📲 Install the phone app</h2><p class="sub">On the Android phone open <a href="apk.html"><b>apk.html</b></a> (no sign-in) or download <a href="${APK}">hayat-phones.apk</a> straight away.</p></div><div class="card"><h2>Make this browser the owner</h2>
   <p class="sub">The phone logs are private: only browsers made "owner" here can read them. The first one is made with this button (it works only once). Add more owners later from Phones & setup.</p>
   <input id="ownName" placeholder="Your name" value="Majid"> <button class="pri" id="claim">Make this browser the owner</button></div>
   <div class="card"><h2>Already have an owner invite code?</h2><input id="invCode" inputmode="numeric" placeholder="6-digit code"> <button id="useInv">Use code</button></div>`;

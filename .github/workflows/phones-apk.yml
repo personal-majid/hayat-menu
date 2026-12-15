@@ -59,3 +59,18 @@ jobs:
         run: |
           gh release view phones-latest >/dev/null 2>&1 || gh release create phones-latest --prerelease --title "Hayat Phones (latest build)" --notes "Shop-phone logger. Install on the cashier, delivery and dining phones, then pair with a code from phones.html."
           gh release upload phones-latest out/hayat-phones.apk out/phones-version.json --clobber
+      # v434: the same file on the website itself (personal-majid.github.io/hayat-menu/apk/), so a phone downloads it
+      # from the Hayat site without GitHub; the app's update check reads apk/phones-version.json there.
+      - name: Copy into the website
+        run: |
+          git config user.name "hayat-build"; git config user.email "hayat-build@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            mkdir -p apk && cp out/hayat-phones.apk out/phones-version.json apk/
+            git add apk/hayat-phones.apk apk/phones-version.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "apk: Hayat Phones 1.$APP_CODE"
+            git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

@@ -900,7 +900,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v433';
+const BOARD='v434';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5248,7 +5248,7 @@ async function tgSheet(){ const old=document.getElementById('drill'); if(old) ol
    owner token phones.html keeps in this browser (localStorage hayat-phones-own; same site, so it is shared). No token = a one-line
    card that opens 📞 Phones to sign in. Per phone: on / quiet (last check-in), battery, settings off, today's calls in, answered,
    not picked, never called back (no later connected call to that number on ANY shop phone). Refreshed at most every 2 min. */
-const SHP_APK='https://github.com/personal-majid/hayat-menu/releases/download/phones-latest/hayat-phones.apk', SHP_API='https://hayat-phones.majidkhn.workers.dev', SHP_ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
+const SHP_APK='https://personal-majid.github.io/hayat-menu/apk/hayat-phones.apk', SHP_API='https://hayat-phones.majidkhn.workers.dev', SHP_ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
 const SHP={day:'',at:0,busy:false,devs:null,calls:[],err:'',qr:false};
 /* v431: get the phone app (APK) from here: link + QR to scan with the shop phone, and what to do on the phone */
 function shpGet(){ let q=''; try{ q=SHP.qr&&window.qrSvg?window.qrSvg(SHP_APK,180):''; }catch(e){}

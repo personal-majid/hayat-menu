@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hayat Phones · install</title><meta name="robots" content="noindex">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+body{margin:0;font:16px/1.5 system-ui,-apple-system,sans-serif;background:#f5f0e4;color:#2b2116}
+main{max-width:520px;margin:0 auto;padding:22px 18px 40px}
+h1{font-size:26px;margin:4px 0 2px}.sub{color:#7a6a55;font-size:14px}
+.big{display:block;text-align:center;background:#2f7d32;color:#fff;text-decoration:none;font-size:20px;font-weight:700;padding:18px;border-radius:14px;margin:18px 0 8px}
+.v{text-align:center;color:#7a6a55;font-size:13px;margin-bottom:16px}
+ol{padding-left:20px}li{margin:8px 0}.card{background:#fffaf0;border:1px solid #e3d8c3;border-radius:14px;padding:12px 16px;margin:14px 0}
+code{background:#efe6d3;padding:1px 5px;border-radius:5px}
+#qr img{width:200px;height:200px;background:#fff;padding:8px;border-radius:10px}
+</style></head><body><main>
+<h1>📲 Hayat Phones</h1>
+<div class="sub">The shop-phone app (Android). One app for every shop phone: cashier, order-taking (delivery orders) or dining. The pairing code decides which.</div>
+<a class="big" id="dl" href="apk/hayat-phones.apk" download="hayat-phones.apk" type="application/vnd.android.package-archive">⬇ Download the app</a>
+<div class="v" id="ver">Android 8 or newer</div>
+<div class="card"><b>Install</b><ol>
+<li>Tap <b>Download the app</b>. If Chrome warns about the file, tap <b>Download anyway</b>.</li>
+<li>Tap the download (or Files → Downloads → <code>hayat-phones.apk</code>) → <b>Install</b>. If Android asks, allow <b>Install unknown apps</b> for Chrome, press Back, then Install again.</li>
+<li>Already have an older Hayat Phones that will not update? In the app tap <b>Allow uninstall again</b>, remove it, then install this one.</li></ol></div>
+<div class="card"><b>Set up</b><ol>
+<li>On the owner's PC: <b>📞 Phones → Phones &amp; setup</b> → pick what the phone is for → make a code.</li>
+<li>Open Hayat Phones on the phone and type the 6-digit code.</li>
+<li>The app opens each setting it needs, one after another, and says what to tap. Allow it and press <b>Back</b> to go to the next.</li>
+<li>Android 13+: if a screen is grey or says “Restricted setting”: App info → <b>⋮</b> (top right) → <b>Allow restricted settings</b> → Back.</li>
+<li>At the end tap <b>📖 How this app runs</b> and do the battery steps for that phone.</li></ol></div>
+<div class="card"><b>On a computer?</b> Scan this with the phone:<div id="qr"></div></div>
+<script src="assets/qr.js"></script>
+<script>
+(function(){ var u=document.getElementById('dl').href;
+  try{ document.getElementById('qr').innerHTML='<img alt="QR" src="'+window.qrSvg(location.href.split('?')[0],200)+'">'; }catch(e){}
+  fetch('apk/phones-version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
+    document.getElementById('ver').textContent='Version '+j.name+' · built '+new Date(j.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' · Android 8 or newer';
+  }).catch(function(){});
+})();
+</script>
+</main></body></html>
