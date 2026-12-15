@@ -50,7 +50,7 @@ public class PhoneService extends Service {
   private static final int RATE = 16000;
   private static final int CHUNK_SEC = 30;
 
-  private static PhoneService me;
+  static volatile PhoneService me;
   public static volatile String state = "not running";
   public static volatile boolean micOk = false, recording = false;
   public static volatile String fgApp = "";
@@ -95,6 +95,7 @@ public class PhoneService extends Service {
     boolean ui = intent != null && intent.getBooleanExtra("ui", false);
     goForeground(ui);
     soon(1000);
+    BootReceiver.watch(this);   // 15-minute watchdog alarm: restarts us if the battery saver kills the service
     return START_STICKY;
   }
 
