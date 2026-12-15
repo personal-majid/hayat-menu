@@ -116,11 +116,24 @@ function draw(){
   $('main').innerHTML=h;
 }
 
+/* v436: sign in with the SAME name + office code as the owner app. A browser where the owner app is signed in
+   (localStorage hayat-owner-me) gets in by itself. The old owner claim / invite code stay under "Other ways". */
+let PEOPLE=null, AUTOTRY=false;
+async function autoLogin(){ if(TOK||AUTOTRY) return; AUTOTRY=true; let me=null; try{ me=JSON.parse(localStorage.getItem('hayat-owner-me')||'null'); }catch(e){}
+  if(!me||!me.crew||!me.code) return;
+  try{ const r=await fetch(API+'/owner/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({crew:me.crew,code:me.code})}).then(r=>r.json());
+    if(r.tok){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); load(); } }catch(e){} }
+async function peopleLoad(){ if(PEOPLE) return; try{ PEOPLE=(await fetch(API+'/owner/people').then(r=>r.json())).people||[]; }catch(e){ PEOPLE=[]; } draw(); }
 function setupOwner(){
-  return `<div class="card"><h2>📲 Install the phone app</h2><p class="sub">On the Android phone open <a href="apk.html"><b>apk.html</b></a> (no sign-in) or download <a href="${APK}">hayat-phones.apk</a> straight away.</p></div><div class="card"><h2>Make this browser the owner</h2>
-  <p class="sub">The phone logs are private: only browsers made "owner" here can read them. The first one is made with this button (it works only once). Add more owners later from Phones & setup.</p>
-  <input id="ownName" placeholder="Your name" value="Majid"> <button class="pri" id="claim">Make this browser the owner</button></div>
-  <div class="card"><h2>Already have an owner invite code?</h2><input id="invCode" inputmode="numeric" placeholder="6-digit code"> <button id="useInv">Use code</button></div>`;
+  peopleLoad(); autoLogin();
+  const P=PEOPLE||[];
+  return `<div class="card"><h2>Sign in</h2><p class="sub">Same name and code as the owner app.</p>
+  ${PEOPLE===null?'<div class="sub">Loading…</div>':`<select id="lgWho">${P.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+  <input id="lgCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Your code"> <button class="pri" id="lgGo">Sign in</button>`}</div>
+  <div class="card"><h2>📲 Install the phone app</h2><p class="sub">On the Android phone open <a href="apk.html"><b>apk.html</b></a> (no sign-in needed).</p></div>
+  <details class="card"><summary>Other ways in</summary>
+  <p class="sub">Owner invite code (from a signed-in browser):</p><input id="invCode" inputmode="numeric" placeholder="6-digit code"> <button id="useInv">Use code</button>
+  <p class="sub" style="margin-top:10px">First owner ever (works once):</p><input id="ownName" placeholder="Your name" value="Majid"> <button id="claim">Make this browser the owner</button></details>`;
 }
 
 function rowCall(c,extra){
@@ -311,6 +324,8 @@ document.addEventListener('click',async e=>{
     if(D.wa){ ST.wa=D.wa; draw(); return; }
     if(D.hx){ ST.hist=null; draw(); return; }
     if(D.num){ const r=await api('/owner/number?n='+encodeURIComponent(D.num)); ST.hist={num:D.num,...r}; if(ST.tab==='today') ST.tab='calls'; draw(); const h=$('histCard'); if(h) h.scrollIntoView({behavior:'smooth'}); return; }
+    if(b.id==='lgGo'){ const r=await fetch(API+'/owner/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({crew:$('lgWho').value,code:$('lgCode').value.trim()})}).then(r=>r.json()); ST.typing=false;
+      if(r.tok){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); ST.err=''; load(); } else { ST.err=r.error||'Could not sign in'; draw(); } return; }
     if(b.id==='claim'){ const r=await fetch(API+'/owner/claim',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('ownName').value})}).then(r=>r.json()); if(r.tok){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); ST.tab='phones'; load(); } else { ST.err=r.error||'failed'; draw(); } return; }
     if(b.id==='useInv'){ const r=await fetch(API+'/pair',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:$('invCode').value.trim(),name:'Owner'})}).then(r=>r.json()); if(r.tok&&r.owner){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); load(); } else { ST.err=r.error||'That is a phone code, not an owner code.'; draw(); } return; }
     if(b.id==='mkCode'){ const role=$('newRole').value, name=$('newName').value.trim()||ROLE[role]; const r=await api('/owner/pair',{role,name}); ST.code={...r,role,name}; draw(); return; }

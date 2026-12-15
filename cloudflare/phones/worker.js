@@ -45,6 +45,14 @@ function cors(req) {
 const json = (req, x, st = 200) => new Response(JSON.stringify(x), { status: st, headers: { 'content-type': 'application/json', ...cors(req) } });
 const bearer = req => (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
 
+/* v436: read the staff records of the Hayat Firestore (rules are open; the web key is public in the site's config.js) */
+let FBKEY = '';
+async function fbKey() { if (FBKEY) return FBKEY; const t = await (await fetch('https://personal-majid.github.io/hayat-menu/config.js', { cf: { cacheTtl: 3600 } })).text(); const m = t.match(/apiKey\s*:\s*["']([^"']+)["']/); FBKEY = m ? m[1] : ''; return FBKEY; }
+const FSD = 'https://firestore.googleapis.com/v1/projects/h-menu/databases/(default)/documents/';
+const fv = v => v == null ? null : 'stringValue' in v ? v.stringValue : 'booleanValue' in v ? v.booleanValue : 'integerValue' in v ? String(v.integerValue) : null;
+async function crewDoc(id) { if (!/^[\w-]{1,40}$/.test(id)) return null; const r = await fetch(FSD + 'crew/' + id + '?key=' + await fbKey()); if (!r.ok) return null; const f = (await r.json()).fields || {}; return { name: fv(f.name), role: fv(f.role), code: fv(f.code), off: fv(f.off) === true }; }
+async function crewList() { const r = await fetch(FSD + 'crew/_list?key=' + await fbKey()); if (!r.ok) return []; const j = await r.json(), v = (((j.fields || {}).people || {}).arrayValue || {}).values || [];
+  return v.map(x => x.mapValue.fields || {}).filter(f => (fv(f.role) === 'office' || !fv(f.role)) && fv(f.off) !== true)   /* the list may leave the role blank; /owner/login checks the real record */.map(f => ({ id: fv(f.id), name: fv(f.name) })); }
 async function kvGet(db, k, d) { const r = await db.prepare('SELECT v FROM kv WHERE k=?').bind(k).first(); return r ? JSON.parse(r.v) : d; }
 async function kvSet(db, k, v) { await db.prepare('INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)').bind(k, JSON.stringify(v)).run(); }
 
@@ -55,6 +63,22 @@ export default {
     try {
       await ready(db);
       if (p === '/' ) return json(req, { ok: true, app: 'hayat-phones' });
+
+      // ---------- v436: owner sign-in with the SAME office name + code as the owner app (crew/{id} in Firestore h-menu) ----------
+      if (p === '/owner/people') {   // office names only (never codes), for the sign-in list
+        const L = await crewList(); return json(req, { people: L });
+      }
+      if (p === '/owner/login' && req.method === 'POST') {
+        const b = await req.json().catch(() => ({})), crew = s(b.crew, 40), code = s(b.code, 12);
+        if (!crew || !/^\d{3,8}$/.test(code)) return json(req, { error: 'Pick your name and type your code.' }, 400);
+        const k = 'lf:' + crew + ':' + new Date().toISOString().slice(0, 13), fails = await kvGet(db, k, 0);
+        if (fails >= 8) return json(req, { error: 'Too many wrong codes. Try again in an hour.' }, 429);
+        const c = await crewDoc(crew);
+        if (!c || c.off || c.role !== 'office' || String(c.code || '') !== code) { await kvSet(db, k, fails + 1); return json(req, { error: c && c.role !== 'office' ? 'Only office staff can open the phone logs.' : 'Wrong name or code.' }, 403); }
+        const tok = 'o_' + rnd(24);
+        await db.prepare('INSERT INTO owners(tok,name,at) VALUES(?,?,?)').bind(tok, s(c.name || crew, 40) + ' (sign-in)', Date.now()).run();
+        return json(req, { tok, name: c.name || crew });
+      }
 
       // ---------- pairing (no token yet) ----------
       if (p === '/owner/claim' && req.method === 'POST') {
