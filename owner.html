@@ -867,7 +867,7 @@ details.moreg>.grid,details.moreg>.kpis{padding:10px 10px 12px}
   <span class="live" id="pc" hidden><i></i><span></span></span>
   <button class="tb bell" id="bell" type="button" title="sound + banner for every new bill and every void">🔔</button>
   <span class="live" id="live"><i></i><span>connecting…</span></span>
-  <button class="tb tblbtn" id="ordBtn" type="button" title="new orders, last 60 min">🧾<i id="ordN" hidden></i></button><button class="tb tblbtn" id="tblBtn" type="button" title="live tables and counter">🍽<i id="tblN" hidden></i></button><a class="tb" href="./hub.html" style="text-decoration:none" title="every app · Ctrl+K">⌂ Apps</a><span class="vertag" id="verTag" title="app version"></span>
+  <button class="tb tblbtn" id="ordBtn" type="button" title="new orders, last 60 min">🧾<i id="ordN" hidden></i></button><button class="tb tblbtn" id="tblBtn" type="button" title="live tables and counter">🍽<i id="tblN" hidden></i></button><a class="tb" href="./apk.html" style="text-decoration:none" title="install the shop-phone app (Android)">📲 App</a><a class="tb" href="./hub.html" style="text-decoration:none" title="every app · Ctrl+K">⌂ Apps</a><span class="vertag" id="verTag" title="app version"></span>
 </div>
 <div class="wrap" id="main"><div class="note">Loading…</div></div>
 <div id="dock">
@@ -900,7 +900,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v436';
+const BOARD='v437';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
