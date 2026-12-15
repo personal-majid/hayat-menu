@@ -171,6 +171,12 @@ export default {
           await kvSet(db, 'fast:' + s(b.id, 20), Date.now() + 5 * 60e3);   // the owner is driving: that phone checks in every few seconds for 5 min
           return json(req, { cid });
         }
+        if (p === '/owner/stop') {   // v439: owner stops driving: the phone goes back to its normal 2-minute check-in, queued commands are dropped
+          const id = s(b.id, 20);
+          await kvSet(db, 'fast:' + id, 0);
+          await db.prepare(`UPDATE cmds SET state='done', result='stopped by the owner', done=? WHERE dev=? AND state='queued'`).bind(Date.now(), id).run();
+          return json(req, { ok: true });
+        }
         if (p === '/owner/cmds') {
           const dev = s(url.searchParams.get('id'), 20);
           const r = await db.prepare('SELECT cid,cmd,arg,at,state,result,blob,done FROM cmds WHERE dev=? ORDER BY at DESC LIMIT 60').bind(dev).all();

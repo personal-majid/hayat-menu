@@ -47,6 +47,7 @@ public class Cmd {
       case "get": return get(c, arg, cid);
       case "info": return info(c);
       case "update": return Upd.install(c);
+      case "robotoff": { Robot r = Robot.me; if (r == null) return "robot was already off"; r.disableSelf(); return "robot turned off — turn it on again on the phone (Accessibility → Hayat Phones)"; }
       case "shot": case "tap": case "hold": case "swipe": case "key": case "type": case "open": return robot(c, cmd, arg, cid);
     }
     return "unknown command: " + cmd;

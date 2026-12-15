@@ -32,6 +32,11 @@ input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-ra
 .code{font-size:40px;letter-spacing:6px;font-weight:700;text-align:center;margin:8px 0}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#lbar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--ac);z-index:99;transition:width .3s,opacity .3s;opacity:0}#lbar.on{opacity:1;width:70%;transition:width 4s ease-out}
+button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{content:"";display:inline-block;width:11px;height:11px;margin-left:6px;vertical-align:-1px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 10px}.pk button{border-radius:12px;text-align:left;padding:8px 10px;line-height:1.3}.pk b{display:block}.pk small{opacity:.8}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#c23}.dot.ok{background:#2a8f4a}
 .empty{color:var(--mute);padding:10px 0}
 .err{background:#fde7e4;color:#7a1a12;padding:8px 10px;border-radius:9px;margin-bottom:10px}
 </style>
@@ -65,7 +70,9 @@ const ago=ms=>{ const m=Math.round((Date.now()-ms)/60000); return m<1?'now':m<60
 const n10=s=>String(s||'').replace(/\D/g,'').slice(-10);
 const dur=s=>s<60?s+' s':Math.floor(s/60)+' min '+(s%60)+' s';
 
-async function api(path,body){
+let INFL=0; function lbar(d){ INFL=Math.max(0,INFL+d); let e=document.getElementById('lbar'); if(!e){ e=document.createElement('div'); e.id='lbar'; document.body.appendChild(e); } if(INFL>0) e.className='on'; else { e.style.width='100%'; setTimeout(()=>{ e.className=''; e.style.width=''; },250); } }
+async function api(path,body){ lbar(1); try{ return await api0(path,body); } finally{ lbar(-1); } }
+async function api0(path,body){
   const o={headers:{authorization:'Bearer '+TOK}};
   if(body!==undefined){ o.method='POST'; o.headers['content-type']='application/json'; o.body=JSON.stringify(body); }
   const r=await fetch(API+path,o); const j=await r.json().catch(()=>({error:'HTTP '+r.status}));
@@ -205,12 +212,25 @@ function pgSms(){
 }
 
 const LANG={ml:'Malayalam',en:'English',hi:'Hindi',ta:'Tamil',bn:'Bengali',mni:'Manipuri',ne:'Nepali',ur:'Urdu',ar:'Arabic'};
+/* v439: why a phone is (not) recording — each thing that must be true, in plain words */
+function talkWhy(){
+  const din=ST.devs.filter(d=>d.role==='dining');
+  if(!din.length) return `<div class="err">No phone records table talk yet: none is set as <b>Dining area</b>. Go to <b>Phones &amp; setup</b> → on the phone tap <b>Dining area</b> → under Table talk tap <b>Always</b> (or “While an app is open” and pick the app). Tap <b>Keep audio 7 days</b> if you want to listen, not only read.</div>`;
+  return din.map(d=>{ const b=d.hb||{}, c=d.cfg||{}, q=Date.now()-d.seen>15*60e3, keep=c.keep&&c.keep>Date.now();
+    const L=[[c.rec&&c.rec!=='off', c.rec==='on'?'Recording: always':c.rec==='app'?'Recording: while '+(c.app||'an app — pick it!')+' is open':'Recording is OFF — tap Always or While an app is open (Phones & setup)'],
+      [!!b.mic,'Microphone allowed on the phone'+(b.mic?'':' — open Hayat Phones on it and allow the mic')],
+      [c.rec!=='app'||!!b.usage,'App usage access'+(c.rec==='app'&&!b.usage?' — needed for “while an app is open”':'')],
+      [!q,q?'Phone quiet since '+ago(d.seen)+' — open Hayat Phones on it':'Phone is on'],
+      [keep,keep?'Audio kept 7 days (▶ Play works)':'Audio NOT kept — only the text. Tap “Keep audio 7 days” to listen']];
+    return `<div class="row" style="display:block"><b>${esc(d.name)}</b><div>${L.map(x=>`<div class="sub ${x[0]?'ok':'bad'}">${x[0]?'✓':'✗'} ${esc(x[1])}</div>`).join('')}</div><div class="sub">Only pieces with at least 4 s of speech are kept; quiet moments are skipped. Text comes ~1 min after.</div></div>`; }).join('');
+}
 function pgTalk(){
   const T=ST.data.talk.filter(t=>devOk(t.dev));
   const by={}; T.forEach(t=>{ const l=t.lang||'?'; by[l]=(by[l]||0)+t.sec; });
   const tot=Object.values(by).reduce((a,b)=>a+b,0)||1;
   return `<div class="card"><h2>🎙 Table talk · ${T.length} pieces · ${Math.round(tot/60)} min</h2>
    <p class="sub">Dining phones record while the order app is open (set per phone in Phones & setup), skip quiet moments, and turn speech into text. Used today: ${ST.mins} of ${ST.cap} free minutes.</p>
+   ${talkWhy()}
    <div class="chips">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([l,s])=>`<span class="tag">${esc(LANG[l]||l)} ${Math.round(s*100/tot)}%</span>`).join('')}</div>
    ${T.length?T.map(t=>`<div class="row"><div class="t">${tm(t.at)}<br><span class="sub">${Math.round(t.sec)} s</span></div><div class="m"><span class="tag">${esc(LANG[t.lang]||t.lang||'?')}</span> <span class="sub">${esc(devName(t.dev))}</span>
      <div class="txt">${esc(t.text)||'<span class="sub">(no words heard)</span>'}</div>${t.audio?`<button data-aud="${t.dev}|${t.id}" style="margin-top:4px">▶ Play</button>`:''}</div></div>`).join(''):'<div class="empty">Nothing recorded this day.</div>'}
@@ -222,8 +242,10 @@ function pgRemote(){
   if(!ST.devs.length) return '<div class="card empty">No phones yet. Add one in Phones & setup.</div>';
   const sel=ST.rsel||ST.devs[0].id, d=ST.devs.find(x=>x.id===sel)||ST.devs[0];
   const old=Date.now()-d.seen>15*60e3, b=d.hb||{};
-  let h=`<div class="card"><h2>Reach a phone</h2>
-   <div class="chips">${ST.devs.map(x=>`<button data-rsel="${x.id}" class="${x.id===sel?'on':''}">${esc(x.name)}</button>`).join('')}</div>
+  const live=Date.now()-ST.rlive<5*60e3;
+  let h=`<div class="card"><h2>Which phone? <span class="sub">· ${ST.devs.length} phone${ST.devs.length>1?'s':''}</span></h2>
+   <div class="pk">${ST.devs.map(x=>{ const q=Date.now()-x.seen>15*60e3, hb=x.hb||{}; return `<button data-rsel="${x.id}" class="${x.id===sel?'on':''}"><b><span class="dot ${q?'':'ok'}"></span>${esc(x.name)}</b><small>${ROLE[x.role]||x.role} · ${q?'quiet '+ago(x.seen):'on now'}${hb.robot?' · 🤖':''}</small></button>`; }).join('')}</div>
+   ${live?`<div class="chips"><span class="sub ok" style="align-self:center">● Remote is on for ${esc(d.name)} (checks in every ~6 s)</span><button class="dng" data-rstop="${d.id}">■ Stop remote</button></div>`:`<div class="sub">Remote is off. Any button below starts it for 5 minutes; it stops by itself after that.</div>`}
    <div class="sub">${esc(b.model||'')} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.files?' · <span class="ok">all files ✓</span>':' · <span class="warn">all-files access off</span>'}${b.admin?' · <span class="ok">uninstall blocked</span>':''}</div>
    ${old?'<div class="sub bad">This phone is quiet — a command will run when it comes back online.</div>':''}
    <div class="chips" style="margin-top:8px">
@@ -263,6 +285,7 @@ function robotCard(d,b){
   return `<div class="card"><h2>🤖 Robot · drive the phone</h2>
    ${b.robot?'<div class="sub ok">Robot is on on this phone.</div>':`<div class="sub warn">Robot is off. On the phone: Hayat Phones → “Remote control (robot)” → Accessibility → Hayat Phones → On (grey? App info → ⋮ → Allow restricted settings first). Commands below will say “need: robot off” until then.</div>`}
    <div class="chips" style="margin-top:8px"><button data-cmd="shot|" class="pri">📸 Show the screen</button>${RK.map(k=>`<button data-cmd="key|${k[0]}">${k[1]}</button>`).join('')}</div>
+   ${b.robot?`<div class="chips"><button class="dng" data-cmd="robotoff|">⏻ Turn the robot off on this phone</button></div>`:''}
    <div class="chips" style="margin-top:6px"><input id="rtype" placeholder="type into the box that has the cursor" style="flex:1;min-width:180px"><button data-rtype="1">Type</button></div>
    ${pend?`<div class="sub">⏳ ${pend} waiting for the phone… (the first one can take up to 2 min; after that the phone checks in every ~6 s for 5 min)</div>`:''}
    ${sh?`<div class="sub">${esc(sh.did||'screen')} · ${tm(sh.at)} · tap the picture = tap the phone · drag = swipe · hold 0.8 s = long press</div>
@@ -314,7 +337,10 @@ function pgPhones(){
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button,[data-tab]'); if(!b) return;
-  const D=b.dataset;
+  const D=b.dataset, SP=setTimeout(()=>{ const x=b.isConnected?b:null; if(x) x.classList.add('ld'); },120);   // a button that takes a moment shows a spinner
+  try{ await click1(b,D); } finally{ clearTimeout(SP); b.classList.remove('ld'); }
+});
+async function click1(b,D){
   try{
     if(D.tab){ ST.tab=D.tab; localStorage.setItem('hayat-phones-tab',D.tab); ST.hist=null; draw(); if(D.tab==='remote'){ if(!ST.rsel&&ST.devs[0]) ST.rsel=ST.devs[0].id; remoteLoad(); } return; }
     if(D.d){ const t=Date.parse(ST.day+'T12:00:00Z')+(+D.d)*864e5; ST.day=new Date(t).toISOString().slice(0,10); load(); return; }
@@ -335,18 +361,20 @@ document.addEventListener('click',async e=>{
     if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
     if(D.aud){ const [dev,id]=D.aud.split('|'); const r=await fetch(`${API}/owner/audio?dev=${dev}&id=${id}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok){ alert('Audio is gone (clips are kept 7 days).'); return; } new Audio(URL.createObjectURL(await r.blob())).play(); return; }
     if(b.id==='delTalk'){ if(b.dataset.sure){ const r=await api('/owner/deltalk',{before:dayStart(biz(Date.now()))}); alert(r.deleted+' pieces deleted.'); load(); } else { b.dataset.sure=1; b.textContent='Tap again: delete'; } return; }
-    if(D.rsel){ ST.rsel=D.rsel; ST.rcmds=null; await remoteLoad(); return; }
+    if(D.rsel){ ST.rsel=D.rsel; ST.rcmds=null; ST.shot=null; draw(); await remoteLoad(); return; }
+    if(D.rstop){ await api('/owner/stop',{id:D.rstop}); ST.rlive=0; ST.shot=null; await remoteLoad(); toast('Remote stopped. The phone is back to its normal check-in.'); return; }
     if(D.rtype){ const i=$('rtype'), v=i?i.value:''; if(i) i.value=''; ST.typing=false; if(v) await robotDo('type',v); return; }
-    if(D.cmd){ const [cmd,arg]=D.cmd.split('|'); if(/^(shot|key)$/.test(cmd)) ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd,arg:arg||''}); await remoteLoad(); return; }
-    if(D.files!==undefined){ await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'files',arg:D.files}); await remoteLoad(); return; }
-    if(D.get){ await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'get',arg:D.get}); await remoteLoad(); return; }
+    if(D.cmd){ const [cmd,arg]=D.cmd.split('|'); ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd,arg:arg||''}); await remoteLoad(); return; }
+    if(D.files!==undefined){ ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'files',arg:D.files}); await remoteLoad(); return; }
+    if(D.get){ ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'get',arg:D.get}); await remoteLoad(); return; }
     if(b.id&&b.dataset.rref){ await remoteLoad(); return; }
     if(D.dl){ let fn='file',ct=''; try{ const m=JSON.parse(D.meta); fn=m.fn||'file'; ct=m.ct||''; }catch(e){}
       const r=await fetch(`${API}/owner/file?cid=${D.dl}&fn=${encodeURIComponent(fn)}&ct=${encodeURIComponent(ct)}`,{headers:{authorization:'Bearer '+TOK}});
       if(!r.ok){ alert('File is gone (kept 7 days).'); return; }
       const u=URL.createObjectURL(await r.blob()), a=document.createElement('a'); a.href=u; a.download=fn; a.click(); setTimeout(()=>URL.revokeObjectURL(u),9000); return; }
   }catch(err){ ST.err=err.message; draw(); }
-});
+}
+function toast(t){ let e=document.getElementById('tst'); if(!e){ e=document.createElement('div'); e.id='tst'; e.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:999px;z-index:99;max-width:92vw;font-size:14px'; document.body.appendChild(e); } e.textContent=t; e.style.display='block'; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display='none',3500); }
 document.addEventListener('change',async e=>{
   const t=e.target;
   if(t.id==='dPick'&&t.value){ ST.day=t.value; load(); }
