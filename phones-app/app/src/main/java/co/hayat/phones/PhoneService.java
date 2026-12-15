@@ -53,6 +53,7 @@ public class PhoneService extends Service {
   static volatile PhoneService me;
   public static volatile String state = "not running";
   public static volatile boolean micOk = false, recording = false;
+  static volatile int lastLevel = 0;
   public static volatile String fgApp = "";
   public static volatile long lastSync = 0;
   public static volatile String lastErr = "";
@@ -212,7 +213,7 @@ public class PhoneService extends Service {
         long at = System.currentTimeMillis();
         String app = fgApp;
         java.io.ByteArrayOutputStream pcm = new java.io.ByteArrayOutputStream(RATE * 2 * CHUNK_SEC);
-        int frames = 0, voiced = 0;
+        int frames = 0, voiced = 0; double peak = 0;
         int piece = live() ? 8 : CHUNK_SEC;                      // live: 8-s pieces so the text shows within ~15 s
         while (recWanted && frames < piece * 20) {
           int n = ar.read(frame, 0, frame.length);
@@ -221,11 +222,13 @@ public class PhoneService extends Service {
           byte[] b = new byte[n * 2];
           for (int k = 0; k < n; k++) { short v = frame[k]; sum += (double) v * v; b[2 * k] = (byte) v; b[2 * k + 1] = (byte) (v >> 8); }
           pcm.write(b, 0, b.length);
-          if (Math.sqrt(sum / n) > 500) voiced++;
+          double rms = Math.sqrt(sum / n); if (rms > peak) peak = rms;
+          if (rms > (live() ? 180 : 500)) voiced++;
           frames++;
         }
         // keep a piece only when people were talking for at least ~4 s of it
-        if (live() ? frames >= 20 && voiced >= 16 : frames >= 60 && voiced >= 80) saveWav(pcm.toByteArray(), at, frames / 20, app);
+        lastLevel = (int) peak;   // loudest 50 ms of the last piece, shown on the owner's page (silence ~50, talk nearby 500-3000)
+        if (live() ? frames >= 20 && voiced >= 6 : frames >= 60 && voiced >= 80) saveWav(pcm.toByteArray(), at, frames / 20, app);
       }
     } catch (Exception e) {
       lastErr = "rec: " + e.getMessage();
@@ -308,7 +311,7 @@ public class PhoneService extends Service {
      .put("robot", Robot.on()).put("inst", Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()).put("updMsg", st.s("upd_msg", ""))
      .put("calls", Collect.can(this, Manifest.permission.READ_CALL_LOG)).put("sms", Collect.can(this, Manifest.permission.READ_SMS))
      .put("contacts", Collect.can(this, Manifest.permission.READ_CONTACTS)).put("mic", Collect.can(this, Manifest.permission.RECORD_AUDIO))
-     .put("notes", MainActivity.notesOn(this)).put("usage", MainActivity.usageOn(this)).put("micOk", micOk).put("rec", recording)
+     .put("notes", MainActivity.notesOn(this)).put("usage", MainActivity.usageOn(this)).put("micOk", micOk).put("rec", recording).put("lvl", lastLevel)
      .put("files", Cmd.allFiles(this)).put("admin", isAdmin())
      .put("fg", fgApp).put("wait", st.waiting()).put("clips", Store.clips(this).size()).put("err", lastErr)
      .put("lastNote", NoteListener.lastAt);

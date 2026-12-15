@@ -276,7 +276,7 @@ function lvPlan(d,on){ const c=(d&&d.cfg)||{}, rush=c.lv==='rush', w=(c.lwin||'1
 function lvCard(){
   const lv=ST.lv, on=lv.until>Date.now(), d=ST.devs.find(x=>x.id===lv.dev), b=(d&&d.hb)||{}, L=lv.dev?lvLines():[];
   const st=!lv.dev?'':!on?'':!d||Date.now()-d.seen>3*60e3?'<span class="warn">⏳ waiting for the phone to check in (up to 2 min the first time)…</span>'
-    :b.rec?'<span class="ok">● listening now</span>':b.micOk===false?'<span class="bad">Mic not ready — open Hayat Phones once on that phone (Android only lets the mic start after the app was on screen), and allow the Microphone line.</span>'
+    :b.rec?`<span class="ok">● listening now</span>${b.lvl!=null?` · loudness ${b.lvl}${b.lvl<180?' (very quiet — move closer / check the phone\'s mic is not blocked in Quick settings)':''}`:''}`:b.micOk===false?'<span class="bad">Mic not ready — open Hayat Phones once on that phone (Android only lets the mic start after the app was on screen), and allow the Microphone line.</span>'
     :'<span class="warn">⏳ starting the mic…</span>';
   return `<div class="card lvc"><h2>🎙 Listen to a phone</h2>
    <p class="sub">1 · pick the phone  2 · Start (or let it start by itself in the rush hours)  3 · words appear below, newest on top, 10–20 s after they are said. 🔊 Hear it plays the sound too. Manipuri comes out as rough Bengali / Hindi letters (the speech reader does not know it).</p>
