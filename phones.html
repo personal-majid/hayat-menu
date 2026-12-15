@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Hayat · Phones</title>
+<style>
+:root{--bg:#f5f0e4;--card:#fffdf7;--ink:#2b2116;--mute:#7a6a55;--line:#e4dccb;--ac:#8a5a1f;--ok:#2f7d32;--bad:#b3261e;--warn:#b26a00;--wa:#1f8f4e;--blue:#2457a6}
+@media (prefers-color-scheme:dark){:root{--bg:#17130e;--card:#221c15;--ink:#f1e9da;--mute:#b3a48c;--line:#3a3127;--ac:#e0a85a;--ok:#7cc47f;--bad:#f2867e;--warn:#f0b050;--wa:#5fd08f;--blue:#8fb3f0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 12px 0}
+.top{display:flex;align-items:center;gap:8px}.top h1{font-size:19px;margin:0;flex:1}.top a{color:var(--ac);text-decoration:none;font-size:14px}
+.day{display:flex;align-items:center;gap:6px;margin:8px 0;flex-wrap:wrap}.day input{min-width:0;flex:1 1 130px}#devSel{flex:1 1 110px;min-width:0}.tabs button{white-space:nowrap;flex:none}.day button,.day input{font:inherit}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}.tabs::-webkit-scrollbar{display:none}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}button.dng{color:var(--bad)}
+main{padding:10px 12px 60px;max-width:1100px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 8px}.sub{color:var(--mute);font-size:13px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.k{border:1px solid var(--line);border-radius:12px;padding:8px}.k b{display:block;font-size:22px}.k span{color:var(--mute);font-size:12px}
+.k.bad b{color:var(--bad)}.k.ok b{color:var(--ok)}
+.row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{color:var(--mute);font-size:13px;min-width:62px}.row .m{flex:1;min-width:0}.row .r{text-align:right;font-size:13px;color:var(--mute)}
+.num{font-weight:600}.num a{color:inherit}.tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 7px;margin-left:4px;border:1px solid var(--line);color:var(--mute)}
+.tag.bad{color:var(--bad);border-color:var(--bad)}.tag.ok{color:var(--ok);border-color:var(--ok)}.tag.wa{color:var(--wa);border-color:var(--wa)}.tag.warn{color:var(--warn);border-color:var(--warn)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:6px}.bars div{flex:1;display:flex;flex-direction:column-reverse;gap:1px}
+.bars i{display:block;background:var(--ok);border-radius:2px}.bars i.ms{background:var(--bad)}.hx{display:flex;gap:3px;font-size:10px;color:var(--mute)}.hx span{flex:1;text-align:center}
+.txt{white-space:pre-wrap;word-break:break-word}
+input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);max-width:100%}
+.code{font-size:40px;letter-spacing:6px;font-weight:700;text-align:center;margin:8px 0}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.empty{color:var(--mute);padding:10px 0}
+.err{background:#fde7e4;color:#7a1a12;padding:8px 10px;border-radius:9px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>📞 Phones</h1><a href="owner.html">Owner app</a><a href="hub.html">⌂ Apps</a></div>
+  <div class="day" id="dayBar"></div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main id="main"><div class="empty">Loading…</div></main>
+<script src="nav.js"></script>
+<script>
+(function(){
+'use strict';
+const API=(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).get('api'))||'https://hayat-phones.majidkhn.workers.dev';   /* ?api= only for local tests */
+const APK='https://github.com/personal-majid/hayat-menu/releases/download/phones-latest/hayat-phones.apk';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TOK=localStorage.getItem('hayat-phones-own')||'';
+const ST={tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false};
+const TABS=[['today','Today'],['calls','Calls'],['wa','WhatsApp & alerts'],['sms','SMS'],['talk','Table talk'],['phones','Phones & setup']];
+const ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
+const TYPE={in:['Answered','ok'],out:['Called out',''],missed:['Missed','bad'],rejected:['Cut / rejected','bad'],blocked:['Blocked',''],voicemail:['Voicemail','warn'],elsewhere:['Answered elsewhere','']};
+
+/* business day: 05:00 India time to 05:00 */
+function biz(ms){ return new Date(ms+5.5*3600e3-5*3600e3).toISOString().slice(0,10); }
+function dayStart(d){ return Date.parse(d+'T05:00:00+05:30'); }
+const tm=ms=>new Date(ms).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
+const ago=ms=>{ const m=Math.round((Date.now()-ms)/60000); return m<1?'now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'; };
+const n10=s=>String(s||'').replace(/\D/g,'').slice(-10);
+const dur=s=>s<60?s+' s':Math.floor(s/60)+' min '+(s%60)+' s';
+
+async function api(path,body){
+  const o={headers:{authorization:'Bearer '+TOK}};
+  if(body!==undefined){ o.method='POST'; o.headers['content-type']='application/json'; o.body=JSON.stringify(body); }
+  const r=await fetch(API+path,o); const j=await r.json().catch(()=>({error:'HTTP '+r.status}));
+  if(r.status===401&&/owner/.test(j.error||'')){ TOK=''; localStorage.removeItem('hayat-phones-own'); }
+  if(j.error) throw new Error(j.error); return j;
+}
+
+async function load(){
+  if(!TOK) return draw();
+  ST.busy=true;
+  try{
+    const from=dayStart(ST.day), to=from+864e5;
+    const [d,x]=await Promise.all([api('/owner/devices'),api(`/owner/data?from=${from}&to=${to}`)]);
+    ST.devs=d.devices; ST.mins=d.mins; ST.cap=d.cap; ST.data=x; ST.err='';
+  }catch(e){ ST.err=e.message; }
+  ST.busy=false; draw();
+}
+
+function devName(id){ const d=ST.devs.find(x=>x.id===id); return d?d.name:id; }
+function devOk(id){ return !ST.dev||ST.dev===id; }
+
+/* who called back: a later call to / from the same number on ANY shop phone that actually connected */
+function callbacks(calls){
+  const asc=calls.slice().sort((a,b)=>a.at-b.at), out=[];
+  asc.forEach((c,i)=>{
+    if(c.type!=='missed'&&c.type!=='rejected') return;
+    const k=n10(c.num); if(!k) return;
+    let back=null, tries=1;
+    for(let j=i+1;j<asc.length;j++){ const x=asc[j]; if(n10(x.num)!==k) continue;
+      if(x.type==='missed'||x.type==='rejected'){ tries++; continue; }
+      if(x.type==='out'||(x.type==='in'&&x.dur>0)){ back=x; break; } }
+    out.push({c,back,tries});
+  });
+  // one row per number: its first miss, how many times it rang unanswered
+  const seen={}; return out.filter(o=>{ const k=n10(o.c.num); if(seen[k]) return false; seen[k]=1; return true; });
+}
+
+function draw(){
+  if(ST.typing) return;
+  $('tabs').innerHTML=TOK?TABS.map(t=>`<button data-tab="${t[0]}" class="${ST.tab===t[0]?'on':''}">${t[1]}</button>`).join(''):'';
+  $('dayBar').innerHTML=TOK?`<button data-d="-1">‹</button><input type="date" id="dPick" value="${ST.day}" max="${biz(Date.now())}"><button data-d="1" ${ST.day>=biz(Date.now())?'disabled':''}>›</button>
+    <select id="devSel"><option value="">All phones</option>${ST.devs.map(d=>`<option value="${d.id}" ${ST.dev===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select>
+    <button id="reload">${ST.busy?'…':'↻'}</button>`:'';
+  let h=ST.err?`<div class="err">⚠ ${esc(ST.err)}</div>`:'';
+  if(!TOK) h+=setupOwner();
+  else if(!ST.data) h+='<div class="empty">Loading…</div>';
+  else h+=({today:pgToday,calls:pgCalls,wa:pgWa,sms:pgSms,talk:pgTalk,phones:pgPhones}[ST.tab]||pgToday)();
+  $('main').innerHTML=h;
+}
+
+function setupOwner(){
+  return `<div class="card"><h2>Make this browser the owner</h2>
+  <p class="sub">The phone logs are private: only browsers made "owner" here can read them. The first one is made with this button (it works only once). Add more owners later from Phones & setup.</p>
+  <input id="ownName" placeholder="Your name" value="Majid"> <button class="pri" id="claim">Make this browser the owner</button></div>
+  <div class="card"><h2>Already have an owner invite code?</h2><input id="invCode" inputmode="numeric" placeholder="6-digit code"> <button id="useInv">Use code</button></div>`;
+}
+
+function rowCall(c,extra){
+  const t=TYPE[c.type]||[c.type,''];
+  return `<div class="row"><div class="t">${tm(c.at)}</div><div class="m"><span class="num"><a href="tel:${esc(c.num)}">${esc(c.num||'hidden number')}</a></span>
+   ${c.saved?`<span class="tag ok">${esc(c.name)}</span>`:(c.name?`<span class="tag">${esc(c.name)}</span>`:'<span class="tag warn">not saved</span>')}
+   <div class="sub">${esc(devName(c.dev))}${c.dur?' · '+dur(c.dur):''}${extra||''}</div></div>
+   <div class="r"><span class="tag ${t[1]}">${t[0]}</span><br><button data-num="${esc(c.num)}" style="min-height:28px;padding:2px 8px;margin-top:4px">history</button></div></div>`;
+}
+
+function pgToday(){
+  const C=ST.data.calls.filter(c=>devOk(c.dev)), ins=C.filter(c=>c.type!=='out');
+  const ans=ins.filter(c=>c.type==='in'||c.type==='elsewhere').length, miss=ins.filter(c=>c.type==='missed').length, rej=ins.filter(c=>c.type==='rejected').length;
+  const cb=callbacks(ST.data.calls.filter(c=>devOk(c.dev))), never=cb.filter(o=>!o.back), late=cb.filter(o=>o.back&&o.back.at-o.c.at>15*60e3);
+  const pct=ins.length?Math.round((miss+rej)*100/ins.length):0;
+  const wa=ST.data.notes.filter(n=>/whatsapp/.test(n.app)&&devOk(n.dev)), waCall=wa.filter(n=>/missed (voice|video) call/i.test(n.text+' '+n.title));
+  // by hour, 11 am to 1 am
+  const H=[]; for(let h=11;h<=24;h++) H.push({h:h%24,a:0,m:0});
+  ins.forEach(c=>{ const hh=+new Date(c.at+5.5*3600e3).toISOString().slice(11,13); const b=H.find(x=>x.h===hh); if(b){ if(c.type==='in'||c.type==='elsewhere') b.a++; else b.m++; } });
+  const mx=Math.max(1,...H.map(b=>b.a+b.m));
+  let h=`<div class="card"><h2>Calls coming in · ${ST.day===biz(Date.now())?'today':esc(ST.day)}</h2><div class="kp">
+    <div class="k"><b>${ins.length}</b><span>calls came in</span></div>
+    <div class="k ok"><b>${ans}</b><span>answered</span></div>
+    <div class="k ${miss+rej?'bad':''}"><b>${miss+rej}</b><span>not picked (${pct}%)${rej?` · ${rej} cut`:''}</span></div>
+    <div class="k ${never.length?'bad':'ok'}"><b>${never.length}</b><span>never called back</span></div>
+    <div class="k"><b>${wa.length}</b><span>WhatsApp alerts${waCall.length?` · <span class="bad">${waCall.length} missed WA calls</span>`:''}</span></div></div>
+    <div class="bars">${H.map(b=>`<div title="${b.h}:00 · ${b.a} answered · ${b.m} not picked"><i style="height:${b.a/mx*84}px"></i><i class="ms" style="height:${b.m/mx*84}px"></i></div>`).join('')}</div>
+    <div class="hx">${H.map(b=>`<span>${b.h%12||12}</span>`).join('')}</div><div class="sub">green = answered, red = not picked, by hour</div></div>`;
+  h+=`<div class="card"><h2>🔴 Not picked and never called back (${never.length})</h2><p class="sub">A missed or cut call where no shop phone later spoke to that number. Call these people.</p>
+    ${never.length?never.sort((a,b)=>b.c.at-a.c.at).map(o=>rowCall(o.c,` · rang ${o.tries}× unanswered · ${ago(o.c.at)}`)).join(''):'<div class="empty">None 👍</div>'}</div>`;
+  if(late.length) h+=`<div class="card"><h2>🟠 Called back late (over 15 min) (${late.length})</h2>${late.map(o=>rowCall(o.c,` · called back ${tm(o.back.at)} (${Math.round((o.back.at-o.c.at)/60000)} min later, ${esc(devName(o.back.dev))})`)).join('')}</div>`;
+  // per phone
+  const per=ST.devs.filter(d=>d.role!=='dining'||ST.data.calls.some(c=>c.dev===d.id)).map(d=>{ const X=ST.data.calls.filter(c=>c.dev===d.id&&c.type!=='out'); const a=X.filter(c=>c.type==='in').length, m=X.length-a; return `<div class="row"><div class="m"><b>${esc(d.name)}</b> <span class="sub">${ROLE[d.role]||d.role}</span></div><div class="r"><span class="ok">${a} answered</span> · <span class="${m?'bad':''}">${m} not picked</span>${X.length?` · ${Math.round(m*100/X.length)}%`:''}</div></div>`; }).join('');
+  h+=`<div class="card"><h2>By phone</h2>${per||'<div class="empty">No phones yet. Add one in Phones & setup.</div>'}</div>`;
+  return h;
+}
+
+function pgCalls(){
+  const C=ST.data.calls.filter(c=>devOk(c.dev));
+  return `<div class="card"><h2>Every call (${C.length})</h2>${C.length?C.map(c=>rowCall(c)).join(''):'<div class="empty">No calls this day.</div>'}</div>`+histCard();
+}
+function histCard(){
+  if(!ST.hist) return '';
+  const {num,calls,sms}=ST.hist;
+  return `<div class="card" id="histCard"><h2>History · ${esc(num)} <button data-hx="1">✕</button></h2>
+   <p class="sub">${calls.length} calls, ${sms.length} SMS, every day</p>
+   ${calls.map(c=>`<div class="row"><div class="t">${new Date(c.at).toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}<br>${tm(c.at)}</div><div class="m">${(TYPE[c.type]||[c.type])[0]} · ${esc(devName(c.dev))}${c.dur?' · '+dur(c.dur):''}</div></div>`).join('')}
+   ${sms.map(m=>`<div class="row"><div class="t">${tm(m.at)}</div><div class="m txt">${m.box==='in'?'⬅':'➡'} ${esc(m.body)}</div></div>`).join('')}</div>`;
+}
+
+function pgWa(){
+  const all=ST.data.notes.filter(n=>devOk(n.dev));
+  const L=ST.wa==='wa'?all.filter(n=>/whatsapp/.test(n.app)):all;
+  const apps={}; all.forEach(n=>apps[n.app]=(apps[n.app]||0)+1);
+  const nice=p=>p==='com.whatsapp'?'WhatsApp':p==='com.whatsapp.w4b'?'WA Business':p.split('.').slice(-1)[0];
+  // group by chat (title)
+  const G={}; L.forEach(n=>{ const k=n.app+'|'+n.title; (G[k]=G[k]||[]).push(n); });
+  const chats=Object.values(G).sort((a,b)=>b[0].at-a[0].at);
+  return `<div class="card"><h2>Notifications on the shop phones</h2>
+   <div class="chips"><button data-wa="wa" class="${ST.wa==='wa'?'on':''}">WhatsApp (${all.filter(n=>/whatsapp/.test(n.app)).length})</button><button data-wa="all" class="${ST.wa==='all'?'on':''}">Every app (${all.length})</button></div>
+   <p class="sub">What the phone showed: sender or group, and the message preview. WhatsApp shows only the start of long messages and nothing for photos / voice notes except "📷 Photo" / "🎤 Voice message". Read and answered state is not visible here.</p>
+   ${chats.length?chats.map(g=>`<div class="row"><div class="t">${tm(g[0].at)}</div><div class="m"><b>${esc(g[0].title)}</b> <span class="tag ${/whatsapp/.test(g[0].app)?'wa':''}">${esc(nice(g[0].app))}</span>${g.length>1?`<span class="tag">${g.length}</span>`:''}
+     ${g.slice(0,6).map(n=>`<div class="txt ${/missed (voice|video) call/i.test(n.text)?'bad':''}">${esc(n.text)} <span class="sub">${tm(n.at)} · ${esc(devName(n.dev))}</span></div>`).join('')}</div></div>`).join(''):'<div class="empty">Nothing yet. On each phone: Hayat Phones → "Read notifications" must be ticked.</div>'}</div>`;
+}
+
+function pgSms(){
+  const M=ST.data.sms.filter(m=>devOk(m.dev));
+  return `<div class="card"><h2>SMS (${M.length})</h2>${M.length?M.map(m=>`<div class="row"><div class="t">${tm(m.at)}</div><div class="m"><span class="num">${m.box==='in'?'⬅ from':'➡ to'} ${esc(m.num)}</span> ${m.saved?`<span class="tag ok">${esc(m.name)}</span>`:''}<div class="txt">${esc(m.body)}</div><div class="sub">${esc(devName(m.dev))}</div></div></div>`).join(''):'<div class="empty">No SMS this day.</div>'}</div>`+histCard();
+}
+
+const LANG={ml:'Malayalam',en:'English',hi:'Hindi',ta:'Tamil',bn:'Bengali',mni:'Manipuri',ne:'Nepali',ur:'Urdu',ar:'Arabic'};
+function pgTalk(){
+  const T=ST.data.talk.filter(t=>devOk(t.dev));
+  const by={}; T.forEach(t=>{ const l=t.lang||'?'; by[l]=(by[l]||0)+t.sec; });
+  const tot=Object.values(by).reduce((a,b)=>a+b,0)||1;
+  return `<div class="card"><h2>🎙 Table talk · ${T.length} pieces · ${Math.round(tot/60)} min</h2>
+   <p class="sub">Dining phones record while the order app is open (set per phone in Phones & setup), skip quiet moments, and turn speech into text. Used today: ${ST.mins} of ${ST.cap} free minutes.</p>
+   <div class="chips">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([l,s])=>`<span class="tag">${esc(LANG[l]||l)} ${Math.round(s*100/tot)}%</span>`).join('')}</div>
+   ${T.length?T.map(t=>`<div class="row"><div class="t">${tm(t.at)}<br><span class="sub">${Math.round(t.sec)} s</span></div><div class="m"><span class="tag">${esc(LANG[t.lang]||t.lang||'?')}</span> <span class="sub">${esc(devName(t.dev))}</span>
+     <div class="txt">${esc(t.text)||'<span class="sub">(no words heard)</span>'}</div>${t.audio?`<button data-aud="${t.dev}|${t.id}" style="margin-top:4px">▶ Play</button>`:''}</div></div>`).join(''):'<div class="empty">Nothing recorded this day.</div>'}
+   <p class="sub" style="margin-top:12px">Delete every transcript (and kept audio) older than today: <button class="dng" id="delTalk">Delete old text</button></p></div>`;
+}
+
+function pgPhones(){
+  const rows=ST.devs.map(d=>{
+    const b=d.hb||{}, c=d.cfg||{}, old=Date.now()-d.seen>15*60e3;
+    const tick=(ok,l)=>`<span class="tag ${ok?'ok':'bad'}">${ok?'✓':'✗'} ${l}</span>`;
+    let x=`<div class="card"><h2>${esc(d.name)} <span class="sub">· ${ROLE[d.role]||d.role}</span></h2>
+      <div class="sub">${esc(b.model||'')} ${b.android?'· Android '+esc(b.android):''} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.bat!=null?' · battery '+b.bat+'%':''}${b.wait?` · ${b.wait} waiting to send`:''}</div>
+      <div style="margin:6px 0">${tick(b.calls,'calls')}${tick(b.sms,'SMS')}${tick(b.contacts,'contacts')}${tick(b.notes,'notifications')}${d.role==='dining'?tick(b.mic,'mic')+tick(b.usage,'app usage')+tick(b.micOk,'mic running'):''}</div>
+      ${b.err?`<div class="sub bad">⚠ ${esc(b.err)}</div>`:''}
+      ${old?'<div class="sub bad">Not heard from for a while: phone off, no internet, or the battery saver stopped the app. Open Hayat Phones on it.</div>':''}`;
+    if(d.role==='dining'){
+      const apps=(b.apps||[]).slice().sort((p,q)=>p.n.localeCompare(q.n));
+      const keep=c.keep&&c.keep>Date.now();
+      x+=`<div style="margin-top:8px"><b>Table talk</b><div class="chips" style="margin-top:6px">
+        ${[['off','Off'],['app','While an app is open'],['on','Always (while the phone is on)']].map(m=>`<button data-rec="${d.id}|${m[0]}" class="${(c.rec||'off')===m[0]?'on':''}">${m[1]}</button>`).join('')}</div>
+        ${c.rec==='app'?`<label class="sub">App that starts it: <select data-app="${d.id}"><option value="">— pick —</option>${apps.map(a=>`<option value="${esc(a.p)}" ${a.p===c.app?'selected':''}>${esc(a.n)}</option>`).join('')}${c.app&&!apps.some(a=>a.p===c.app)?`<option selected value="${esc(c.app)}">${esc(c.app)}</option>`:''}</select></label>${apps.length?'':'<div class="sub">The app list arrives a minute after the phone is paired.</div>'}`:''}
+        <div class="chips" style="margin-top:6px"><button data-keep="${d.id}" class="${keep?'on':''}">${keep?'Keeping audio until '+new Date(c.keep).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'Keep audio for 7 days (trial)'}</button></div>
+        <div class="sub">Text is always kept. Audio only during the trial, and each clip deletes itself after 7 days.</div></div>`;
+    }
+    x+=`<div class="chips" style="margin-top:8px"><button data-ren="${d.id}">Rename</button><button class="dng" data-rm="${d.id}">Remove (tap twice)</button></div></div>`;
+    return x;
+  }).join('');
+  return `<div class="card"><h2>＋ Add a phone</h2>
+    <p class="sub">1) On the phone, install <a href="${APK}">hayat-phones.apk</a> (allow "install unknown apps"). 2) Pick what the phone is for and make a code here. 3) Type the code in Hayat Phones on that phone and tick every line it lists.</p>
+    <select id="newRole"><option value="cashier">Cashier phone</option><option value="delivery">Delivery orders phone</option><option value="dining">Dining area phone</option><option value="other">Other</option></select>
+    <input id="newName" placeholder="Name, e.g. Delivery 1"> <button class="pri" id="mkCode">Make a code</button>
+    ${ST.code?`<div class="code">${ST.code.code}</div><div class="sub" style="text-align:center">${ST.code.kind==='owner'?'Owner invite':'For '+esc(ST.code.name||ST.code.role)} · works until ${tm(ST.code.until)}</div>`:''}</div>
+    ${rows||'<div class="card empty">No phones yet.</div>'}
+    <div class="card"><h2>Before recording table talk</h2><p class="sub">Tell the staff, and put a small sign at the tables, e.g. "Conversations at the table may be recorded to improve our service." India's data-protection law (DPDP Act 2023) expects people to be told when their personal data is collected. Recording is only on for the phones and times you switch on here, and the phone shows "🎙 Recording" in its notification.</p></div>
+    <div class="card"><h2>Another owner</h2><p class="sub">Make a code, then on their browser open this page and use "owner invite code".</p><button id="mkOwn">Make an owner invite</button></div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button,[data-tab]'); if(!b) return;
+  const D=b.dataset;
+  try{
+    if(D.tab){ ST.tab=D.tab; localStorage.setItem('hayat-phones-tab',D.tab); ST.hist=null; draw(); return; }
+    if(D.d){ const t=Date.parse(ST.day+'T12:00:00Z')+(+D.d)*864e5; ST.day=new Date(t).toISOString().slice(0,10); load(); return; }
+    if(b.id==='reload'){ load(); return; }
+    if(D.wa){ ST.wa=D.wa; draw(); return; }
+    if(D.hx){ ST.hist=null; draw(); return; }
+    if(D.num){ const r=await api('/owner/number?n='+encodeURIComponent(D.num)); ST.hist={num:D.num,...r}; if(ST.tab==='today') ST.tab='calls'; draw(); const h=$('histCard'); if(h) h.scrollIntoView({behavior:'smooth'}); return; }
+    if(b.id==='claim'){ const r=await fetch(API+'/owner/claim',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('ownName').value})}).then(r=>r.json()); if(r.tok){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); ST.tab='phones'; load(); } else { ST.err=r.error||'failed'; draw(); } return; }
+    if(b.id==='useInv'){ const r=await fetch(API+'/pair',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:$('invCode').value.trim(),name:'Owner'})}).then(r=>r.json()); if(r.tok&&r.owner){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); load(); } else { ST.err=r.error||'That is a phone code, not an owner code.'; draw(); } return; }
+    if(b.id==='mkCode'){ const role=$('newRole').value, name=$('newName').value.trim()||ROLE[role]; const r=await api('/owner/pair',{role,name}); ST.code={...r,role,name}; draw(); return; }
+    if(b.id==='mkOwn'){ const r=await api('/owner/pair',{kind:'owner'}); ST.code={...r,kind:'owner'}; ST.tab='phones'; draw(); scrollTo(0,0); return; }
+    if(D.rec){ const [id,rec]=D.rec.split('|'); await api('/owner/set',{id,rec}); load(); return; }
+    if(D.keep){ const d=ST.devs.find(x=>x.id===D.keep); const on=d.cfg.keep&&d.cfg.keep>Date.now(); await api('/owner/set',{id:D.keep,keep:on?0:Date.now()+7*864e5}); load(); return; }
+    if(D.ren){ const n=prompt('New name for this phone'); if(n){ await api('/owner/set',{id:D.ren,name:n}); load(); } return; }
+    if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
+    if(D.aud){ const [dev,id]=D.aud.split('|'); const r=await fetch(`${API}/owner/audio?dev=${dev}&id=${id}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok){ alert('Audio is gone (clips are kept 7 days).'); return; } new Audio(URL.createObjectURL(await r.blob())).play(); return; }
+    if(b.id==='delTalk'){ if(b.dataset.sure){ const r=await api('/owner/deltalk',{before:dayStart(biz(Date.now()))}); alert(r.deleted+' pieces deleted.'); load(); } else { b.dataset.sure=1; b.textContent='Tap again: delete'; } return; }
+  }catch(err){ ST.err=err.message; draw(); }
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.id==='dPick'&&t.value){ ST.day=t.value; load(); }
+  else if(t.id==='devSel'){ ST.dev=t.value; draw(); }
+  else if(t.dataset.app){ try{ await api('/owner/set',{id:t.dataset.app,app:t.value}); load(); }catch(err){ ST.err=err.message; draw(); } }
+});
+document.addEventListener('focusin',e=>{ if(e.target.matches('input')) ST.typing=true; });
+document.addEventListener('focusout',()=>{ ST.typing=false; });
+setInterval(()=>{ if(TOK&&document.visibilityState==='visible'&&!ST.typing&&ST.day===biz(Date.now())) load(); },60000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&TOK) load(); });
+load();
+})();
+</script>
+</body>
+</html>

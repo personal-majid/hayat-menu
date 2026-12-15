@@ -19,6 +19,7 @@ var A=[
  ['owner',  'money','📊', 'Owner board',      'Live sales, forecast, spends, replay',            './owner.html',     'office'],
  ['cash',   'money','💵', 'Drawer',           'Float, cash in / out, close the day',             './#/admin/cash',   'office'],
  ['stock',  'money','📦', 'Stock buys',       'Photo of a supplier bill → stock',                './stock.html',     'office kitchen'],
+ ['phones', 'money','📞', 'Phones',           'Shop phones: missed calls, call-backs, WhatsApp, SMS, table talk', './phones.html', 'office'],
  ['sim',    'money','⏱',  'Service sim',      'Replay our bills on the floor plan',              './sim.html',       'office'],
  ['menu',   'menu', '🍽', 'Menus',            'Import a CSV menu, make it active online, hide',  './#/admin/menu',   'office'],
  ['who',    'menu', '👤', 'Customers',        'Who ordered, phones, addresses',                  './#/admin/who',    'office'],
