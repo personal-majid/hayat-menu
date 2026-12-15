@@ -1,0 +1,37 @@
+/* Local / cloud test server for the owner app (and any staff page that uses hayat-auth.js).
+   node tools/harness/server.js [repoRoot] [port]
+   - serves the repo folder, swaps hayat-auth.js for stub-auth.js (office role, no sign-in)
+   - answers the stub's reads from the REAL Firestore (project h-menu, REST, read only, public web key not needed
+     while the rules are open) with a disk cache; every write is dropped, so nothing in the shop changes
+   - sw.js is not served (no service worker in tests)
+   Cache: $HARNESS_CACHE or <tmp>/hayat-harness-cache. Today's and yesterday's day logs are re-read after 2 min,
+   everything else after 6 h. The cache holds business data: never commit it. */
+const http=require('http'), fs=require('fs'), path=require('path'), os=require('os');
+const ROOT=path.resolve(process.argv[2]||path.join(__dirname,'..','..')), PORT=+process.argv[3]||+process.env.PORT||8791;
+const CACHE=process.env.HARNESS_CACHE||path.join(os.tmpdir(),'hayat-harness-cache'); fs.mkdirSync(CACHE,{recursive:true});
+const BASE='https://firestore.googleapis.com/v1/projects/h-menu/databases/(default)/documents/';
+const T={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.webmanifest':'application/json','.woff2':'font/woff2','.wasm':'application/wasm','.gz':'application/gzip'};
+const un=v=>{ if(v==null) return null; if('nullValue' in v) return null; if('integerValue' in v) return +v.integerValue; if('doubleValue' in v) return v.doubleValue; if('stringValue' in v) return v.stringValue; if('booleanValue' in v) return v.booleanValue; if('timestampValue' in v) return v.timestampValue;
+  if('mapValue' in v){ const o={}; for(const k in (v.mapValue.fields||{})) o[k]=un(v.mapValue.fields[k]); return o; } if('arrayValue' in v) return (v.arrayValue.values||[]).map(un); return null; };
+const key=p=>p.replace(/[^\w.-]/g,'_');
+/* business day = IST, rolls over at 05:00 */
+const bizDay=(off=0)=>{ const d=new Date(Date.now()+5.5*3600e3-5*3600e3+off*864e5); return d.toISOString().slice(0,10); };
+const fresh=(f,ms)=>fs.existsSync(f)&&Date.now()-fs.statSync(f).mtimeMs<ms;
+async function getDoc(p){ const f=path.join(CACHE,'d_'+key(p)+'.json'), live=/^vm_daylog\//.test(p)&&[bizDay(0),bizDay(-1)].includes(p.split('/')[1]);
+  if(fresh(f,live?120e3:6*3600e3)) return JSON.parse(fs.readFileSync(f,'utf8'));
+  const r=await fetch(BASE+p.split('/').map(encodeURIComponent).join('/')); let out;
+  if(r.status===404) out={exists:false}; else if(!r.ok) throw new Error('firestore '+r.status+' '+p); else { const j=await r.json(); out={exists:true,data:un({mapValue:{fields:j.fields||{}}})}; }
+  fs.writeFileSync(f,JSON.stringify(out)); return out; }
+async function getCol(p){ const f=path.join(CACHE,'c_'+key(p)+'.json'); if(fresh(f,6*3600e3)) return JSON.parse(fs.readFileSync(f,'utf8'));
+  const r=await fetch(BASE+p+'?pageSize=60'); const j=r.ok?await r.json():{}; const out=(j.documents||[]).map(d=>({id:d.name.split('/').pop(),data:un({mapValue:{fields:d.fields||{}}})}));
+  fs.writeFileSync(f,JSON.stringify(out)); return out; }
+const send=(r,code,type,body)=>{ r.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'}); r.end(body); };
+http.createServer(async (q,r)=>{ try{ const u=new URL(q.url,'http://x'); let p=decodeURIComponent(u.pathname);
+  if(p==='/__fs/doc') return send(r,200,T['.json'],JSON.stringify(await getDoc(u.searchParams.get('p'))));
+  if(p==='/__fs/col') return send(r,200,T['.json'],JSON.stringify(await getCol(u.searchParams.get('p'))));
+  if(p==='/hayat-auth.js') return send(r,200,T['.js'],fs.readFileSync(path.join(__dirname,'stub-auth.js')));
+  if(p==='/sw.js') return send(r,404,'text/plain','');
+  if(p==='/') p='/owner.html'; const f=path.join(ROOT,p);
+  if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()) return send(r,404,'text/plain','not found');
+  send(r,200,T[path.extname(f)]||'application/octet-stream',fs.readFileSync(f)); }
+  catch(e){ send(r,500,'text/plain',String(e)); } }).listen(PORT,()=>console.log('hayat test server on http://localhost:'+PORT+'  (repo '+ROOT+', cache '+CACHE+')'));

@@ -12,6 +12,24 @@ session. Say so plainly and hand over SHIP.bat rather than pretending
 the change is live. A Cowork session with no `device_bash` tool cannot
 run git at all — say that plainly too.
 
+## Cloud sessions (Claude Code on the web, environment "Hayat menu cloud master")
+Set-up for Majid: tools/CLOUD.txt (environment, allowed domains, variables). Setup script: tools/cloud-setup.sh
+(playwright-core in /opt/hayat-tools, wrangler + firebase-tools global; NOTHING installed inside the repo -
+the repo folder is the public website).
+- Test the owner app: `node tools/harness/smoke.js --wide` (add `--cards` to list cards, `--day=YYYY-MM-DD`).
+  It starts tools/harness/server.js (repo served, hayat-auth.js swapped for stub-auth.js = office role, reads
+  from the real Firestore h-menu, writes dropped, no service worker) and drives $CHROME_PATH. Exit 0 = green.
+  Same harness on the PC (.claude/launch.json "owner-test" points at tools/harness/server.js).
+  For a one-off look: `node tools/harness/server.js . 8791 &` then Playwright against localhost:8791/owner.html.
+- Push straight to main as on the PC (same auto-push rule), then curl sw.js / grep the deployed file.
+- Workers: `cd cloudflare/traffic && wrangler deploy` (needs CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID;
+  never `wrangler secret put` a value yourself - Majid types it).
+- Rules: only if FIREBASE_SERVICE_ACCOUNT is set: write it to a file outside the repo, export
+  GOOGLE_APPLICATION_CREDENTIALS to it, `firebase deploy --only firestore:rules --project h-menu`, delete the file.
+- Not reachable from the cloud: the shop PC (VMENU, Day Log, print agent), .bat files, the session scratchpad
+  data of PC threads (realdb*.json). The harness cache ($HARNESS_CACHE or <tmp>/hayat-harness-cache) holds
+  business data - never commit it.
+
 ## Before saying anything is live
 Check the deployed file, not the local one. Several times this project
 has had a version number bumped while the code behind it was stale:

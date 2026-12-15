@@ -1,0 +1,55 @@
+HAYAT MENU CLOUD MASTER - working on Hayat from Claude Code on the web (no PC needed)
+=====================================================================================
+
+What works in the cloud
+  - read / change any page (owner, captain, counter, KDS, stock, planner, menu site), commit and push to main
+    (GitHub Pages publishes it like a push from the PC)
+  - test the owner app on REAL shop data, read only: node tools/harness/smoke.js --wide
+    (reads Firestore h-menu, never writes; screenshots of Live / Sales / Dishes / Insights)
+  - check what is live: curl https://personal-majid.github.io/hayat-menu/sw.js
+  - python build.py (menu data), python3 tools/export_data.py
+  - deploy the Cloudflare workers (cloudflare/traffic = hayat-traffic) - needs the Cloudflare token below
+
+What stays on the shop PC / phones (not possible from the cloud)
+  - VMENU sync, Day Log, watchdog, print agent (local-service) - the PC still sends bills to Firestore
+  - the .bat files, the busy-board collector phone, the Telegram bot set-up message
+
+1. Create the environment
+   claude.ai/code -> environment selector (under the message box) -> New environment
+   Name:            Hayat menu cloud master
+   Repository:      personal-majid/hayat-menu (Claude GitHub App must have access to it)
+   Network access:  Limited, "Allow package managers" ticked
+   Allowed domains (one per line):
+       personal-majid.github.io
+       api.cloudflare.com
+       *.workers.dev
+   Setup script:    paste the whole of tools/cloud-setup.sh
+
+2. Environment variables (.env format, KEY=value, one per line)
+
+   Needed for nothing basic - reading, editing, testing and pushing work with NO variables:
+   GitHub is handled by the Claude GitHub App (do NOT set GH_TOKEN), Firestore reads are open,
+   Chrome is already in the cloud image.
+
+   For deploying the Cloudflare workers (hayat-traffic: news, traffic, Telegram, Gemini):
+       CLOUDFLARE_API_TOKEN=<make it: dash.cloudflare.com -> My Profile -> API Tokens -> Create Token
+                             -> template "Edit Cloudflare Workers" -> your account only>
+       CLOUDFLARE_ACCOUNT_ID=<Workers & Pages page, right side "Account ID">
+   Note: anyone who uses this environment can read its variables. It is your private environment, so
+   that is fine; do not share the environment. (Claude's docs also offer "Network secrets", which hide
+   the value - not tested with wrangler yet.)
+
+   Optional - only to publish firestore.rules (they are deliberately open, so rarely needed):
+       FIREBASE_SERVICE_ACCOUNT=<the whole JSON key of a service account of project h-menu, on ONE line,
+                                 in single quotes>
+       (console.firebase.google.com -> h-menu -> Project settings -> Service accounts -> Generate new private key)
+
+   Optional:
+       HARNESS_CACHE=/tmp/hayat-harness-cache     (where the test server keeps its read cache)
+
+   NOT needed as variables - they already live on Cloudflare as worker secrets:
+       GEMINI_KEY, TG_TOKEN, PLACES_KEY. Only if one must be changed: tell Claude, and type the value
+       yourself when wrangler asks (never paste keys into the chat).
+
+3. Start a session in that environment and say what to do. CLAUDE.md ("Cloud sessions") tells Claude
+   how to test and ship there.
