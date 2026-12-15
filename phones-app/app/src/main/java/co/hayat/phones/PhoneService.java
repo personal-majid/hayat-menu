@@ -205,8 +205,12 @@ public class PhoneService extends Service {
     AudioRecord ar = null;
     try {
       int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-      ar = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE));
+      ar = new AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE));
+      // v448: VOICE_RECOGNITION gave a raw, very quiet signal on the vivo (talking read 18-115), so most speech was
+      // thrown away as silence. MIC + the phone's own gain control is louder; pieces are also boosted before sending.
+      try { if (android.media.audiofx.AutomaticGainControl.isAvailable()) { android.media.audiofx.AutomaticGainControl g = android.media.audiofx.AutomaticGainControl.create(ar.getAudioSessionId()); if (g != null) g.setEnabled(true); } } catch (Exception ignore) { }
       ar.startRecording();
+      double floor = 0;                                          // the room's own hum, learnt as we go
       recording = true; refreshNote();
       short[] frame = new short[RATE / 20];                    // 50 ms
       while (recWanted) {
@@ -223,12 +227,15 @@ public class PhoneService extends Service {
           for (int k = 0; k < n; k++) { short v = frame[k]; sum += (double) v * v; b[2 * k] = (byte) v; b[2 * k + 1] = (byte) (v >> 8); }
           pcm.write(b, 0, b.length);
           double rms = Math.sqrt(sum / n); if (rms > peak) peak = rms;
-          if (rms > (live() ? 180 : 500)) voiced++;
+          if (floor == 0) floor = Math.max(rms, 5); else floor = rms < floor ? floor * 0.8 + rms * 0.2 : floor * 0.995 + rms * 0.005;
+          if (rms > Math.max(floor * 3, live() ? 40 : 120)) voiced++;   // louder than the room, not a fixed bar
           frames++;
         }
         // keep a piece only when people were talking for at least ~4 s of it
         lastLevel = (int) peak;   // loudest 50 ms of the last piece, shown on the owner's page (silence ~50, talk nearby 500-3000)
-        if (live() ? frames >= 20 && voiced >= 6 : frames >= 60 && voiced >= 80) saveWav(pcm.toByteArray(), at, frames / 20, app);
+        // live: send every piece with any speech-like sound (the server skips pieces with no words);
+        // rush-hour recording: keep pieces with ~2 s of speech in 30 s
+        if (live() ? frames >= 20 && voiced >= 2 : frames >= 60 && voiced >= 40) saveWav(boost(pcm.toByteArray(), peak), at, frames / 20, app);
       }
     } catch (Exception e) {
       lastErr = "rec: " + e.getMessage();
@@ -237,6 +244,20 @@ public class PhoneService extends Service {
       recording = false; recThread = null; refreshNote();
       soon(2000);
     }
+  }
+
+  /** Raise a quiet piece so its loudest part is about 70% of full scale (at most x12), so speech far from the phone is heard. */
+  static byte[] boost(byte[] pcm, double peakRms) {
+    int max = 1;
+    for (int k = 0; k + 1 < pcm.length; k += 2) { int v = Math.abs((short) ((pcm[k] & 0xff) | (pcm[k + 1] << 8))); if (v > max) max = v; }
+    double g = Math.min(12, 23000.0 / max);
+    if (g <= 1.2) return pcm;
+    for (int k = 0; k + 1 < pcm.length; k += 2) {
+      int v = (int) Math.round((short) ((pcm[k] & 0xff) | (pcm[k + 1] << 8)) * g);
+      v = Math.max(-32767, Math.min(32767, v));
+      pcm[k] = (byte) v; pcm[k + 1] = (byte) (v >> 8);
+    }
+    return pcm;
   }
 
   private void saveWav(byte[] pcm, long at, int sec, String app) {

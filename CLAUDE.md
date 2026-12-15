@@ -1815,3 +1815,8 @@ What that means, and what to say if it comes up:
 - Listen card: Start now 10/20/30/60 min or from–to, ■ Stop, ☐ Start by itself every day in the rush hours (+ times), ☐ Keep audio files, 🔊 Hear it live (POST /owner/hear → kv hear:<id> 1 h; pieces kept 10 min in KV when Keep audio is off, page plays each new piece in order, ~15–20 s behind).
 - Owner app Shop phones card: each phone has 🎙 Listen / 📱 Control links (phones.html?tab=…&dev=…).
 - Not possible: hearing / recording phone CALLS — Android blocks call audio for apps since Android 10.
+
+## v448 — live listening keeps your speech (mic fix)
+- Majid, 16 Dec: "i don't think anything is working properly". Server check: calls, notifications, check-ins and the robot all work; live listening kept only 1 piece in 12 min of talking. The vivo's VOICE_RECOGNITION mic gave a raw, very quiet signal (talk read 18-115), under the fixed 180 / 500 bars, so speech was thrown away as silence.
+- Hayat Phones: AudioSource.MIC + AutomaticGainControl when available; voiced = louder than 3x the room's learnt hum (floor), min 40 live / 120 otherwise; live sends every 8-s piece with 2+ voiced frames, rush recording keeps 30-s pieces with ~2 s of speech; boost() raises each piece to ~70% full scale (max x12) before sending.
+- Worker talk(): a piece with no words or only Whisper's silence guesses (Thank you / Thanks for watching / you / bye / ...) is not stored (minutes still counted). Phones page "very quiet" hint now under 40.

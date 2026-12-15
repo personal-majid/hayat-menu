@@ -292,6 +292,8 @@ async function talk(env, req, url, dev, cfg) {
   catch (e) { return { ok: false, error: 'AI: ' + String(e.message || e).slice(0, 200), cfg }; }
   const text = s(r && r.text, 4000).trim(), lang = s(r && r.transcription_info && r.transcription_info.language, 8);
   // v444: each sentence with its second inside the piece, so the page can show the clock time it was said
+  // v448: the phone now sends every live piece; one with no words (or only Whisper's usual silence guesses) is not stored
+  if (!text || /^[\s.,!?…-]*$/.test(text) || /^(thank you\.?|thanks for watching!?|you|bye\.?|\.\.\.)$/i.test(text)) { await kvSet(db, 'min:' + day, Math.round((used + sec / 60) * 100) / 100); return { ok: true, chars: 0, empty: 1, cfg }; }
   const segs = JSON.stringify(((r && r.segments) || []).filter(x => x && String(x.text || '').trim()).slice(0, 80).map(x => [Math.round((x.start || 0) * 10) / 10, s(String(x.text).trim(), 400)]));
   // Malayalam / Hindi (and Manipuri, which Whisper does not know and writes as Bengali or Hindi letters) also get an English line
   let en = '';
