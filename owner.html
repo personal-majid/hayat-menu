@@ -588,7 +588,9 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 .putab{margin:6px 0;font-size:13px}.putab th small{display:block;font-weight:400}.putab small{font-weight:400}.putab td small.up,.putab td small.dn{display:inline;margin-left:4px}.puact{display:flex;gap:6px;flex-wrap:wrap}
 
 [data-ck="outlook"],[data-ck="fcCheck"],[data-ck="likeCard"],[data-ck="nextCust"],[data-ck="demandAhead"],[data-ck="comingUp"],[data-ck="riderCard"],[data-ck="fcAccCard"],[data-ck="similar"],[data-ck="chFc"]{--cx:var(--c-fc)}
-[data-ck="floor"],[data-ck="newOrders"],[data-ck="kitchens"],[data-ck="unrealized"],[data-ck="lastGap"]{--cx:var(--c-floor)}
+[data-ck="floor"],[data-ck="newOrders"],[data-ck="kitchens"],[data-ck="unrealized"],[data-ck="lastGap"],[data-ck="shpCard"]{--cx:var(--c-floor)}
+.shprow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}.shprow:first-of-type{border-top:0}
+.shpdot{width:10px;height:10px;border-radius:50%;flex:none;background:#2e9d5b}.shpdot.q{background:#c0392b}.shpm{flex:1;min-width:0}.shpm small{opacity:.75;font-size:12px}.shpm .shps{display:block}.shpc{text-align:right;font-size:13px;line-height:1.35;flex:none;max-width:48%}
 [data-ck="newsCard"],[data-ck="trafficCard"],[data-ck="trfPage"],[data-ck="trfNextCard"],[data-ck="fxCard"],[data-ck="compPage"],[data-ck="calPage"],[data-ck="instaCard"],[data-ck="mvPage"],[data-ck="growthPage"]{--cx:var(--c-out)}
 [data-ck="alerts"],[data-ck="needsYou"],[data-ck="spMissCard"],[data-ck="spDupCard"],[data-ck="voids"]{--cx:var(--c-alert)}
 [data-ck="daySpendCard"],[data-ck="spMonthCards"],[data-ck="buyUse"],[data-ck="payments"],[data-ck="drafts"],[data-ck="cashCard"]{--cx:var(--c-spend)}
@@ -898,7 +900,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v429';
+const BOARD='v430';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5242,6 +5244,36 @@ async function tgSheet(){ const old=document.getElementById('drill'); if(old) ol
     if(document.getElementById('tgNowR')) $('tgNowR').textContent=t; return j; };
   if($('tgNow')) $('tgNow').onclick=async()=>{ const j=await now(); if(j.connected) setTimeout(tgSheet,800); };
   if($('tgTest')) $('tgTest').onclick=async()=>{ if(await save({test:true})){ $('tgTest').textContent='✓ Test sent'; now(); } }; }
+/* v430: SHOP PHONES on Live (Majid 15 Dec: "each shop phone listed on the owner app"). Reads the private hayat-phones Worker with the
+   owner token phones.html keeps in this browser (localStorage hayat-phones-own; same site, so it is shared). No token = a one-line
+   card that opens 📞 Phones to sign in. Per phone: on / quiet (last check-in), battery, settings off, today's calls in, answered,
+   not picked, never called back (no later connected call to that number on ANY shop phone). Refreshed at most every 2 min. */
+const SHP_API='https://hayat-phones.majidkhn.workers.dev', SHP_ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
+const SHP={day:'',at:0,busy:false,devs:null,calls:[],err:''};
+async function shpLoad(force){ const tok=localStorage.getItem('hayat-phones-own'); if(!tok||SHP.busy) return;
+  if(!force&&SHP.day===DAY&&Date.now()-SHP.at<120000) return; SHP.busy=true;
+  const from=Date.parse(DAY+'T05:00:00+05:30'), H={headers:{authorization:'Bearer '+tok}}, get=async p=>{ const r=await fetch(SHP_API+p,H), j=await r.json().catch(()=>({error:'HTTP '+r.status})); if(j.error) throw new Error(j.error); return j; };
+  try{ const [d,x]=await Promise.all([get('/owner/devices'),get(`/owner/data?from=${from}&to=${from+864e5}`)]); SHP.devs=d.devices||[]; SHP.calls=(x&&x.calls)||[]; SHP.err=''; }
+  catch(e){ SHP.err=String(e.message||e); if(/owner/i.test(SHP.err)) SHP.devs=null; }
+  SHP.day=DAY; SHP.at=Date.now(); SHP.busy=false; render(); }
+function shpCard(){ const tok=localStorage.getItem('hayat-phones-own');
+  if(!tok) return `<div class="card" data-ck="shpCard"><h2>📞 Shop phones</h2><p class="sub">Open <a href="phones.html">📞 Phones</a> once on this browser and sign in as the owner — then every shop phone shows here with today's calls.</p></div>`;
+  if(SHP.day!==DAY||Date.now()-SHP.at>120000) setTimeout(()=>shpLoad(),0);
+  if(!SHP.devs) return `<div class="card" data-ck="shpCard"><h2>📞 Shop phones</h2><p class="sub">${SHP.err?'⚠ '+esc(SHP.err):'Loading…'}</p></div>`;
+  const n10=s=>String(s||'').replace(/\D/g,'').slice(-10), C=SHP.calls.slice().sort((a,b)=>a.at-b.at), ago=t=>{ const m=Math.round((Date.now()-t)/60000); return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'; };
+  const never=new Set(); C.forEach((c,i)=>{ if(c.type!=='missed'&&c.type!=='rejected') return; const k=n10(c.num); if(!k) return;
+    for(let j=i+1;j<C.length;j++){ const x=C[j]; if(n10(x.num)!==k) continue; if(x.type==='out'||(x.type==='in'&&x.dur>0)) return; } never.add(c); });
+  const nv={}; never.forEach(c=>{ const k=n10(c.num); if(!nv[k]||nv[k].at<c.at) nv[k]=c; });   /* one per number: the last missed ring */
+  const P=['calls','sms','contacts','notes','files','admin'];
+  let tIn=0,tA=0,tM=0; const rows=SHP.devs.map(d=>{ const b=d.hb||{}, quiet=!d.seen||Date.now()-d.seen>15*60000, X=C.filter(c=>c.dev===d.id&&c.type!=='out'), a=X.filter(c=>c.type==='in'||c.type==='elsewhere').length, m=X.length-a, nb=Object.values(nv).filter(c=>c.dev===d.id).length;
+      tIn+=X.length; tA+=a; tM+=m; const off=P.concat(d.role==='dining'?['mic','usage']:[]).filter(k=>b[k]===false||b[k]==null).length;
+      return `<a class="shprow" href="phones.html"><span class="shpdot ${quiet?'q':'on'}"></span><span class="shpm"><b>${esc(d.name)}</b> <small>${SHP_ROLE[d.role]||esc(d.role||'')}</small>
+        <small class="shps">${quiet?`<span class="dn">quiet · last seen ${d.seen?ago(d.seen):'never'}</span>`:'on · seen '+ago(d.seen)}${b.bat!=null?` · 🔋${b.bat}%`:''}${off?` · <span class="dn">${off} setting${off>1?'s':''} off</span>`:''}${b.err?` · <span class="dn">⚠</span>`:''}</small></span>
+        <span class="shpc">${X.length?`<b>${X.length}</b> in · <span class="up">${a} answered</span>${m?` · <span class="dn">${m} not picked</span>`:''}${nb?`<br><span class="dn">🔴 ${nb} never called back</span>`:''}`:'<small>no calls in</small>'}</span></a>`; }).join('');
+  const NV=Object.keys(nv).length, pct=tIn?Math.round(tM*100/tIn):0;
+  return `<div class="card" data-ck="shpCard"><h2>📞 Shop phones <span class="n">${SHP.devs.length} phone${SHP.devs.length===1?'':'s'}${DAY===bizToday()?' · today':''}</span></h2>
+    ${SHP.devs.length?`<p class="sub">${tIn} call${tIn===1?'':'s'} came in · ${tA} answered · <span class="${tM?'dn':''}">${tM} not picked${tIn?` (${pct}%)`:''}</span>${NV?` · <b class="dn">${NV} never called back</b>`:''}</p>${rows}`:'<p class="sub">No phones paired yet — add them in <a href="phones.html">📞 Phones</a> → Phones & setup.</p>'}
+    ${SHP.err?`<p class="sub dn">⚠ ${esc(SHP.err)} (showing the last copy)</p>`:''}<p class="sub"><a href="phones.html">Open 📞 Phones ›</a> for every call, WhatsApp and table talk.</p></div>`; }
 /* v326: how much today's pace moves the rest of the day: weight = FC_PACE0 + share of the day expected so far × FC_PACE (was 0 + share × 0.25) */
 let FC_SHIFT=0, FC_SHIFTS=[-60,-30,0,30,60], FC_SHIFTPEN=1.0; let FC_PACE=0.35, FC_PACE0=0.1, FC_CAP=[0.6,1.6];   /* v336: with the self-corrected plan, a little less pace: 1/3/5/7/9 pm 11.8/10.6/10.0/9.7/6.1% (0.5: 11.8/11.1/10.2/10.0/6.2) */   /* replay 7 Oct-25 Nov, 50 days, cuts 1/3/5/7/9 pm: day-close miss 15.3/13.6/11.9/10.8/7.0% -> 12.9/12.8/11.0/10.6/6.4% */
 function fcLive(day,H,nowH,frac,open,mode){
@@ -7276,8 +7308,8 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   else m.innerHTML=((TAB==='floor'||TAB==='sales')?kpis():'')+pgHead()+subNav()+
     (TAB==='sales'&&CLASSIC?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(pushCard,'pushCard')()}${SAFE(likeCard,'likeCard')()}${SAFE(dayMatrix,'dayMatrix')()}${billsCard()}</div>${moreG('sales','More breakdowns','by section · type · payment · pace · bill times · waiters · upselling · tables · voids · discounts',breakdown()+pace()+closures()+waiters()+upsell()+tables()+voids()+discounts())}${layoutFoot()}`:
      TAB==='sales'?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(bigBillsCard,'bigBills')()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(dgMini,'dgMini')()}${discounts()}${outlook()||SAFE(likeCard,'likeCard')()}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${moreG('sales2','More breakdowns · tap to open','what to notice · lunch and evening · more numbers · by section · payment · bill times · waiters · upselling · tables · voids',`<div class="grid">${SAFE(noticeCard,'noticeCard')()}${SAFE(dayMatrix,'dayMatrix')()}</div>`+kpis('more')+breakdown()+closures()+waiters()+upsell()+tables()+voids(),1)}${layoutFoot()}`:
-     TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
-     TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
+     TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
+     TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
      TAB==='buy'?`<div class="grid">${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(DAY)}${drafts()}${payments()}</div>`:
      TAB==='patterns'?patterns():
