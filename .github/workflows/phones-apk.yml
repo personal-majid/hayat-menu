@@ -1,0 +1,38 @@
+# Builds the shop-phone logger (phones-app) on GitHub's machines.
+#   Actions tab -> Build phones APK -> latest run -> download "hayat-phones-apk".
+# GitHub's Ubuntu machines already carry the Android SDK, so there is no
+# setup-android step (that step is what broke the rider build).
+name: Build phones APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "phones-app/**"
+      - ".github/workflows/phones-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build
+        working-directory: phones-app
+        run: gradle --no-daemon assembleDebug
+      - name: Name it
+        run: |
+          mkdir -p out
+          cp phones-app/app/build/outputs/apk/debug/app-debug.apk out/hayat-phones.apk
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hayat-phones-apk
+          path: out/hayat-phones.apk
+          retention-days: 90

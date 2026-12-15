@@ -1,0 +1,296 @@
+package co.hayat.phones;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.pm.ServiceInfo;
+import android.database.ContentObserver;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.IBinder;
+import android.os.Looper;
+import android.provider.CallLog;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.RandomAccessFile;
+import java.nio.file.Files;
+import java.util.List;
+
+/**
+ * The always-on part. A visible notification says what it is doing.
+ *  - watches the call log and SMS, sends new rows within seconds (every 2 min anyway)
+ *  - dining phones: records the mic while the chosen app (e.g. VMENU) is open,
+ *    in 30-second pieces; quiet pieces are thrown away; the rest go to the Worker,
+ *    which turns them into text.
+ */
+public class PhoneService extends Service {
+
+  private static final String CH = "hayat_phones";
+  private static final int NOTE = 7;
+  private static final int RATE = 16000;
+  private static final int CHUNK_SEC = 30;
+
+  private static PhoneService me;
+  public static volatile String state = "not running";
+  public static volatile boolean micOk = false, recording = false;
+  public static volatile String fgApp = "";
+  public static volatile long lastSync = 0;
+  public static volatile String lastErr = "";
+
+  private Handler main, work;
+  private boolean syncQueued = false;
+  private long lastCfg = 0, lastApps = 0, offSince = 0;
+  private Thread recThread;
+  private volatile boolean recWanted = false;
+
+  public static void start(Context c, boolean fromUi) {
+    Intent i = new Intent(c, PhoneService.class).putExtra("ui", fromUi);
+    try { c.startForegroundService(i); } catch (Exception e) { lastErr = "start: " + e.getMessage(); }
+  }
+
+  /** something new arrived: send it in a few seconds */
+  public static void poke(Context c) { PhoneService s = me; if (s != null) s.soon(4000); }
+
+  @Override public IBinder onBind(Intent i) { return null; }
+
+  @Override public void onCreate() {
+    super.onCreate();
+    me = this;
+    main = new Handler(Looper.getMainLooper());
+    HandlerThread t = new HandlerThread("hayat-sync"); t.start();
+    work = new Handler(t.getLooper());
+    NotificationManager nm = getSystemService(NotificationManager.class);
+    nm.createNotificationChannel(new NotificationChannel(CH, "Shop phone log", NotificationManager.IMPORTANCE_LOW));
+    ContentObserver ob = new ContentObserver(main) { @Override public void onChange(boolean self) { soon(3000); } };
+    try { getContentResolver().registerContentObserver(CallLog.Calls.CONTENT_URI, true, ob); } catch (Exception ignore) { }
+    try { getContentResolver().registerContentObserver(Uri.parse("content://sms"), true, ob); } catch (Exception ignore) { }
+    main.post(tick);
+  }
+
+  @Override public int onStartCommand(Intent intent, int flags, int startId) {
+    boolean ui = intent != null && intent.getBooleanExtra("ui", false);
+    goForeground(ui);
+    soon(1000);
+    return START_STICKY;
+  }
+
+  private boolean dining() { return "dining".equals(Store.get(this).role()); }
+
+  private void goForeground(boolean ui) {
+    int type = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
+    boolean wantMic = dining() && Collect.can(this, Manifest.permission.RECORD_AUDIO) && (ui || micOk);
+    try {
+      if (Build.VERSION.SDK_INT >= 30 && wantMic) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+      if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE, note(), type); else startForeground(NOTE, note());
+      micOk = wantMic;
+    } catch (Exception e) {      // Android refuses the mic when the app was not on screen (e.g. after a restart)
+      micOk = false;
+      lastErr = "mic needs the app opened once: " + e.getMessage();
+      int t2 = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
+      try { if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE, note(), t2); else startForeground(NOTE, note()); } catch (Exception ignore) { }
+    }
+    state = "running";
+  }
+
+  private Notification note() {
+    Store st = Store.get(this);
+    String t = recording ? "🎙 Recording table talk (order app open)" : "Logging calls, SMS and notifications";
+    String x = "Hayat · " + st.s("name", "phone");
+    if (dining() && !micOk) x += " · open the app once to turn the mic on";
+    PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+    return new Notification.Builder(this, CH).setContentTitle(t).setContentText(x)
+        .setSmallIcon(android.R.drawable.stat_sys_phone_call).setOngoing(true).setContentIntent(pi).build();
+  }
+
+  private void refreshNote() { try { getSystemService(NotificationManager.class).notify(NOTE, note()); } catch (Exception ignore) { } }
+
+  private void soon(long ms) {
+    if (syncQueued) return;
+    syncQueued = true;
+    work.postDelayed(() -> { syncQueued = false; sync(); }, ms);
+  }
+
+  /* every 3 s: is the order app on screen? every 2 min: send anyway */
+  private final Runnable tick = new Runnable() {
+    long n = 0;
+    @Override public void run() {
+      n++;
+      try { watchApp(); } catch (Exception e) { lastErr = "watch: " + e.getMessage(); }
+      if (n % 40 == 0) soon(0);
+      main.postDelayed(this, 3000);
+    }
+  };
+
+  private void watchApp() {
+    if (!dining()) { setRec(false); return; }
+    JSONObject cfg = Store.get(this).cfg();
+    String mode = cfg.optString("rec", "off"), app = cfg.optString("app", "");
+    boolean want;
+    if ("on".equals(mode)) want = true;
+    else if ("app".equals(mode) && app.length() > 0) {
+      fgApp = foreground();
+      if (app.equals(fgApp)) { want = true; offSince = 0; }
+      else { if (offSince == 0) offSince = System.currentTimeMillis(); want = recording && System.currentTimeMillis() - offSince < 30000; }   // 30 s grace
+    } else want = false;
+    setRec(want && micOk);
+  }
+
+  private String foreground() {
+    UsageStatsManager u = getSystemService(UsageStatsManager.class);
+    long now = System.currentTimeMillis();
+    UsageEvents ev = u.queryEvents(now - 60000, now);
+    UsageEvents.Event e = new UsageEvents.Event();
+    String last = fgApp;
+    while (ev.hasNextEvent()) {
+      ev.getNextEvent(e);
+      if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) last = e.getPackageName();
+    }
+    return last == null ? "" : last;
+  }
+
+  /* ---------------- recording ---------------- */
+  private void setRec(boolean on) {
+    recWanted = on;
+    if (on && recThread == null) {
+      recThread = new Thread(this::recLoop, "hayat-rec");
+      recThread.start();
+    }
+  }
+
+  private void recLoop() {
+    AudioRecord ar = null;
+    try {
+      int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+      ar = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE));
+      ar.startRecording();
+      recording = true; refreshNote();
+      short[] frame = new short[RATE / 20];                    // 50 ms
+      while (recWanted) {
+        long at = System.currentTimeMillis();
+        String app = fgApp;
+        java.io.ByteArrayOutputStream pcm = new java.io.ByteArrayOutputStream(RATE * 2 * CHUNK_SEC);
+        int frames = 0, voiced = 0;
+        while (recWanted && frames < CHUNK_SEC * 20) {
+          int n = ar.read(frame, 0, frame.length);
+          if (n <= 0) break;
+          double sum = 0;
+          byte[] b = new byte[n * 2];
+          for (int k = 0; k < n; k++) { short v = frame[k]; sum += (double) v * v; b[2 * k] = (byte) v; b[2 * k + 1] = (byte) (v >> 8); }
+          pcm.write(b, 0, b.length);
+          if (Math.sqrt(sum / n) > 500) voiced++;
+          frames++;
+        }
+        // keep a piece only when people were talking for at least ~4 s of it
+        if (frames >= 60 && voiced >= 80) saveWav(pcm.toByteArray(), at, frames / 20, app);
+      }
+    } catch (Exception e) {
+      lastErr = "rec: " + e.getMessage();
+    } finally {
+      try { if (ar != null) { ar.stop(); ar.release(); } } catch (Exception ignore) { }
+      recording = false; recThread = null; refreshNote();
+      soon(2000);
+    }
+  }
+
+  private void saveWav(byte[] pcm, long at, int sec, String app) {
+    try {
+      File d = new File(getFilesDir(), "talk"); d.mkdirs();
+      if (Store.clips(this).size() > 300) return;            // no network for long: stop filling the phone
+      File f = new File(d, at + "_" + sec + "_" + app.replaceAll("[^A-Za-z0-9.]", "") + ".wav");
+      try (FileOutputStream o = new FileOutputStream(f)) {
+        int len = pcm.length;
+        java.nio.ByteBuffer h = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        h.put("RIFF".getBytes()).putInt(36 + len).put("WAVE".getBytes()).put("fmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 1)
+         .putInt(RATE).putInt(RATE * 2).putShort((short) 2).putShort((short) 16).put("data".getBytes()).putInt(len);
+        o.write(h.array()); o.write(pcm);
+      }
+      soon(1000);
+    } catch (Exception e) { lastErr = "wav: " + e.getMessage(); }
+  }
+
+  /* ---------------- sending ---------------- */
+  private void sync() {
+    Store st = Store.get(this);
+    if (!st.paired()) return;
+    try {
+      Collect.calls(this);
+      Collect.sms(this);
+      int rounds = 0;
+      do {
+        Store.Batch b = st.take(400);
+        JSONObject body = new JSONObject().put("calls", b.calls).put("sms", b.sms).put("notes", b.notes).put("hb", hb());
+        JSONObject r = Net.postJson(st.url() + "/up", st.tok(), body);
+        if (r.optInt("_status") == 401) { lastErr = r.optString("error"); return; }
+        if (!r.optBoolean("ok")) { lastErr = r.optString("error", "send failed"); return; }
+        if (r.has("cfg")) st.put("cfg", r.getJSONObject("cfg").toString());
+        if (b.n > 0) st.done(b.maxId);
+        if (b.n < 400) break;
+      } while (++rounds < 20);
+      sendClips(st);
+      lastSync = System.currentTimeMillis(); lastErr = "";
+    } catch (Exception e) {
+      lastErr = "no connection? " + e.getMessage();
+    }
+    refreshNote();
+  }
+
+  private void sendClips(Store st) throws Exception {
+    List<File> L = Store.clips(this);
+    for (File f : L) {
+      String[] p = f.getName().replace(".wav", "").split("_", 3);
+      String q = "?id=" + p[0] + "&at=" + p[0] + "&sec=" + (p.length > 1 ? p[1] : "30") + "&app=" + (p.length > 2 ? p[2] : "");
+      JSONObject r = Net.post(st.url() + "/talk" + q, st.tok(), "audio/wav", Files.readAllBytes(f.toPath()));
+      if (r.optBoolean("ok") || r.has("skip")) { f.delete(); if (r.has("cfg")) st.put("cfg", r.getJSONObject("cfg").toString()); }
+      else { lastErr = "talk: " + r.optString("error"); break; }
+    }
+  }
+
+  /** a short report on this phone's health, shown on the owner's Phones page */
+  private JSONObject hb() throws Exception {
+    Store st = Store.get(this);
+    JSONObject o = new JSONObject();
+    o.put("model", Build.MANUFACTURER + " " + Build.MODEL).put("android", Build.VERSION.RELEASE).put("ver", 1)
+     .put("calls", Collect.can(this, Manifest.permission.READ_CALL_LOG)).put("sms", Collect.can(this, Manifest.permission.READ_SMS))
+     .put("contacts", Collect.can(this, Manifest.permission.READ_CONTACTS)).put("mic", Collect.can(this, Manifest.permission.RECORD_AUDIO))
+     .put("notes", MainActivity.notesOn(this)).put("usage", MainActivity.usageOn(this)).put("micOk", micOk).put("rec", recording)
+     .put("fg", fgApp).put("wait", st.waiting()).put("clips", Store.clips(this).size()).put("err", lastErr)
+     .put("lastNote", NoteListener.lastAt);
+    try { BatteryManager bm = getSystemService(BatteryManager.class); o.put("bat", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)); } catch (Exception ignore) { }
+    if (dining() && System.currentTimeMillis() - lastApps > 6 * 3600000L) {   // apps the owner can pick as "record while open"
+      lastApps = System.currentTimeMillis();
+      JSONArray a = new JSONArray();
+      PackageManager pm = getPackageManager();
+      Intent li = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+      for (ResolveInfo ri : pm.queryIntentActivities(li, 0)) {
+        ApplicationInfo ai = ri.activityInfo.applicationInfo;
+        if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0 || ai.packageName.equals(getPackageName())) continue;
+        a.put(new JSONObject().put("p", ai.packageName).put("n", String.valueOf(ri.loadLabel(pm))));
+        if (a.length() >= 60) break;
+      }
+      o.put("apps", a);
+    }
+    return o;
+  }
+
+  @Override public void onDestroy() { recWanted = false; state = "stopped"; me = null; super.onDestroy(); }
+}
