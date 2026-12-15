@@ -52,7 +52,7 @@ const APK='https://github.com/personal-majid/hayat-menu/releases/download/phones
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let TOK=localStorage.getItem('hayat-phones-own')||'';
-const ST={tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false};
+const ST={tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false,shot:null,rlive:0,rdown:null};
 const TABS=[['today','Today'],['calls','Calls'],['wa','WhatsApp & alerts'],['sms','SMS'],['talk','Table talk'],['remote','Remote'],['phones','Phones & setup']];
 const ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
 const TYPE={in:['Answered','ok'],out:['Called out',''],missed:['Missed','bad'],rejected:['Cut / rejected','bad'],blocked:['Blocked',''],voicemail:['Voicemail','warn'],elsewhere:['Answered elsewhere','']};
@@ -217,8 +217,11 @@ function pgRemote(){
      <button data-cmd="ping|" class="pri">Ping now</button>
      <button data-cmd="info|">Device info</button>
      <button data-cmd="files|">Browse files</button>
-     <button data-cmd="redump|">Re-send last 3 days of calls/SMS</button></div>
+     <button data-cmd="redump|">Re-send last 3 days of calls/SMS</button>
+     <button data-cmd="update|">⬆ Update the app${b.vn?' (now '+esc(b.vn)+')':''}</button></div>
+   ${b.updMsg?`<div class="sub">Last update: ${esc(b.updMsg)}</div>`:''}${b.inst===false?'<div class="sub warn">Updates: on the phone tick “Install its own updates” once.</div>':''}
    <p class="sub">A phone checks in and runs these about every 1–2 minutes (sooner when a call or message just happened). Files you pull and this list are kept for 7 days.</p></div>`;
+  h+=robotCard(d,b);
   // file browser from the latest "files" result
   const fr=(ST.rcmds||[]).find(c=>c.cmd==='files'&&c.result); let fo=null; try{ fo=fr?JSON.parse(fr.result):null; }catch(e){}
   if(fo&&fo.items){
@@ -237,6 +240,34 @@ function pgRemote(){
      ${c.blob?`<div><button data-dl="${c.cid}" data-meta="${esc(c.result||'')}">⬇ Download the file</button></div>`:c.result?`<div class="txt sub">${esc((c.result||'').slice(0,400))}</div>`:'<div class="sub">waiting for the phone…</div>'}</div></div>`).join(''):'<div class="empty">Nothing yet.</div>'}</div>`;
   return h;
 }
+
+/* v432 ROBOT: see the phone's screen and tap / swipe / type / press keys on it. Each action queues a command; the phone does it,
+   then sends a fresh screenshot (meta fn screen.jpg, w/h = real screen pixels). While in use the phone checks in every ~6 s. */
+const RK=[['wake','☀ Wake'],['back','◁ Back'],['home','○ Home'],['recents','▢ Recent apps'],['notifications','🔔 Notifications'],['lock','🔒 Lock']];
+function robotCard(d,b){
+  const pend=(ST.rcmds||[]).filter(c=>/^(shot|tap|hold|swipe|key|type|open)$/.test(c.cmd)&&c.state!=='done').length;
+  const sh=ST.shot&&ST.shot.dev===d.id?ST.shot:null;
+  return `<div class="card"><h2>🤖 Robot · drive the phone</h2>
+   ${b.robot?'<div class="sub ok">Robot is on on this phone.</div>':`<div class="sub warn">Robot is off. On the phone: Hayat Phones → “Remote control (robot)” → Accessibility → Hayat Phones → On (grey? App info → ⋮ → Allow restricted settings first). Commands below will say “need: robot off” until then.</div>`}
+   <div class="chips" style="margin-top:8px"><button data-cmd="shot|" class="pri">📸 Show the screen</button>${RK.map(k=>`<button data-cmd="key|${k[0]}">${k[1]}</button>`).join('')}</div>
+   <div class="chips" style="margin-top:6px"><input id="rtype" placeholder="type into the box that has the cursor" style="flex:1;min-width:180px"><button data-rtype="1">Type</button></div>
+   ${pend?`<div class="sub">⏳ ${pend} waiting for the phone… (the first one can take up to 2 min; after that the phone checks in every ~6 s for 5 min)</div>`:''}
+   ${sh?`<div class="sub">${esc(sh.did||'screen')} · ${tm(sh.at)} · tap the picture = tap the phone · drag = swipe · hold 0.8 s = long press</div>
+     <img id="rshot" src="${sh.url}" alt="phone screen" style="display:block;max-width:100%;max-height:78vh;margin-top:6px;border:1px solid #ccc;border-radius:10px;touch-action:none;user-select:none;-webkit-user-drag:none" draggable="false">`
+     :'<p class="sub">Tap 📸 Show the screen. A PIN / pattern lock cannot be passed from here — leave shop phones on swipe-to-unlock if you need this.</p>'}</div>`;
+}
+async function shotLoad(){ const id=ST.rsel||(ST.devs[0]&&ST.devs[0].id); const c=(ST.rcmds||[]).find(x=>x.blob&&/screen\.jpg/.test(x.result||''));
+  if(!c||(ST.shot&&ST.shot.cid===c.cid)) return; let m={}; try{ m=JSON.parse(c.result); }catch(e){}
+  const r=await fetch(`${API}/owner/file?cid=${c.cid}&fn=screen.jpg&ct=image/jpeg`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok) return;
+  if(ST.shot&&ST.shot.url) URL.revokeObjectURL(ST.shot.url);
+  ST.shot={cid:c.cid,dev:id,url:URL.createObjectURL(await r.blob()),w:m.w||0,h:m.h||0,did:m.did||'',at:c.done||c.at}; draw(); }
+async function robotDo(cmd,arg){ const id=ST.rsel||ST.devs[0].id; ST.rlive=Date.now(); await api('/owner/cmd',{id,cmd,arg:arg||''}); await remoteLoad(); }
+document.addEventListener('pointerdown',e=>{ if(e.target.id!=='rshot') return; e.preventDefault(); const r=e.target.getBoundingClientRect(); ST.rdown={r,x:e.clientX-r.left,y:e.clientY-r.top,t:Date.now()}; });
+document.addEventListener('pointerup',e=>{ const d=ST.rdown; ST.rdown=null; if(!d||!ST.shot||!ST.shot.w) return;   /* the picture may have been redrawn in between: use the box from pointerdown */
+  const k=ST.shot.w/d.r.width, cl=(v,m)=>Math.max(0,Math.min(m,Math.round(v*k))), ux=e.clientX-d.r.left, uy=e.clientY-d.r.top, dx=ux-d.x, dy=uy-d.y, dt=Date.now()-d.t, W=ST.shot.w, H=ST.shot.h||1e5;
+  if(Math.hypot(dx,dy)<12) robotDo(dt>700?'hold':'tap',cl(d.x,W)+','+cl(d.y,H)).catch(err=>alert(err.message));
+  else robotDo('swipe',[cl(d.x,W),cl(d.y,H),cl(ux,W),cl(uy,H),Math.max(150,Math.min(1500,dt))].join(',')).catch(err=>alert(err.message)); });
+document.addEventListener('keydown',e=>{ if(e.target.id==='rtype'&&e.key==='Enter'){ e.preventDefault(); const v=e.target.value; e.target.value=''; e.target.blur(); if(v) robotDo('type',v).catch(err=>alert(err.message)); } });
 
 function pgPhones(){
   const rows=ST.devs.map(d=>{
@@ -291,7 +322,8 @@ document.addEventListener('click',async e=>{
     if(D.aud){ const [dev,id]=D.aud.split('|'); const r=await fetch(`${API}/owner/audio?dev=${dev}&id=${id}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok){ alert('Audio is gone (clips are kept 7 days).'); return; } new Audio(URL.createObjectURL(await r.blob())).play(); return; }
     if(b.id==='delTalk'){ if(b.dataset.sure){ const r=await api('/owner/deltalk',{before:dayStart(biz(Date.now()))}); alert(r.deleted+' pieces deleted.'); load(); } else { b.dataset.sure=1; b.textContent='Tap again: delete'; } return; }
     if(D.rsel){ ST.rsel=D.rsel; ST.rcmds=null; await remoteLoad(); return; }
-    if(D.cmd){ const [cmd,arg]=D.cmd.split('|'); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd,arg:arg||''}); await remoteLoad(); return; }
+    if(D.rtype){ const i=$('rtype'), v=i?i.value:''; if(i) i.value=''; ST.typing=false; if(v) await robotDo('type',v); return; }
+    if(D.cmd){ const [cmd,arg]=D.cmd.split('|'); if(/^(shot|key)$/.test(cmd)) ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd,arg:arg||''}); await remoteLoad(); return; }
     if(D.files!==undefined){ await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'files',arg:D.files}); await remoteLoad(); return; }
     if(D.get){ await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'get',arg:D.get}); await remoteLoad(); return; }
     if(b.id&&b.dataset.rref){ await remoteLoad(); return; }
@@ -309,7 +341,8 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('focusin',e=>{ if(e.target.matches('input')) ST.typing=true; });
 document.addEventListener('focusout',()=>{ ST.typing=false; });
-async function remoteLoad(){ const id=ST.rsel||(ST.devs[0]&&ST.devs[0].id); if(!id) return; ST.rbusy=true; draw(); try{ const r=await api('/owner/cmds?id='+id); ST.rcmds=r.cmds; }catch(e){ ST.err=e.message; } ST.rbusy=false; draw(); }
+async function remoteLoad(){ const id=ST.rsel||(ST.devs[0]&&ST.devs[0].id); if(!id) return; ST.rbusy=true; draw(); try{ const r=await api('/owner/cmds?id='+id); ST.rcmds=r.cmds; }catch(e){ ST.err=e.message; } ST.rbusy=false; draw(); shotLoad().catch(()=>{}); }
+setInterval(()=>{ if(TOK&&ST.tab==='remote'&&Date.now()-ST.rlive<5*60e3&&document.visibilityState==='visible'&&!ST.typing&&!ST.rbusy) remoteLoad(); },3000);
 setInterval(()=>{ if(TOK&&document.visibilityState==='visible'&&!ST.typing){ if(ST.tab==='remote') remoteLoad(); else if(ST.day===biz(Date.now())) load(); } },15000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&TOK) load(); });
 load();

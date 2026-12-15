@@ -164,6 +164,9 @@ public class MainActivity extends Activity {
       try { getSystemService(android.app.admin.DevicePolicyManager.class).removeActiveAdmin(new ComponentName(this, Admin.class)); } catch (Exception e) { }
       draw();
     }); off.setTextColor(MUTE); }
+    row("Install its own updates (owner pushes updates)", Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls(), "Allow", v -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true));
+    row("Remote control (robot: owner sees the screen, taps)", Robot.on(), "Turn on", v -> open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false));
+    if (!Robot.on()) text("Robot: Accessibility → Installed apps / Downloaded apps → Hayat Phones → On → Allow. If it is grey: App info → ⋮ → Allow restricted settings first.", 13, false, MUTE);
     if (dining) {
       row("Microphone (table talk)", has(Manifest.permission.RECORD_AUDIO), "Allow", v -> ask(Manifest.permission.RECORD_AUDIO));
       row("App usage (know when the order app is open)", usageOn(this), "Open", v -> open(Settings.ACTION_USAGE_ACCESS_SETTINGS, false));

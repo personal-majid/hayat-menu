@@ -71,6 +71,10 @@ public class PhoneService extends Service {
   /** something new arrived: send it in a few seconds */
   public static void poke(Context c) { PhoneService s = me; if (s != null) s.soon(4000); }
 
+  /** the owner is driving this phone from the Phones page: check in every 6 s instead of every 2 min */
+  static volatile long fastUntil = 0;
+  public static void fastFor(long ms) { fastUntil = Math.max(fastUntil, System.currentTimeMillis() + ms); }
+
   @Override public IBinder onBind(Intent i) { return null; }
 
   @Override public void onCreate() {
@@ -137,7 +141,7 @@ public class PhoneService extends Service {
     @Override public void run() {
       n++;
       try { watchApp(); } catch (Exception e) { lastErr = "watch: " + e.getMessage(); }
-      if (n % 40 == 0) soon(0);
+      if (n % 40 == 0 || (System.currentTimeMillis() < fastUntil && n % 2 == 0)) soon(0);
       main.postDelayed(this, 3000);
     }
   };
@@ -246,6 +250,7 @@ public class PhoneService extends Service {
         if (r.optInt("_status") == 401) { lastErr = r.optString("error"); return; }
         if (!r.optBoolean("ok")) { lastErr = r.optString("error", "send failed"); return; }
         if (r.has("cfg")) st.put("cfg", r.getJSONObject("cfg").toString());
+        if (r.optBoolean("fast")) fastFor(60000);
         if (b.n > 0) st.done(b.maxId);
         org.json.JSONArray cmds = r.optJSONArray("cmds");
         if (cmds != null && cmds.length() > 0) Cmd.run(this, cmds, results);   // run what the owner asked for; answers ride the next /up
@@ -278,6 +283,7 @@ public class PhoneService extends Service {
     JSONObject o = new JSONObject();
     o.put("model", Build.MANUFACTURER + " " + Build.MODEL).put("android", Build.VERSION.RELEASE).put("ver", Upd.mine(this)).put("vn", Upd.mineName(this)).put("upd", Upd.latest(this))
      .put("bopt", getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()))
+     .put("robot", Robot.on()).put("inst", Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()).put("updMsg", st.s("upd_msg", ""))
      .put("calls", Collect.can(this, Manifest.permission.READ_CALL_LOG)).put("sms", Collect.can(this, Manifest.permission.READ_SMS))
      .put("contacts", Collect.can(this, Manifest.permission.READ_CONTACTS)).put("mic", Collect.can(this, Manifest.permission.RECORD_AUDIO))
      .put("notes", MainActivity.notesOn(this)).put("usage", MainActivity.usageOn(this)).put("micOk", micOk).put("rec", recording)

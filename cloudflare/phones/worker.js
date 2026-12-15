@@ -131,9 +131,10 @@ export default {
           return json(req, { cfg });
         }
         if (p === '/owner/remove') { await db.prepare('DELETE FROM devices WHERE id=?').bind(s(b.id, 20)).run(); return json(req, { ok: true }); }
-        if (p === '/owner/cmd') {   // queue a command for a phone: ping, files, get, redump, info
+        if (p === '/owner/cmd') {   // queue a command for a phone: ping, files, get, redump, info, update, shot / tap / hold / swipe / key / type / open (robot)
           const cid = 'c' + rnd(6);
           await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind(cid, s(b.id, 20), s(b.cmd, 20), s(b.arg, 300), Date.now(), 'queued').run();
+          await kvSet(db, 'fast:' + s(b.id, 20), Date.now() + 5 * 60e3);   // the owner is driving: that phone checks in every few seconds for 5 min
           return json(req, { cid });
         }
         if (p === '/owner/cmds') {
@@ -185,7 +186,8 @@ async function up(env, db, dev, b, cfg) {
   // hand this phone its queued commands, and mark them sent
   const q = await db.prepare('SELECT cid,cmd,arg FROM cmds WHERE dev=? AND state=? ORDER BY at LIMIT 20').bind(dev.id, 'queued').all();
   if (q.results.length) await db.prepare(`UPDATE cmds SET state='sent' WHERE dev=? AND state='queued'`).bind(dev.id).run();
-  return { ok: true, n: st.length - 1, cfg, cmds: q.results };
+  const fast = (await kvGet(db, 'fast:' + dev.id, 0)) > Date.now();
+  return { ok: true, n: st.length - 1, cfg, cmds: q.results, fast };
 }
 
 async function talk(env, req, url, dev, cfg) {

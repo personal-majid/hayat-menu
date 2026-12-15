@@ -1,6 +1,7 @@
 package co.hayat.phones;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Environment;
 
@@ -45,6 +46,8 @@ public class Cmd {
       case "files": return list(c, arg);
       case "get": return get(c, arg, cid);
       case "info": return info(c);
+      case "update": return Upd.install(c);
+      case "shot": case "tap": case "hold": case "swipe": case "key": case "type": case "open": return robot(c, cmd, arg, cid);
     }
     return "unknown command: " + cmd;
   }
@@ -115,5 +118,31 @@ public class Cmd {
     if (n.endsWith(".pdf")) return "application/pdf";
     if (n.endsWith(".txt")) return "text/plain";
     return "application/octet-stream";
+  }
+
+  /** robot: do the action, then send a fresh screenshot (null = the picture went up via /file) */
+  private static String robot(Context c, String cmd, String arg, String cid) throws Exception {
+    PhoneService.fastFor(5 * 60000L);
+    Robot r = Robot.me;
+    if (r == null) return "need: the robot is off. On the phone: Hayat Phones → \"Remote control (robot)\" → Accessibility → Hayat Phones → On";
+    String[] a = arg.split(",");
+    boolean ok = true;
+    switch (cmd) {
+      case "tap": ok = r.tap(Float.parseFloat(a[0]), Float.parseFloat(a[1])); break;
+      case "hold": ok = r.hold(Float.parseFloat(a[0]), Float.parseFloat(a[1])); break;
+      case "swipe": ok = r.swipe(Float.parseFloat(a[0]), Float.parseFloat(a[1]), Float.parseFloat(a[2]), Float.parseFloat(a[3]), a.length > 4 ? Long.parseLong(a[4]) : 300); break;
+      case "key": ok = r.key(arg); break;
+      case "type": ok = r.type(arg); break;
+      case "open": { Intent i = c.getPackageManager().getLaunchIntentForPackage(arg); if (i == null) return "no app " + arg; i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); r.startActivity(i); break; }
+    }
+    if (!"shot".equals(cmd)) Thread.sleep("key".equals(cmd) && "wake".equals(arg) ? 700 : 1100);   // let the screen settle
+    int[] wh = new int[2]; String[] err = new String[1];
+    byte[] jpg = r.shot(wh, err);
+    String did = "shot".equals(cmd) ? "" : (ok ? cmd + " done" : cmd + " did not work") + ("type".equals(cmd) && !ok ? " (tap a text box first)" : "");
+    if (jpg == null) return (did.isEmpty() ? "" : did + " · ") + "no screenshot: " + err[0];
+    Store st = Store.get(c);
+    String meta = new JSONObject().put("fn", "screen.jpg").put("sz", jpg.length).put("ct", "image/jpeg").put("w", wh[0]).put("h", wh[1]).put("did", did).toString();
+    JSONObject res = Net.post(st.url() + "/file?cid=" + cid + "&meta=" + URLEncoder.encode(meta, "UTF-8"), st.tok(), "image/jpeg", jpg);
+    return res.optBoolean("ok") ? null : "upload failed: " + res.optString("error");
   }
 }

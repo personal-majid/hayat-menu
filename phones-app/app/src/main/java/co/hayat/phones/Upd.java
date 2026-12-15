@@ -1,6 +1,9 @@
 package co.hayat.phones;
 
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageInfo;
 import android.os.Build;
 
@@ -8,6 +11,7 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
@@ -46,5 +50,34 @@ public class Upd {
       JSONObject j = new JSONObject(b.toString("UTF-8"));
       st.put("upd_code", j.optLong("code", 0)); st.put("upd_name", j.optString("name", "")); st.put("upd_notes", j.optString("notes", ""));
     } catch (Exception ignore) { }
+  }
+
+  /** the owner pressed "Update" on the Phones page: download the APK and hand it to Android's installer.
+   *  Android 12+: once this app installed itself one time, later updates go in without a tap. Otherwise Android
+   *  shows its Update screen (the robot can press it). Needs "Install unknown apps" allowed for Hayat Phones. */
+  static String install(Context c) throws Exception {
+    if (Build.VERSION.SDK_INT >= 26 && !c.getPackageManager().canRequestPackageInstalls())
+      return "need: on the phone open Hayat Phones → tick \"Install its own updates\" (Install unknown apps → allow)";
+    HttpURLConnection h = (HttpURLConnection) new URL(APK).openConnection(); h.setConnectTimeout(20000); h.setReadTimeout(60000);
+    int code = h.getResponseCode();
+    for (int k = 0; k < 4 && code >= 300 && code < 400; k++) { String loc = h.getHeaderField("Location"); h.disconnect(); h = (HttpURLConnection) new URL(loc).openConnection(); h.setConnectTimeout(20000); h.setReadTimeout(60000); code = h.getResponseCode(); }
+    if (code != 200) return "download failed: HTTP " + code;
+    PackageInstaller pi = c.getPackageManager().getPackageInstaller();
+    PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+    sp.setAppPackageName(c.getPackageName());
+    if (Build.VERSION.SDK_INT >= 31) sp.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+    int id = pi.createSession(sp); long n = 0;
+    try (PackageInstaller.Session ss = pi.openSession(id)) {
+      try (InputStream in = h.getInputStream(); OutputStream out = ss.openWrite("app.apk", 0, -1)) {
+        byte[] buf = new byte[65536]; int r; while ((r = in.read(buf)) > 0) { out.write(buf, 0, r); n += r; } ss.fsync(out);
+      }
+      int fl = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+      PendingIntent done = PendingIntent.getBroadcast(c, id, new Intent(c, InstallReceiver.class), fl | PendingIntent.FLAG_UPDATE_CURRENT);
+      ss.commit(done.getIntentSender());
+    }
+    h.disconnect();
+    Store.get(c).put("upd_msg", "installing");
+    return "downloaded " + (n / 1024) + " KB · installing (was " + mineName(c) + "). The phone checks in again with the new version in about a minute"
+        + (Robot.on() ? "" : "; if Android asks, someone must tap Update on the phone (turn on the robot to do it from here)") + ".";
   }
 }
