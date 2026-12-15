@@ -696,6 +696,44 @@ body:has(#tblv) .sheetwrap{z-index:115}
 .picbox{background:var(--bg);border-radius:16px;max-width:min(720px,100%);max-height:92vh;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .picbox img{max-width:100%;border-radius:10px;border:1px solid var(--line)} .picbtns{display:flex;gap:8px;flex-wrap:wrap} .picbtns a,.picbtns button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
 .picbtns .pri{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+
+/* ===== v426 OWNER PRO ===== */
+.tbcmp{margin:6px 0 8px} .tbcmph{font-size:11.5px;color:var(--muted);margin:0 0 4px} .tbcmp .tbcs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px} .tbcmp .tbcs::-webkit-scrollbar{display:none}
+.tbcmp .tbc{flex:0 0 auto;cursor:pointer;font:inherit;color:inherit;text-align:left} .tbcmp .tbc.on{outline:2px solid var(--pri);outline-offset:-2px;background:var(--soft2)} .tbcmp .cmpdays{font-size:11.5px;color:var(--muted);margin-top:3px}
+.linkbtn{display:block;width:100%;margin-top:8px;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:center}
+.bbcard{padding:10px} .bbcard .bigb{margin:0}
+.itabs{position:sticky;top:var(--toph,52px);z-index:6;background:var(--bg);padding:6px 0;margin-top:-4px}
+.rgbar{margin:0 0 10px} .rgc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px} .rgc::-webkit-scrollbar{display:none} .rgc .chip{flex:0 0 auto;white-space:nowrap}
+.rgcus{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 0;font-size:13px} .rgcus input{font:inherit;padding:5px 7px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:var(--ink)} .rgl{font-size:12px;color:var(--muted);margin-top:4px}
+.sgl{width:100%;height:auto;display:block;margin:2px 0 6px} .sgl .sgg{stroke:var(--line);stroke-width:1} .sgl .sgq{stroke:var(--line2);stroke-width:1.2;stroke-dasharray:5 4} .sgl .sgt{font-size:11px;fill:var(--muted)} .sgl .sgn{fill:var(--ink);font-weight:600}
+.sglg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)} .sglg i,.sgdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.dlh{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}
+.dllv,.dlm{margin:0 0 8px} .dlsel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px} .dlm{margin:0 0 0 auto}
+.dlpick{display:inline-flex;align-items:center;gap:5px;border:2px solid;border-radius:999px;padding:3px 4px 3px 9px;font-size:13px;font-weight:700} .dlpick i{width:9px;height:9px;border-radius:50%} .dlpick button{border:0;background:var(--soft2);border-radius:999px;width:24px;height:24px;cursor:pointer;color:var(--ink)}
+.dlt{width:100%;border-collapse:collapse;font-size:13px} .dlt th,.dlt td{padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left} .dlt th{font-size:11.5px;color:var(--muted);font-weight:700} .dlt .r{text-align:right;white-space:nowrap} .dlt tr.on td{background:var(--soft)}
+.dlt small,.dlsub{display:block;font-size:11px;color:var(--muted);font-weight:500} .dlt td.r small{display:block} .dlt .up,.chact .up{color:var(--k-up)} .dlt .dn,.dn{color:var(--k-dn)}
+.dlso{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0;font-weight:700} .dlso.on{color:var(--ink);text-decoration:underline}
+.dlb{border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.dlch{display:grid;gap:8px} .dlchr{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;font-size:13px} .dlchr>span:first-child{font-weight:700} .dlchb{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--soft)} .dlchb i{display:block;height:100%} .dlchr small{color:var(--muted);font-size:11.5px}
+.dlsz{font-size:13px;margin:4px 0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline} .dlsz span{background:var(--soft);border-radius:8px;padding:2px 7px} .dlsz small{color:var(--muted)}
+.chtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px} @media (max-width:640px){ .chtiles{grid-template-columns:1fr 1fr} }
+.cht{border:1px solid var(--line);border-top:3px solid var(--c-sales);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;background:var(--card)} .cht small{font-size:11.5px;color:var(--muted)} .cht b{font-size:18px} .cht em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.chm td.hi{background:color-mix(in srgb,var(--k-up) 16%,transparent)} .chm td.lo{background:color-mix(in srgb,var(--k-dn) 13%,transparent)} span.hi{color:var(--k-up);font-weight:700} span.lo{color:var(--k-dn);font-weight:700}
+.chact{margin:0;padding-left:20px;display:grid;gap:8px;font-size:13.5px;line-height:1.4} .chact em{font-style:normal;font-weight:800;color:var(--k-up);white-space:nowrap}
+.chbws{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media (max-width:640px){ .chbws{grid-template-columns:1fr} } .chbw{border-left:3px solid;padding:4px 0 4px 10px;font-size:13px;display:grid;gap:4px} .chbw small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.chbw span{display:block} .chbw em,.chex em,.bbpairs em{font-style:normal;color:var(--muted);font-size:11.5px} .chex{font-size:13px;margin:4px 0;display:flex;flex-wrap:wrap;gap:4px 10px} .chex span{background:var(--soft);border-radius:8px;padding:2px 7px}
+.pfq{border-left:3px solid;padding:2px 0 2px 10px;margin:12px 0} .pfq h3{margin:0;font-size:14px} .pfq h3 small{color:var(--muted);font-weight:500;font-size:12px} .pfq .note{margin:2px 0 6px}
+.bbctl{margin:0 0 10px} .bbpairs{display:flex;flex-wrap:wrap;gap:6px;font-size:13px} .bbpairs span{background:var(--soft);border-radius:8px;padding:3px 8px}
+.bbtop{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.mgg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px} .mgg em{font-style:normal;color:var(--muted);font-size:12px} .mgg small{grid-column:1;color:var(--muted)} .mgg>span{grid-row:1/3;grid-column:2;align-self:center}
+.dlt .dlb{padding:4px 8px} @media (max-width:640px){ .dlt .hm{display:none} .dlt th,.dlt td{padding:6px 4px} .dlt .dlb{font-size:11.5px} }
+.mgg .chip,.mgsave .chip,.card>.chip,.pfcard .chip{border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:36px} .mgg .chip.on,.mgsave .chip.on,.card>.chip.on{background:var(--pri);color:var(--onpri);border-color:transparent}
+.mgin{width:66px;text-align:right;font:inherit;padding:5px 6px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:var(--ink)} .mgsave{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.mgl{display:flex;flex-direction:column;gap:4px;font-size:13px;margin:0 0 8px} .mgl input{font:inherit;padding:8px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:var(--ink)}
+.mglist{display:grid;gap:2px;max-height:55vh;overflow:auto;margin-top:6px} .mgrow{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer} .mgrow.on{background:var(--soft2)} .mgrow em{font-style:normal;color:var(--muted);font-size:12px}
+.tppar{margin:2px 0 12px} .tpstrip{display:flex;height:16px;border-radius:6px;overflow:hidden;background:var(--soft)} .tpstrip i{display:block;height:100%;border-right:1px solid var(--card)} .tpstrip .p1{background:var(--tp1)} .tpstrip .p2{background:var(--tp2)} .tpstrip .p3{background:var(--tp3)} .tpstrip .p4{background:var(--tp4)} .tpstrip .p5{background:var(--tp5)} .tpstrip .po{background:var(--tpo);opacity:.55}
+.tpsum{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:6px 0} .tpmt{align-items:center} .tpmt small{color:var(--muted);font-size:11.5px} .tpszm{display:block;font-size:11px;color:var(--muted);white-space:normal}
+@media (max-width:640px){ .tpr{grid-template-columns:18px minmax(0,1fr) 60px 44px;grid-template-areas:"n l v p" ". b b b" ". q q q";row-gap:3px;padding:7px 0;border-bottom:1px solid var(--line)} .tpr .tpn2{grid-area:n} .tpr .tpl{grid-area:l;white-space:normal;overflow:visible;line-height:1.25} .tpr .tpb{grid-area:b;align-self:center} .tpr .tpq{grid-area:q;text-align:left;white-space:normal;font-size:12px} .tpr .tpv{grid-area:v;text-align:right;font-weight:700} .tpr .tpp{grid-area:p;text-align:right} .tpr .tpq small{display:inline;margin-left:8px} .tpr .tpq small.tpoff{display:inline} }
 </style>
 <style id="v283">
 /* v283 one colour code everywhere: Dine teal · CO purple · Delivery coral · Staff grey · unpaid amber · forecast blue · up green · down red */
@@ -860,7 +898,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v425';
+const BOARD='v426';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -897,7 +935,7 @@ const isStaff=r=>{ const rem=String(r.remarks||'').trim(); const w=rem.split(/\s
 /* v383 (Majid, 2 Dec): "KING FISH 300 / 450 / 550" are ONE dish - the number is the price of that piece (checked on the bills: it is what was charged).
    Seafood names ending in a 3-4 digit number lose the number here, once, for the whole app; i.n0 keeps what VMENU wrote. VARP = dishes priced by the piece. */
 const SEA_RE=/FISH|PRAWN|POMFRET|AILA|AYALA|SQUID|KOONTHAL|KANAVA|MATHI|SARDINE|MACKEREL|HAMMOOR|HAMOUR|CHEMBALLY|MANDAL|CRAB|NJANDU|MEEN|AVOLI|CHOORA|TUNA|NATHOLI|KOZHUVA|ANCHOVY|CHEMMEEN|KONJU|LOBSTER|SEER|SNAPPER|SHERI|SRAVU|SHARK|SALMON|BASA|TILAPIA|MUSSEL|KALLUMMAKKAYA|KAKKA|SEA ?FOOD/, VARP={};   /* v395: more fish names, so a new fish on the menu lands with the fish */
-function dishName(n){ const u=String(n||'').trim().replace(/\s+/g,' '), m=u.match(/^(.*\D) (\d{3,4})$/); if(m&&SEA_RE.test(u.toUpperCase())){ const b=m[1].trim(); VARP[b.toUpperCase()]=1; return b; } return n; }
+function dishName(n){ const u=String(n||'').trim().replace(/\s+/g,' '), m=u.match(/^(.*\D) (\d{3,4})$/); if(m&&SEA_RE.test(u.toUpperCase())){ const b=m[1].trim(); VARP[b.toUpperCase()]=1; return b; } return u; }   /* v426: return the trimmed name (KING FISH and "KING FISH " were two rows) */
 function prep(doc){ if(doc&&doc.records) Object.values(doc.records).forEach(r=>{ (r.items||[]).forEach(i=>{ if(i&&i.n&&i.n0===undefined){ i.n0=i.n; i.n=dishName(i.n); } }); if(!r.kindRaw) r.kindRaw=r.kind; const dn=r.kindRaw!=='delivery'&&r.kindRaw!=='dine'&&DELIV_WORDS.test(String(r.remarks||'').trim()); r.viaNote=dn; r.kind=dn?'delivery':isStaff(r)?'staff':r.kindRaw; }); return doc; }
 
 /* BILLS & NEXT MINUTES: the forecast in bills, not only rupees.
@@ -978,7 +1016,7 @@ function todayBox(){
         <button type="button" class="fcb fcx" data-fcx="next"><small>Next 60 min · ${esc(nxw)}</small><b>~${kfmt(nx)}</b><em>${nx>0?'~'+Math.max(1,Math.round(nxb))+' bills':rest>0?`shop closes ${esc(closeAt(DAY))} · the last ~${kfmt(rest)} comes before that`:'closing soon'}</em></button></div>`; }
     else fc=`<div class="tbf"><div class="fcb wide"><small>Forecast</small><em>needs a few more past days</em></div></div>`; }
   return `<div class="tbox${fc?'':' nofc'}"><div class="tbleft"><div class="tbh"><small>${live?`${dq('m','real bills')} Customer sales today · ${new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}${DOC&&DOC.updatedAt?' · updated '+T(DOC.updatedAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''}`:'Customer sales · '+esc(rpName(DAY))}</small></div>
-    <div class="tbn"><b>${rs(tot)}</b>${live?`<span><i class="dp"></i>paid ${rs(paid)}${uT?` · <em class="u">open ${rs(uT)}</em>`:''}${lT?` · <em class="lt" title="counter / delivery bills open more than 20 min (staff food, delivery cash)">late payments ${rs(lT)} · ${lN}</em>`:''}</span>`:''}</div><div class="tbv">${cmp?`<button class="tbwhy" data-why="1" title="why higher or lower?">${cmp}<span class="tbwq">Why? ›</span></button>`:''}</div>${bar}${tbl}</div>
+    <div class="tbn"><b>${rs(tot)}</b>${live?`<span><i class="dp"></i>paid ${rs(paid)}${uT?` · <em class="u">open ${rs(uT)}</em>`:''}${lT?` · <em class="lt" title="counter / delivery bills open more than 20 min (staff food, delivery cash)">late payments ${rs(lT)} · ${lN}</em>`:''}</span>`:''}</div><div class="tbv">${cmp?`<button class="tbwhy" data-why="1" title="why higher or lower?">${cmp}<span class="tbwq">Why? ›</span></button>`:''}</div>${(()=>{ try{ return cmpStrip(tot-R.filter(r=>r.kind!=='staff'&&isLarge(r,DAY)).reduce((n,r)=>n+val(r),0),live); }catch(e){ return ''; } })()}${bar}${tbl}</div>
     ${fc?`<div class="tbr2">${fc}${VIEW==='full'?`<button type="button" class="fcgear" id="fcGear" title="outlook, closing time, pre-booking">⚙ forecast settings</button>`:''}</div>`:''}</div>`; }
 /* ---- v283 SIMPLE VIEW for partners/family: Today · Days · Money · Dishes; "Analysis" = the full app (remembered per device) ---- */
 let VIEW='full'; try{ if(!localStorage.getItem('hayat-view-v298')){ localStorage.setItem('hayat-view-v298','1'); localStorage.setItem('hayat-view','full'); } VIEW=localStorage.getItem('hayat-view')||'full'; }catch(e){}   /* v298: Majid wants every graph back - full is the default again; Simple stays one tap away in More */
@@ -1028,7 +1066,7 @@ function kpis(part){
   const seats=tables.reduce((n,t)=>n+(t.chairs||0),0), seatsBusy=tables.filter(t=>busy.has(t.name)).reduce((n,t)=>n+(t.chairs||0),0);
   if(part!=='more'&&CLASSIC&&TAB==='floor') return `${staleBar()}${SAFE(liveStrip,'liveStrip')()}${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`;   /* v390 (Majid, 3 Dec): big bills, forecast check and More numbers are on Sales - not twice */
   if(part!=='more') return CLASSIC?`${staleBar()}${todayBox()}${SAFE(bigBills,'bigBills')()}${SAFE(fcCheck,'fcCheck')()}
-  ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`+kpis('more'):`${staleBar()}${TAB==='floor'?SAFE(liveStrip,'liveStrip')():todayBox()}${TAB==='floor'&&live?alerts():''}${TAB==='floor'?'':SAFE(bigBills,'bigBills')()}
+  ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`+kpis('more'):`${staleBar()}${TAB==='floor'?SAFE(liveStrip,'liveStrip')():todayBox()}${TAB==='floor'&&live?alerts():''}
   ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`;
   return `${TAB==='floor'||!CLASSIC?'':avgStrip()}<details class="moreg kmore" data-mg="kpi2"${MOREG.kpi2!==false?' open':''}><summary><b>More numbers</b><small>seats · table time · cash / card · paid out</small></summary><div class="kpis">
     <div class="kpi"><small>${seats?'Seats':'Tables busy'}</small><b>${!tables.length?'—':seats?Math.round(100*seatsBusy/seats)+'%':Math.round(100*busy.size/tables.length)+'%'}</b><em>${!tables.length?'no floor plan from the shop PC yet':busy.size+' of '+tables.length+' tables'}${!tables.length?'':seats?` · ${seatsBusy}/${seats} chairs`:' · chair counts not set on the shop PC floor plan'}</em></div>
@@ -2381,7 +2419,8 @@ function hbars(H,lo,hi,max,other,otherTag,cls,height,avgH,F,U,LG){ const n=hi-lo
 /* v333: what "usual" means on Sales by hour, Running total and the hour sheet — one switch (CMPSEL, localStorage hayat-cmpsel) */
 let CMPSEL='fc'; try{ CMPSEL=localStorage.getItem('hayat-cmpsel')||'fc'; if(!localStorage.getItem('hayat-cmpsel-v384')){ CMPSEL='fc'; localStorage.setItem('hayat-cmpsel','fc'); localStorage.setItem('hayat-cmpsel-v384','1'); } }catch(e){}   /* v384 (Majid, 2 Dec): the yardstick is the day's forecast, not 2 similar days */
 const CMP_OPTS=[['wd4','last 4 same weekdays'],['w2','last 2 weeks · every day'],['lastwd','last same weekday'],['wom','same weekday, same week of month'],['sim2','2 most similar days'],['wd','every same weekday']];
-function weekdayAvg(day){ let k=CMPSEL; const dow=new Date(day+'T12:00:00').getDay(), wdN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dow];
+function weekdayAvg(day){ return weekdayAvgK(day,CMPSEL); }
+function weekdayAvgK(day,k){ const dow=new Date(day+'T12:00:00').getDay(), wdN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dow];
   const prior=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].hours&&nrev(d)>0).sort();
   let L=null, lab='';
   if(k==='fc'){ /* v384: hour by hour against the morning forecast (the locked one for today, else the plan made from the days before). Dishes and channels have no forecast, so those readers use days / dlab = the last 4 same weekdays */
@@ -2390,10 +2429,12 @@ function weekdayAvg(day){ let k=CMPSEL; const dow=new Date(day+'T12:00:00').getD
     if(H&&H.some(v=>v>0)) return {H:Array.from({length:24},(_,i)=>+H[i]||0),n:1,label:'the morning forecast',days:D4,dlab:'last '+D4.length+' '+wdN,fc:true};
     k='wd4'; }
   if(k==='wd4'){ L=prior.filter(d=>new Date(d+'T12:00:00').getDay()===dow).slice(-4); lab='last '+L.length+' '+wdN; }
+  else if(k==='wd8'){ L=prior.filter(d=>new Date(d+'T12:00:00').getDay()===dow).slice(-8); lab='last '+L.length+' '+wdN; }   /* v426 */
+  else if(k==='d28'){ L=prior.slice(-28); lab='last '+L.length+' days'; }
   else if(k==='w2'){ L=prior.slice(-14); lab='last 2 weeks'; }
   else if(k==='lastwd'){ L=prior.filter(d=>new Date(d+'T12:00:00').getDay()===dow).slice(-1); lab=L.length?'last '+wdN+' '+(+L[0].slice(8)):''; }
   else if(k==='wom'){ const w=PT_WK(day); L=prior.filter(d=>new Date(d+'T12:00:00').getDay()===dow&&PT_WK(d)===w).slice(-3); lab=wdN+' in the same week of month ('+L.length+')'; }
-  else if(k==='sim2'){ try{ const R=simDays(); L=(R.rows||[]).filter(r=>!r.special||!r.special.length).sort((a,b)=>b.match-a.match).slice(0,2).map(r=>r.d).filter(d=>INDEX[d]&&INDEX[d].hours); lab='2 similar days'+(L.length?' ('+L.map(d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})).join(', ')+')':''); }catch(e){ L=[]; } }
+  else if(k==='sim2'){ try{ const R=simDays(); L=(R.rows||[]).filter(r=>(!r.special||!r.special.length)&&r.d<day).sort((a,b)=>b.match-a.match).slice(0,2).map(r=>r.d).filter(d=>INDEX[d]&&INDEX[d].hours);   /* v426: never the day itself (it compared today with today: ▲ 0%) */ lab='2 similar days'+(L.length?' ('+L.map(d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})).join(', ')+')':''); }catch(e){ L=[]; } }
   else if(k==='y1'){ L=prior.slice(-1); lab=L.length?'previous day ('+rpWd(L[0])+' '+(+L[0].slice(8))+')':''; }
   else if(k==='d7'){ L=prior.slice(-7); lab='last '+L.length+' days'; }
   else if(k==='wkd'){ const we=dow===0||dow===6; L=prior.filter(d=>{ const w=new Date(d+'T12:00:00').getDay(); return (w===0||w===6)===we; }).slice(we?-8:-10); lab='last '+L.length+(we?' weekend days':' weekdays (Mon-Fri)'); }
@@ -2403,7 +2444,7 @@ function weekdayAvg0(day){ const dow=new Date(day+'T12:00:00').getDay(); const d
   const A=Array(24).fill(0); days.forEach(d=>INDEX[d].hours.forEach((v,i)=>A[i]+=v||0)); return {H:A.map(v=>v/days.length),n:days.length}; }
 /* v378 (Majid, 1 Dec): ONE "usual" for Sales by hour, Running total, the takeaway lines and Trending (CMPSEL). The hours stay 12 pm - 12 am whatever is compared. */
 function hfix(...Hs){ let lo=(12-BH0+24)%24, hi=(24-BH0)%24; Hs.forEach(H=>(H||[]).forEach((v,i)=>{ if(v>0){ lo=Math.min(lo,i); hi=Math.max(hi,i); } })); return [lo,hi]; }
-const CMP_CH=[['fc','forecast'],['wd4','4 same days'],['lastwd','last same day'],['y1','previous day'],['d7','last 7 days'],['wkd','weekdays / weekend'],['w2','last 2 weeks'],['wom','same week of month'],['sim2','2 similar days']];
+const CMP_CH=[['fc','forecast'],['wd4','4 same days'],['wd8','8 same days'],['lastwd','last same day'],['y1','previous day'],['d7','last 7 days'],['d28','last 28 days'],['wkd','weekdays / weekend'],['w2','last 2 weeks'],['wom','same week of month'],['sim2','2 similar days']];
 function cmpChips(){ let W=null; try{ W=OV.avg?weekdayAvg(DAY):null; }catch(e){} const we=[0,6].includes(new Date(DAY+'T12:00:00').getDay());
   const dl=W&&W.days&&W.days.length?W.days.map(d=>(+d.slice(8))+' '+new Date(d+'T12:00:00').toLocaleDateString('en-IN',{month:'short'})):null;
   return `<div class="cmpchips cmpsel"><label><span class="n">Compare with</span> <select data-cmpsel="1" aria-label="compare with">${CMP_CH.map(([k,l])=>`<option value="${k}"${CMPSEL===k&&OV.avg?' selected':''}>${k==='wkd'?(we?'weekend days':'weekdays'):l}</option>`).join('')}<option value="off"${OV.avg?'':' selected'}>nothing (hide the usual line)</option></select></label></div>${W&&W.fc?`<div class="cmpdays">usual = the morning forecast · ${kfmt(W.H.reduce((a,b)=>a+b,0))} for the day, hour by hour${W.days.length?' · dishes and channels compare with '+esc(W.dlab):''}</div>`:dl?`<div class="cmpdays">usual = ${esc(W.label)} · ${dl.length>6?dl[0]+' to '+dl[dl.length-1]:dl.join(', ')}</div>`:''}`; }
@@ -3244,9 +3285,9 @@ const CATS=[['Mandi',/MANDI|KABSA|MAJBOOS|MANDHI/],['Juices & shakes',null,'juic
   ['Tea, coffee & desserts',/\bTEA\b|COFFEE|ICE ?CREAM|PUDDING|KUNAFA|SWEET|CAKE|HALWA|PAYASAM|BURFI|BARFI/]];
 function catOf(n){ const u=String(n||'').toUpperCase(), k=drKind(u); for(const c of CATS){ if(c[2]&&k===c[2]) return c[0]; if(c[1]&&c[1].test(u)) return c[0]; } return 'Others'; }
 let CATOPEN={};
-function catCard(rows,tot){ if(!rows.length||!tot) return ''; const G={}; rows.forEach(r=>{ const c=catOf(r.n), g=G[c]=G[c]||{c,v:0,q:0,L:[]}; g.v+=r.v; g.q+=r.q||0; g.L.push(r); });
+function catCard(rows,tot){ if(!rows.length||!tot) return ''; const G={}; rows.forEach(r=>{ const c=dgFam(String(r.n).toUpperCase()),   /* v426: the same groups as Insights · Dish groups (was a second, different list) */ g=G[c]=G[c]||{c,v:0,q:0,L:[]}; g.v+=r.v; g.q+=r.q||0; g.L.push(r); });
   const L=Object.values(G).sort((a,b)=>b.v-a.v), mx=Math.max(...L.map(g=>g.v)), pc=v=>Math.round(1000*v/tot)/10;
-  return `<div class="card wide catc"><h2>Dishes by group <span class="n">${L.length} groups · tap one to see its items</span></h2>${L.map(g=>`<details class="catg"${CATOPEN[g.c]?' open':''} data-cat="${esc(g.c)}"><summary><span class="cn">${esc(g.c)}</span><span class="tpb"><i style="width:${(100*g.v/mx).toFixed(1)}%"></i></span><span class="cv"><b>${rs(g.v)}</b><small>${pc(g.v)}% · ${Math.round(g.q)} sold</small></span></summary>
+  return `<div class="card wide catc"><h2>Dishes by group <span class="n">${L.length} groups · tap one to see its items</span></h2>${dgvSw()}${L.map(g=>`<details class="catg"${CATOPEN[g.c]?' open':''} data-cat="${esc(g.c)}"><summary><span class="cn">${esc(g.c)}</span><span class="tpb"><i style="width:${(100*g.v/mx).toFixed(1)}%"></i></span><span class="cv"><b>${rs(g.v)}</b><small>${pc(g.v)}% · ${Math.round(g.q)} sold</small></span></summary>
     <div class="catl">${g.L.sort((a,b)=>b.v-a.v).map(r=>`<div><span>${esc(r.n)}</span><small>${Math.round(r.q*10)/10} sold</small><b>${rs(r.v)}</b></div>`).join('')}</div></details>`).join('')}</div>`; }
 function topItems(rows,tot){ if(!rows.length||!tot) return '';
   const N=Math.min(TOPN,rows.length), top=rows.slice(0,N), rest=rows.slice(N), restV=rest.reduce((n,r)=>n+r.v,0);
@@ -3257,20 +3298,19 @@ function topItems(rows,tot){ if(!rows.length||!tot) return '';
   const bar=x=>{ const w=(100*x[1]/mx); if(!x[4]) return `<i style="width:${w.toFixed(1)}%"></i>`; return `<span class="tpst" style="width:${w.toFixed(1)}%">${TPC.map(([c,,col])=>{ const y=x[4][c]; return y&&y[1]>0?`<i style="width:${(100*y[1]/x[1]).toFixed(1)}%;background:${col}" title="${c} ${r1(y[0])} plates · ${rs(y[1])}"></i>`:''; }).join('')}</span>`; };
   const chq=x=>x[4]?`<small class="tpchq">${TPC.map(([c,l,col])=>{ const y=x[4][c]; return y&&y[0]>0?`<span style="color:${col}">${l} ${r1(y[0])}</span>`:''; }).filter(Boolean).join(' · ')}</small>`:'';
   return `<div class="card wide topit"><h2>Top dishes <span class="n">share of ${rs(tot)} · <select class="tpsel" data-topsel>${[10,15,20,25,30].map(n=>`<option value="${n}"${TOPN===n?' selected':''}>Top ${n}</option>`).join('')}</select></span></h2>
-    ${(()=>{ /* pie: the top 5 items + everything else. 2px card-coloured gaps between slices; legend carries the labels */
-      const P=rows.slice(0,5).map((r,i)=>[r.n,r.v,'p'+(i+1),r.q]), o=tot-P.reduce((n,x)=>n+x[1],0); if(o>0) P.push(['Others · '+(rows.length-5)+' items',o,'po',rows.slice(5).reduce((n,r)=>n+r.q,0)]);
-      let a=-Math.PI/2; const R=70, r0=42, cx=80, cy=80, arc=(v)=>{ const a2=a+2*Math.PI*v/tot, big=a2-a>Math.PI?1:0, p=(rr,t)=>[cx+rr*Math.cos(t),cy+rr*Math.sin(t)].map(n=>n.toFixed(2)).join(' ');
-        const d=v>=tot-0.01?`M${p(R,a)} A${R} ${R} 0 1 1 ${p(R,a+Math.PI)} A${R} ${R} 0 1 1 ${p(R,a)} M${p(r0,a)} A${r0} ${r0} 0 1 0 ${p(r0,a+Math.PI)} A${r0} ${r0} 0 1 0 ${p(r0,a)}Z`:`M${p(R,a)} A${R} ${R} 0 ${big} 1 ${p(R,a2)} L${p(r0,a2)} A${r0} ${r0} 0 ${big} 0 ${p(r0,a)}Z`; a=a2; return d; };
-      return `<div class="tppie"><svg viewBox="0 0 160 160" role="img" aria-label="${esc(P.map(x=>x[0]+' '+pc(x[1])+'%').join(', '))}">${P.map(x=>`<path d="${arc(x[1])}" class="${x[2]}"><title>${esc(x[0])} · ${rs(x[1])} · ${pc(x[1])}%</title></path>`).join('')}<text x="80" y="76" text-anchor="middle" class="tpc1">Top 5</text><text x="80" y="94" text-anchor="middle" class="tpc2">${pc(tot-o)}%</text></svg>
-        <div class="tplg">${P.map(x=>`<div><i class="${x[2]}"></i><span>${esc(x[0])}</span><em class="tpq">${Math.round(x[3]*10)/10} plates</em><b>${pc(x[1])}%</b><em>${kfmt(x[1])}</em></div>`).join('')}</div></div>`; })()}
-<div class="tprows">${L.map((x,i)=>`<div class="tpr${x[3]?' tpo':' rowlink'}"${x[3]?'':` data-trend="${esc(sizeOf(String(x[0]).trim().toUpperCase().replace(/\s+/g,' ')).fam)}"`} title="${esc(x[0])} · ${rs(x[1])} · ${x[2]} sold · ${pc(x[1])}%"><span class="tpn2">${x[3]?'':i+1}</span><span class="tpl">${esc(x[0])}${chq(x)}</span><span class="tpb">${bar(x)}</span><span class="tpq"><b>${Math.round(x[2]*10)/10}</b> plates${x[2]>0&&!x[3]?`<small>₹${Math.round(x[1]/x[2])} each</small>${x[5]&&x[5].ph>x[5].pl?`<small class="tpvar" title="priced by the size of the piece">₹${x[5].pl}–${x[5].ph} by size</small>`:''}${x[5]&&x[5].off>=Math.max(20,0.02*x[5].lv)?`<small class="tpoff" title="list ₹${Math.round(x[5].lv/x[2])} · ₹${Math.round(x[5].off)} discount on ${x[5].offq} plates">list ₹${Math.round(x[5].lv/x[2])} · −₹${Math.round(x[5].off)}</small>`:''}`:''}</span><span class="tpv">${kfmt(x[1])}</span><span class="tpp">${pc(x[1])}%</span></div>`).join('')}</div>
+    ${(()=>{ /* v426 (Majid): the donut had no room for names - now one share strip + the 80% line; the rows below carry every name */
+      let c=0, n80=0; for(const r of rows){ c+=r.v; n80++; if(c>=0.8*tot) break; } const t10=rows.slice(0,10).reduce((n,r)=>n+r.v,0);
+      return `<div class="tppar"><div class="tpstrip">${rows.slice(0,10).map((r,i)=>`<i class="p${i%5+1}" style="width:${(100*r.v/tot).toFixed(2)}%" title="${esc(r.n)} · ${pc(r.v)}%"></i>`).join('')}<i class="po" style="width:${(100*Math.max(0,tot-t10)/tot).toFixed(2)}%" title="everything else"></i></div>
+        <div class="tpsum"><span><b>Top 5</b> ${pc(a)}%</span><span><b>Top 10</b> ${pc(t10)}%</span><span><b>${n80} of ${rows.length}</b> ${TPM?'dishes':'items'} make 80% of sales</span></div>
+        <div class="chips tpmt"><button type="button" class="chip${TPM?' on':''}" data-tpm="1">Sizes merged</button><button type="button" class="chip${TPM?'':' on'}" data-tpm="0">Each size</button><small>King fish 450 / 550, Full / Half / Qtr ${TPM?'count as one dish':'shown apart'}</small></div></div>`; })()}
+<div class="tprows">${L.map((x,i)=>`<div class="tpr${x[3]?' tpo':' rowlink'}"${x[3]?'':` data-trend="${esc(sizeOf(String(x[0]).trim().toUpperCase().replace(/\s+/g,' ')).fam)}"`} title="${esc(x[0])} · ${rs(x[1])} · ${x[2]} sold · ${pc(x[1])}%"><span class="tpn2">${x[3]?'':i+1}</span><span class="tpl">${esc(x[0])}${x[5]&&x[5].sz&&Object.keys(x[5].sz).length>1?`<small class="tpszm">${Object.entries(x[5].sz).sort((p,q)=>q[1]-p[1]).map(([l,q])=>esc(l)+' '+Math.round(q)).join(' · ')}</small>`:''}${chq(x)}</span><span class="tpb">${bar(x)}</span><span class="tpq"><b>${Math.round(x[2]*10)/10}</b> plates${x[2]>0&&!x[3]?`<small>₹${Math.round(x[1]/x[2])} each</small>${x[5]&&x[5].ph>x[5].pl?`<small class="tpvar" title="priced by the size of the piece">₹${x[5].pl}–${x[5].ph} by size</small>`:''}${x[5]&&x[5].off>=Math.max(20,0.02*x[5].lv)?`<small class="tpoff" title="list ₹${Math.round(x[5].lv/x[2])} · ₹${Math.round(x[5].off)} discount on ${x[5].offq} plates">list ₹${Math.round(x[5].lv/x[2])} · −₹${Math.round(x[5].off)}</small>`:''}`:''}</span><span class="tpv">${kfmt(x[1])}</span><span class="tpp">${pc(x[1])}%</span></div>`).join('')}</div>
     <div class="ptkey">${TPC.map(([c,l,col])=>`<span><i class="trdot" style="background:${col}"></i>${l==='Deliv'?'Delivery':l==='CO'?'CO · counter':'Dine-in'}</span>`).join('')}</div>
     <p class="note">Bars are split by where the plates went (money). Plates = quantity on the bills (a Half and a Full each count as one plate); ₹ each = money ÷ plates, before any bill discount.</p></div>`; }
 function items(g){
   g=g||itemsOf(DOC&&DOC.records);
-  let rows=Object.values(g).sort((a,b)=>b.v-a.v); if(Q) rows=rows.filter(r=>(r.n+' '+(r.cat||'')).toLowerCase().includes(Q));
+  let rows=Object.values(g); if(TPM) rows=mergeItemRows(rows); rows.sort((a,b)=>b.v-a.v); if(Q) rows=rows.filter(r=>(r.n+' '+(r.cat||'')+' '+(r.sz?Object.keys(r.sz).join(' '):'')).toLowerCase().includes(Q));
   const tot=rows.reduce((n,r)=>n+r.v,0);
-  return (Q?'':topItems(rows,tot)+catCard(rows,tot))+`<div class="card wide"><h2>Dish by dish <span class="n">${rows.length} dishes · ${rs(tot)}</span></h2><input class="search" id="q" placeholder="Search dish or group…" value="${esc(Q)}"><div class="scroll"><table class="itw nostack"><tr><th>#</th><th>Item</th><th class="m">Category</th><th class="r">Qty</th><th class="r m">Bills</th><th class="r">Sales</th><th class="r">Share</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="m">${esc(r.cat||'')}</td><td class="r">${r.q}</td><td class="r m">${r.bills}</td><td class="r">${rs(r.v)}</td><td class="r">${tot?Math.round(100*r.v/tot):0}%</td></tr>`).join('')}</table></div></div>`;
+  return (Q?'':topItems(rows,tot)+catCard(rows,tot))+`<div class="card wide"><h2>Dish by dish <span class="n">${rows.length} dishes · ${rs(tot)}</span></h2><input class="search" id="q" placeholder="Search dish or group…" value="${esc(Q)}"><div class="scroll"><table class="itw nostack"><tr><th>#</th><th>Item</th><th class="m">${TPM?'Sizes':'Group'}</th><th class="r">Qty</th><th class="r m">Bills</th><th class="r">Sales</th><th class="r">Share</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="m"><small>${esc(TPM&&r.sz?Object.entries(r.sz).sort((p,q)=>q[1]-p[1]).map(([l,q])=>l+' '+Math.round(q)).join(' · '):dgFam(r.n,'type'))}</small></td><td class="r">${Math.round(r.q*10)/10}</td><td class="r m">${r.bills}</td><td class="r">${rs(r.v)}</td><td class="r">${tot?Math.round(100*r.v/tot):0}%</td></tr>`).join('')}</table></div></div>`;
 }
 
 /* v315: COMPETITORS — Google "Popular times" busyness read by the Busy Board collector (Android phone via Termux, or the
@@ -6928,7 +6968,7 @@ function dgWire(){ if(TAB!=='dgrp') return;
 const TABFWD={trend:'dish',growth:'drivers'};
 const TSUB={buy:[['buy','Spends'],['cash','Cash & bank']],patterns:[['dgrp','Dish groups'],['patterns','Patterns'],['lab','Forecast lab'],['price','Price & trend'],['dish','Dishes & trends'],['drivers','What moved sales'],['ai','Ask Gemini'],['comp','Competitors'],['gbiz','Google & Insta'],['cmp','Compare'],['cal','Calendar'],['traffic','Traffic']]};
 const TGRP={}; Object.entries(TSUB).forEach(([g,L])=>L.forEach(t=>TGRP[t[0]]=g)); const TLAST={patterns:'dgrp'}; TGRP.similar='patterns';   /* v391: Similar days has no chip of its own - it opens from the Days like today card; Trends lives on Dishes & trends, Why we grew on What moved sales */   /* v373: Insights opens on Dish groups (the most-used Insights page) */
-const PG_N={around:['Around us','competitors busy now, Google searches, Instagram'],gbiz:['Google & Instagram','where Hayat stands in Google searches, reviews, and the jobs that move it up'],ai:['Ask Gemini','send your numbers to Gemini for a second opinion'],drivers:['What moved sales','each event in ₹ a day, channel lines, the story by period · then why we grew'],dish:['Dishes & trends','every dish by lunch / evening, channel and price · then trends over time'],traffic:['Traffic','road trip times and speed, day by day'],floor:['Live','what is happening now'],sales:['Sales','money by hour, running total, bills'],buy:['Spends','money paid out'],cash:['Cash & bank','drawer and bank'],items:['Dishes','what sold, food cost, juice'],bills:['Bills','every bill'],patterns:['Insights · Patterns',''],similar:['Insights · Similar days','days that went like this one'],lab:['Insights · Forecast lab',''],growth:['Insights · Why we grew','week by week, what grew, what we did'],price:['Insights · Price & trend','the trend, what changed, and what a price change would do'],comp:['Insights · Competitors','how busy the places around us are, now and day by day'],cal:['Insights · Calendar','holidays, school breaks, festivals and what each did to sales'],trend:['Insights · Trends','what changed, compare anything over time, combo and price ideas'],dgrp:['Insights · Dish groups','every day, every dish group, and what each price change did'],cmp:['Insights · Compare','']};
+const PG_N={around:['Around us','competitors busy now, Google searches, Instagram'],gbiz:['Google & Instagram','where Hayat stands in Google searches, reviews, and the jobs that move it up'],ai:['Ask Gemini','send your numbers to Gemini for a second opinion'],drivers:['What moved sales','each event in ₹ a day, channel lines, the story by period · then why we grew'],dish:['Dishes & trends','every dish by lunch / evening, channel and price · then trends over time'],traffic:['Traffic','road trip times and speed, day by day'],floor:['Live','what is happening now'],sales:['Sales','money by hour, running total, bills'],buy:['Spends','money paid out'],cash:['Cash & bank','drawer and bank'],items:['Dishes','what sold, analyse any dish, channels, profit, big bills'],bills:['Bills','every bill'],patterns:['Insights · Patterns',''],similar:['Insights · Similar days','days that went like this one'],lab:['Insights · Forecast lab',''],growth:['Insights · Why we grew','week by week, what grew, what we did'],price:['Insights · Price & trend','the trend, what changed, and what a price change would do'],comp:['Insights · Competitors','how busy the places around us are, now and day by day'],cal:['Insights · Calendar','holidays, school breaks, festivals and what each did to sales'],trend:['Insights · Trends','what changed, compare anything over time, combo and price ideas'],dgrp:['Insights · Dish groups','every day, every dish group, and what each price change did'],cmp:['Insights · Compare','']};
 function pgHead(){ const n=PG_N[TAB]; if(!n) return ''; return `<div class="pghead"><b>${n[0]}</b><span>${esc(rpName(DAY))}${DAY===bizToday()&&!/today/i.test(rpName(DAY))?' · live':''}${n[1]?' · '+n[1]:''}</span>${TAB==='sales'||TAB==='floor'?`<a href="#" class="pgsim" data-tab="similar">🔍 Similar days</a>`:''}</div>`; }
 function subNav(){ const g=TGRP[TAB]; if(!g) return ''; if(TSUB[g].some(t=>t[0]===TAB)) TLAST[g]=TAB; return `<div class="subnav">${TSUB[g].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>`; }
 function dockH(){ const d=$('dock'); if(d) document.documentElement.style.setProperty('--dockh',d.offsetHeight+'px'); const b=$('dockMoreBtn'); if(b) b.setAttribute('aria-expanded',String(!$('dockSheet').hidden)); }
@@ -7229,7 +7269,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   else if(VIEW==='simple'&&(()=>{ if(!['floor','days','buy','cash','items'].includes(TAB)) TAB='floor'; const sm=simpleMain(live); if(sm==null) return false; m.innerHTML=sm+`<div class="note">Day log ${esc(DOC.updatedAt||'')} · board ${BOARD} · <a href="#" data-full="sales">full analysis</a></div>`; return true; })()){}
   else m.innerHTML=((TAB==='floor'||TAB==='sales')?kpis():'')+pgHead()+subNav()+
     (TAB==='sales'&&CLASSIC?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(pushCard,'pushCard')()}${SAFE(likeCard,'likeCard')()}${SAFE(dayMatrix,'dayMatrix')()}${billsCard()}</div>${moreG('sales','More breakdowns','by section · type · payment · pace · bill times · waiters · upselling · tables · voids · discounts',breakdown()+pace()+closures()+waiters()+upsell()+tables()+voids()+discounts())}${layoutFoot()}`:
-     TAB==='sales'?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(pushCard,'pushCard')()}${discounts()}${outlook()||SAFE(likeCard,'likeCard')()}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${moreG('sales2','More breakdowns · tap to open','what to notice · lunch and evening · more numbers · by section · payment · bill times · waiters · upselling · tables · voids',`<div class="grid">${SAFE(noticeCard,'noticeCard')()}${SAFE(dayMatrix,'dayMatrix')()}</div>`+kpis('more')+breakdown()+closures()+waiters()+upsell()+tables()+voids(),1)}${layoutFoot()}`:
+     TAB==='sales'?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(bigBillsCard,'bigBills')()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(dgMini,'dgMini')()}${discounts()}${outlook()||SAFE(likeCard,'likeCard')()}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${moreG('sales2','More breakdowns · tap to open','what to notice · lunch and evening · more numbers · by section · payment · bill times · waiters · upselling · tables · voids',`<div class="grid">${SAFE(noticeCard,'noticeCard')()}${SAFE(dayMatrix,'dayMatrix')()}</div>`+kpis('more')+breakdown()+closures()+waiters()+upsell()+tables()+voids(),1)}${layoutFoot()}`:
      TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
      TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
@@ -7250,7 +7290,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='around'?aroundPage():
      TAB==='comp'?`<div class="grid">${SAFE(compPage,'compPage')()}</div>`:
      TAB==='gbiz'?`<div class="grid">${SAFE(gbPage,'gbPage')()}</div>`:
-     TAB==='cash'?`<div class="grid">${cashCard(DAY)}${payments()}</div>`:`<div class="grid">${items()}${fcostCard(itemsOf(recs()))}${juiceCard(itemsOf(recs()),dayLines(DOC))}</div>`)+
+     TAB==='cash'?`<div class="grid">${cashCard(DAY)}${payments()}</div>`:itemsPage())+
     (DOC?`<div class="note">Day log ${esc(DOC.updatedAt||'')} · ${DOC.count||0} records · shop PC sends changes every minute · app ${BOARD}</div>`:`<div class="note">No bills today yet · board ${BOARD}</div>`);
   document.documentElement.style.setProperty('--toph',(document.querySelector('.top')||{offsetHeight:52}).offsetHeight+'px');
   { const to=$('tmOpen'); if(to) to.onclick=e=>{ e.preventDefault(); TMR.open=!TMR.open; tmSave(); render(); }; const tdo=$('tdOpen'); if(tdo) tdo.onclick=e=>{ e.preventDefault(); TMR.topen=!TMR.topen; tmSave(); render(); }; $$('[data-tmf]').forEach(b=>b.onclick=()=>{ TMR.f=b.dataset.tmf; tmSave(); render(); }); $$('[data-tmn]').forEach(b=>b.onclick=()=>{ TMR.n=+b.dataset.tmn; tmSave(); render(); }); }
@@ -7291,6 +7331,297 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   const q=$('q'); if(q){ q.oninput=()=>{ Q=q.value.trim().toLowerCase(); const pos=q.selectionStart; render(); const q2=$('q'); q2.focus(); q2.setSelectionRange(pos,pos); }; }
   avgWire(); moreWire(); outWire(); fAfter();
 }
+
+/* ===================== v426 OWNER PRO (Majid, 15 Dec) =====================
+   Dishes gets sub-pages: Day (what it was) · Analyse (any dish / group over any dates) · By channel (dine lunch /
+   dine dinner / counter / delivery: who wins where + what to do) · Menu profit (stars, profitable-but-slow, ...)
+   · Big bills (over dates, which dishes make a big bill, how to turn more bills into big ones) · Merge & costs
+   (merge dish variants into one dish; material cost per full plate). One date range for all of them (RG).
+   Merges live in settings/dish_merge {g:{"Group name":["BASE NAME",...]}}; costs in settings/costing.full (existing). */
+let ITAB='day'; try{ ITAB=localStorage.getItem('hayat-itab')||'day'; }catch(e){}
+const ITABS=[['day','Day'],['lab','Analyse'],['ch','By channel'],['profit','Menu profit'],['big','Big bills'],['merge','Merge & costs']];
+let RG={k:'28',from:'',to:''}; try{ Object.assign(RG,JSON.parse(localStorage.getItem('hayat-rg')||'{}')); }catch(e){}
+let DL={lv:'dish',sel:[],m:'v',sort:'v',q:'',all:false}; try{ Object.assign(DL,JSON.parse(localStorage.getItem('hayat-dl')||'{}')); DL.q=''; }catch(e){}
+let BB={th:'2000',pre:false}; try{ Object.assign(BB,JSON.parse(localStorage.getItem('hayat-bb')||'{}')); }catch(e){}
+let TPM=true; try{ TPM=localStorage.getItem('hayat-tpm')!=='0'; }catch(e){}
+let DMG={g:{}}, DMV=0; const KC={};
+const proSave=()=>{ try{ localStorage.setItem('hayat-itab',ITAB); localStorage.setItem('hayat-rg',JSON.stringify(RG)); localStorage.setItem('hayat-dl',JSON.stringify(Object.assign({},DL,{q:''}))); localStorage.setItem('hayat-bb',JSON.stringify(BB)); localStorage.setItem('hayat-tpm',TPM?'1':'0'); }catch(e){} };
+const SEGS=[['DL','Dine lunch','var(--k-dine)'],['DD','Dine dinner','#2a78d6'],['CO','Counter','var(--k-counter)'],['DE','Delivery','var(--k-delivery)']];
+const SEGN={DL:'Dine lunch',DD:'Dine dinner',CO:'Counter',DE:'Delivery'};
+const PCOL=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#7c5cc4'];
+
+/* ---- names: one dish whatever the size or the price written on it ---- */
+const DMDR=/PEPSI|COLA|COCOCOLA|7UP|\bDEW\b|WATER|SODA|MIRINDA|SPRITE|FANTA|\bML\b|LTR|\bLT\b|THUMS|SLICE|MAAZA|FROOTI|\bTEA\b|COFFEE/;
+function dmBase(n){ let u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(); const u0=u;
+  u=u.replace(/([A-Z])(HALF|FULL|QTR)$/,'$1 $2');
+  u=u.replace(/\bAL ?FHAM\b|\bALFAM\b|\bAL FAHAM\b|\bALFAHAAM\b|\bALFHAM\b/g,'ALFAHAM').replace(/\bMANDHI\b/g,'MANDI').replace(/\bBIRYANI\b/g,'BIRIYANI').replace(/\bCHAPP?ATH?I\b/g,'CHAPATI').replace(/\bPOR?ATTA\b|\bPAROTTA\b/g,'POROTTA');
+  u=u.replace(/\s*[\(\[]?\b(FULL|HALF|QTR|QRT|QUARTER)\b[\)\]]?\s*/g,' ').replace(/\s+/g,' ').trim();
+  u=u.replace(/\s+\d{3,4}$/,''); if(DMDR.test(u)) u=u.replace(/\s+\d{2}$/,'');
+  u=u.replace(/^[\s\-.,:]+|[\s\-.,:]+$/g,'').replace(/\s+/g,' ').trim(); return u||u0; }
+function dmIdx(){ const M={}; Object.entries((DMG&&DMG.g)||{}).forEach(([g,L])=>(L||[]).forEach(b=>{ M[String(b).toUpperCase()]=g; })); return M; }
+let MGI={};
+function dk(n,lv){ const c=KC[lv]=KC[lv]||{}; if(c[n]!==undefined) return c[n]; const u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(); let k;
+  if(lv==='raw') k=u; else if(lv==='type') k=dgFam(u,'type'); else if(lv==='ing') k=dgFam(u,'ing'); else { const b=dmBase(u); k=MGI[b]||b; } return c[n]=k; }
+const dkName=(k,lv)=>lv==='type'||lv==='ing'||(MGI&&Object.values(MGI).includes(k))?k:tcase(k);
+function sizeLab(n,p){ const z=sizeOf(String(n).toUpperCase().replace(/\s+/g,' ').trim()); if(z.lab) return z.lab; const m=String(n).match(/\s(\d{3,4})\s*$/); if(m) return '₹'+m[1]; if(p>0&&VARP[dmBase(n)]) return '₹'+p; return ''; }
+
+/* ---- the date range ---- */
+const RGO=[['day','This day'],['7','7 days'],['14','14 days'],['28','28 days'],['56','8 weeks'],['90','90 days'],['mtd','This month'],['all','Till date'],['cus','From – to']];
+function rgDays(){ const td=bizToday(), end=DAY>td?td:DAY, all=Object.keys(INDEX).filter(d=>d<=td&&(d===td||nrev(d)>0)).sort(); if(!all.includes(td)&&DOC&&DAY===td) all.push(td); const k=RG.k;
+  if(k==='day') return [DAY]; if(k==='mtd') return all.filter(d=>d>=end.slice(0,8)+'01'&&d<=end); if(k==='all') return all.filter(d=>d<=end);
+  if(k==='cus'){ const a=RG.from||end, b=RG.to||end; return all.filter(d=>d>=(a<b?a:b)&&d<=(a<b?b:a)); }
+  return all.filter(d=>d<=end).slice(-(+k||28)); }
+function rgLabel(L){ if(!L.length) return 'no days'; const f=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}); return L.length===1?rpName(L[0]):f(L[0])+' – '+f(L[L.length-1])+' · '+L.length+' days'; }
+const dlDoc=d=>d===bizToday()&&DAY===d?DOC:CACHE[d];
+function rgReady(L){ const need=L.filter(d=>dlDoc(d)===undefined&&!(d===bizToday()&&DAY===d)); if(need.length&&!DG.busy) setTimeout(()=>dgLoad(need),0); return {need:need.length,n:L.length}; }
+function rgBar(L,st){ return `<div class="rgbar"><div class="chips rgc">${RGO.map(([k,l])=>`<button type="button" class="chip${RG.k===k?' on':''}" data-rg="${k}">${l}</button>`).join('')}</div>
+  ${RG.k==='cus'?`<div class="rgcus"><label>From <input type="date" id="rgFrom" value="${esc(RG.from||L[0]||'')}" max="${bizToday()}"></label><label>to <input type="date" id="rgTo" value="${esc(RG.to||L[L.length-1]||'')}" max="${bizToday()}"></label></div>`:''}
+  <div class="rgl">${esc(rgLabel(L))}${st&&st.need?` · <b>loading ${st.need} day${st.need>1?'s':''}…</b>`:''}</div></div>`; }
+
+/* ---- one day's bills, flat (cached per finished day) ---- */
+const DLC={};
+function dlDay(d){ const live=d===bizToday(); if(!live&&DLC[d]) return DLC[d]; const doc=dlDoc(d); if(!doc||!doc.records) return null; const B=[];
+  Object.entries(doc.records).forEach(([rk,r])=>{ if(!isSale(r)) return; const its=(r.items||[]).filter(i=>i&&i.n&&(i.q||0)>0); if(!its.length) return;
+    const v=saleV(r), sA=its.reduce((t,i)=>t+(i.a||0),0), f=sA>0?Math.min(1.05,Math.max(.4,v/sA)):1, t=r.createdAt||r.settledAt; let mn=null;
+    if(t){ const x=T(t); if(!isNaN(x)) mn=((x.getHours()-BH0+24)%24)*60+x.getMinutes(); }
+    const seg=r.kind==='dine'?(mn!=null&&mn>=660?'DD':'DL'):r.kind==='delivery'?'DE':'CO', sec=r.kind==='dine'?(tcase(String(r.section||'').trim())||'Dine'):r.kind==='delivery'?'Delivery':'Counter';
+    B.push({rk,d,v,seg,sec,mn,lg:isLarge(r,d),wh:billWhere(r),at:String(r.createdAt||'').slice(11,16),it:its.map(i=>[i.n,i.q||0,(i.a||0)*f,i.p||0])}); });
+  const o={d,B}; if(!live) DLC[d]=o; return o; }
+const z4=()=>({DL:[0,0],DD:[0,0],CO:[0,0],DE:[0,0]});
+function dlAgg(L,lv,o){ o=o||{}; const K={}, tot={v:0,q:0,b:0,seg:{DL:0,DD:0,CO:0,DE:0},sb:{DL:0,DD:0,CO:0,DE:0}}; let nd=0;
+  L.forEach(d=>{ const x=dlDay(d); if(!x) return; nd++; x.B.forEach(b=>{ if(o.noLg&&b.lg) return; tot.v+=b.v; tot.b++; tot.seg[b.seg]+=b.v; tot.sb[b.seg]++; const seen={};
+    b.it.forEach(([n,q,a,p])=>{ const k=dk(n,lv), r=K[k]=K[k]||{k,q:0,v:0,b:0,fe:0,seg:z4(),dq:{},dv:{},h:Array(24).fill(0),sz:{},raw:{},cost:0,cq:0,cg:0}; tot.q+=q;
+      r.q+=q; r.v+=a; r.seg[b.seg][0]+=q; r.seg[b.seg][1]+=a; r.dq[d]=(r.dq[d]||0)+q; r.dv[d]=(r.dv[d]||0)+a; if(b.mn!=null) r.h[Math.floor(b.mn/60)%24]+=q;
+      r.raw[n]=(r.raw[n]||0)+q; const sl=sizeLab(n,p); if(sl){ const s=r.sz[sl]=r.sz[sl]||[0,0]; s[0]+=q; s[1]+=a; } const z=sizeOf(String(n).toUpperCase().trim()); r.fe+=q*(z.s||1);
+      if(o.cost){ const pc=plateCost(n); if(pc.c>0){ r.cost+=pc.c*q; r.cq+=q; if(!pc.fixed&&!pc.own) r.cg+=q; } }
+      if(!seen[k]){ seen[k]=1; r.b++; } }); }); });
+  const R=Object.values(K).sort((a,b)=>b.v-a.v); R.forEach(r=>{ r.nd=Object.keys(r.dq).length; r.name=dkName(r.k,lv); }); return {K,R,tot,nd}; }
+function trendPc(r,L){ if(L.length<6) return null; const h=Math.floor(L.length/2), A=L.slice(0,h), B=L.slice(L.length-h); const s=X=>X.reduce((t,d)=>t+(r.dq[d]||0),0)/X.length, a=s(A), b=s(B); if(a<=0&&b<=0) return null; if(a<=0) return 999; return Math.round(100*(b-a)/a); }
+const tpc=p=>p==null?'<span class="z">—</span>':p===999?'<b class="up">new</b>':`<b class="${p>=5?'up':p<=-5?'dn':''}">${p>0?'+':''}${p}%</b>`;
+const r1=v=>Math.round(v*10)/10;
+
+/* ---- tiny SVG charts ---- */
+const svgW=()=>Math.round(Math.max(330,Math.min(680,(innerWidth||680)-(innerWidth<640?44:120))));
+function svgLines(S,X,o){ o=o||{}; const W=svgW(), H=o.h||190, pl=44, pr=8, pt=10, pb=24, n=X.length; if(!n) return ''; const mx=Math.max(1,...S.flatMap(s=>s.p.map(v=>+v||0))), xs=i=>pl+(n===1?(W-pl-pr)/2:i*(W-pl-pr)/(n-1)), ys=v=>pt+(H-pt-pb)*(1-v/mx), f=o.f||(v=>Math.round(v));
+  const gr=[0,.5,1].map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${ys(mx*t)}" y2="${ys(mx*t)}" class="sgg"/><text x="${pl-4}" y="${ys(mx*t)+4}" text-anchor="end" class="sgt">${esc(f(mx*t))}</text>`).join('');
+  const step=Math.max(1,Math.ceil(n/Math.min(o.xl||8,Math.floor(W/46)))), xl=X.map((x,i)=>i%step===0&&(i===n-1||n-1-i>=step*0.6)||i===n-1?`<text x="${xs(i)}" y="${H-6}" text-anchor="middle" class="sgt">${esc(x)}</text>`:'').join('');
+  const ln=S.map(s=>{ const pts=s.p.map((v,i)=>v==null?null:xs(i).toFixed(1)+','+ys(+v||0).toFixed(1)); const seg=[]; let cur=[]; pts.forEach(p=>{ if(p) cur.push(p); else if(cur.length){ seg.push(cur); cur=[]; } }); if(cur.length) seg.push(cur);
+    return seg.map(c=>c.length===1?`<circle cx="${c[0].split(',')[0]}" cy="${c[0].split(',')[1]}" r="3" fill="${s.c}"/>`:`<polyline points="${c.join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${s.dash?' stroke-dasharray="5 4"':''}/>`).join(''); }).join('');
+  return `<svg class="sgl" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(o.label||'chart')}">${gr}${xl}${ln}</svg>`; }
+function svgBars(G,X,o){ o=o||{}; const W=svgW(), H=o.h||170, pl=40, pr=6, pt=14, pb=24, n=X.length, k=G.length; if(!n) return ''; const mx=Math.max(1,...G.flatMap(g=>g.p.map(v=>+v||0))), bw=(W-pl-pr)/n, iw=Math.max(2,(bw*.78)/k), ys=v=>pt+(H-pt-pb)*(1-v/mx), f=o.f||(v=>Math.round(v));
+  const gr=[0,.5,1].map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${ys(mx*t)}" y2="${ys(mx*t)}" class="sgg"/><text x="${pl-4}" y="${ys(mx*t)+4}" text-anchor="end" class="sgt">${esc(f(mx*t))}</text>`).join('');
+  const b=X.map((x,i)=>G.map((g,j)=>{ const v=+g.p[i]||0, x0=pl+i*bw+bw*.11+j*iw; return v>0?`<rect x="${x0.toFixed(1)}" y="${ys(v).toFixed(1)}" width="${(iw-1).toFixed(1)}" height="${(H-pb-ys(v)).toFixed(1)}" rx="2" fill="${g.c}"><title>${esc(x)} · ${esc(g.n||'')} ${esc(f(v))}</title></rect>`:''; }).join('')+(n<=16||i%Math.ceil(n/14)===0?`<text x="${(pl+i*bw+bw/2).toFixed(1)}" y="${H-6}" text-anchor="middle" class="sgt">${esc(x)}</text>`:'')).join('');
+  return `<svg class="sgl" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(o.label||'chart')}">${gr}${b}</svg>`; }
+const lgnd=S=>`<div class="sglg">${S.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('')}</div>`;
+const dshort=d=>(+d.slice(8))+' '+new Date(d+'T12:00:00').toLocaleDateString('en-IN',{month:'short'});
+const HRS=[]; for(let h=6;h<20;h++) HRS.push(h);   /* business hours 11 am .. midnight (BH0=5) */
+const hlab=i=>{ const c=(i+BH0)%24; return (c%12||12)+(c<12?'a':'p'); };
+
+/* ================= Analyse ================= */
+const LVO=[['dish','Dish (sizes merged)'],['raw','Each size / price'],['type','Dish type'],['ing','Ingredient']];
+function labPage(){ const L=rgDays(), st=rgReady(L); const A=dlAgg(L,DL.lv), R=A.R; if(!R.length) return rgBar(L,st)+`<div class="card wide"><p class="note">${st.need?'Loading the days…':'No dish sales in these days.'}</p></div>`;
+  let sel=DL.sel.filter(k=>A.K[k]); if(!sel.length) sel=R.slice(0,3).map(r=>r.k); const S=sel.map((k,i)=>({r:A.K[k],c:PCOL[i%6]})), nd=A.nd||1, m=DL.m;
+  const val=(r,d)=>m==='v'?(r.dv[d]||0):(r.dq[d]||0), mf=v=>m==='v'?kfmt(v):String(r1(v));
+  /* daily line (weekly when the range is long) */
+  let X=L, pts=s=>L.map(d=>val(s.r,d)); if(L.length>70){ const W=[]; for(let i=0;i<L.length;i+=7) W.push(L.slice(i,i+7)); X=W.map(w=>w[0]); pts=s=>W.map(w=>w.reduce((t,d)=>t+val(s.r,d),0)); }
+  const daily=L.length>1?svgLines(S.map(s=>({c:s.c,p:pts(s)})),X.map(dshort),{f:mf,label:'per day'}):'';
+  /* weekday */
+  const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], wdi=d=>(new Date(d+'T12:00:00').getDay()+6)%7, wdn=Array(7).fill(0); L.forEach(d=>wdn[wdi(d)]++);
+  const wdP=s=>WD.map((_,i)=>{ const D=L.filter(d=>wdi(d)===i); return D.length?D.reduce((t,d)=>t+val(s.r,d),0)/D.length:0; });
+  const hrP=s=>HRS.map(h=>s.r.h[h]/nd);
+  const best=r=>{ const t=SEGS.map(([c])=>[c,r.seg[c][0]]).sort((a,b)=>b[1]-a[1])[0]; return t&&t[1]>0?SEGN[t[0]]+' '+Math.round(100*t[1]/Math.max(1,r.q))+'%':'—'; };
+  const sumT=`<div class="scroll"><table class="dlt nostack"><tr><th></th><th>Dish</th><th class="r">Plates</th><th class="r">₹</th><th class="r">a day</th><th class="r hm">₹ each</th><th class="r hm">Sold on</th><th class="r">Trend</th><th class="hm">Most in</th></tr>${S.map(s=>{ const r=s.r; return `<tr><td><i class="sgdot" style="background:${s.c}"></i></td><td><b>${esc(r.name)}</b>${Object.keys(r.raw).length>1?`<small class="dlsub">${Object.keys(r.raw).length} names merged</small>`:''}</td><td class="r">${r1(r.q)}</td><td class="r">${rs(r.v)}</td><td class="r">${r1(r.q/nd)}</td><td class="r hm">${r.q?rs(r.v/r.q):'—'}</td><td class="r hm">${r.nd}/${nd}</td><td class="r">${tpc(trendPc(r,L))}</td><td class="hm"><small>${esc(best(r))}</small></td></tr>`; }).join('')}</table></div>`;
+  const chS=`<div class="dlch">${S.map(s=>{ const r=s.r, t=Math.max(1,r.v); return `<div class="dlchr"><span>${esc(r.name)}</span><span class="dlchb">${SEGS.map(([c,,col])=>r.seg[c][1]>0?`<i style="width:${(100*r.seg[c][1]/t).toFixed(1)}%;background:${col}" title="${SEGN[c]} ${r1(r.seg[c][0])} plates · ${rs(r.seg[c][1])}"></i>`:'').join('')}</span><small>${SEGS.map(([c,l])=>r.seg[c][1]>0?l.replace('Dine ','')+' '+Math.round(100*r.seg[c][1]/t)+'%':'').filter(Boolean).join(' · ')}</small></div>`; }).join('')}</div>`;
+  const szS=S.filter(s=>Object.keys(s.r.sz).length>1).map(s=>{ const T2=Object.values(s.r.sz).reduce((t,x)=>t+x[0],0)||1; return `<div class="dlsz"><b>${esc(s.r.name)}</b> ${Object.entries(s.r.sz).sort((a,b)=>b[1][0]-a[1][0]).map(([l,x])=>`<span>${esc(l)} <b>${Math.round(100*x[0]/T2)}%</b> <small>${r1(x[0])} · ${x[0]?rs(x[1]/x[0]):''}</small></span>`).join('')}</div>`; }).join('');
+  /* all dishes table */
+  const q=DL.q.toUpperCase(); let T=R.map(r=>Object.assign(r,{tr:trendPc(r,L)})); if(q) T=T.filter(r=>r.name.toUpperCase().includes(q)||Object.keys(r.raw).some(n=>String(n).toUpperCase().includes(q)));
+  const so=DL.sort; T=T.slice().sort((a,b)=>so==='q'?b.q-a.q:so==='tr'?(b.tr==null?-1e9:b.tr)-(a.tr==null?-1e9:a.tr):so==='trd'?(a.tr==null?1e9:a.tr)-(b.tr==null?1e9:b.tr):so==='nd'?b.nd-a.nd:so==='n'?a.name.localeCompare(b.name):b.v-a.v);
+  const cap=DL.all||q?T.length:40, th=(k,l,c)=>`<th class="${c||''}"><button type="button" class="dlso${so===k?' on':''}" data-dlsort="${k}">${l}</button></th>`;
+  const allT=`<div class="scroll"><table class="dlt nostack"><tr><th>#</th>${th('n','Dish')}${th('q','Plates','r')}${th('v','₹','r')}<th class="r hm">a day</th>${th('nd','Days','r hm')}${th('tr','Trend','r')}<th></th></tr>${T.slice(0,cap).map((r,i)=>`<tr${sel.includes(r.k)?' class="on"':''}><td>${i+1}</td><td>${esc(r.name)}${Object.keys(r.raw).length>1?` <small class="dlsub">${Object.keys(r.raw).length} names</small>`:''}</td><td class="r">${r1(r.q)}</td><td class="r">${rs(r.v)}</td><td class="r hm">${r1(r.q/nd)}</td><td class="r hm">${r.nd}</td><td class="r">${tpc(r.tr)}</td><td>${sel.includes(r.k)?`<button type="button" class="dlb" data-dlrm="${esc(r.k)}">✕</button>`:`<button type="button" class="dlb" data-dladd="${esc(r.k)}" aria-label="add to compare">+</button>`}</td></tr>`).join('')}</table></div>${T.length>cap?`<button type="button" class="linkbtn" data-dlall="1">Show all ${T.length} ›</button>`:''}`;
+  const tot=A.tot, top5=R.slice(0,5).reduce((t,r)=>t+r.v,0);
+  return rgBar(L,st)+`<div class="grid">
+   <div class="card wide dlcard"><h2>Compare dishes <span class="n">${R.length} ${DL.lv==='type'||DL.lv==='ing'?'groups':'dishes'} · ${rs(tot.v)}</span></h2>
+    <div class="chips dllv">${LVO.map(([k,l])=>`<button type="button" class="chip${DL.lv===k?' on':''}" data-dllv="${k}">${l}</button>`).join('')}</div>
+    <div class="dlsel">${S.map(s=>`<span class="dlpick" style="border-color:${s.c}"><i style="background:${s.c}"></i>${esc(s.r.name)}<button type="button" data-dlrm="${esc(s.r.k)}" aria-label="remove">✕</button></span>`).join('')}${DL.sel.length?'':'<small class="dlsub">top 3 shown · add any dish from the list below</small>'}
+     <span class="chips dlm"><button type="button" class="chip${m==='v'?' on':''}" data-dlm="v">₹</button><button type="button" class="chip${m==='q'?' on':''}" data-dlm="q">Plates</button></span></div>
+    ${sumT}
+    ${daily?`<h3 class="dlh">${L.length>70?'Week by week':'Day by day'} · ${m==='v'?'money':'plates'}</h3>${daily}`:''}
+    <h3 class="dlh">Average by weekday · ${m==='v'?'money':'plates'} a day</h3>${svgBars(S.map(s=>({c:s.c,n:s.r.name,p:wdP(s)})),WD,{f:mf,label:'by weekday'})}
+    <h3 class="dlh">By hour · plates a day</h3>${svgLines(S.map(s=>({c:s.c,p:hrP(s)})),HRS.map(hlab),{f:v=>String(r1(v)),label:'by hour',xl:14})}
+    <h3 class="dlh">Where it sells · share of its money</h3>${chS}<div class="ptkey">${SEGS.map(([,l,col])=>`<span><i class="trdot" style="background:${col}"></i>${l}</span>`).join('')}</div>
+    ${szS?`<h3 class="dlh">Size / price mix</h3>${szS}`:''}
+   </div>
+   <div class="card wide"><h2>Every ${DL.lv==='type'||DL.lv==='ing'?'group':'dish'} <span class="n">top 5 = ${tot.v?Math.round(100*top5/tot.v):0}% of sales · tap a heading to sort</span></h2>
+    <input class="search" id="dlq" placeholder="Look up a dish… (e.g. king fish, alfaham, mandi)" value="${esc(DL.q)}">${allT}
+    <p class="note">Plates = quantity on the bills (a Half and a Full each count as one). Trend = the second half of these days against the first half, per day. Merges come from <a href="#" data-itab="merge">Merge & costs</a>.</p></div></div>`; }
+
+/* ================= By channel ================= */
+function chPage(){ const L=rgDays(), st=rgReady(L), lv=DL.lv==='raw'?'dish':DL.lv, A=dlAgg(L,lv), R=A.R, tot=A.tot, nd=A.nd||1; if(!R.length) return rgBar(L,st)+`<div class="card wide"><p class="note">${st.need?'Loading the days…':'No sales in these days.'}</p></div>`;
+  const Sh={}; SEGS.forEach(([c])=>Sh[c]=tot.v?tot.seg[c]/tot.v:0);
+  const idx=(r,c)=>r.v>0&&Sh[c]>0?(r.seg[c][1]/r.v)/Sh[c]:0, cls=x=>x>=1.3?'hi':x<=0.7?'lo':'';
+  const tiles=`<div class="chtiles">${SEGS.map(([c,l,col])=>`<div class="cht" style="border-top-color:${col}"><small>${l}</small><b>${kfmt(tot.seg[c])}</b><em>${Math.round(100*Sh[c])}% · ${tot.sb[c]} bills · avg ${tot.sb[c]?rs(tot.seg[c]/tot.sb[c]):'—'}</em></div>`).join('')}</div>`;
+  const top=R.filter(r=>r.q>=Math.max(2,nd*0.3)).slice(0,25);
+  const mat=`<div class="scroll"><table class="dlt chm nostack"><tr><th>Dish</th>${SEGS.map(([,l])=>`<th class="r">${l.replace('Dine ','Dine<br>')}</th>`).join('')}<th class="r">₹</th></tr>${top.map(r=>`<tr><td>${esc(r.name)}</td>${SEGS.map(([c])=>{ const x=idx(r,c); return `<td class="r ${cls(x)}" title="index ${r1(x)} · ${rs(r.seg[c][1])}">${r1(r.seg[c][0]/nd)}<small>${r.v?Math.round(100*r.seg[c][1]/r.v):0}%</small></td>`; }).join('')}<td class="r">${kfmt(r.v)}</td></tr>`).join('')}</table></div><p class="note">Number = plates a day; small = its share of the dish's money. <span class="hi">Green</span> = sells 30%+ more in that channel than the shop overall; <span class="lo">red</span> = 30%+ less.</p>`;
+  const minQ=Math.max(3,nd*0.25);
+  const best=SEGS.map(([c,l,col])=>{ const B=R.filter(r=>r.seg[c][0]>=minQ).sort((a,b)=>b.seg[c][1]-a.seg[c][1]).slice(0,5), W=R.slice(0,40).filter(r=>r.q>=minQ*2&&Sh[c]>0.05).map(r=>[r,idx(r,c)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+    return `<div class="chbw" style="border-left-color:${col}"><b>${l}</b><div><small>Best</small>${B.map(r=>`<span>${esc(r.name)} <em>${kfmt(r.seg[c][1])}</em></span>`).join('')||'<span>—</span>'}</div><div><small>Weakest (sells well elsewhere)</small>${W.map(([r,x])=>`<span class="lo">${esc(r.name)} <em>${Math.round(100*r.seg[c][1]/Math.max(1,r.v))}% here vs ${Math.round(100*Sh[c])}% usual</em></span>`).join('')||'<span>—</span>'}</div></div>`; }).join('');
+  const ex=SEGS.map(([c,l])=>{ const E=R.filter(r=>r.q>=Math.max(5,nd*0.3)&&r.seg[c][0]/r.q>=0.75).slice(0,6); return E.length?`<div class="chex"><b>${l} only</b> ${E.map(r=>`<span>${esc(r.name)} <em>${Math.round(100*r.seg[c][0]/r.q)}%</em></span>`).join('')}</div>`:''; }).join('');
+  const ACT={DE:(n,a,b)=>`Push <b>${esc(n)}</b> on Swiggy / Zomato: good photo, top of the list, a combo. Delivery is ${a}% of its money vs ${b}% of all sales.`,CO:(n,a,b)=>`Show <b>${esc(n)}</b> at the counter: ready packs, a board, the cashier suggests it. Counter is ${a}% of its money vs ${b}% of all sales.`,DL:(n,a,b)=>`Put <b>${esc(n)}</b> in a lunch combo or lunch special. Lunch is ${a}% of its money vs ${b}% of all sales.`,DD:(n,a,b)=>`Have waiters suggest <b>${esc(n)}</b> at dinner (table card, combo with a mandi). Dinner is ${a}% of its money vs ${b}% of all sales.`};
+  const acts=[]; R.slice(0,40).forEach(r=>{ if(r.q<nd*0.5) return; SEGS.forEach(([c])=>{ if(Sh[c]<0.06) return; const x=idx(r,c); if(x<0.6){ const gap=Sh[c]*r.v-r.seg[c][1]; acts.push({p:0.3*gap/nd,h:ACT[c](r.name,Math.round(100*r.seg[c][1]/r.v),Math.round(100*Sh[c]))}); } }); });
+  R.slice(0,30).forEach(r=>{ SEGS.forEach(([c,l])=>{ const x=idx(r,c); if(x>=1.7&&r.seg[c][0]>=nd*0.5) acts.push({p:0.05*r.seg[c][1]/nd,h:`<b>${esc(r.name)}</b> is a ${l.toLowerCase()} winner (${Math.round(100*r.seg[c][1]/r.v)}% of its money): keep it at the top of that menu and never let it run out there.`}); }); });
+  acts.sort((a,b)=>b.p-a.p);
+  return rgBar(L,st)+`<div class="grid"><div class="card wide"><h2>Money by channel <span class="n">${rs(tot.v)} · ${nd} days · dine-in before 4 pm = lunch</span></h2>${tiles}</div>
+   <div class="card wide"><h2>What to do <span class="n">₹ = rough extra a day if it moves a third of the way to normal</span></h2>${acts.length?`<ol class="chact">${acts.slice(0,8).map(a=>`<li>${a.h}${a.p>=50?` <em>~${kfmt(a.p)}/day</em>`:''}</li>`).join('')}</ol>`:'<p class="note">No dish is clearly weak in one channel.</p>'}</div>
+   <div class="card wide"><h2>Best and weakest in each channel</h2><div class="chbws">${best}</div>${ex?`<h3 class="dlh">Sold almost only in one channel (75%+ of plates)</h3>${ex}`:''}</div>
+   <div class="card wide"><h2>Top ${top.length} ${lv==='dish'?'dishes':'groups'} × channel <span class="n"><span class="chips dllv">${LVO.filter(x=>x[0]!=='raw').map(([k,l])=>`<button type="button" class="chip${lv===k?' on':''}" data-dllv="${k}">${l.replace(' (sizes merged)','')}</button>`).join('')}</span></span></h2>${mat}</div></div>`; }
+
+/* ================= Menu profit (menu engineering) ================= */
+function profitRows(L){ const A=dlAgg(L,'dish',{cost:true}), nd=A.nd||1; const R=A.R.filter(r=>r.q>=Math.max(3,nd*0.15)); R.forEach(r=>{ r.known=r.q>0&&r.cq/r.q>=0.8; r.guess=r.cq>0&&r.cg/r.cq>0.5; r.cm=r.known?(r.v-r.cost*(r.q/r.cq))/r.q:null; r.fc=r.known&&r.v>0?100*r.cost*(r.q/r.cq)/r.v:null; r.pd=r.q/nd; r.fam=(()=>{ const n=Object.entries(r.raw).sort((a,b)=>b[1]-a[1])[0][0]; return sizeOf(String(n).toUpperCase().replace(/\s+/g,' ').trim()).fam; })(); }); return {A,R,nd}; }
+function profitPage(){ const L=rgDays(), st=rgReady(L), {A,R,nd}=profitRows(L); if(!R.length) return rgBar(L,st)+`<div class="card wide"><p class="note">${st.need?'Loading the days…':'No sales in these days.'}</p></div>`;
+  const K=R.filter(r=>r.known&&r.cm!=null), U=R.filter(r=>!r.known).slice(0,15);
+  if(K.length<4) return rgBar(L,st)+`<div class="card wide"><h2>Menu profit</h2><p class="note">Needs material costs for at least 4 dishes. Set them in <a href="#" data-itab="merge">Merge & costs</a>.</p></div>`;
+  const Q=K.reduce((t,r)=>t+r.q,0), popT=0.7/K.length, cmT=K.reduce((t,r)=>t+r.cm*r.q,0)/Q;
+  K.forEach(r=>{ const hp=r.q/Q>=popT, hc=r.cm>=cmT; r.qd=hp&&hc?'star':hp?'plow':hc?'puz':'dog'; });
+  const QD={star:['⭐ Stars','sell a lot, earn a lot','Keep the quality and the portion. No discounts needed. Keep it on top of every menu.','#1baf7a'],puz:['💎 Profitable but slow','earn a lot per plate, sell little','Push these: waiter suggestion, menu photo, top of the Swiggy / Zomato list, a combo with a star.','#2a78d6'],plow:['🐎 Popular, thin margin','sell a lot, earn little per plate','Raise the price ₹10–20, or bring the cost down (portion, supplier). People already love them.','#eda100'],dog:['🪨 Slow and thin','sell little, earn little','Rework or drop. Keep only if it brings a group in.','#a8a49a']};
+  const W=svgW(), H=W<500?280:320, pl=46, pr=10, pt=12, pb=30, mxX=Math.sqrt(Math.max(...K.map(r=>r.pd))), mnY=Math.min(0,...K.map(r=>r.cm)), mxY=Math.max(...K.map(r=>r.cm))*1.08||1, xs=v=>pl+(W-pl-pr)*Math.sqrt(v)/mxX, ys=v=>pt+(H-pt-pb)*(1-(v-mnY)/(mxY-mnY));
+  const xT=popT*Q/nd, lab=K.slice().sort((a,b)=>b.v-a.v).slice(0,9);
+  const sc=`<svg class="sgl pfsc" viewBox="0 0 ${W} ${H}" role="img" aria-label="plates a day against margin per plate"><line x1="${xs(xT)}" x2="${xs(xT)}" y1="${pt}" y2="${H-pb}" class="sgq"/><line x1="${pl}" x2="${W-pr}" y1="${ys(cmT)}" y2="${ys(cmT)}" class="sgq"/>
+    <text x="${W-pr}" y="${pt+10}" text-anchor="end" class="sgt">⭐ stars</text><text x="${pl+4}" y="${pt+10}" class="sgt">💎 profitable, slow</text><text x="${W-pr}" y="${H-pb-6}" text-anchor="end" class="sgt">🐎 popular, thin</text><text x="${pl+4}" y="${H-pb-6}" class="sgt">🪨 slow, thin</text>
+    ${K.map(r=>`<circle cx="${xs(r.pd).toFixed(1)}" cy="${ys(r.cm).toFixed(1)}" r="${Math.max(3,Math.min(9,Math.sqrt(r.v/A.tot.v)*40)).toFixed(1)}" fill="${QD[r.qd][3]}" fill-opacity=".75"><title>${esc(r.name)} · ${r1(r.pd)} a day · ₹${Math.round(r.cm)} margin a plate · food cost ${Math.round(r.fc)}%</title></circle>`).join('')}
+    ${lab.map(r=>`<text x="${(xs(r.pd)+6).toFixed(1)}" y="${(ys(r.cm)-5).toFixed(1)}" class="sgt sgn">${esc(r.name.length>18?r.name.slice(0,17)+'…':r.name)}</text>`).join('')}
+    <text x="${(W+pl)/2}" y="${H-6}" text-anchor="middle" class="sgt">plates a day →</text><text x="12" y="${(H-pb)/2}" class="sgt" transform="rotate(-90 12 ${(H-pb)/2})" text-anchor="middle">margin a plate ₹ →</text></svg>`;
+  const list=k=>{ const X=K.filter(r=>r.qd===k).sort((a,b)=>k==='puz'?b.cm-a.cm:k==='plow'?b.q-a.q:b.v-a.v); if(!X.length) return ''; const d=QD[k];
+    return `<div class="pfq" style="border-left-color:${d[3]}"><h3>${d[0]} <small>${d[1]} · ${X.length}</small></h3><p class="note">${d[2]}</p><div class="scroll"><table class="dlt nostack"><tr><th>Dish</th><th class="r">a day</th><th class="r hm">₹ each</th><th class="r">Margin</th><th class="r">Food cost</th>${k==='plow'?'<th class="r">Try</th>':''}</tr>${X.slice(0,12).map(r=>`<tr><td>${esc(r.name)}${r.guess?' <small class="dlsub" title="cost worked out from the recipe guess">≈ cost</small>':''}</td><td class="r">${r1(r.pd)}</td><td class="r hm">${rs(r.v/r.q)}</td><td class="r"><b>${rs(r.cm)}</b></td><td class="r">${Math.round(r.fc)}%</td>${k==='plow'?`<td class="r">+₹${Math.max(10,Math.round(r.v/r.q*0.05/10)*10)} → ~${kfmt(Math.max(10,Math.round(r.v/r.q*0.05/10)*10)*r.q/nd*0.95)}/day</td>`:''}</tr>`).join('')}</table></div></div>`; };
+  const tm=K.reduce((t,r)=>t+r.cm*r.q,0), tv=K.reduce((t,r)=>t+r.v,0);
+  return rgBar(L,st)+`<div class="grid"><div class="card wide pfcard"><h2>Menu profit <span class="n">${K.length} dishes with a cost · margin ${kfmt(tm)} on ${kfmt(tv)} (${tv?Math.round(100*tm/tv):0}%)</span></h2>
+    ${sc}<p class="note">Margin = what the plate sold for minus its material cost (no rent, salary or gas). Lines = the menu's average margin a plate (₹${Math.round(cmT)}) and 70% of an even share of plates. Dot size = money.</p>
+    ${list('puz')}${list('star')}${list('plow')}${list('dog')}</div>
+   ${U.length?`<div class="card wide"><h2>No cost yet <span class="n">${U.length} of the top sellers</span></h2><p class="note">These are left out above. ${U.slice(0,8).map(r=>esc(r.name)).join(', ')}${U.length>8?'…':''}</p><button type="button" class="chip on" data-itab="merge">Set material costs ›</button></div>`:''}</div>`; }
+
+/* ================= Big bills ================= */
+const BBO=[['1500','₹1,500+'],['2000','₹2,000+'],['3000','₹3,000+'],['p90','Top 10%']];
+function bbPage(){ const L=rgDays(), st=rgReady(L); const B=[]; let nd=0; L.forEach(d=>{ const x=dlDay(d); if(!x) return; nd++; x.B.forEach(b=>{ if(!BB.pre&&b.lg) return; B.push(b); }); });
+  if(!B.length) return rgBar(L,st)+`<div class="card wide"><p class="note">${st.need?'Loading the days…':'No bills in these days.'}</p></div>`;
+  const V=B.map(b=>b.v).sort((a,b)=>a-b), th=BB.th==='p90'?V[Math.floor(V.length*0.9)]||1:+BB.th, big=B.filter(b=>b.v>=th), oth=B.filter(b=>b.v<th), sv=X=>X.reduce((t,b)=>t+b.v,0), tv=sv(B), bv=sv(big);
+  const ctl=`<div class="chips bbctl">${BBO.map(([k,l])=>`<button type="button" class="chip${BB.th===k?' on':''}" data-bbth="${k}">${l}</button>`).join('')}<button type="button" class="chip${BB.pre?' on':''}" data-bbpre="1">${BB.pre?'✓ ':''}pre-bookings in</button></div>`;
+  if(!big.length) return rgBar(L,st)+`<div class="card wide bbl"><h2>Big bills</h2>${ctl}<p class="note">No bill of ${rs(th)} or more in these days.</p></div>`;
+  const kp=`<div class="chtiles"><div class="cht"><small>Big bills (${rs(th)}+)</small><b>${big.length}</b><em>${r1(big.length/Math.max(1,nd))} a day · ${Math.round(100*big.length/B.length)}% of bills</em></div><div class="cht"><small>Their money</small><b>${kfmt(bv)}</b><em>${Math.round(100*bv/tv)}% of sales</em></div><div class="cht"><small>Avg big bill</small><b>${rs(bv/big.length)}</b><em>others ${rs(sv(oth)/Math.max(1,oth.length))}</em></div>${(()=>{ const t=big.reduce((m,b)=>b.v>m.v?b:m,big[0]); return `<div class="cht"><small>Biggest</small><b>${rs(t.v)}</b><em>${esc(dshort(t.d))} · ${esc(t.wh)}</em></div>`; })()}</div>`;
+  /* by day, weekday, hour, place */
+  const byD=L.map(d=>big.filter(b=>b.d===d).length), dayCh=L.length>1?svgBars([{c:'var(--c-sales)',n:'big bills',p:byD}],L.map(dshort),{label:'big bills a day'}):'';
+  const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], wdi=d=>(new Date(d+'T12:00:00').getDay()+6)%7, wn=Array(7).fill(0); L.forEach(d=>{ if(dlDay(d)) wn[wdi(d)]++; });
+  const wdC=WD.map((_,i)=>wn[i]?big.filter(b=>wdi(b.d)===i).length/wn[i]:0), hC=HRS.map(h=>big.filter(b=>b.mn!=null&&Math.floor(b.mn/60)===h).length), hA=HRS.map(h=>B.filter(b=>b.mn!=null&&Math.floor(b.mn/60)===h).length);
+  const SEC={}; B.forEach(b=>{ const s=SEC[b.sec]=SEC[b.sec]||[0,0,0]; s[0]++; if(b.v>=th){ s[1]++; s[2]+=b.v; } }); const secL=Object.entries(SEC).filter(x=>x[1][0]>=5).sort((a,b)=>b[1][1]-a[1][1]);
+  /* dish lift */
+  const lv='dish', inB={}, inA={}, pq={}, pv={}; const bk=b=>{ const s={}; b.it.forEach(([n,q,a])=>{ const k=dk(n,lv); s[k]=1; pq[k]=(pq[k]||0)+q; pv[k]=(pv[k]||0)+a; }); return Object.keys(s); };
+  const BK=B.map(b=>({b,K:bk(b)})); BK.forEach(({b,K})=>K.forEach(k=>{ inA[k]=(inA[k]||0)+1; if(b.v>=th) inB[k]=(inB[k]||0)+1; }));
+  const nB=big.length, nA=B.length, lift=k=>((inB[k]||0)/nB)/((inA[k]||1)/nA);
+  const drv=Object.keys(inB).filter(k=>inB[k]>=Math.max(3,nB*0.08)&&lift(k)>=1.3).sort((a,b)=>lift(b)*inB[b]-lift(a)*inB[a]).slice(0,12);
+  const sml=Object.keys(inA).filter(k=>inA[k]>=nA*0.04&&lift(k)<0.75).sort((a,b)=>lift(a)-lift(b)).slice(0,6);
+  /* pairs in big bills */
+  const PR={}; BK.filter(x=>x.b.v>=th).forEach(({K})=>{ const S=K.slice().sort(); for(let i=0;i<S.length;i++) for(let j=i+1;j<S.length;j++){ const p=S[i]+'|'+S[j]; PR[p]=(PR[p]||0)+1; } });
+  const pairs=Object.entries(PR).filter(x=>x[1]>=3).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  /* opportunities */
+  const ops=[], price=k=>pq[k]?pv[k]/pq[k]:0;
+  const isDr=k=>/drinks/i.test(dgFam(k,'type'));
+  drv.filter(k=>!isDr(k)).slice(0,6).forEach(a=>{ const withA=BK.filter(x=>x.K.includes(a)), bA=withA.filter(x=>x.b.v>=th), oA=withA.filter(x=>x.b.v<th); if(bA.length<3||oA.length<5) return; const C={}; bA.forEach(x=>x.K.forEach(k=>{ if(k!==a) C[k]=(C[k]||0)+1; }));
+    Object.entries(C).forEach(([c,n])=>{ const pb=n/bA.length, po=oA.filter(x=>x.K.includes(c)).length/oA.length; if(pb>=0.35&&pb-po>=0.2&&price(c)>=40){ const miss=oA.filter(x=>!x.K.includes(c)).length/Math.max(1,nd); if(miss<0.5) return; ops.push({p:miss*price(c)*0.25,h:`When a bill has <b>${esc(dkName(a,lv))}</b>, suggest <b>${esc(dkName(c,lv))}</b> (~${rs(price(c))}). Big bills with it have it ${Math.round(100*pb)}% of the time, other bills ${Math.round(100*po)}%. About ${r1(miss)} bills a day had the first without the second.`}); } }); });
+  drv.filter(k=>isDr(k)&&lift(k)>=2.5).slice(0,1).forEach(k=>ops.push({p:0,h:`Big tables order <b>${esc(dkName(k,lv))}</b>: it is in ${Math.round(100*inB[k]/nB)}% of big bills and ${Math.round(100*inA[k]/nA)}% of the rest. Offer it (or a family-size drink) to every table of 4+ when they order.`}));
+  const near=oth.filter(b=>b.v>=th*0.78); if(near.length){ const gaps=near.map(b=>th-b.v).sort((a,b)=>a-b), mg=gaps[Math.floor(gaps.length/2)], adds=Object.keys(pq).filter(k=>price(k)>=mg*0.5&&price(k)<=mg*1.6&&(inB[k]||0)>=2).sort((a,b)=>(inB[b]||0)-(inB[a]||0)).slice(0,3);
+    ops.push({p:near.length/Math.max(1,nd)*0.2*mg,h:`<b>${r1(near.length/Math.max(1,nd))} bills a day</b> ended ${rs(th*0.78)}–${rs(th)}, typically ${rs(mg)} short of a big bill.${adds.length?` One more ${adds.map(k=>`<b>${esc(dkName(k,lv))}</b> (~${rs(price(k))})`).join(' or ')} gets them there: train waiters to offer it before the bill.`:' One more dish or a family drink gets them there.'}`}); }
+  { const FAM={}; B.forEach(b=>b.it.forEach(([n,q,a])=>{ const z=sizeOf(String(n).toUpperCase().trim()); if(!z.s) return; const f=dk(n,lv), o=FAM[f]=FAM[f]||{big:[0,0],oth:[0,0],pr:{}}; const s=b.v>=th?o.big:o.oth; s[0]+=q; if(z.s<1) s[1]+=q; const pp=o.pr[z.lab]=o.pr[z.lab]||[0,0]; pp[0]+=q; pp[1]+=a; }));
+    Object.entries(FAM).filter(([,o])=>o.oth[0]>=nd*1.5&&o.pr.Full&&o.pr.Half).sort((a,b)=>b[1].oth[0]-a[1].oth[0]).slice(0,2).forEach(([f,o])=>{ const so=o.oth[1]/o.oth[0], sb=o.big[0]?o.big[1]/o.big[0]:0, pF=o.pr.Full[1]/o.pr.Full[0], pH=o.pr.Half[1]/o.pr.Half[0], dl=pF-pH; if(so<0.4||dl<=0) return;
+      ops.push({p:o.oth[1]*0.05*dl/Math.max(1,nd),h:`<b>${esc(dkName(f,lv))}</b>: ${Math.round(100*so)}% of plates in normal bills are Half / Qtr${o.big[0]?` (big bills ${Math.round(100*sb)}%)`:''}. Offer "make it a Full for ${rs(dl)} more" when a table of 3+ orders Half.`}); }); }
+  { const hb=HRS.map((h,i)=>[h,hC[i],hA[i]]).filter(x=>x[2]>=10).sort((a,b)=>b[1]-a[1])[0]; if(hb&&hb[1]>0) ops.push({p:0,h:`Most big bills start ${hlab(hb[0])}–${hlab(hb[0]+1)} (${Math.round(100*hb[1]/nB)}% of them). Keep your best waiter on the floor and the mandi ready then.`}); }
+  if(secL.length>1){ const s=secL.slice().sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0])[0]; ops.push({p:0,h:`<b>${esc(s[0])}</b> turns ${Math.round(100*s[1][1]/s[1][0])}% of its bills into big bills, the best of all places. Seat groups of 4+ there first.`}); }
+  ops.sort((a,b)=>b.p-a.p); { const s2={}; const keep=[]; ops.forEach(o=>{ const m=o.h.match(/suggest <b>([^<]+)<\/b>/); if(m){ if(s2[m[1]]) return; s2[m[1]]=1; } keep.push(o); }); ops.length=0; keep.forEach(o=>ops.push(o)); }
+  const OPS=ops.filter(o=>o.p>0).slice(0,5).concat(ops.filter(o=>!(o.p>0)).slice(0,3));
+  const tb=big.slice().sort((a,b)=>b.v-a.v).slice(0,15);
+  const it3=b=>b.it.slice().sort((x,y)=>y[2]-x[2]).slice(0,3).map(([n,q])=>`${r1(q)}× ${tcase(String(n).trim())}`).join(', ');
+  return rgBar(L,st)+`<div class="grid"><div class="card wide bbl"><h2>Big bills <span class="n">${esc(rgLabel(L))}</span></h2>${ctl}${kp}</div>
+   <div class="card wide"><h2>How to get more big bills <span class="n">₹ = rough extra a day</span></h2>${OPS.length?`<ol class="chact">${OPS.map(o=>`<li>${o.h}${o.p>=50?` <em>~${kfmt(o.p)}/day</em>`:''}</li>`).join('')}</ol>`:'<p class="note">Not enough big bills in these days to see a pattern. Try a longer range.</p>'}</div>
+   <div class="card wide"><h2>Dishes that make a big bill <span class="n">lift = how much more often they're in a big bill</span></h2>${drv.length?`<div class="scroll"><table class="dlt nostack"><tr><th>Dish</th><th class="r">In big bills</th><th class="r">In all bills</th><th class="r">Lift</th></tr>${drv.map(k=>`<tr><td>${esc(dkName(k,lv))}</td><td class="r">${Math.round(100*inB[k]/nB)}%</td><td class="r">${Math.round(100*inA[k]/nA)}%</td><td class="r"><b class="up">×${r1(lift(k))}</b></td></tr>`).join('')}</table></div>`:'<p class="note">No dish stands out yet.</p>'}
+    ${sml.length?`<h3 class="dlh">Small-bill dishes (rarely in a big bill)</h3><p class="note">${sml.map(k=>`${esc(dkName(k,lv))} <b class="dn">×${r1(lift(k))}</b>`).join(' · ')}</p>`:''}
+    ${pairs.length?`<h3 class="dlh">Ordered together in big bills</h3><div class="bbpairs">${pairs.map(([p,n])=>{ const [a,b]=p.split('|'); return `<span>${esc(dkName(a,lv))} + ${esc(dkName(b,lv))} <em>${n} bills</em></span>`; }).join('')}</div>`:''}</div>
+   <div class="card wide"><h2>When and where</h2>${dayCh?`<h3 class="dlh">Big bills a day</h3>${dayCh}`:''}<h3 class="dlh">Average a day by weekday</h3>${svgBars([{c:'var(--c-sales)',n:'big bills',p:wdC}],WD,{f:v=>String(r1(v)),h:130})}<h3 class="dlh">By hour the bill started</h3>${svgBars([{c:'var(--c-sales)',n:'big bills',p:hC}],HRS.map(hlab),{h:130})}
+    ${secL.length?`<h3 class="dlh">By place</h3><div class="scroll"><table class="dlt nostack"><tr><th>Place</th><th class="r">Big bills</th><th class="r">of its bills</th><th class="r">₹</th></tr>${secL.map(([s,x])=>`<tr><td>${esc(s)}</td><td class="r">${x[1]}</td><td class="r">${Math.round(100*x[1]/x[0])}%</td><td class="r">${kfmt(x[2])}</td></tr>`).join('')}</table></div>`:''}</div>
+   <div class="card wide"><h2>The biggest ${tb.length} <span class="n">tap one for the bill</span></h2><div class="bbtop">${tb.map(b=>`<button type="button" class="bigbi${b.lg?' lg':''}" data-mdrill="${b.d}|r/${esc(b.rk)}"><b>${rs(b.v)}</b><span>${esc(dshort(b.d))} · ${esc(b.at)} · ${esc(b.wh)}${b.lg?' · <em>pre-booking</em>':''}</span><small>${esc(it3(b))}</small></button>`).join('')}</div></div></div>`; }
+
+/* ================= Merge & costs ================= */
+function mgSuggest(R){ const used=new Set(Object.values((DMG&&DMG.g)||{}).flat().map(x=>String(x).toUpperCase())), B=R.filter(r=>!MGI[r.k]&&r.q>=2), S=[], seen=new Set();
+  const add=(name,M)=>{ M=M.filter(r=>!used.has(r.k)); if(M.length<2) return; const key=M.map(r=>r.k).sort().join('|'); if(seen.has(key)) return; seen.add(key); S.push({name,M,v:M.reduce((t,r)=>t+r.v,0)}); };
+  ['ALFAHAM MANDI','ALFAHAM ONLY','ALFAHAM','KING FISH MANDI','KING FISH MEALS','KING FISH','CHICKEN MANDI','MANDI','BIRIYANI','BROAST','FRIED RICE','NOODLES','BEEF','PRAWNS','POMFRET','JUICE','MOJITO','LIME','PEPSI','7UP','DEW','COCOCOLA','MINERAL WATER'].forEach(w=>{ const re=new RegExp('(^|\\s)'+w+'(\\s|$)'); add(tcase(w)+' (all)',B.filter(r=>re.test(r.k))); });
+  B.slice(0,80).forEach(r=>{ if(r.k.split(' ').length<2) return; const re=new RegExp('(^|\\s)'+r.k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\s|$)'); const M=B.filter(x=>re.test(x.k)); if(M.length>=2) add(tcase(r.k)+' (all)',M); });
+  return S.sort((a,b)=>b.v-a.v).slice(0,10); }
+function mergePage(){ const L=rgDays(), st=rgReady(L); const A=dlAgg(L,'dish'), Rb=(()=>{ const s=MGI; MGI={}; for(const k in KC.dish||{}) delete KC.dish[k]; const X=dlAgg(L,'dish').R; MGI=s; for(const k in KC.dish||{}) delete KC.dish[k]; return X; })();
+  const G=Object.entries((DMG&&DMG.g)||{}).sort((a,b)=>((A.K[b[0]]||{}).v||0)-((A.K[a[0]]||{}).v||0)), sug=mgSuggest(Rb);
+  const gl=G.length?G.map(([g,M])=>`<div class="mgg"><div><b>${esc(g)}</b> <em>${A.K[g]?kfmt(A.K[g].v)+' · '+r1(A.K[g].q)+' plates':'no sales in these days'}</em></div><small>${(M||[]).map(x=>esc(tcase(x))).join(' · ')}</small><span><button type="button" class="chip" data-mgedit="${esc(g)}">Edit</button></span></div>`).join(''):'<p class="note">No merges yet. Sizes (Full / Half / Qtr) and prices on the name (King fish 450) already count as one dish everywhere. Merge here to join different names, e.g. every Alfaham mandi flavour.</p>';
+  const sl=sug.map((s,i)=>`<div class="mgg sug"><div><b>${esc(s.name)}</b> <em>${kfmt(s.v)}</em></div><small>${s.M.slice(0,6).map(r=>esc(r.name)).join(' · ')}${s.M.length>6?` +${s.M.length-6}`:''}</small><span><button type="button" class="chip on" data-mgsug="${i}">Review & merge</button></span></div>`).join('');
+  MGSUG=sug;
+  /* costs per family (FULL plate) */
+  const FM={}; L.forEach(d=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>b.it.forEach(([n,q,a])=>{ const u=String(n).toUpperCase().replace(/\s+/g,' ').trim(), z=sizeOf(u), o=FM[z.fam]=FM[z.fam]||{fam:z.fam,v:0,fe:0,q:0}; o.v+=a; o.q+=q; o.fe+=q*(z.s||1); })); });
+  const F=Object.values(FM).sort((a,b)=>b.v-a.v).slice(0,40);
+  const crow=f=>{ const own=FCO&&FCO.full&&+FCO.full[f.fam]>0, pc=plateCost(f.fam), c=own?+FCO.full[f.fam]:(()=>{ const x=plateCost(f.fam+' FULL'); return x.c>0?x.c:pc.c; })(), pp=f.fe?f.v/f.fe:0;
+    return `<tr><td>${esc(tcase(f.fam))}</td><td class="r">${rs(pp)}</td><td class="r">${c>0?rs(c):'—'} <small class="dlsub">${own?'yours':c>0?'≈ guess':''}</small></td><td class="r hm">${c>0&&pp>0?Math.round(100*c/pp)+'%':'—'}</td><td class="r"><input class="mgin" type="number" min="0" step="1" inputmode="numeric" data-fcf="${esc(f.fam)}" placeholder="${c>0?Math.round(c):'₹'}" value="${own?Math.round(+FCO.full[f.fam]):''}"></td></tr>`; };
+  return rgBar(L,st)+`<div class="grid"><div class="card wide"><h2>Merged dishes <span class="n">${G.length} merge${G.length===1?'':'s'} · used on every Dishes page</span></h2>${gl}<button type="button" class="chip on" data-mgnew="1">+ New merge</button></div>
+   ${sl?`<div class="card wide"><h2>Suggested merges <span class="n">names that look like one dish</span></h2>${sl}</div>`:''}
+   <div class="card wide"><h2>Material cost per full plate <span class="n">top ${F.length} by money · Half = ½, Qtr = ¼</span></h2><p class="note">Type what the ingredients of one FULL plate cost you. Blank = the app's guess from the recipe and material prices. Used for Menu profit and food cost.</p>
+    <div class="scroll"><table class="dlt nostack"><tr><th>Dish</th><th class="r">Full price</th><th class="r">Cost now</th><th class="r hm">Food cost</th><th class="r">Yours ₹</th></tr>${F.map(crow).join('')}</table></div>
+    <div class="mgsave"><button type="button" class="chip on" id="fcfSave">Save costs</button><button type="button" class="chip" id="fcoEdit">Recipes & material prices ›</button><span id="fcfMsg" class="note"></span></div></div></div>`; }
+let MGSUG=[];
+function mergeSheet(name,pre){ const old=$('mgSheet'); if(old) old.remove(); const L=rgDays(); const s=MGI; MGI={}; for(const k in KC.dish||{}) delete KC.dish[k]; const R=dlAgg(L,'dish').R; MGI=s; for(const k in KC.dish||{}) delete KC.dish[k];
+  const cur=new Set(((name&&DMG.g[name])||(pre&&pre.M.map(r=>r.k))||[]).map(x=>String(x).toUpperCase())), others=new Set(Object.entries(DMG.g||{}).filter(([g])=>g!==name).flatMap(([,M])=>M.map(x=>String(x).toUpperCase())));
+  const box=document.createElement('div'); box.className='sheetwrap'; box.id='mgSheet';
+  const rows=()=>R.filter(r=>!others.has(r.k)).map(r=>`<label class="mgrow${cur.has(r.k)?' on':''}" data-n="${esc(r.k.toLowerCase())}"><input type="checkbox" value="${esc(r.k)}"${cur.has(r.k)?' checked':''}><span>${esc(r.name)}</span><em>${kfmt(r.v)} · ${r1(r.q)}</em></label>`).join('');
+  box.innerHTML=`<div class="sheet"><h2>${name?'Edit merge':'New merge'} <button type="button" class="x" aria-label="close">✕</button></h2><label class="mgl">Name of the merged dish<input id="mgName" value="${esc(name||(pre&&pre.name)||'')}" placeholder="e.g. Alfaham mandi (all)"></label>
+    <input class="search" id="mgQ" placeholder="Find dishes to add…"><div class="mglist">${rows()}</div>
+    <div class="mgsave"><button type="button" class="chip on" id="mgOk">Save merge</button>${name?'<button type="button" class="chip" id="mgDel">Remove this merge</button>':''}<span id="mgMsg" class="note"></span></div></div>`;
+  document.body.appendChild(box); const close=()=>box.remove(); box.querySelector('.x').onclick=close; box.onclick=e=>{ if(e.target===box) close(); };
+  const q=box.querySelector('#mgQ'); q.oninput=()=>{ const v=q.value.trim().toLowerCase(); box.querySelectorAll('.mgrow').forEach(r=>r.hidden=!!v&&!r.dataset.n.includes(v)&&!r.querySelector('input').checked); };
+  box.querySelectorAll('.mgrow input').forEach(c=>c.onchange=()=>c.parentElement.classList.toggle('on',c.checked));
+  const save=async(G)=>{ const msg=box.querySelector('#mgMsg'); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','dish_merge'),{g:G,at:tsNow(),by:(window.__OWNUX&&__OWNUX.who&&__OWNUX.who())||''}); }catch(e){ msg.textContent='Could not save: '+(e.code||e); return false; } dmSet({g:G}); close(); render(); return true; };
+  box.querySelector('#mgOk').onclick=()=>{ const nm=box.querySelector('#mgName').value.trim(), M=[...box.querySelectorAll('.mgrow input:checked')].map(c=>c.value), msg=box.querySelector('#mgMsg');
+    if(!nm){ msg.textContent='Give it a name.'; return; } if(M.length<2){ msg.textContent='Tick at least 2 dishes.'; return; } const G=Object.assign({},DMG.g||{}); if(name&&name!==nm) delete G[name]; G[nm]=M; save(G); };
+  const dl=box.querySelector('#mgDel'); if(dl) dl.onclick=()=>{ if(dl.dataset.sure!=='1'){ dl.dataset.sure='1'; dl.textContent='Tap again to remove'; return; } const G=Object.assign({},DMG.g||{}); delete G[name]; save(G); }; }
+function dmSet(d){ DMG={g:Object.assign({},(d&&d.g)||{})}; MGI=dmIdx(); DMV++; for(const k in KC) delete KC[k]; }
+async function fcfSave(){ const msg=$('fcfMsg'), I=$$('[data-fcf]'), full={}; let n=0; I.forEach(x=>{ const f=x.dataset.fcf, v=x.value.trim(), had=FCO&&FCO.full&&+FCO.full[f]>0; if(v===''&&had){ full[f]=FB.fs.deleteField(); n++; } else if(v!==''&&+v>=0&&(!had||+FCO.full[f]!==+v)){ full[f]=+v; n++; } });
+  if(!n){ if(msg) msg.textContent='Nothing changed.'; return; } try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','costing'),{full},{merge:true}); if(msg) msg.textContent='Saved '+n+' cost'+(n>1?'s':''); }catch(e){ if(msg) msg.textContent='Could not save: '+(e.code||e); } }
+
+/* ================= the Dishes page ================= */
+function itemsPage(){ if(!ITABS.some(t=>t[0]===ITAB)) ITAB='day';
+  const nav=`<div class="subnav itabs">${ITABS.map(([k,l])=>`<button type="button" class="${ITAB===k?'on':''}" data-itab="${k}">${l}</button>`).join('')}</div>`;
+  let body; try{ body=ITAB==='lab'?labPage():ITAB==='ch'?chPage():ITAB==='profit'?profitPage():ITAB==='big'?bbPage():ITAB==='merge'?mergePage():null; }catch(e){ console.error(e); body=`<div class="card wide"><p class="note">This page hit an error: ${esc(e.message||e)}</p></div>`; }
+  if(body==null) body=`<div class="grid">${items()}${fcostCard(itemsOf(recs()))}${juiceCard(itemsOf(recs()),dayLines(DOC))}</div>`;
+  return nav+body; }
+/* the Day page's rows merged by dish (sizes and prices joined) */
+function mergeItemRows(rows){ const M={}; rows.forEach(r=>{ const k=dk(r.n,'dish'), o=M[k]=M[k]||{n:dkName(k,'dish'),k,cat:r.cat,q:0,v:0,lv:0,off:0,offq:0,bills:0,ch:{},sz:{},nm:0}; o.q+=r.q||0; o.v+=r.v; o.lv+=r.lv||0; o.off+=r.off||0; o.offq+=r.offq||0; o.bills+=r.bills||0; o.nm++;
+  Object.entries(r.ch||{}).forEach(([c,x])=>{ const y=o.ch[c]=o.ch[c]||[0,0]; y[0]+=x[0]; y[1]+=x[1]; }); const sl=sizeLab(r.n)||'—'; o.sz[sl]=(o.sz[sl]||0)+(r.q||0); }); return Object.values(M); }
+const bigBillsCard=()=>{ const h=bigBills(); return h?`<div class="card wide bbcard">${h}<button type="button" class="linkbtn" data-golab="big">Big bills over days, dishes and patterns ›</button></div>`:''; };
+
+/* ---- sales: every yardstick by now, one tap picks the one all charts use ---- */
+const CMPS=[['fc','Forecast'],['lastwd','Last same day'],['wd4','Avg 4 same days'],['wd8','Avg 8 same days'],['y1','Previous day'],['d7','Avg last 7 days'],['d28','Avg last 28 days'],['wkd','Weekdays / weekend'],['sim2','2 similar days']];
+function cmpStrip(me,live){ const j=live?bh(new Date(NOW+19800000).toISOString()):23, fr=live?new Date(NOW).getMinutes()/60:1; if(j<0) return '';
+  const by=W=>{ if(!W||!W.H) return null; let t=0; for(let i=0;i<j;i++) t+=W.H[i]||0; return t+(W.H[j]||0)*fr; };
+  const wd=rpWd(DAY), pl={Sun:'Sundays',Mon:'Mondays',Tue:'Tuesdays',Wed:'Wednesdays',Thu:'Thursdays',Fri:'Fridays',Sat:'Saturdays'}[wd]||wd, we=[0,6].includes(new Date(DAY+'T12:00:00').getDay());
+  const lab={fc:'Forecast',lastwd:'Last '+wd,wd4:'Avg 4 '+pl,wd8:'Avg 8 '+pl,y1:'Previous day',d7:'Avg last 7 days',d28:'Avg last 28 days',wkd:we?'Avg weekend days':'Avg weekdays',sim2:'2 similar days'};
+  const C=CMPS.map(([k])=>{ let W=null; try{ W=weekdayAvgK(DAY,k); }catch(e){} if(k==='fc'&&W&&!W.fc) W=null; const v=by(W); return v>0?{k,v,W,p:Math.round(100*(me-v)/v)}:null; }).filter(Boolean); if(!C.length) return '';
+  const on=OV.avg?C.find(c=>c.k===CMPSEL):null, W=on&&on.W, dl=W&&W.days&&W.days.length&&!W.fc?W.days.map(dshort):null;
+  return `<div class="tbcmp"><div class="tbcmph">${live?'Today by now':'The day'} vs · tap one: every chart on this page follows it</div><div class="tbcs">${C.map(c=>`<button type="button" class="tbc ${c.p>=0?'up':'dn'}${on&&on.k===c.k?' on':''}" data-cmpset="${c.k}"><small>${esc(lab[c.k])}</small><b>${kfmt(c.v)}</b><em>${c.p>=0?'▲':'▼'} ${Math.abs(c.p)}%</em></button>`).join('')}</div>${on?`<div class="cmpdays">${esc(lab[on.k])}${W.fc?' · the morning forecast, hour by hour':dl?' = '+esc(dl.length>6?dl[0]+' to '+dl[dl.length-1]+' ('+dl.length+' days)':dl.join(', ')):''}${live?' · pre-bookings left out':''}</div>`:''}</div>`; }
+
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-itab],[data-rg],[data-dllv],[data-dlm],[data-dladd],[data-dlrm],[data-dlsort],[data-dlall],[data-bbth],[data-bbpre],[data-golab],[data-mgedit],[data-mgnew],[data-mgsug],[data-cmpset],[data-tpm]'); if(!t) return; const D=t.dataset;
+  if(D.mgedit!=null){ e.preventDefault(); mergeSheet(D.mgedit); return; } if(D.mgnew!=null){ e.preventDefault(); mergeSheet(null); return; } if(D.mgsug!=null){ e.preventDefault(); mergeSheet(null,MGSUG[+D.mgsug]); return; }
+  e.preventDefault(); let top=false;
+  if(D.itab!=null){ ITAB=D.itab; TAB='items'; top=true; } else if(D.golab!=null){ ITAB=D.golab; TAB='items'; top=true; }
+  else if(D.rg!=null){ RG.k=D.rg; } else if(D.dllv!=null){ DL.lv=D.dllv; DL.sel=[]; } else if(D.dlm!=null){ DL.m=D.dlm; }
+  else if(D.dladd!=null){ if(!DL.sel.length){ const A=dlAgg(rgDays(),DL.lv); DL.sel=A.R.slice(0,3).map(r=>r.k).filter(k=>k!==D.dladd).slice(0,2); } if(!DL.sel.includes(D.dladd)) DL.sel=DL.sel.concat(D.dladd).slice(-6); }
+  else if(D.dlrm!=null){ if(!DL.sel.length){ const A=dlAgg(rgDays(),DL.lv); DL.sel=A.R.slice(0,3).map(r=>r.k); } DL.sel=DL.sel.filter(k=>k!==D.dlrm); if(!DL.sel.length) DL.sel=['__none__']; }
+  else if(D.dlsort!=null){ DL.sort=DL.sort===D.dlsort&&D.dlsort==='tr'?'trd':D.dlsort; } else if(D.dlall!=null){ DL.all=true; }
+  else if(D.bbth!=null){ BB.th=D.bbth; } else if(D.bbpre!=null){ BB.pre=!BB.pre; }
+  else if(D.cmpset!=null){ CMPSEL=D.cmpset; OV.avg=true; try{ localStorage.setItem('hayat-cmpsel',CMPSEL); localStorage.setItem('hayat-ov',JSON.stringify(OV)); }catch(x){} }
+  else if(D.tpm!=null){ TPM=D.tpm==='1'; }
+  proSave(); if(top) window.scrollTo(0,0); render(); },true);
+document.addEventListener('change',e=>{ const t=e.target; if(!t||!t.id) return; if(t.id==='rgFrom'||t.id==='rgTo'){ RG[t.id==='rgFrom'?'from':'to']=t.value; proSave(); render(); } });
+document.addEventListener('input',e=>{ const t=e.target; if(!t||t.id!=='dlq') return; DL.q=t.value; const pos=t.selectionStart; render(); const q2=$('dlq'); if(q2){ q2.focus(); try{ q2.setSelectionRange(pos,pos); }catch(x){} } });
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#fcfSave'); if(!t) return; e.preventDefault(); fcfSave(); });
 
 let unsub=null;
 /* ALERTS (in the app): a banner + sound for every NEW bill and every VOID / edit, live day only.
@@ -7562,6 +7893,7 @@ async function go(){
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','insta_cfg'),d=>{ INSTA_CFG=Object.assign({},d.exists()?d.data():{}); render(); setTimeout(()=>instaPull(false),3000); },()=>{});
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','insta'),d=>{ INSTA=d.exists()?d.data():null; render(); },()=>{});
   setTimeout(function labBg(){ try{ if(Object.keys(INDEX).length>=45){ labRun(); render(); } }catch(e){} setTimeout(labBg,15*60e3); },5000);   /* the replay is heavy: run it once in the background, then every 15 min */
+  ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','dish_merge'),d=>{ dmSet(d.exists()?d.data():null); if(TAB==='items') render(); },()=>{});   /* v426 */
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','costing'),d=>{ FCO=d.exists()?d.data():null; for(const k in FXM) delete FXM[k]; render(); },()=>{});
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','crowd_health'),d=>{ const was=CROWDH&&CROWDH.at; CROWDH=d.exists()?d.data():null; if(CROWDH&&CROWDH.at!==was) CMP2.at=0; if(TAB==='comp'||TAB==='around') render(); },()=>{});
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','crowd_req'),d=>{ CREQ=d.exists()?d.data():null; },()=>{});

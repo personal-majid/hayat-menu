@@ -145,7 +145,7 @@
       c.classList.toggle('uxhid', L.hide.indexOf(k) >= 0);
     });
     /* v377: on Sales, Sales by hour → Running total → Sales trend is FIXED (Majid). No saved arrangement or auto order may change it. */
-    var FIX = { hourly: -30, runLine: -20, chRun: -20, trendNow: -15, stCard: -10 };   /* v379: Trending leads Sales (Majid OK'd the mock, 1 Dec) */
+    var FIX = { hourly: -30, runLine: -20, chRun: -20, bigBills: -17, trendNow: -15, stCard: -10 };   /* v426: big bills right under the running total */   /* v379: Trending leads Sales (Majid OK'd the mock, 1 Dec) */
     if(/(^|\/)sales$/.test(page)) list.forEach(function(c){ if(FIX[c.__uxk] != null){ c.style.order = String(FIX[c.__uxk]); c.classList.remove('uxmoved'); } });
     /* v396 (Majid, 3 Dec): on Live, Next customer leads and Demand ahead follows the last-order boxes - no arrangement moves them */
     var FIXL = { alerts: -50, nextCust: -40 };
