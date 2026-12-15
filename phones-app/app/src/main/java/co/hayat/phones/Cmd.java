@@ -1,0 +1,119 @@
+package co.hayat.phones;
+
+import android.content.Context;
+import android.os.Build;
+import android.os.Environment;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.net.URLEncoder;
+import java.nio.file.Files;
+
+/**
+ * Runs the commands the owner queues from the Phones page. A command's text
+ * answer goes back inside the next /up as results[]; a fetched file is POSTed
+ * to /file and the owner downloads it.
+ *
+ * What files are reachable depends on Android's rules: with "All files access"
+ * granted, most of shared storage (Downloads, WhatsApp media, Pictures, the
+ * card) can be listed and pulled. Truly protected system files and other apps'
+ * private folders are never readable without rooting the phone.
+ */
+public class Cmd {
+
+  /** run every command the server handed back; put text answers in results[] */
+  static void run(Context c, JSONArray cmds, JSONArray results) {
+    for (int k = 0; k < cmds.length(); k++) {
+      JSONObject o = cmds.optJSONObject(k);
+      if (o == null) continue;
+      String cid = o.optString("cid"), cmd = o.optString("cmd"), arg = o.optString("arg");
+      try {
+        String r = one(c, cmd, arg, cid);
+        if (r != null) results.put(new JSONObject().put("cid", cid).put("result", r));
+      } catch (Throwable e) {
+        try { results.put(new JSONObject().put("cid", cid).put("result", "error: " + e.getMessage())); } catch (Exception ignore) { }
+      }
+    }
+  }
+
+  private static String one(Context c, String cmd, String arg, String cid) throws Exception {
+    switch (cmd) {
+      case "ping": return "pong · " + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE;
+      case "redump": { Store s = Store.get(c); s.put("lastCall", -1); s.put("lastSms", -1); return "re-reading the last 3 days of calls and SMS"; }
+      case "files": return list(c, arg);
+      case "get": return get(c, arg, cid);
+      case "info": return info(c);
+    }
+    return "unknown command: " + cmd;
+  }
+
+  /** the folders Android lets us read from, as a starting point */
+  private static File root() { return Environment.getExternalStorageDirectory(); }
+
+  private static File at(String path) {
+    File base = root();
+    if (path == null || path.isEmpty() || path.equals("/")) return base;
+    File f = new File(base, path);
+    try { if (!f.getCanonicalPath().startsWith(base.getCanonicalPath())) return base; } catch (Exception e) { return base; }
+    return f;
+  }
+
+  private static String list(Context c, String path) throws Exception {
+    if (!allFiles(c)) return "need: All files access (open the app → Allow all files)";
+    File d = at(path);
+    JSONObject out = new JSONObject().put("path", rel(d));
+    if (!d.isDirectory()) { out.put("error", "not a folder"); return out.toString(); }
+    File[] fs = d.listFiles();
+    JSONArray a = new JSONArray();
+    if (fs != null) {
+      java.util.Arrays.sort(fs, (x, y) -> x.isDirectory() != y.isDirectory() ? (x.isDirectory() ? -1 : 1) : x.getName().compareToIgnoreCase(y.getName()));
+      for (File f : fs) {
+        if (f.getName().startsWith(".")) continue;
+        a.put(new JSONObject().put("n", f.getName()).put("d", f.isDirectory()).put("sz", f.isFile() ? f.length() : 0).put("at", f.lastModified()));
+        if (a.length() >= 400) break;
+      }
+    }
+    return out.put("items", a).toString();
+  }
+
+  private static String get(Context c, String path, String cid) throws Exception {
+    if (!allFiles(c)) return "need: All files access";
+    File f = at(path);
+    if (!f.isFile()) return "not a file";
+    if (f.length() > 24 * 1024 * 1024) return "too big (" + (f.length() / 1024 / 1024) + " MB; 24 MB max)";
+    byte[] bytes = Files.readAllBytes(f.toPath());
+    Store st = Store.get(c);
+    String meta = new JSONObject().put("fn", f.getName()).put("sz", f.length()).put("ct", mime(f.getName())).toString();
+    String q = "?cid=" + cid + "&meta=" + URLEncoder.encode(meta, "UTF-8");
+    JSONObject r = Net.post(st.url() + "/file" + q, st.tok(), mime(f.getName()), bytes);
+    return r.optBoolean("ok") ? null : "upload failed: " + r.optString("error");   // null: the file result lands via /file
+  }
+
+  private static String info(Context c) throws Exception {
+    Store s = Store.get(c);
+    return new JSONObject().put("model", Build.MANUFACTURER + " " + Build.MODEL).put("android", Build.VERSION.RELEASE)
+        .put("name", s.s("name", "")).put("role", s.role()).put("allFiles", allFiles(c)).put("waiting", s.waiting())
+        .put("clips", Store.clips(c).size()).put("storage", root().getFreeSpace() / 1048576 + " MB free").toString();
+  }
+
+  static boolean allFiles(Context c) {
+    if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
+    return c.checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+  }
+
+  private static String rel(File f) { try { String b = root().getCanonicalPath(), p = f.getCanonicalPath(); return p.equals(b) ? "" : p.substring(b.length() + 1); } catch (Exception e) { return f.getName(); } }
+
+  private static String mime(String n) {
+    n = n.toLowerCase();
+    if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+    if (n.endsWith(".png")) return "image/png";
+    if (n.endsWith(".mp4")) return "video/mp4";
+    if (n.endsWith(".opus") || n.endsWith(".ogg")) return "audio/ogg";
+    if (n.endsWith(".m4a")) return "audio/mp4";
+    if (n.endsWith(".pdf")) return "application/pdf";
+    if (n.endsWith(".txt")) return "text/plain";
+    return "application/octet-stream";
+  }
+}

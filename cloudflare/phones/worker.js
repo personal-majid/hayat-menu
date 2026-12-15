@@ -5,6 +5,8 @@
 //   device token -> each phone pairs with a 6-digit code made in the owner app
 // Free plan: D1 (DB), KV (AUD, audio clips with a 7-day expiry), Workers AI (AI, Whisper).
 
+import { WorkerEntrypoint } from 'cloudflare:workers';
+
 const ORIGINS = ['https://personal-majid.github.io', 'http://localhost:8125', 'http://localhost:8791', 'http://127.0.0.1:8791'];
 const WHISPER = '@cf/openai/whisper-large-v3-turbo';
 const PROMPT = 'Hayat Fish and Mandi restaurant, Kerala. Waiter and customer talk in Malayalam, English, Hindi or Manipuri. Mandi, alfaham, broast, porotta, kuzhimandi, king fish, juice, lime, bill, parcel.';
@@ -24,6 +26,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS talk(dev TEXT, id TEXT, at INTEGER, sec REAL, lang TEXT, text TEXT, audio INTEGER, app TEXT, PRIMARY KEY(dev,id))`,
   `CREATE INDEX IF NOT EXISTS talk_at ON talk(at)`,
   `CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)`,
+  `CREATE TABLE IF NOT EXISTS cmds(cid TEXT PRIMARY KEY, dev TEXT, cmd TEXT, arg TEXT, at INTEGER, state TEXT, result TEXT, blob INTEGER, done INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS cmds_dev ON cmds(dev,at)`,
 ];
 let READY = false;
 async function ready(db) { if (READY) return; await db.batch(SCHEMA.map(s => db.prepare(s))); READY = true; }
@@ -73,12 +77,19 @@ export default {
       }
 
       // ---------- a phone ----------
-      if (p === '/up' || p === '/talk' || p === '/cfg') {
+      if (p === '/up' || p === '/talk' || p === '/cfg' || p === '/file') {
         const dev = await db.prepare('SELECT * FROM devices WHERE tok=?').bind(bearer(req)).first();
         if (!dev) return json(req, { error: 'This phone is not paired (or was removed). Pair it again.' }, 401);
         const cfg = JSON.parse(dev.cfg || '{}');
         if (p === '/cfg') return json(req, { cfg, name: dev.name, role: dev.role });
-        if (p === '/up') return json(req, await up(db, dev, await req.json(), cfg));
+        if (p === '/up') return json(req, await up(env, db, dev, await req.json(), cfg));
+        if (p === '/file') {   // the phone uploads a fetched file for a command
+          const cid = s(url.searchParams.get('cid'), 40), buf = await req.arrayBuffer();
+          if (buf.byteLength > 24e6) return json(req, { error: 'too big (24 MB max)' }, 413);
+          await env.AUD.put('file/' + cid, buf, { expirationTtl: AUDIO_TTL });
+          await db.prepare('UPDATE cmds SET state=?, blob=?, result=?, done=? WHERE cid=? AND dev=?').bind('done', 1, s(url.searchParams.get('meta'), 400), Date.now(), cid, dev.id).run();
+          return json(req, { ok: true });
+        }
         return json(req, await talk(env, req, url, dev, cfg));
       }
 
@@ -120,6 +131,21 @@ export default {
           return json(req, { cfg });
         }
         if (p === '/owner/remove') { await db.prepare('DELETE FROM devices WHERE id=?').bind(s(b.id, 20)).run(); return json(req, { ok: true }); }
+        if (p === '/owner/cmd') {   // queue a command for a phone: ping, files, get, redump, info
+          const cid = 'c' + rnd(6);
+          await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind(cid, s(b.id, 20), s(b.cmd, 20), s(b.arg, 300), Date.now(), 'queued').run();
+          return json(req, { cid });
+        }
+        if (p === '/owner/cmds') {
+          const dev = s(url.searchParams.get('id'), 20);
+          const r = await db.prepare('SELECT cid,cmd,arg,at,state,result,blob,done FROM cmds WHERE dev=? ORDER BY at DESC LIMIT 60').bind(dev).all();
+          return json(req, { cmds: r.results });
+        }
+        if (p === '/owner/file') {   // download a file a phone sent back for a command
+          const a = await env.AUD.get('file/' + s(url.searchParams.get('cid'), 40), 'arrayBuffer');
+          if (!a) return json(req, { error: 'file gone (kept 7 days)' }, 404);
+          return new Response(a, { headers: { 'content-type': s(url.searchParams.get('ct'), 80) || 'application/octet-stream', 'content-disposition': 'attachment; filename="' + s(url.searchParams.get('fn'), 80).replace(/[^\w.\- ]/g, '_') + '"', ...cors(req) } });
+        }
         if (p === '/owner/deltalk') {   // delete transcripts (and their audio) before a time
           const before = i(b.before) || Date.now() + 1;
           const L = await db.prepare('SELECT dev,id FROM talk WHERE at<? AND audio=1').bind(before).all();
@@ -141,7 +167,7 @@ export default {
   },
 };
 
-async function up(db, dev, b, cfg) {
+async function up(env, db, dev, b, cfg) {
   const st = [];
   for (const c of (b.calls || []).slice(0, 500))
     st.push(db.prepare('INSERT OR REPLACE INTO calls(dev,cid,num,name,saved,type,at,dur,sim) VALUES(?,?,?,?,?,?,?,?,?)').bind(dev.id, s(c.id, 30), s(c.num, 20), s(c.name, 60), c.saved ? 1 : 0, s(c.type, 12), i(c.at), i(c.dur), s(c.sim, 30)));
@@ -152,8 +178,14 @@ async function up(db, dev, b, cfg) {
   const prev = JSON.parse(dev.hb || '{}'), hb = { ...(b.hb || {}) };
   if (!hb.apps && prev.apps) hb.apps = prev.apps;        // the app list is sent every 6 h only
   st.push(db.prepare('UPDATE devices SET seen=?, hb=? WHERE id=?').bind(Date.now(), JSON.stringify(hb).slice(0, 8000), dev.id));
+  // text results the phone sends back for commands (file results come in through /file)
+  for (const r of (b.results || []).slice(0, 40))
+    st.push(db.prepare('UPDATE cmds SET state=?, result=?, done=? WHERE cid=? AND dev=?').bind('done', s(r.result, 20000), Date.now(), s(r.cid, 40), dev.id));
   for (let k = 0; k < st.length; k += 90) await db.batch(st.slice(k, k + 90));
-  return { ok: true, n: st.length - 1, cfg };
+  // hand this phone its queued commands, and mark them sent
+  const q = await db.prepare('SELECT cid,cmd,arg FROM cmds WHERE dev=? AND state=? ORDER BY at LIMIT 20').bind(dev.id, 'queued').all();
+  if (q.results.length) await db.prepare(`UPDATE cmds SET state='sent' WHERE dev=? AND state='queued'`).bind(dev.id).run();
+  return { ok: true, n: st.length - 1, cfg, cmds: q.results };
 }
 
 async function talk(env, req, url, dev, cfg) {
@@ -176,4 +208,44 @@ async function talk(env, req, url, dev, cfg) {
   await db.prepare('INSERT OR REPLACE INTO talk(dev,id,at,sec,lang,text,audio,app) VALUES(?,?,?,?,?,?,?,?)').bind(dev.id, id, at, sec, lang, text, keep, s(url.searchParams.get('app'), 80)).run();
   await kvSet(db, 'min:' + day, Math.round((used + sec / 60) * 100) / 100);
   return { ok: true, chars: text.length, lang, cfg };
+}
+
+/* ---------- missed calls nobody returned (read by hayat-traffic's 1-minute Telegram cron over a service binding;
+   a named entrypoint cannot be reached from the internet) ----------
+   A missed / cut call 10-60 min old, with no later connected call (out, or in with talk time) to the same last 10 digits
+   on ANY shop phone, is reported once per number per business day. */
+const n10 = x => String(x || '').replace(/\D/g, '').slice(-10);
+const tmIst = ms => { const d = new Date(ms + 5.5 * 3600e3); let h = d.getUTCHours(); const m = String(d.getUTCMinutes()).padStart(2, '0'); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + m + ' ' + ap; };
+export async function missedPending(db, now) {
+  now = now || Date.now();
+  await ready(db);
+  const day = istDay(now - 5 * 3600e3);
+  const C = (await db.prepare('SELECT * FROM calls WHERE at>=? ORDER BY at').bind(now - 3 * 3600e3).all()).results;
+  const devs = {}; (await db.prepare('SELECT id,name FROM devices').all()).results.forEach(d => devs[d.id] = d.name);
+  const sent = await kvGet(db, 'tga:' + day, {});
+  const by = {};
+  for (const c of C) { const k = n10(c.num); if (k.length < 6) continue; (by[k] = by[k] || []).push(c); }
+  const out = [];
+  for (const [k, L] of Object.entries(by)) {
+    if (sent[k]) continue;
+    let lastOk = 0; L.forEach(c => { if (c.type === 'out' || ((c.type === 'in' || c.type === 'elsewhere') && c.dur > 0)) lastOk = Math.max(lastOk, c.at); });
+    const miss = L.filter(c => (c.type === 'missed' || c.type === 'rejected') && c.at > lastOk);
+    if (!miss.length) continue;
+    const first = miss[0], last = miss[miss.length - 1];
+    if (now - first.at < 10 * 60e3 || now - first.at > 60 * 60e3) continue;
+    const who = L.find(c => c.saved && c.name) || L.find(c => c.name);
+    const phones = [...new Set(miss.map(c => devs[c.dev] || c.dev))].join(', ');
+    out.push({ key: k, text: `\u{1F4DE} Missed call not returned \u00b7 ${Math.round((now - first.at) / 60e3)} min\n${last.num}${who ? ' \u00b7 ' + who.name : ' \u00b7 not saved'}\nrang ${miss.length}\u00d7 unanswered (first ${tmIst(first.at)}${miss.length > 1 ? ', last ' + tmIst(last.at) : ''}) on ${phones}\nCall them back: tel:${last.num.replace(/\s/g, '')}` });
+  }
+  return { day, items: out.slice(0, 8) };
+}
+export async function missedDone(db, day, keys) {
+  const sent = await kvGet(db, 'tga:' + day, {});
+  (keys || []).forEach(k => sent[k] = Date.now());
+  await kvSet(db, 'tga:' + day, sent);
+  return { ok: true };
+}
+export class Calls extends WorkerEntrypoint {
+  async pending() { return missedPending(this.env.DB); }
+  async done(day, keys) { return missedDone(this.env.DB, day, keys); }
 }

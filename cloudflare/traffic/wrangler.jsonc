@@ -4,5 +4,6 @@
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
   "triggers": { "crons": ["*/15 * * * *", "* * * * *"] },
+  "services": [{ "binding": "PHONES", "service": "hayat-phones", "entrypoint": "Calls" }],
   "observability": { "enabled": true }
 }

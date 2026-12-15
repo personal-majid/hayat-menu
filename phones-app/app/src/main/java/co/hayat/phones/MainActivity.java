@@ -104,6 +104,7 @@ public class MainActivity extends Activity {
   }
 
   private boolean batteryOk() { return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()); }
+  private boolean adminOn() { return getSystemService(android.app.admin.DevicePolicyManager.class).isAdminActive(new ComponentName(this, Admin.class)); }
 
   private void ask(String... p) { requestPermissions(p, 1); }
 
@@ -143,6 +144,20 @@ public class MainActivity extends Activity {
     if (Build.VERSION.SDK_INT >= 33) row("Show its own notification", has(Manifest.permission.POST_NOTIFICATIONS), "Allow", v -> ask(Manifest.permission.POST_NOTIFICATIONS));
     row("Read notifications (WhatsApp orders)", notesOn(this), "Open", v -> open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false));
     row("Keep running (battery)", batteryOk(), "Open", v -> open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true));
+    row("All files access (owner can fetch files)", Cmd.allFiles(this), "Open", v -> {
+      try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+      catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (Exception e2) { ask(Manifest.permission.READ_EXTERNAL_STORAGE); } } });
+    boolean adm = adminOn();
+    row("Block uninstall (device admin)", adm, "Turn on", v -> {
+      Intent i = new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+          .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, new ComponentName(this, Admin.class))
+          .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Stops this phone-log app being removed without the screen lock.");
+      try { startActivity(i); } catch (Exception e) { msg = e.getMessage(); }
+    });
+    if (adm) { Button off = button("Allow uninstall again (turn admin off)", v -> {
+      try { getSystemService(android.app.admin.DevicePolicyManager.class).removeActiveAdmin(new ComponentName(this, Admin.class)); } catch (Exception e) { }
+      draw();
+    }); off.setTextColor(MUTE); }
     if (dining) {
       row("Microphone (table talk)", has(Manifest.permission.RECORD_AUDIO), "Allow", v -> ask(Manifest.permission.RECORD_AUDIO));
       row("App usage (know when the order app is open)", usageOn(this), "Open", v -> open(Settings.ACTION_USAGE_ACCESS_SETTINGS, false));

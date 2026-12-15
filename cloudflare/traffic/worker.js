@@ -24,7 +24,7 @@
      FIREBASE_PROJECT  h-menu (optional)
    Writes go through the Firestore REST API with the web key, which works because the live rules are open
    (Majid's choice). If the rules are ever made strict, this worker needs a service-account token instead. */
-import { tg } from './telegram.js';
+import { tg, tgSend, TG_KINDS0 } from './telegram.js';
 const TT = 'https://api.tomtom.com';
 const DEF_ROUTES = [{ n: 'Perinthalmanna → Malappuram', a: [10.9764, 76.2269], b: [11.0509, 76.0711] }, { n: 'Malappuram → Perinthalmanna', a: [11.0509, 76.0711], b: [10.9764, 76.2269] }];
 const DEF_POINTS = [{ id: 'shop', n: 'NH 966 at Hayat', p: [11.0065785, 76.1270507] }];
@@ -82,7 +82,20 @@ export async function run(env, now){
 /* v410: Telegram alerts (telegram.js). Does nothing until the TG_TOKEN secret is set. */
 export async function tgRun(env, now){ now = now || new Date(); if(!env.TG_TOKEN) return { off: 'no TG_TOKEN secret' };
   try{ const site = await siteKeys(Object.assign({ TOMTOM_KEY: 'x' }, env)), fs = firestore(Object.assign({}, env, { FIREBASE_API_KEY: env.FIREBASE_API_KEY || site.fb }));
-    return await tg(env, fs, slotOf(now).day, now); }catch(e){ return { err: String(e.message || e) }; } }
+    const r = await tg(env, fs, slotOf(now).day, now);
+    try{ r.calls = await tgCalls(env, fs); }catch(e){ r.calls = { err: String(e.message || e).slice(0, 120) }; }
+    return r; }catch(e){ return { err: String(e.message || e) }; } }
+/* v428: missed shop-phone calls nobody returned (10-60 min old, once per number a day) come from the hayat-phones Worker over
+   the PHONES service binding (its named entrypoint "Calls" is not reachable from the internet) and go to the same chat. */
+export async function tgCalls(env, fs){
+  if(!env.PHONES) return { off: 'no PHONES binding' };
+  const cfg = (await fs.get('settings/telegram')) || {}, kinds = Object.assign({}, TG_KINDS0, cfg.kinds || {});
+  if(!cfg.chat || cfg.on === false || !kinds.calls) return { off: 'chat not connected or calls off' };
+  const p = await env.PHONES.pending(); if(!p.items.length) return { n: 0 };
+  const done = [];
+  for(const it of p.items){ const r = await tgSend(env.TG_TOKEN, cfg.chat, it.text); if(r === 'retry') break; done.push(it.key); }
+  if(done.length) await env.PHONES.done(p.day, done);
+  return { n: done.length }; }
 /* v387 OUTLOOK. fc: TomTom's travel time for a FUTURE departure (departAt) at each clock hour 12:00-23:00 India time today,
    per route -> traffic_fc/{day} {at, day, r:{"0":{n, h:{"12":{t, free, hist}}}}} (about 24 requests a day). It is LOGGED so the
    owner app can score it against what the 15-minute log later recorded; it is shown only with that score.

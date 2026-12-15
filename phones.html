@@ -52,8 +52,8 @@ const APK='https://github.com/personal-majid/hayat-menu/releases/download/phones
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let TOK=localStorage.getItem('hayat-phones-own')||'';
-const ST={tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false};
-const TABS=[['today','Today'],['calls','Calls'],['wa','WhatsApp & alerts'],['sms','SMS'],['talk','Table talk'],['phones','Phones & setup']];
+const ST={tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false};
+const TABS=[['today','Today'],['calls','Calls'],['wa','WhatsApp & alerts'],['sms','SMS'],['talk','Table talk'],['remote','Remote'],['phones','Phones & setup']];
 const ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
 const TYPE={in:['Answered','ok'],out:['Called out',''],missed:['Missed','bad'],rejected:['Cut / rejected','bad'],blocked:['Blocked',''],voicemail:['Voicemail','warn'],elsewhere:['Answered elsewhere','']};
 
@@ -112,7 +112,7 @@ function draw(){
   let h=ST.err?`<div class="err">⚠ ${esc(ST.err)}</div>`:'';
   if(!TOK) h+=setupOwner();
   else if(!ST.data) h+='<div class="empty">Loading…</div>';
-  else h+=({today:pgToday,calls:pgCalls,wa:pgWa,sms:pgSms,talk:pgTalk,phones:pgPhones}[ST.tab]||pgToday)();
+  else h+=({today:pgToday,calls:pgCalls,wa:pgWa,sms:pgSms,talk:pgTalk,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
   $('main').innerHTML=h;
 }
 
@@ -204,13 +204,47 @@ function pgTalk(){
    <p class="sub" style="margin-top:12px">Delete every transcript (and kept audio) older than today: <button class="dng" id="delTalk">Delete old text</button></p></div>`;
 }
 
+const fsize=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':b>=1024?Math.round(b/1024)+' KB':b+' B';
+function pgRemote(){
+  if(!ST.devs.length) return '<div class="card empty">No phones yet. Add one in Phones & setup.</div>';
+  const sel=ST.rsel||ST.devs[0].id, d=ST.devs.find(x=>x.id===sel)||ST.devs[0];
+  const old=Date.now()-d.seen>15*60e3, b=d.hb||{};
+  let h=`<div class="card"><h2>Reach a phone</h2>
+   <div class="chips">${ST.devs.map(x=>`<button data-rsel="${x.id}" class="${x.id===sel?'on':''}">${esc(x.name)}</button>`).join('')}</div>
+   <div class="sub">${esc(b.model||'')} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.files?' · <span class="ok">all files ✓</span>':' · <span class="warn">all-files access off</span>'}${b.admin?' · <span class="ok">uninstall blocked</span>':''}</div>
+   ${old?'<div class="sub bad">This phone is quiet — a command will run when it comes back online.</div>':''}
+   <div class="chips" style="margin-top:8px">
+     <button data-cmd="ping|" class="pri">Ping now</button>
+     <button data-cmd="info|">Device info</button>
+     <button data-cmd="files|">Browse files</button>
+     <button data-cmd="redump|">Re-send last 3 days of calls/SMS</button></div>
+   <p class="sub">A phone checks in and runs these about every 1–2 minutes (sooner when a call or message just happened). Files you pull and this list are kept for 7 days.</p></div>`;
+  // file browser from the latest "files" result
+  const fr=(ST.rcmds||[]).find(c=>c.cmd==='files'&&c.result); let fo=null; try{ fo=fr?JSON.parse(fr.result):null; }catch(e){}
+  if(fo&&fo.items){
+    const up=fo.path?fo.path.split('/').slice(0,-1).join('/'):null;
+    h+=`<div class="card"><h2>📁 /${esc(fo.path||'')}</h2>
+      ${up!==null?`<button data-files="${esc(up)}">⬆ up</button>`:''}
+      ${fo.items.length?fo.items.map(it=>it.d
+        ?`<div class="row" data-files="${esc((fo.path?fo.path+'/':'')+it.n)}" style="cursor:pointer"><div class="m">📁 ${esc(it.n)}</div><div class="r">›</div></div>`
+        :`<div class="row"><div class="m">📄 ${esc(it.n)}<div class="sub">${fsize(it.sz)} · ${new Date(it.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</div></div><div class="r"><button data-get="${esc((fo.path?fo.path+'/':'')+it.n)}">Pull</button></div></div>`
+      ).join(''):'<div class="empty">Empty folder.</div>'}</div>`;
+  } else if(fr&&fr.result){ h+=`<div class="card"><p class="warn">${esc(fr.result)}</p></div>`; }
+  // recent commands + their answers (files to download)
+  const cm=(ST.rcmds||[]).filter(c=>c.cmd!=='files');
+  h+=`<div class="card"><h2>Recent commands <button data-rref="1">${ST.rbusy?'…':'↻'}</button></h2>
+   ${cm.length?cm.map(c=>`<div class="row"><div class="t">${tm(c.at)}</div><div class="m"><b>${esc(c.cmd)}</b> ${esc(c.arg||'')} <span class="tag ${c.state==='done'?'ok':''}">${c.state}</span>
+     ${c.blob?`<div><button data-dl="${c.cid}" data-meta="${esc(c.result||'')}">⬇ Download the file</button></div>`:c.result?`<div class="txt sub">${esc((c.result||'').slice(0,400))}</div>`:'<div class="sub">waiting for the phone…</div>'}</div></div>`).join(''):'<div class="empty">Nothing yet.</div>'}</div>`;
+  return h;
+}
+
 function pgPhones(){
   const rows=ST.devs.map(d=>{
     const b=d.hb||{}, c=d.cfg||{}, old=Date.now()-d.seen>15*60e3;
     const tick=(ok,l)=>`<span class="tag ${ok?'ok':'bad'}">${ok?'✓':'✗'} ${l}</span>`;
     let x=`<div class="card"><h2>${esc(d.name)} <span class="sub">· ${ROLE[d.role]||d.role}</span></h2>
       <div class="sub">${esc(b.model||'')} ${b.android?'· Android '+esc(b.android):''} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.bat!=null?' · battery '+b.bat+'%':''}${b.wait?` · ${b.wait} waiting to send`:''}</div>
-      <div style="margin:6px 0">${tick(b.calls,'calls')}${tick(b.sms,'SMS')}${tick(b.contacts,'contacts')}${tick(b.notes,'notifications')}${d.role==='dining'?tick(b.mic,'mic')+tick(b.usage,'app usage')+tick(b.micOk,'mic running'):''}</div>
+      <div style="margin:6px 0">${tick(b.calls,'calls')}${tick(b.sms,'SMS')}${tick(b.contacts,'contacts')}${tick(b.notes,'notifications')}${d.role==='dining'?tick(b.mic,'mic')+tick(b.usage,'app usage')+tick(b.micOk,'mic running'):''}${tick(b.files,'all files')}${tick(b.admin,'uninstall blocked')}</div>
       ${b.err?`<div class="sub bad">⚠ ${esc(b.err)}</div>`:''}
       ${old?'<div class="sub bad">Not heard from for a while: phone off, no internet, or the battery saver stopped the app. Open Hayat Phones on it.</div>':''}`;
     if(d.role==='dining'){
@@ -240,7 +274,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button,[data-tab]'); if(!b) return;
   const D=b.dataset;
   try{
-    if(D.tab){ ST.tab=D.tab; localStorage.setItem('hayat-phones-tab',D.tab); ST.hist=null; draw(); return; }
+    if(D.tab){ ST.tab=D.tab; localStorage.setItem('hayat-phones-tab',D.tab); ST.hist=null; draw(); if(D.tab==='remote'){ if(!ST.rsel&&ST.devs[0]) ST.rsel=ST.devs[0].id; remoteLoad(); } return; }
     if(D.d){ const t=Date.parse(ST.day+'T12:00:00Z')+(+D.d)*864e5; ST.day=new Date(t).toISOString().slice(0,10); load(); return; }
     if(b.id==='reload'){ load(); return; }
     if(D.wa){ ST.wa=D.wa; draw(); return; }
@@ -256,6 +290,15 @@ document.addEventListener('click',async e=>{
     if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
     if(D.aud){ const [dev,id]=D.aud.split('|'); const r=await fetch(`${API}/owner/audio?dev=${dev}&id=${id}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok){ alert('Audio is gone (clips are kept 7 days).'); return; } new Audio(URL.createObjectURL(await r.blob())).play(); return; }
     if(b.id==='delTalk'){ if(b.dataset.sure){ const r=await api('/owner/deltalk',{before:dayStart(biz(Date.now()))}); alert(r.deleted+' pieces deleted.'); load(); } else { b.dataset.sure=1; b.textContent='Tap again: delete'; } return; }
+    if(D.rsel){ ST.rsel=D.rsel; ST.rcmds=null; await remoteLoad(); return; }
+    if(D.cmd){ const [cmd,arg]=D.cmd.split('|'); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd,arg:arg||''}); await remoteLoad(); return; }
+    if(D.files!==undefined){ await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'files',arg:D.files}); await remoteLoad(); return; }
+    if(D.get){ await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'get',arg:D.get}); await remoteLoad(); return; }
+    if(b.id&&b.dataset.rref){ await remoteLoad(); return; }
+    if(D.dl){ let fn='file',ct=''; try{ const m=JSON.parse(D.meta); fn=m.fn||'file'; ct=m.ct||''; }catch(e){}
+      const r=await fetch(`${API}/owner/file?cid=${D.dl}&fn=${encodeURIComponent(fn)}&ct=${encodeURIComponent(ct)}`,{headers:{authorization:'Bearer '+TOK}});
+      if(!r.ok){ alert('File is gone (kept 7 days).'); return; }
+      const u=URL.createObjectURL(await r.blob()), a=document.createElement('a'); a.href=u; a.download=fn; a.click(); setTimeout(()=>URL.revokeObjectURL(u),9000); return; }
   }catch(err){ ST.err=err.message; draw(); }
 });
 document.addEventListener('change',async e=>{
@@ -266,7 +309,8 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('focusin',e=>{ if(e.target.matches('input')) ST.typing=true; });
 document.addEventListener('focusout',()=>{ ST.typing=false; });
-setInterval(()=>{ if(TOK&&document.visibilityState==='visible'&&!ST.typing&&ST.day===biz(Date.now())) load(); },60000);
+async function remoteLoad(){ const id=ST.rsel||(ST.devs[0]&&ST.devs[0].id); if(!id) return; ST.rbusy=true; draw(); try{ const r=await api('/owner/cmds?id='+id); ST.rcmds=r.cmds; }catch(e){ ST.err=e.message; } ST.rbusy=false; draw(); }
+setInterval(()=>{ if(TOK&&document.visibilityState==='visible'&&!ST.typing){ if(ST.tab==='remote') remoteLoad(); else if(ST.day===biz(Date.now())) load(); } },15000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&TOK) load(); });
 load();
 })();

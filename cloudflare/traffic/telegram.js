@@ -25,7 +25,7 @@
         settings/telegram {chat, chatName, on:true} and replies "✅ Hayat alerts connected".
    Owner app → More → "📨 Telegram alerts": on / off, which kinds, send a test (settings/telegram.test = true). */
 
-export const TG_KINDS0 = { bill: true, addon: true, void: true, web: true, staff: false };
+export const TG_KINDS0 = { bill: true, addon: true, void: true, web: true, staff: false, calls: true };   /* calls (v428): missed shop-phone calls nobody returned, from hayat-phones */
 const ORDER_WORDS = /^(co|c\/o|c\.o|d\.?m+\w*|hd|h\.d|cnt|cntr|counter|parcel|take ?away|ta|pack\w*|deliver\w*|home ?del\w*|zomato|swiggy|online)\b/i;
 const DELIV_WORDS = /^(d\.?m+\w*|hd|h\.d|deliver\w*|home ?del\w*|zomato|swiggy)\b/i;
 const NOT_WEB = { counter: 1, captain: 1, sim: 1, pos: 1 };
@@ -68,7 +68,7 @@ export function webTxt(o){ const L = (o.lines || []).map(l => ({ n: [l.name || l
   return { t: 'web', txt: `🌐 Online order · ${rs(tot)} · ${o.name || 'customer'}\n${itemsTxt(L)}${o.addr ? '\n' + String(o.addr).slice(0, 80) : ''}`, line: `🌐 Online ${rs(tot)} ${o.name || ''}` }; }
 
 /* Telegram: one sendMessage. Returns 'ok' | 'retry' (429 / 5xx / network: try again next minute) | 'drop' (4xx: never retry) */
-async function tgSend(token, chat, text){ try{ const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: String(text).slice(0, 4000), disable_web_page_preview: true }) });
+export async function tgSend(token, chat, text){ try{ const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: String(text).slice(0, 4000), disable_web_page_preview: true }) });
     if(r.ok) return 'ok'; return r.status === 429 || r.status >= 500 ? 'retry' : 'drop'; }catch(e){ return 'retry'; } }
 
 const docName = (P, path) => `projects/${P}/databases/(default)/documents/${path}`;
