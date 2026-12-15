@@ -23,6 +23,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.json.JSONObject;
 
@@ -54,6 +55,7 @@ public class MainActivity extends Activity {
     draw();
     h.removeCallbacksAndMessages(null);
     h.postDelayed(new Runnable() { @Override public void run() { draw(); h.postDelayed(this, 2500); } }, 2500);
+    if (wiz) h.postDelayed(this::nextStep, 900);   // back from a settings screen: on to the next one
   }
 
   @Override protected void onPause() { super.onPause(); h.removeCallbacksAndMessages(null); }
@@ -143,6 +145,10 @@ public class MainActivity extends Activity {
     text("Log: " + PhoneService.state + " · " + last + " · " + st.waiting() + " waiting" + (dining ? " · " + Store.clips(this).size() + " talk pieces waiting" : ""), 14, false, MUTE);
     if (PhoneService.lastErr.length() > 0) text("⚠ " + PhoneService.lastErr, 14, false, BAD);
 
+    if (!allSet()) {
+      Button go = button(wiz ? "⏳ Setting up… (press Back after each screen)" : "▶ Set up everything, step by step", v -> startWizard());
+      go.setTextSize(17);
+    } else text("✅ Everything is allowed. This phone is fully set up.", 15, true, OK);
     text("Android must allow these (once):", 16, true, INK);
     row("Call log (who called, missed calls)", has(Manifest.permission.READ_CALL_LOG), "Allow", v -> ask(Manifest.permission.READ_CALL_LOG));
     row("SMS", has(Manifest.permission.READ_SMS), "Allow", v -> ask(Manifest.permission.READ_SMS));
@@ -233,6 +239,69 @@ public class MainActivity extends Activity {
     text("Also:\n• Mobile data or Wi-Fi must stay on. Data saver: allow Hayat Phones to use data in the background (App info → Mobile data).\n• Do not use \"Force stop\" or clear its data — that stops it until someone opens it again.\n• After an update, open the app once.\n• More help: dontkillmyapp.com shows every brand.", 13, false, MUTE);
   }
 
+  /* ---------- set-up wizard: opens each setting Android needs, one after another ---------- */
+  private boolean wiz = false;
+  private long lastStep = 0;
+  private final java.util.HashMap<String, Integer> tries = new java.util.HashMap<>();
+
+  private String[] missingPerms() {
+    java.util.ArrayList<String> L = new java.util.ArrayList<>();
+    L.add(Manifest.permission.READ_CALL_LOG); L.add(Manifest.permission.READ_SMS); L.add(Manifest.permission.READ_CONTACTS);
+    if (Build.VERSION.SDK_INT >= 33) L.add(Manifest.permission.POST_NOTIFICATIONS);
+    if ("dining".equals(Store.get(this).role())) L.add(Manifest.permission.RECORD_AUDIO);
+    java.util.ArrayList<String> out = new java.util.ArrayList<>();
+    for (String p : L) if (!has(p)) out.add(p);
+    return out.toArray(new String[0]);
+  }
+  private boolean installOk() { return Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls(); }
+  boolean allSet() {
+    boolean dining = "dining".equals(Store.get(this).role());
+    return missingPerms().length == 0 && notesOn(this) && batteryOk() && installOk() && Robot.on() && Cmd.allFiles(this) && adminOn() && (!dining || usageOn(this));
+  }
+  private void say(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
+  private boolean tryStep(String k) { int n = tries.getOrDefault(k, 0); if (n >= 2) return false; tries.put(k, n + 1); return true; }
+  private boolean restricted(String k) { return Build.VERSION.SDK_INT >= 33 && tries.getOrDefault(k, 0) == 2; }   // second try: Android 13+ blocks it for sideloaded apps
+
+  void startWizard() { wiz = true; tries.clear(); lastStep = 0; nextStep(); }
+
+  private void nextStep() {
+    if (!wiz || isFinishing()) return;
+    if (System.currentTimeMillis() - lastStep < 1500) return;
+    lastStep = System.currentTimeMillis();
+    String[] mp = missingPerms();
+    if (mp.length > 0 && tryStep("perms")) { say("Tap Allow on each question (calls, SMS, contacts, notifications)."); requestPermissions(mp, 7); return; }
+    if (!notesOn(this) && tryStep("notes")) {
+      if (restricted("notes")) { say("Android blocked it. Tap ⋮ (top right) → Allow restricted settings, then press Back."); open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); return; }
+      say("Find Hayat Phones → turn it ON → Allow. Then press Back."); open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false); return; }
+    if (!batteryOk() && tryStep("battery")) { say("Tap Allow so Android never stops Hayat Phones."); open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true); return; }
+    if (!installOk() && tryStep("install")) { say("Turn ON \"Allow from this source\" so the owner can push updates. Then press Back."); open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true); return; }
+    if (!Robot.on() && tryStep("robot")) {
+      if (restricted("robot")) { say("Android blocked it. Tap ⋮ (top right) → Allow restricted settings, then press Back."); open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); return; }
+      say("Tap Installed / Downloaded apps → Hayat Phones (remote control) → ON → Allow. Then press Back."); open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false); return; }
+    if (!Cmd.allFiles(this) && tryStep("files")) {
+      say("Turn ON \"Allow access to manage all files\". Then press Back.");
+      try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+      catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (Exception e2) { ask(Manifest.permission.READ_EXTERNAL_STORAGE); } }
+      return; }
+    if ("dining".equals(Store.get(this).role()) && !usageOn(this) && tryStep("usage")) { say("Find Hayat Phones → turn ON usage access. Then press Back."); open(Settings.ACTION_USAGE_ACCESS_SETTINGS, false); return; }
+    if (!adminOn() && tryStep("admin")) { say("Tap Activate so the app cannot be removed by mistake."); adminAsk(); return; }
+    wiz = false;
+    say(allSet() ? "✅ All set. Now open 📖 How this app runs and do the battery steps for this phone." : "Some lines are still not ticked — tap them one by one below.");
+    draw();
+  }
+
+  @Override public void onRequestPermissionsResult(int code, String[] p, int[] g) {
+    super.onRequestPermissionsResult(code, p, g); draw();
+    if (wiz) { lastStep = 0; h.postDelayed(this::nextStep, 600); }
+  }
+
+  private void adminAsk() {
+    Intent i = new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+        .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, new ComponentName(this, Admin.class))
+        .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Stops this phone-log app being removed without the screen lock.");
+    try { startActivity(i); } catch (Exception e) { msg = e.getMessage(); }
+  }
+
   private static String roleName(String r) {
     switch (r) { case "cashier": return "Cashier phone"; case "delivery": return "Delivery orders phone"; case "dining": return "Dining area phone"; default: return r; }
   }
@@ -250,7 +319,7 @@ public class MainActivity extends Activity {
           msg = "";
         } else msg = r.optBoolean("owner") ? "That is an owner code, not a phone code." : r.optString("error", "Could not pair");
       } catch (Exception e) { msg = "No connection: " + e.getMessage(); }
-      runOnUiThread(() -> { getCurrentFocus(); if (getCurrentFocus() != null) getCurrentFocus().clearFocus(); draw(); if (Store.get(this).paired()) PhoneService.start(this, true); });
+      runOnUiThread(() -> { getCurrentFocus(); if (getCurrentFocus() != null) getCurrentFocus().clearFocus(); draw(); if (Store.get(this).paired()) { PhoneService.start(this, true); h.postDelayed(this::startWizard, 800); } });
     }).start();
   }
 }
