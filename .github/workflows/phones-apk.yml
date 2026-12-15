@@ -26,14 +26,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Signing key (fixed, so updates install over the old app)
+        env:
+          PHONES_KS: ${{ secrets.PHONES_KS }}
+        run: |
+          echo "APP_CODE=$(( GITHUB_RUN_NUMBER + 100 ))" >> "$GITHUB_ENV"
+          if [ -n "$PHONES_KS" ]; then echo "$PHONES_KS" | base64 -d > "$RUNNER_TEMP/ks.p12"; echo "KS_FILE=$RUNNER_TEMP/ks.p12" >> "$GITHUB_ENV";
+          else echo "::warning::No PHONES_KS secret: this APK gets a one-off key and will NOT install over an older build"; fi
       - name: Build
         working-directory: phones-app
+        env:
+          KS_PASS: ${{ secrets.PHONES_KS_PASS }}
         run: gradle --no-daemon assembleDebug
       - name: Name it
         run: |
           mkdir -p out
           cp phones-app/app/build/outputs/apk/debug/app-debug.apk out/hayat-phones.apk
-          ls -lh out
+          C=$APP_CODE
+          MSG=$(git log -1 --pretty=%s | cut -c1-140 | sed 's/"/\\"/g')
+          printf '{"code":%s,"name":"1.%s","at":"%s","notes":"%s"}\n' "$C" "$C" "$(date -u +%FT%TZ)" "$MSG" > out/phones-version.json
+          cat out/phones-version.json; ls -lh out
       - uses: actions/upload-artifact@v4
         with:
           name: hayat-phones-apk
@@ -46,4 +58,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view phones-latest >/dev/null 2>&1 || gh release create phones-latest --prerelease --title "Hayat Phones (latest build)" --notes "Shop-phone logger. Install on the cashier, delivery and dining phones, then pair with a code from phones.html."
-          gh release upload phones-latest out/hayat-phones.apk --clobber
+          gh release upload phones-latest out/hayat-phones.apk out/phones-version.json --clobber

@@ -900,7 +900,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v430';
+const BOARD='v431';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5248,8 +5248,17 @@ async function tgSheet(){ const old=document.getElementById('drill'); if(old) ol
    owner token phones.html keeps in this browser (localStorage hayat-phones-own; same site, so it is shared). No token = a one-line
    card that opens 📞 Phones to sign in. Per phone: on / quiet (last check-in), battery, settings off, today's calls in, answered,
    not picked, never called back (no later connected call to that number on ANY shop phone). Refreshed at most every 2 min. */
-const SHP_API='https://hayat-phones.majidkhn.workers.dev', SHP_ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
-const SHP={day:'',at:0,busy:false,devs:null,calls:[],err:''};
+const SHP_APK='https://github.com/personal-majid/hayat-menu/releases/download/phones-latest/hayat-phones.apk', SHP_API='https://hayat-phones.majidkhn.workers.dev', SHP_ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
+const SHP={day:'',at:0,busy:false,devs:null,calls:[],err:'',qr:false};
+/* v431: get the phone app (APK) from here: link + QR to scan with the shop phone, and what to do on the phone */
+function shpGet(){ let q=''; try{ q=SHP.qr&&window.qrSvg?window.qrSvg(SHP_APK,180):''; }catch(e){}
+  return `<details class="shpget"><summary>⬇ Get the phone app (Hayat Phones APK)</summary><p class="sub">One app for every shop phone. The pairing code decides what it is: <b>Cashier</b>, <b>Delivery orders</b> (the order-taking phone) or <b>Dining area</b>. Make the code in <a href="phones.html">📞 Phones</a> → Phones & setup.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="chip" href="${SHP_APK}">⬇ Download APK</a><button class="chip" type="button" data-shpqr>${SHP.qr?'Hide QR':'▦ QR for the phone'}</button><button class="chip" type="button" data-shpcopy>⧉ Copy link</button></div>
+    ${q?`<p><img src="${q}" alt="APK QR" style="width:180px;height:180px;background:#fff;padding:6px;border-radius:8px"></p>`:''}
+    <ol class="sub" style="padding-left:18px;line-height:1.5"><li>On the shop phone open the link (or scan the QR) in Chrome and download.</li><li>Open the file → Install. If Android asks, allow <i>Install unknown apps</i> for Chrome.</li><li>Open Hayat Phones, type the 6-digit code, tick every line it lists.</li><li>Tap <b>📖 How this app runs</b> in the app and do the battery steps for that brand.</li><li>Android 13+: if a tick says “Restricted setting”: App info → ⋮ → Allow restricted settings.</li><li>Updates: the phone shows “⬆ update ready” in its notification — open the app → Download the update → Update.</li></ol></details>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-shpqr],[data-shpcopy]'); if(!t) return; e.preventDefault();
+  if(t.dataset.shpcopy!==undefined){ try{ navigator.clipboard.writeText(SHP_APK); t.textContent='✓ Copied'; }catch(x){} return; }
+  SHP.qr=!SHP.qr; const d=t.closest('details'); if(d) d.outerHTML=shpGet().replace('<details class="shpget">','<details class="shpget" open>'); });
 async function shpLoad(force){ const tok=localStorage.getItem('hayat-phones-own'); if(!tok||SHP.busy) return;
   if(!force&&SHP.day===DAY&&Date.now()-SHP.at<120000) return; SHP.busy=true;
   const from=Date.parse(DAY+'T05:00:00+05:30'), H={headers:{authorization:'Bearer '+tok}}, get=async p=>{ const r=await fetch(SHP_API+p,H), j=await r.json().catch(()=>({error:'HTTP '+r.status})); if(j.error) throw new Error(j.error); return j; };
@@ -5257,7 +5266,7 @@ async function shpLoad(force){ const tok=localStorage.getItem('hayat-phones-own'
   catch(e){ SHP.err=String(e.message||e); if(/owner/i.test(SHP.err)) SHP.devs=null; }
   SHP.day=DAY; SHP.at=Date.now(); SHP.busy=false; render(); }
 function shpCard(){ const tok=localStorage.getItem('hayat-phones-own');
-  if(!tok) return `<div class="card" data-ck="shpCard"><h2>📞 Shop phones</h2><p class="sub">Open <a href="phones.html">📞 Phones</a> once on this browser and sign in as the owner — then every shop phone shows here with today's calls.</p></div>`;
+  if(!tok) return `<div class="card" data-ck="shpCard"><h2>📞 Shop phones</h2><p class="sub">Open <a href="phones.html">📞 Phones</a> once on this browser and sign in as the owner — then every shop phone shows here with today's calls.</p>${shpGet()}</div>`;
   if(SHP.day!==DAY||Date.now()-SHP.at>120000) setTimeout(()=>shpLoad(),0);
   if(!SHP.devs) return `<div class="card" data-ck="shpCard"><h2>📞 Shop phones</h2><p class="sub">${SHP.err?'⚠ '+esc(SHP.err):'Loading…'}</p></div>`;
   const n10=s=>String(s||'').replace(/\D/g,'').slice(-10), C=SHP.calls.slice().sort((a,b)=>a.at-b.at), ago=t=>{ const m=Math.round((Date.now()-t)/60000); return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'; };
@@ -5268,12 +5277,12 @@ function shpCard(){ const tok=localStorage.getItem('hayat-phones-own');
   let tIn=0,tA=0,tM=0; const rows=SHP.devs.map(d=>{ const b=d.hb||{}, quiet=!d.seen||Date.now()-d.seen>15*60000, X=C.filter(c=>c.dev===d.id&&c.type!=='out'), a=X.filter(c=>c.type==='in'||c.type==='elsewhere').length, m=X.length-a, nb=Object.values(nv).filter(c=>c.dev===d.id).length;
       tIn+=X.length; tA+=a; tM+=m; const off=P.concat(d.role==='dining'?['mic','usage']:[]).filter(k=>b[k]===false||b[k]==null).length;
       return `<a class="shprow" href="phones.html"><span class="shpdot ${quiet?'q':'on'}"></span><span class="shpm"><b>${esc(d.name)}</b> <small>${SHP_ROLE[d.role]||esc(d.role||'')}</small>
-        <small class="shps">${quiet?`<span class="dn">quiet · last seen ${d.seen?ago(d.seen):'never'}</span>`:'on · seen '+ago(d.seen)}${b.bat!=null?` · 🔋${b.bat}%`:''}${off?` · <span class="dn">${off} setting${off>1?'s':''} off</span>`:''}${b.err?` · <span class="dn">⚠</span>`:''}</small></span>
+        <small class="shps">${quiet?`<span class="dn">quiet · last seen ${d.seen?ago(d.seen):'never'}</span>`:'on · seen '+ago(d.seen)}${b.bat!=null?` · 🔋${b.bat}%`:''}${b.bopt===false?' · <span class="dn">battery not unrestricted</span>':''}${b.vn?` · app ${esc(b.vn)}`:''}${b.upd&&b.ver&&b.upd>b.ver?' · <span class="dn">⬆ update waiting</span>':''}${off?` · <span class="dn">${off} setting${off>1?'s':''} off</span>`:''}${b.err?` · <span class="dn">⚠</span>`:''}</small></span>
         <span class="shpc">${X.length?`<b>${X.length}</b> in · <span class="up">${a} answered</span>${m?` · <span class="dn">${m} not picked</span>`:''}${nb?`<br><span class="dn">🔴 ${nb} never called back</span>`:''}`:'<small>no calls in</small>'}</span></a>`; }).join('');
   const NV=Object.keys(nv).length, pct=tIn?Math.round(tM*100/tIn):0;
   return `<div class="card" data-ck="shpCard"><h2>📞 Shop phones <span class="n">${SHP.devs.length} phone${SHP.devs.length===1?'':'s'}${DAY===bizToday()?' · today':''}</span></h2>
     ${SHP.devs.length?`<p class="sub">${tIn} call${tIn===1?'':'s'} came in · ${tA} answered · <span class="${tM?'dn':''}">${tM} not picked${tIn?` (${pct}%)`:''}</span>${NV?` · <b class="dn">${NV} never called back</b>`:''}</p>${rows}`:'<p class="sub">No phones paired yet — add them in <a href="phones.html">📞 Phones</a> → Phones & setup.</p>'}
-    ${SHP.err?`<p class="sub dn">⚠ ${esc(SHP.err)} (showing the last copy)</p>`:''}<p class="sub"><a href="phones.html">Open 📞 Phones ›</a> for every call, WhatsApp and table talk.</p></div>`; }
+    ${SHP.err?`<p class="sub dn">⚠ ${esc(SHP.err)} (showing the last copy)</p>`:''}<p class="sub"><a href="phones.html">Open 📞 Phones ›</a> for every call, WhatsApp and table talk.</p>${shpGet()}</div>`; }
 /* v326: how much today's pace moves the rest of the day: weight = FC_PACE0 + share of the day expected so far × FC_PACE (was 0 + share × 0.25) */
 let FC_SHIFT=0, FC_SHIFTS=[-60,-30,0,30,60], FC_SHIFTPEN=1.0; let FC_PACE=0.35, FC_PACE0=0.1, FC_CAP=[0.6,1.6];   /* v336: with the self-corrected plan, a little less pace: 1/3/5/7/9 pm 11.8/10.6/10.0/9.7/6.1% (0.5: 11.8/11.1/10.2/10.0/6.2) */   /* replay 7 Oct-25 Nov, 50 days, cuts 1/3/5/7/9 pm: day-close miss 15.3/13.6/11.9/10.8/7.0% -> 12.9/12.8/11.0/10.6/6.4% */
 function fcLive(day,H,nowH,frac,open,mode){

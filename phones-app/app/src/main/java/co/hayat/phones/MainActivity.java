@@ -120,6 +120,12 @@ public class MainActivity extends Activity {
     box.removeAllViews();
     Store st = Store.get(this);
     text("Hayat Phones", 26, true, INK);
+    text("App version " + Upd.mineName(this), 12, false, MUTE);
+    if (Upd.waiting(this)) {
+      text("⬆ A new version is ready (" + st.s("upd_name", "") + ")." + (st.s("upd_notes", "").length() > 0 ? "\n" + st.s("upd_notes", "") : "")
+          + "\n1. Tap Download. 2. Open the downloaded file (from the notification or the Files app). 3. Tap Update. Your pairing and settings stay.", 15, true, OK);
+      button("⬇ Download the update", v -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Upd.APK))); } catch (Exception e) { msg = e.getMessage(); } });
+    }
 
     if (!st.paired()) {
       text("Shop phone log. Calls, SMS and notifications on this phone go to the owner's Phones page.\n\nOn the owner app: More → 📞 Phones → ＋ Add a phone. Type the 6-digit code here.", 15, false, MUTE);
@@ -176,9 +182,52 @@ public class MainActivity extends Activity {
       text("Staff and customers must be told: a sign at the tables says conversations are recorded to improve service.", 13, false, MUTE);
     }
 
+    guide();
     button("Send now", v -> { PhoneService.start(this, true); PhoneService.poke(this); });
+    button("Check for an update", v -> { msg = "Checking…"; new Thread(() -> { Upd.check(this, true); msg = Upd.waiting(this) ? "" : "You have the newest version (" + Upd.mineName(this) + ")."; runOnUiThread(this::draw); }).start(); });
+    if (msg.length() > 0) text(msg, 14, false, MUTE);
     Button un = button("Unpair (hold)", v -> msg = "Hold the button to unpair.");
     un.setOnLongClickListener(v -> { st.put("tok", ""); draw(); return true; });
+  }
+
+  private boolean showGuide = false;
+  private String brand() { return (Build.MANUFACTURER + "").toLowerCase(Locale.US); }
+
+  /** tries each settings screen in turn (brand screens move between Android versions) */
+  private void openFirst(Intent... L) { for (Intent i : L) { try { startActivity(i); return; } catch (Exception ignore) { } } open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); }
+  private static Intent cmp(String pkg, String cls) { return new Intent().setComponent(new ComponentName(pkg, cls)); }
+
+  /** plain steps so staff can keep the app alive: how it runs, then what to change on THIS brand of phone */
+  private void guide() {
+    button(showGuide ? "▲ Hide the guide" : "📖 How this app runs · keep it alive (read once)", v -> { showGuide = !showGuide; draw(); });
+    if (!showGuide) return;
+    boolean bopt = batteryOk();
+    text("How it runs", 17, true, INK);
+    text("• It works in the background. A small grey notification \"Logging calls, SMS and notifications\" always stays at the top — that notification is the app running. Do not turn it off.\n"
+        + "• It sends new calls, SMS and WhatsApp alerts within seconds, and checks in every 2 minutes. If the internet is off it keeps them and sends later.\n"
+        + "• It starts by itself after the phone restarts. Swiping it away from recent apps is OK — it comes back in a few seconds.\n"
+        + "• Nothing to tap during the day. Only open this screen if the owner says the phone is \"quiet\".", 14, false, INK);
+    text("Keep it alive on this phone (" + Build.MANUFACTURER + ")", 17, true, INK);
+    row("Battery: Unrestricted / not optimised", bopt, "Fix", v -> open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true));
+    String b = brand();
+    if (b.contains("samsung")) {
+      text("Samsung:\n1. Tap \"Battery settings\" below → Battery → choose Unrestricted.\n2. Settings → Battery (or Device care) → Background usage limits → Never sleeping apps → ＋ → Hayat Phones.\n3. In the same page make sure Hayat Phones is NOT in Sleeping apps or Deep sleeping apps.\n4. Turn off \"Put unused apps to sleep\".", 14, false, INK);
+    } else if (b.contains("xiaomi") || b.contains("redmi") || b.contains("poco")) {
+      text("Xiaomi / Redmi / POCO:\n1. Tap \"Autostart\" below → turn ON for Hayat Phones.\n2. Tap \"Battery settings\" → Battery saver → No restrictions.\n3. Open recent apps, press and hold Hayat Phones → tap the 🔒 lock.\n4. Security app → Battery → turn off any \"Ultra battery saver\" for this app.", 14, false, INK);
+      button("Autostart", v -> openFirst(cmp("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")));
+    } else if (b.contains("vivo") || b.contains("iqoo")) {
+      text("Vivo / iQOO:\n1. Tap \"Autostart\" below → allow Hayat Phones.\n2. Settings → Battery → Background power consumption management → Hayat Phones → Allow.\n3. Tap \"Battery settings\" → Battery → Unrestricted.\n4. Recent apps → pull Hayat Phones down to lock it.", 14, false, INK);
+      button("Autostart", v -> openFirst(cmp("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"), cmp("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager")));
+    } else if (b.contains("oppo") || b.contains("realme") || b.contains("oneplus")) {
+      text("OPPO / Realme / OnePlus:\n1. Tap \"Battery settings\" below → Battery → Allow background activity ON, Allow auto launch ON (or choose Don't optimise).\n2. Settings → Battery → More settings → turn off \"Optimise battery use\" for Hayat Phones.\n3. Recent apps → tap ⋮ on Hayat Phones → Lock.", 14, false, INK);
+      button("Auto launch", v -> openFirst(cmp("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"), cmp("com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity")));
+    } else if (b.contains("motorola") || b.contains("google") || b.contains("nokia")) {
+      text("This brand is gentle: Battery Unrestricted (above) is enough. Also keep \"Remove permissions if app is unused\" OFF in App info.", 14, false, INK);
+    } else {
+      text("1. Tap \"Battery settings\" below → Battery → Unrestricted / No restrictions / Don't optimise.\n2. If the phone has Autostart or Auto launch, turn it ON for Hayat Phones.\n3. Lock the app in recent apps if the phone offers it.", 14, false, INK);
+    }
+    button("Battery settings (App info)", v -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true));
+    text("Also:\n• Mobile data or Wi-Fi must stay on. Data saver: allow Hayat Phones to use data in the background (App info → Mobile data).\n• Do not use \"Force stop\" or clear its data — that stops it until someone opens it again.\n• After an update, open the app once.\n• More help: dontkillmyapp.com shows every brand.", 13, false, MUTE);
   }
 
   private static String roleName(String r) {

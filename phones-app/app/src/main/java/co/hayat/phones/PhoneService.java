@@ -117,6 +117,7 @@ public class PhoneService extends Service {
     String t = recording ? "🎙 Recording table talk (order app open)" : "Logging calls, SMS and notifications";
     String x = "Hayat · " + st.s("name", "phone");
     if (dining() && !micOk) x += " · open the app once to turn the mic on";
+    if (Upd.waiting(this)) x += " · ⬆ update ready: open the app";
     PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
     return new Notification.Builder(this, CH).setContentTitle(t).setContentText(x)
         .setSmallIcon(android.R.drawable.stat_sys_phone_call).setOngoing(true).setContentIntent(pi).build();
@@ -252,6 +253,7 @@ public class PhoneService extends Service {
       } while (++rounds < 20);
       if (results.length() > 0) Net.postJson(st.url() + "/up", st.tok(), new JSONObject().put("hb", hb()).put("results", results));
       sendClips(st);
+      Upd.check(this, false);   // newer app on GitHub? (at most every 6 h)
       lastSync = System.currentTimeMillis(); lastErr = "";
     } catch (Exception e) {
       lastErr = "no connection? " + e.getMessage();
@@ -274,7 +276,8 @@ public class PhoneService extends Service {
   private JSONObject hb() throws Exception {
     Store st = Store.get(this);
     JSONObject o = new JSONObject();
-    o.put("model", Build.MANUFACTURER + " " + Build.MODEL).put("android", Build.VERSION.RELEASE).put("ver", 1)
+    o.put("model", Build.MANUFACTURER + " " + Build.MODEL).put("android", Build.VERSION.RELEASE).put("ver", Upd.mine(this)).put("vn", Upd.mineName(this)).put("upd", Upd.latest(this))
+     .put("bopt", getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()))
      .put("calls", Collect.can(this, Manifest.permission.READ_CALL_LOG)).put("sms", Collect.can(this, Manifest.permission.READ_SMS))
      .put("contacts", Collect.can(this, Manifest.permission.READ_CONTACTS)).put("mic", Collect.can(this, Manifest.permission.RECORD_AUDIO))
      .put("notes", MainActivity.notesOn(this)).put("usage", MainActivity.usageOn(this)).put("micOk", micOk).put("rec", recording)

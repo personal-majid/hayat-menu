@@ -8,10 +8,22 @@ android {
     applicationId "co.hayat.phones"
     minSdk 26
     targetSdk 34
-    versionCode 1
-    versionName "1.0"
+    // the GitHub build passes APP_CODE (its run number + 100); a local build is 1
+    versionCode Integer.parseInt(System.getenv("APP_CODE") ?: "1")
+    versionName "1." + (System.getenv("APP_CODE") ?: "0")
   }
-  buildTypes { release { minifyEnabled false } }
+  // ONE fixed signing key (GitHub secret PHONES_KS, a base64 PKCS12 file) so a new build installs OVER the old one.
+  // Without it Android refuses the update ("App not installed") and the old app must be removed first.
+  signingConfigs {
+    fixed {
+      def ks = System.getenv("KS_FILE")
+      if (ks) { storeFile file(ks); storeType "pkcs12"; storePassword System.getenv("KS_PASS"); keyAlias "hayat"; keyPassword System.getenv("KS_PASS") }
+    }
+  }
+  buildTypes {
+    release { minifyEnabled false }
+    debug { if (System.getenv("KS_FILE")) signingConfig signingConfigs.fixed }
+  }
   compileOptions {
     sourceCompatibility JavaVersion.VERSION_17
     targetCompatibility JavaVersion.VERSION_17
