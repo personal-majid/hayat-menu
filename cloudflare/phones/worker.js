@@ -290,6 +290,12 @@ async function talk(env, req, url, dev, cfg) {
   let r;
   try { r = await env.AI.run(WHISPER, { audio: b64, task: 'transcribe', vad_filter: true, initial_prompt: PROMPT }); }
   catch (e) { return { ok: false, error: 'AI: ' + String(e.message || e).slice(0, 200), cfg }; }
+  // v449: the shop speaks Malayalam, English, Hindi and Manipuri; Whisper sometimes guesses Korean / Japanese / Tamil for
+  // Malayalam (16 Dec: "Ariyo, Ariyo" came back as ko). Any other language is read again as Malayalam.
+  const l0 = r && r.transcription_info && r.transcription_info.language;
+  if (r && r.text && l0 && !/^(en|ml|hi|bn|ur)$/.test(l0)) {
+    try { const r2 = await env.AI.run(WHISPER, { audio: b64, task: 'transcribe', vad_filter: true, language: 'ml', initial_prompt: PROMPT }); if (r2 && r2.text) { r = r2; r.transcription_info = Object.assign({}, r2.transcription_info || {}, { language: 'ml' }); } } catch (e) { }
+  }
   const text = s(r && r.text, 4000).trim(), lang = s(r && r.transcription_info && r.transcription_info.language, 8);
   // v444: each sentence with its second inside the piece, so the page can show the clock time it was said
   // v448: the phone now sends every live piece; one with no words (or only Whisper's usual silence guesses) is not stored
