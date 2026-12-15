@@ -256,7 +256,7 @@ function pgRemote(){
      <button data-cmd="redump|">Re-send last 3 days of calls/SMS</button>
      <button data-cmd="update|">⬆ Update the app${b.vn?' (now '+esc(b.vn)+')':''}</button></div>
    ${b.updMsg?`<div class="sub">Last update: ${esc(b.updMsg)}</div>`:''}${b.inst===false?'<div class="sub warn">Updates: on the phone tick “Install its own updates” once.</div>':''}
-   <p class="sub">A phone checks in and runs these about every 1–2 minutes (sooner when a call or message just happened). Files you pull and this list are kept for 7 days.</p></div>`;
+   <p class="sub">A phone checks in and runs these about every 1–2 minutes (sooner when a call or message just happened). Files you pull and this list are kept 7 days; screen pictures only 10 minutes. Nothing streams: a picture is taken only when you tap 📸 or after an action you send.</p></div>`;
   h+=robotCard(d,b);
   // file browser from the latest "files" result
   const fr=(ST.rcmds||[]).find(c=>c.cmd==='files'&&c.result); let fo=null; try{ fo=fr?JSON.parse(fr.result):null; }catch(e){}

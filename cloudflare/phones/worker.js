@@ -119,7 +119,8 @@ export default {
         if (p === '/file') {   // the phone uploads a fetched file for a command
           const cid = s(url.searchParams.get('cid'), 40), buf = await req.arrayBuffer();
           if (buf.byteLength > 24e6) return json(req, { error: 'too big (24 MB max)' }, 413);
-          await env.AUD.put('file/' + cid, buf, { expirationTtl: AUDIO_TTL });
+          const shot = /screen\.jpg/.test(url.searchParams.get('meta') || '');
+          await env.AUD.put('file/' + cid, buf, { expirationTtl: shot ? 600 : AUDIO_TTL });   // v441: a screen picture is only for looking at now: gone after 10 min (files you pull: 7 days)
           await db.prepare('UPDATE cmds SET state=?, blob=?, result=?, done=? WHERE cid=? AND dev=?').bind('done', 1, s(url.searchParams.get('meta'), 400), Date.now(), cid, dev.id).run();
           return json(req, { ok: true });
         }
@@ -189,7 +190,7 @@ export default {
         }
         if (p === '/owner/file') {   // download a file a phone sent back for a command
           const a = await env.AUD.get('file/' + s(url.searchParams.get('cid'), 40), 'arrayBuffer');
-          if (!a) return json(req, { error: 'file gone (kept 7 days)' }, 404);
+          if (!a) return json(req, { error: 'gone (screen pictures last 10 min, files 7 days)' }, 404);
           return new Response(a, { headers: { 'content-type': s(url.searchParams.get('ct'), 80) || 'application/octet-stream', 'content-disposition': 'attachment; filename="' + s(url.searchParams.get('fn'), 80).replace(/[^\w.\- ]/g, '_') + '"', ...cors(req) } });
         }
         if (p === '/owner/deltalk') {   // delete transcripts (and their audio) before a time
