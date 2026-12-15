@@ -12,7 +12,12 @@
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 12px 0}
 .top{display:flex;align-items:center;gap:8px}.top h1{font-size:19px;margin:0;flex:1}.top a{color:var(--ac);text-decoration:none;font-size:14px}
 .day{display:flex;align-items:center;gap:6px;margin:8px 0;flex-wrap:wrap}.day input{min-width:0;flex:1 1 130px}#devSel{flex:1 1 110px;min-width:0}.tabs button{white-space:nowrap;flex:none}.day button,.day input{font:inherit}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;padding-bottom:6px}
+.tabs{display:flex;gap:2px;padding:4px 0 6px}
+.tabs button{flex:1 1 0;min-width:0;border:0;background:none;border-radius:12px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--mute);min-height:48px}
+.tabs button i{font-style:normal;font-size:19px;line-height:1.1}.tabs button span{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600}
+.seg{display:flex;background:var(--line);border-radius:999px;padding:3px;margin-bottom:10px}.seg button{flex:1;border:0;background:none;min-height:34px}.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+@media (max-width:700px){.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom))}main{padding-bottom:96px}}
 button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}button.dng{color:var(--bad)}
 main{padding:10px 12px 60px;max-width:1100px;margin:0 auto}
@@ -38,6 +43,11 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 10px}.pk button{border-radius:12px;text-align:left;padding:8px 10px;line-height:1.3}.pk b{display:block}.pk small{opacity:.8}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#c23}.dot.ok{background:#2a8f4a}
 .empty{color:var(--mute);padding:10px 0}
+#rfs{position:fixed;inset:0;z-index:60;background:#0b0907;display:flex;flex-direction:column;align-items:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+#rfs .rfimg{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+#rfs .rfimg img{max-width:100%;max-height:100%;object-fit:contain;border-radius:14px;touch-action:none;user-select:none;-webkit-user-drag:none}
+#rfs .rfbar{display:flex;gap:6px;margin-top:8px}#rfs .rfbar button{background:#2b241c;color:#f1e9da;border-color:#4a3f32;min-width:46px;min-height:46px;font-size:18px;padding:0}
+#rfs .rfst{color:#b3a48c;font-size:12px;margin-top:6px;text-align:center}
 .err{background:#fde7e4;color:#7a1a12;padding:8px 10px;border-radius:9px;margin-bottom:10px}
 </style>
 </head>
@@ -58,7 +68,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let TOK=localStorage.getItem('hayat-phones-own')||'';
 const ST={tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false,shot:null,rlive:0,rdown:null};
-const TABS=[['today','Today'],['calls','Calls'],['wa','WhatsApp & alerts'],['sms','SMS'],['talk','Table talk'],['remote','Remote'],['phones','Phones & setup']];
+/* v443: one clean menu — 6 items with icons; WhatsApp + SMS live together under Messages */
+const TABS=[['today','Today','◷'],['calls','Calls','✆'],['msg','Messages','✉'],['talk','Table talk','🎙'],['remote','See phone','▣'],['phones','Phones','⚙']];
+const DAYTABS={today:1,calls:1,msg:1,talk:1};
+function pgMsg(){ const m=ST.msg||'wa'; return `<div class="seg"><button data-msg="wa" class="${m==='wa'?'on':''}">WhatsApp &amp; alerts</button><button data-msg="sms" class="${m==='sms'?'on':''}">SMS</button></div>`+(m==='sms'?pgSms():pgWa()); }
 const ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
 const TYPE={in:['Answered','ok'],out:['Called out',''],missed:['Missed','bad'],rejected:['Cut / rejected','bad'],blocked:['Blocked',''],voicemail:['Voicemail','warn'],elsewhere:['Answered elsewhere','']};
 
@@ -112,7 +125,9 @@ function callbacks(calls){
 
 function draw(){
   if(ST.typing) return;
-  $('tabs').innerHTML=TOK?TABS.map(t=>`<button data-tab="${t[0]}" class="${ST.tab===t[0]?'on':''}">${t[1]}</button>`).join(''):'';
+  if(ST.tab==='wa'||ST.tab==='sms'){ ST.msg=ST.tab; ST.tab='msg'; }
+  $('tabs').innerHTML=TOK?TABS.map(t=>`<button data-tab="${t[0]}" class="${ST.tab===t[0]?'on':''}"><i>${t[2]}</i><span>${t[1]}</span></button>`).join(''):'';
+  $('dayBar').style.display=TOK&&DAYTABS[ST.tab]?'':'none';
   $('dayBar').innerHTML=TOK?`<button data-d="-1">‹</button><input type="date" id="dPick" value="${ST.day}" max="${biz(Date.now())}"><button data-d="1" ${ST.day>=biz(Date.now())?'disabled':''}>›</button>
     <select id="devSel"><option value="">All phones</option>${ST.devs.map(d=>`<option value="${d.id}" ${ST.dev===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select>
     <button id="reload">${ST.busy?'…':'↻'}</button>`:'';
@@ -120,7 +135,7 @@ function draw(){
   if(TOK&&ST.liveTo&&Date.now()<ST.liveTo){ const d=ST.devs.find(x=>x.id===ST.liveId); h+=`<div class="sub ok" style="background:#e5f4ea;padding:7px 10px;border-radius:9px;margin-bottom:8px">● Live: ${esc(d?d.name:'phone')} checks in every ~6 s · last check-in ${d?ago(d.seen):'—'} · page refreshes every 10 s · ${Math.ceil((ST.liveTo-Date.now())/60e3)} min left</div>`; }
   if(!TOK) h+=setupOwner();
   else if(!ST.data) h+='<div class="empty">Loading…</div>';
-  else h+=({today:pgToday,calls:pgCalls,wa:pgWa,sms:pgSms,talk:pgTalk,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
+  else h+=({today:pgToday,calls:pgCalls,msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
   $('main').innerHTML=h;
 }
 
@@ -232,6 +247,7 @@ function pgTalk(){
   return `<div class="card"><h2>🎙 Table talk · ${T.length} pieces · ${Math.round(tot/60)} min</h2>
    <p class="sub">Dining phones record while the order app is open (set per phone in Phones & setup), skip quiet moments, and turn speech into text. Used today: ${ST.mins} of ${ST.cap} free minutes.</p>
    ${talkWhy()}
+   <p class="sub">🖨 <a href="table-notice.html" target="_blank">Table card to print</a> — tells customers the table may be recorded (English + Malayalam).</p>
    <div class="chips">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([l,s])=>`<span class="tag">${esc(LANG[l]||l)} ${Math.round(s*100/tot)}%</span>`).join('')}</div>
    ${T.length?T.map(t=>`<div class="row"><div class="t">${tm(t.at)}<br><span class="sub">${Math.round(t.sec)} s</span></div><div class="m"><span class="tag">${esc(LANG[t.lang]||t.lang||'?')}</span> <span class="sub">${esc(devName(t.dev))}</span>
      <div class="txt">${esc(t.text)||'<span class="sub">(no words heard)</span>'}</div>${t.audio?`<button data-aud="${t.dev}|${t.id}" style="margin-top:4px">▶ Play</button>`:''}</div></div>`).join(''):'<div class="empty">Nothing recorded this day.</div>'}
@@ -279,19 +295,26 @@ function pgRemote(){
 
 /* v432 ROBOT: see the phone's screen and tap / swipe / type / press keys on it. Each action queues a command; the phone does it,
    then sends a fresh screenshot (meta fn screen.jpg, w/h = real screen pixels). While in use the phone checks in every ~6 s. */
-const RK=[['wake','☀ Wake'],['back','◁ Back'],['home','○ Home'],['recents','▢ Recent apps'],['notifications','🔔 Notifications'],['lock','🔒 Lock']];
+const RK=[['back','◁ Back'],['home','○ Home'],['recents','▢ Apps open'],['notifications','🔔 Notifications'],['lock','🔒 Lock screen']];
 function robotCard(d,b){
   const pend=(ST.rcmds||[]).filter(c=>/^(shot|tap|hold|swipe|key|type|open)$/.test(c.cmd)&&c.state!=='done').length;
   const sh=ST.shot&&ST.shot.dev===d.id?ST.shot:null;
   return `<div class="card"><h2>🤖 Robot · drive the phone</h2>
    ${b.robot?'<div class="sub ok">Robot is on on this phone.</div>':`<div class="sub warn">Robot is off. On the phone: Hayat Phones → “Remote control (robot)” → Accessibility → Hayat Phones → On (grey? App info → ⋮ → Allow restricted settings first). Commands below will say “need: robot off” until then.</div>`}
-   <div class="chips" style="margin-top:8px"><button data-cmd="shot|" class="pri">📸 Show the screen</button>${RK.map(k=>`<button data-cmd="key|${k[0]}">${k[1]}</button>`).join('')}</div>
+   <div class="chips" style="margin-top:8px"><button data-cmd="shot|" class="pri">📸 Show the screen</button>${sh?'<button data-rfull="1" class="pri">⛶ Full screen</button>':''}<button data-unlock="1">🔓 Wake &amp; unlock</button>${RK.map(k=>`<button data-cmd="key|${k[0]}">${k[1]}</button>`).join('')}</div>
    ${b.robot?`<div class="chips"><button class="dng" data-cmd="robotoff|">⏻ Turn the robot off on this phone</button></div>`:''}
    <div class="chips" style="margin-top:6px"><input id="rtype" placeholder="type into the box that has the cursor" style="flex:1;min-width:180px"><button data-rtype="1">Type</button></div>
    ${pend?`<div class="sub">⏳ ${pend} waiting for the phone… (the first one can take up to 2 min; after that the phone checks in every ~6 s for 5 min)</div>`:''}
    ${sh?`<div class="sub">${esc(sh.did||'screen')} · ${tm(sh.at)} · tap the picture = tap the phone · drag = swipe · hold 0.8 s = long press</div>
-     <img id="rshot" src="${sh.url}" alt="phone screen" style="display:block;max-width:100%;max-height:78vh;margin-top:6px;border:1px solid #ccc;border-radius:10px;touch-action:none;user-select:none;-webkit-user-drag:none" draggable="false">`
-     :'<p class="sub">Tap 📸 Show the screen. A PIN / pattern lock cannot be passed from here — leave shop phones on swipe-to-unlock if you need this.</p>'}</div>`;
+     <img id="rshot" class="rshot" src="${sh.url}" alt="phone screen" style="display:block;max-width:100%;max-height:78vh;margin-top:6px;border:1px solid #ccc;border-radius:10px;touch-action:none;user-select:none;-webkit-user-drag:none" draggable="false">`+(ST.rfull?rFull(sh,pend):'')
+     :'<p class="sub">Tap 📸 Show the screen. 🔓 Wake &amp; unlock lights the screen and swipes up — it works when the phone has no PIN / pattern (set shop phones to Swipe or None).</p>'}</div>`;
+}
+/* v443: full-screen phone view — the screen as big as the browser allows, buttons in a bar under it */
+function rFull(sh,pend){
+  return `<div id="rfs"><div class="rfimg"><img class="rshot" src="${sh.url}" alt="phone screen" draggable="false"></div>
+   <div class="rfbar"><button data-cmd="key|back" title="Back">◁</button><button data-cmd="key|home" title="Home">○</button><button data-cmd="key|recents" title="Apps open">▢</button>
+   <button data-cmd="shot|" title="New picture">📸</button><button data-unlock="1" title="Wake & unlock">🔓</button><button data-cmd="key|lock" title="Lock screen">🔒</button><button data-rfull="0" title="Close">✕</button></div>
+   <div class="rfst">${pend?'⏳ waiting for the phone…':esc(sh.did||'screen')+' · '+tm(sh.at)} · tap = tap · drag = swipe · hold = long press</div></div>`;
 }
 async function shotLoad(){ const id=ST.rsel||(ST.devs[0]&&ST.devs[0].id); const c=(ST.rcmds||[]).find(x=>x.blob&&/screen\.jpg/.test(x.result||''));
   if(!c||(ST.shot&&ST.shot.cid===c.cid)) return; let m={}; try{ m=JSON.parse(c.result); }catch(e){}
@@ -299,12 +322,12 @@ async function shotLoad(){ const id=ST.rsel||(ST.devs[0]&&ST.devs[0].id); const 
   if(ST.shot&&ST.shot.url) URL.revokeObjectURL(ST.shot.url);
   ST.shot={cid:c.cid,dev:id,url:URL.createObjectURL(await r.blob()),w:m.w||0,h:m.h||0,did:m.did||'',at:c.done||c.at}; draw(); }
 async function robotDo(cmd,arg){ const id=ST.rsel||ST.devs[0].id; ST.rlive=Date.now(); await api('/owner/cmd',{id,cmd,arg:arg||''}); await remoteLoad(); }
-document.addEventListener('pointerdown',e=>{ if(e.target.id!=='rshot') return; e.preventDefault(); const r=e.target.getBoundingClientRect(); ST.rdown={r,x:e.clientX-r.left,y:e.clientY-r.top,t:Date.now()}; });
+document.addEventListener('pointerdown',e=>{ if(!e.target.classList||!e.target.classList.contains('rshot')) return; e.preventDefault(); const r=e.target.getBoundingClientRect(); ST.rdown={r,x:e.clientX-r.left,y:e.clientY-r.top,t:Date.now()}; });
 document.addEventListener('pointerup',e=>{ const d=ST.rdown; ST.rdown=null; if(!d||!ST.shot||!ST.shot.w) return;   /* the picture may have been redrawn in between: use the box from pointerdown */
   const k=ST.shot.w/d.r.width, cl=(v,m)=>Math.max(0,Math.min(m,Math.round(v*k))), ux=e.clientX-d.r.left, uy=e.clientY-d.r.top, dx=ux-d.x, dy=uy-d.y, dt=Date.now()-d.t, W=ST.shot.w, H=ST.shot.h||1e5;
   if(Math.hypot(dx,dy)<12) robotDo(dt>700?'hold':'tap',cl(d.x,W)+','+cl(d.y,H)).catch(err=>alert(err.message));
   else robotDo('swipe',[cl(d.x,W),cl(d.y,H),cl(ux,W),cl(uy,H),Math.max(150,Math.min(1500,dt))].join(',')).catch(err=>alert(err.message)); });
-document.addEventListener('keydown',e=>{ if(e.target.id==='rtype'&&e.key==='Enter'){ e.preventDefault(); const v=e.target.value; e.target.value=''; e.target.blur(); if(v) robotDo('type',v).catch(err=>alert(err.message)); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&ST.rfull){ ST.rfull=false; draw(); return; } if(e.target.id==='rtype'&&e.key==='Enter'){ e.preventDefault(); const v=e.target.value; e.target.value=''; e.target.blur(); if(v) robotDo('type',v).catch(err=>alert(err.message)); } });
 
 /* v440: recording hours — lunch and dinner rush (India time) */
 function winHtml(d,c){ const w=(c.win||'').split(',').filter(Boolean), L=(w[0]||'12:30-14:30').split('-'), E=(w[1]||'19:30-21:30').split('-');
@@ -382,9 +405,12 @@ async function click1(b,D){
     if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
     if(D.aud){ const [dev,id]=D.aud.split('|'); const r=await fetch(`${API}/owner/audio?dev=${dev}&id=${id}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok){ alert('Audio is gone (clips are kept 7 days).'); return; } new Audio(URL.createObjectURL(await r.blob())).play(); return; }
     if(b.id==='delTalk'){ if(b.dataset.sure){ const r=await api('/owner/deltalk',{before:dayStart(biz(Date.now()))}); alert(r.deleted+' pieces deleted.'); load(); } else { b.dataset.sure=1; b.textContent='Tap again: delete'; } return; }
+    if(D.msg){ ST.msg=D.msg; draw(); return; }
     if(D.rsel){ ST.rsel=D.rsel; ST.rcmds=null; ST.shot=null; draw(); await remoteLoad(); return; }
     if(D.rstop){ await api('/owner/stop',{id:D.rstop}); ST.rlive=0; ST.shot=null; await remoteLoad(); toast('Remote stopped. The phone is back to its normal check-in.'); return; }
     if(D.rtype){ const i=$('rtype'), v=i?i.value:''; if(i) i.value=''; ST.typing=false; if(v) await robotDo('type',v); return; }
+    if(D.rfull!=null){ ST.rfull=D.rfull==='1'; draw(); return; }
+    if(D.unlock){ const W=(ST.shot&&ST.shot.w)||1080, H=(ST.shot&&ST.shot.h)||2400; await robotDo('key','wake'); await robotDo('swipe',[W>>1,Math.round(H*.85),W>>1,Math.round(H*.3),350].join(',')); toast('Waking the phone and swiping up…'); return; }
     if(D.cmd){ const [cmd,arg]=D.cmd.split('|'); ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd,arg:arg||''}); await remoteLoad(); return; }
     if(D.files!==undefined){ ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'files',arg:D.files}); await remoteLoad(); return; }
     if(D.get){ ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'get',arg:D.get}); await remoteLoad(); return; }
