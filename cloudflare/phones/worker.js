@@ -11,7 +11,12 @@ const ORIGINS = ['https://personal-majid.github.io', 'http://localhost:8125', 'h
 const WHISPER = '@cf/openai/whisper-large-v3-turbo';
 const PROMPT = 'Hayat Fish and Mandi restaurant, Kerala. Waiter and customer talk in Malayalam, English, Hindi or Manipuri. Mandi, alfaham, broast, porotta, kuzhimandi, king fish, juice, lime, bill, parcel.';
 const DAY_MIN = 240;            // most minutes of talk turned to text a day (Workers AI free limit)
-const AUDIO_TTL = 7 * 86400;    // a kept clip disappears after 7 days
+const AUDIO_TTL = 7 * 86400;
+const AUD_DAY = 600;               // v442: most audio clips saved a day (all phones together; the free plan allows 1,000 KV writes a day)
+function inWinAt(win, at) {        // "12:30-14:30,19:30-21:30" in India time
+  const d = new Date(at + 5.5 * 3600e3), m = d.getUTCHours() * 60 + d.getUTCMinutes();
+  return String(win).split(',').some(w => { const [a, b] = w.split('-').map(t => { const [h, mi] = t.split(':').map(Number); return h * 60 + mi; }); return a <= b ? m >= a && m < b : m >= a || m < b; });
+}    // a kept clip disappears after 7 days
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS owners(tok TEXT PRIMARY KEY, name TEXT, at INTEGER)`,
@@ -251,8 +256,11 @@ async function talk(env, req, url, dev, cfg) {
   try { r = await env.AI.run(WHISPER, { audio: b64, task: 'transcribe', vad_filter: true, initial_prompt: PROMPT }); }
   catch (e) { return { ok: false, error: 'AI: ' + String(e.message || e).slice(0, 200), cfg }; }
   const text = s(r && r.text, 4000).trim(), lang = s(r && r.transcription_info && r.transcription_info.language, 8);
-  const keep = cfg.keep && cfg.keep > Date.now() ? 1 : 0;
-  if (keep) await env.AUD.put(dev.id + '/' + id, buf, { expirationTtl: AUDIO_TTL });
+  // v442: audio is kept only inside the rush hours (cfg.win, default lunch + dinner) and at most AUD_DAY clips a day,
+  // so the free KV limit (1,000 writes a day, shared with pulled files and screen pictures) is never reached. Text is always kept.
+  const win = cfg.win || '12:30-14:30,19:30-21:30', aud = await kvGet(db, 'aud:' + day, 0);
+  const keep = cfg.keep && cfg.keep > Date.now() && inWinAt(win, at) && aud < AUD_DAY ? 1 : 0;
+  if (keep) { await env.AUD.put(dev.id + '/' + id, buf, { expirationTtl: AUDIO_TTL }); await kvSet(db, 'aud:' + day, aud + 1); }
   await db.prepare('INSERT OR REPLACE INTO talk(dev,id,at,sec,lang,text,audio,app) VALUES(?,?,?,?,?,?,?,?)').bind(dev.id, id, at, sec, lang, text, keep, s(url.searchParams.get('app'), 80)).run();
   await kvSet(db, 'min:' + day, Math.round((used + sec / 60) * 100) / 100);
   return { ok: true, chars: text.length, lang, cfg };
