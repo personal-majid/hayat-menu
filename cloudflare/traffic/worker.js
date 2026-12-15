@@ -30,13 +30,15 @@ const DEF_ROUTES = [{ n: 'Perinthalmanna → Malappuram', a: [10.9764, 76.2269],
 const DEF_POINTS = [{ id: 'shop', n: 'NH 966 at Hayat', p: [11.0065785, 76.1270507] }];
 
 export default {
-  /* two crons: every 15 minutes = traffic / news / outlook (run), every minute = v410 Telegram alerts (tgRun). Each is its own
-     invocation, so each keeps its own free-plan budget (10 ms CPU, 50 outside requests). */
-  async scheduled(ev, env, ctx){ ctx.waitUntil(ev && ev.cron === '* * * * *' ? tgRun(env) : run(env)); },
+  /* two crons: every 15 minutes = traffic / news / outlook (run); TG_CRON (minutes 2, 17, 32, 47) = Telegram (tgRun): missed shop-phone
+     calls every run, bills / add-ons / voids / online orders only on the run at minute 2 (once an hour, Majid 15 Dec), or at once when
+     the owner app asks (POST /tg). Each cron is its own invocation with its own free-plan budget (10 ms CPU, 50 outside requests). */
+  async scheduled(ev, env, ctx){ const tgc = ev && ev.cron === TG_CRON; ctx.waitUntil(tgc ? tgRun(env, null, { bills: new Date(ev.scheduledTime || Date.now()).getUTCMinutes() < 10 }) : run(env)); },
   /* GET / = the last run's result; it runs now only when the last run is over 10 minutes old (the URL is public, so
      opening it repeatedly never spends extra TomTom calls) */
   async fetch(req, env){ const J = o => new Response(JSON.stringify(o, null, 1), { headers: { 'content-type': 'application/json' } });
     if(new URL(req.url).pathname === '/ai') return ai(req, env);   /* v323: Ask Gemini from the owner app */
+    if(new URL(req.url).pathname === '/tg') return tgPull(req, env);   /* v429: "Check now" from the owner app */
     try{ const site = await siteKeys(env), h = await firestore(Object.assign({}, env, { FIREBASE_API_KEY: env.FIREBASE_API_KEY || site.fb })).get('settings/trf_health');
       if(h && h.at && Date.now() - new Date(h.at).getTime() < 10 * 60000) return J(Object.assign({ note: 'last run (runs by itself every 15 minutes)' }, h)); }catch(e){}
     return J(await run(env)); }
@@ -80,9 +82,20 @@ export async function run(env, now){
   await health(fs, res); return res;
 }
 /* v410: Telegram alerts (telegram.js). Does nothing until the TG_TOKEN secret is set. */
-export async function tgRun(env, now){ now = now || new Date(); if(!env.TG_TOKEN) return { off: 'no TG_TOKEN secret' };
+export const TG_CRON = '2,17,32,47 * * * *';
+/* v429: the owner app's "Check now". Public URL, so at most one run every 20 s per Worker copy; a run only ever sends what really changed. */
+let TG_LAST = 0;
+async function tgPull(req, env){
+  const origin = req.headers.get('origin') || '', ok = AI_ORIGINS.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin);
+  const H = { 'content-type': 'application/json', 'access-control-allow-origin': ok ? origin : AI_ORIGINS[0], 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'vary': 'origin' };
+  if(req.method === 'OPTIONS') return new Response(null, { headers: H });
+  if(req.method !== 'POST') return new Response(JSON.stringify({ error: 'POST only' }), { status: 405, headers: H });
+  if(Date.now() - TG_LAST < 20000) return new Response(JSON.stringify({ busy: 'checked a moment ago' }), { headers: H });
+  TG_LAST = Date.now();
+  return new Response(JSON.stringify(await tgRun(env, null, { bills: true })), { headers: H }); }
+export async function tgRun(env, now, o){ now = now || new Date(); o = o || { bills: true }; if(!env.TG_TOKEN) return { off: 'no TG_TOKEN secret' };
   try{ const site = await siteKeys(Object.assign({ TOMTOM_KEY: 'x' }, env)), fs = firestore(Object.assign({}, env, { FIREBASE_API_KEY: env.FIREBASE_API_KEY || site.fb }));
-    const r = await tg(env, fs, slotOf(now).day, now);
+    const r = o.bills ? await tg(env, fs, slotOf(now).day, now) : { bills: 'next hourly run' };
     try{ r.calls = await tgCalls(env, fs); }catch(e){ r.calls = { err: String(e.message || e).slice(0, 120) }; }
     return r; }catch(e){ return { err: String(e.message || e) }; } }
 /* v428: missed shop-phone calls nobody returned (10-60 min old, once per number a day) come from the hayat-phones Worker over

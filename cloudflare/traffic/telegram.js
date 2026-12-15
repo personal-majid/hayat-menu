@@ -106,9 +106,9 @@ export async function tg(env, fsx, day, now){
   out.ev = events.length;
   /* 4. send: ≤ 5 one by one, more in ONE message */
   let retry = false;
-  if(on && events.length){ const msgs = events.length <= 5 ? events.map(e => e.txt) : [`📋 ${events.length} updates\n` + events.map(e => e.line).join('\n')];
-    for(const m of msgs){ const r = await tgSend(token, chat, m); if(r === 'ok') out.sent++; else if(r === 'retry'){ retry = true; out.err = 'Telegram busy, retrying next minute'; break; } else out.err = 'Telegram refused a message'; } }
-  if(retry && out.sent === 0) dirty = false;   /* nothing went out: keep the old state so the next minute sends the same alerts */
+  if(on && events.length){ const msgs = events.length <= 5 ? events.map(e => e.txt) : [`📋 ${events.length} updates since the last check\n` + events.map(e => e.line).join('\n')];
+    for(const m of msgs){ const r = await tgSend(token, chat, m); if(r === 'ok') out.sent++; else if(r === 'retry'){ retry = true; out.err = 'Telegram busy, retrying at the next check'; break; } else out.err = 'Telegram refused a message'; } }
+  if(retry && out.sent === 0) dirty = false;   /* nothing went out: keep the old state so the next run sends the same alerts */
   if(st.base){ delete st.base; dirty = true; }
   st.M = M; st.r = R;
   if(dirty || out.test){ st.at = at; await fsx.patch('settings/tg_state', st, null); }

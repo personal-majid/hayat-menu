@@ -898,7 +898,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v428';
+const BOARD='v429';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5209,8 +5209,9 @@ function hoursSheet(){ const old=document.getElementById('drill'); if(old) old.r
   document.body.appendChild(box); box.onclick=e=>{ if(e.target===box) box.remove(); }; $('drillX').onclick=()=>box.remove();
   $('shSave').onclick=async()=>{ const dow={}; $$('[data-shd]',box).forEach(i=>{ if(i.value) dow[i.dataset.shd]=i.value; }); SHOPH={close:$('shClose').value||CLOSE_DEF,dow}; FC_BT=null;
     try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','shophours'),SHOPH); }catch(e){ alert('Could not save: '+(e.code||e)); return; } box.remove(); render(); }; }
-/* v410: TELEGRAM ALERTS settings. The hayat-traffic Worker (cloudflare/traffic/telegram.js, 1-minute cron) sends the messages, so they
+/* v410: TELEGRAM ALERTS settings. The hayat-traffic Worker (cloudflare/traffic/telegram.js; v429: bills once an hour, missed calls every 15 min, POST /tg = check now) sends the messages, so they
    arrive with this app closed. settings/telegram {chat, chatName, on, kinds:{bill,addon,void,web,staff}, test}; settings/tg_health = last run. */
+const TG_URL='https://hayat-traffic.majidkhn.workers.dev/tg';
 const TG_KINDS=[['bill','🧾 New bills'],['addon','➕ Add-ons (more items on a bill)'],['void','✂ Voids'],['web','🌐 Online orders (website)'],['staff','🍛 Staff food (off = left out)'],['calls','📞 Missed calls nobody returned (shop phones)']], TG_DEF={bill:true,addon:true,void:true,web:true,staff:false,calls:true};
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-tgset]'); if(b){ e.preventDefault(); tgSheet(); } });   /* page-wide: the morning screen does not run the usual wiring */
 async function tgSheet(){ const old=document.getElementById('drill'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='drill';
@@ -5220,22 +5221,27 @@ async function tgSheet(){ const old=document.getElementById('drill'); if(old) ol
   if(!document.body.contains(box)) return;
   const K=Object.assign({},TG_DEF,C.kinds||{}), ago=t=>{ const m=Math.round((Date.now()-new Date(t).getTime())/60000); return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'; };
   const st=C.chat?`✅ Connected to <b>${esc(C.chatName||'your Telegram')}</b>`:H&&/waiting/.test(H.err||'')?'⏳ The Worker is running. Open your bot in Telegram and send it any message.':'Not set up yet: follow the steps below.';
-  const hl=H&&H.at?`<p class="sub">Last check ${ago(H.at)}${H.err?` · <span style="color:#c0392b">${esc(H.err)}</span>`:H.sent?` · ${H.sent} sent`:''}${Date.now()-new Date(H.at).getTime()>45*60000?' · ⚠ no check for a while: is the Worker deployed with its 1-minute cron?':''}</p>`:'';
+  const hl=H&&H.at?`<p class="sub">Last check ${ago(H.at)}${H.err?` · <span style="color:#c0392b">${esc(H.err)}</span>`:H.sent?` · ${H.sent} sent`:''}${Date.now()-new Date(H.at).getTime()>45*60000?' · ⚠ no check for a while':''}</p>`:'';
   box.querySelector('.sheet').innerHTML=`<h2>📨 Telegram alerts <button class="x" id="drillX">✕</button></h2><p>${st}</p>${hl}
-    <p class="sub">A message for every new bill, add-on KOT and void, even with this app closed. They arrive about 1–2 minutes after the bill (the shop PC syncs every minute, the Worker checks every minute). More than 5 at once come as one list.</p>
+    <p class="sub">New bills, add-on KOTs, voids and online orders, even with this app closed. Checked <b>once an hour</b> (more than 5 come as one list); missed calls nobody returned every 15 minutes. Tap <b>Check now</b> to get what is new straight away.</p>
+    <div class="tabs" style="margin:8px 0"><button class="tab on" id="tgNow">🔄 Check now</button></div><p class="sub" id="tgNowR"></p>
     ${C.chat?`<label style="display:block;margin:8px 0"><input type="checkbox" id="tgOn" ${C.on!==false?'checked':''}> <b>Send alerts</b></label>
     ${TG_KINDS.map(([k,n])=>`<label style="display:block;margin:4px 0 4px 18px"><input type="checkbox" data-tgk="${k}" ${K[k]?'checked':''}> ${n}</label>`).join('')}
     <div class="tabs" style="margin-top:10px"><button class="tab on" id="tgSave">Save</button><button class="tab" id="tgTest">🔔 Send a test</button></div>`:''}
     <details ${C.chat?'':'open'} style="margin-top:12px"><summary><b>How to set it up (once, free)</b></summary><ol style="padding-left:18px;line-height:1.5">
       <li>In Telegram open <b>@BotFather</b>, send <code>/newbot</code>, give it a name (e.g. Hayat Alerts) and a username ending in <code>bot</code>. Copy the token it gives you and keep it private.</li>
       <li>On the PC, in the folder <code>hayat-menu\\cloudflare\\traffic</code>, run <code>npx.cmd wrangler secret put TG_TOKEN</code> and paste the token. Then <code>npx.cmd wrangler deploy</code>.</li>
-      <li>Open your new bot in Telegram and send it any message, e.g. “hi”. Within a minute it answers “✅ Hayat alerts connected”.</li></ol>
+      <li>Open your new bot in Telegram and send it any message, e.g. “hi”. Then tap <b>🔄 Check now</b> here: it answers “✅ Hayat alerts connected”.</li></ol>
       <p class="sub">The token lives only on Cloudflare, never in this app.</p></details>`;
   $('drillX').onclick=()=>box.remove();
   const save=async extra=>{ const kinds={}; $$('[data-tgk]',box).forEach(i=>kinds[i.dataset.tgk]=i.checked);
     try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','telegram'),Object.assign({on:$('tgOn').checked,kinds},extra||{}),{merge:true}); return true; }catch(e){ alert('Could not save: '+(e.code||e)); return false; } };
   if($('tgSave')) $('tgSave').onclick=async()=>{ if(await save()){ $('tgSave').textContent='✓ Saved'; setTimeout(()=>{ const b=$('tgSave'); if(b) b.textContent='Save'; },2000); } };
-  if($('tgTest')) $('tgTest').onclick=async()=>{ if(await save({test:true})) $('tgTest').textContent='✓ Test asked · arrives within a minute'; }; }
+  const now=async()=>{ const o=$('tgNowR'); if(o) o.textContent='Checking…'; let j={}; try{ j=await (await fetch(TG_URL,{method:'POST'})).json(); }catch(e){ j={err:'could not reach the Worker'}; }
+    const t=j.busy?'Checked a moment ago - try again in 20 s.':j.off?'Not set up yet (no bot token on the Worker).':j.connected?'✅ Connected to '+j.connected+'.':j.err?'⚠ '+j.err:'✓ Checked · '+(j.sent?j.sent+' message'+(j.sent>1?'s':'')+' sent':'nothing new');
+    if(document.getElementById('tgNowR')) $('tgNowR').textContent=t; return j; };
+  if($('tgNow')) $('tgNow').onclick=async()=>{ const j=await now(); if(j.connected) setTimeout(tgSheet,800); };
+  if($('tgTest')) $('tgTest').onclick=async()=>{ if(await save({test:true})){ $('tgTest').textContent='✓ Test sent'; now(); } }; }
 /* v326: how much today's pace moves the rest of the day: weight = FC_PACE0 + share of the day expected so far × FC_PACE (was 0 + share × 0.25) */
 let FC_SHIFT=0, FC_SHIFTS=[-60,-30,0,30,60], FC_SHIFTPEN=1.0; let FC_PACE=0.35, FC_PACE0=0.1, FC_CAP=[0.6,1.6];   /* v336: with the self-corrected plan, a little less pace: 1/3/5/7/9 pm 11.8/10.6/10.0/9.7/6.1% (0.5: 11.8/11.1/10.2/10.0/6.2) */   /* replay 7 Oct-25 Nov, 50 days, cuts 1/3/5/7/9 pm: day-close miss 15.3/13.6/11.9/10.8/7.0% -> 12.9/12.8/11.0/10.6/6.4% */
 function fcLive(day,H,nowH,frac,open,mode){
