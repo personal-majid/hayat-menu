@@ -1803,3 +1803,7 @@ What that means, and what to say if it comes up:
 - Hayat Phones: while live, ANY phone records (not only Dining area), any hour, 8-s pieces kept from ~1 s of voice, sent at once. Mic is now asked on every phone; Android only starts the mic after the app was on screen since the last restart.
 - Page: phone tiles, mode switch, rush times, start buttons, from–to, transcript newest first with h:mm:ss (piece start + Whisper second), language tag and EN line; polls every 4 s while live.
 - Limits: Whisper does not know Manipuri (Meitei) — it comes out as Bengali / Hindi letters, the EN line is rough. Free speech cap 240 min a day across all phones (DAY_MIN) — rush hours on several phones can reach it; past it, text stops until the next day.
+
+## v445 — keep audio = a tick box (every recorded piece), text only when unticked
+- Majid, 16 Dec: recording starts by itself in the rush hours he sets; audio optional — a tick box per phone "Keep audio files" (to check quality while setting up), later text only. talk(): keep = cfg.keep (far-future when ticked, 0 when not) and under AUD_DAY 600 a day — the rush-hour-only audio rule (v442) is gone. Box on the Listen live card and in Phones; live lines get ▶ Play.
+- Audio lives in Cloudflare KV namespace hayat-phones-audio (Majid's account), key <dev>/<piece id>, deleted by itself after 7 days; never on GitHub.

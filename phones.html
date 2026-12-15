@@ -43,6 +43,7 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 10px}.pk button{border-radius:12px;text-align:left;padding:8px 10px;line-height:1.3}.pk b{display:block}.pk small{opacity:.8}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#c23}.dot.ok{background:#2a8f4a}
 .empty{color:var(--mute);padding:10px 0}
+.kpa{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px}.kpa input{width:20px;height:20px}
 .lvl{max-height:60vh;overflow:auto;border-top:1px solid var(--line)}.lvr{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .lvt{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12.5px;min-width:78px}.pk button.on{outline:2px solid var(--ac)}
 #rfs{position:fixed;inset:0;z-index:60;background:#0b0907;display:flex;flex-direction:column;align-items:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
@@ -239,7 +240,7 @@ function talkWhy(){
       [!!b.mic,'Microphone allowed on the phone'+(b.mic?'':' — open Hayat Phones on it and allow the mic')],
       [c.rec!=='app'||!!b.usage,'App usage access'+(c.rec==='app'&&!b.usage?' — needed for “while an app is open”':'')],
       [!q,q?'Phone quiet since '+ago(d.seen)+' — open Hayat Phones on it':'Phone is on'],
-      [keep,keep?'Audio kept 7 days (▶ Play works)':'Audio NOT kept — only the text. Tap “Keep audio 7 days” to listen']];
+      [keep,keep?'Audio kept 7 days (▶ Play works)':'Audio NOT kept — only the text. Tick “Keep audio files” to listen']];
     return `<div class="row" style="display:block"><b>${esc(d.name)}</b><div>${L.map(x=>`<div class="sub ${x[0]?'ok':'bad'}">${x[0]?'✓':'✗'} ${esc(x[1])}</div>`).join('')}</div><div class="sub">Only pieces with at least 4 s of speech are kept; quiet moments are skipped. Text comes ~1 min after.</div></div>`; }).join('');
 }
 /* v444: live listening — the owner starts it, the phone records 8-s pieces at any hour and sends them at once;
@@ -247,12 +248,13 @@ function talkWhy(){
 const tms=ms=>new Date(ms).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'});
 function lvLines(){ const L=[]; Object.values(ST.lv.rows).forEach(t=>{ let sg=[]; try{ sg=JSON.parse(t.segs||'[]'); }catch(e){}
     if(!sg.length&&t.text) sg=[[0,t.text]];
-    sg.forEach((g,k)=>L.push({at:t.at+g[0]*1000,txt:g[1],lang:t.lang,en:k===0?t.en:'',dev:t.dev,id:t.id})); });
+    sg.forEach((g,k)=>L.push({at:t.at+g[0]*1000,txt:g[1],lang:t.lang,en:k===0?t.en:'',aud:k===0&&t.audio,dev:t.dev,id:t.id})); });
   return L.sort((a,b)=>b.at-a.at); }
 /* v444: when live transcripts run on a phone — Off / only when I start it / rush hours every day — plus start now or from–to */
 function lvPlan(d,on){ const c=(d&&d.cfg)||{}, m=c.lv||'manual', w=(c.lwin||'12:30-14:30,19:30-21:30').split(','), L=(w[0]||'12:30-14:30').split('-'), E=(w[1]||'19:30-21:30').split('-'), P=ST.lv.plan;
   const pf=P&&P.a>Date.now()?`<div class="sub ok">Planned: ${tm(P.a)} to ${tm(P.b)} today <button data-lvgo="0">✕ cancel</button></div>`:'';
-  return `<div class="sub" style="margin:4px 0">Live transcripts on this phone:</div>
+  return `<label class="kpa"><input type="checkbox" data-keepbox="${ST.lv.dev}" ${c.keep&&c.keep>Date.now()?'checked':''}> Keep audio files too (▶ play each line, kept 7 days) — untick = text only</label>
+   <div class="sub" style="margin:4px 0">Live transcripts on this phone:</div>
    <div class="seg"><button data-lvm="off" class="${m==='off'?'on':''}">Off</button><button data-lvm="manual" class="${m==='manual'?'on':''}">When I start it</button><button data-lvm="rush" class="${m==='rush'?'on':''}">Rush hours daily</button></div>
    ${m==='rush'?`<div class="chips">Lunch <input type="time" id="lw0" value="${L[0]}"> to <input type="time" id="lw1" value="${L[1]}"></div>
      <div class="chips">Dinner <input type="time" id="lw2" value="${E[0]}"> to <input type="time" id="lw3" value="${E[1]}"> <button data-lvwin="1">Save times</button></div>`:''}
@@ -271,7 +273,7 @@ function lvCard(){
    <div class="pk">${ST.devs.map(x=>`<button data-lvsel="${x.id}" class="${lv.dev===x.id?'on':''}"><b><span class="dot ${Date.now()-x.seen<15*60e3?'ok':''}"></span>${esc(x.name)}</b><span class="sub">${esc(ROLE[x.role]||x.role||'')}</span></button>`).join('')}</div>
    ${lv.dev?lvPlan(d,on)+`
    <div class="sub" style="margin-bottom:6px">${st} ${lv.used!=null?`· speech minutes used today ${Math.round(lv.used)} of ${lv.cap}`:''}</div>
-   <div class="lvl">${L.length?L.slice(0,300).map(x=>`<div class="lvr"><span class="lvt">${tms(x.at)}</span><div class="m"><span class="tag">${esc(LANG[x.lang]||x.lang||'?')}</span> ${esc(x.txt)}${x.en?`<div class="sub">EN: ${esc(x.en)}</div>`:''}</div></div>`).join('')
+   <div class="lvl">${L.length?L.slice(0,300).map(x=>`<div class="lvr"><span class="lvt">${tms(x.at)}</span><div class="m"><span class="tag">${esc(LANG[x.lang]||x.lang||'?')}</span> ${esc(x.txt)}${x.en?`<div class="sub">EN: ${esc(x.en)}</div>`:''}${x.aud?`<button data-aud="${x.dev}|${x.id}" style="margin-top:4px">▶ Play</button>`:''}</div></div>`).join('')
      :'<div class="empty">Nothing heard yet in the last 30 minutes.</div>'}</div>`:''}</div>`;
 }
 async function lvLoad(){ const lv=ST.lv; if(!lv.dev||lv.busy) return; lv.busy=true;
@@ -367,6 +369,8 @@ document.addEventListener('pointerup',e=>{ const d=ST.rdown; ST.rdown=null; if(!
   const k=ST.shot.w/d.r.width, cl=(v,m)=>Math.max(0,Math.min(m,Math.round(v*k))), ux=e.clientX-d.r.left, uy=e.clientY-d.r.top, dx=ux-d.x, dy=uy-d.y, dt=Date.now()-d.t, W=ST.shot.w, H=ST.shot.h||1e5;
   if(Math.hypot(dx,dy)<12) robotDo(dt>700?'hold':'tap',cl(d.x,W)+','+cl(d.y,H)).catch(err=>alert(err.message));
   else robotDo('swipe',[cl(d.x,W),cl(d.y,H),cl(ux,W),cl(uy,H),Math.max(150,Math.min(1500,dt))].join(',')).catch(err=>alert(err.message)); });
+document.addEventListener('change',async e=>{ const id=e.target.dataset&&e.target.dataset.keepbox; if(!id) return;   // v445: keep audio files or text only
+  const on=e.target.checked; try{ await api('/owner/set',{id,keep:on?Date.now()+3650*864e5:0}); toast(on?'Audio files will be kept (7 days each)':'Text only from now on'); await load(); }catch(err){ alert(err.message); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&ST.rfull){ ST.rfull=false; draw(); return; } if(e.target.id==='rtype'&&e.key==='Enter'){ e.preventDefault(); const v=e.target.value; e.target.value=''; e.target.blur(); if(v) robotDo('type',v).catch(err=>alert(err.message)); } });
 
 /* v440: recording hours — lunch and dinner rush (India time) */
@@ -397,7 +401,7 @@ function pgPhones(){
       x+=`<div style="margin-top:8px"><b>Table talk</b><div class="chips" style="margin-top:6px">
         ${[['off','Off'],['app','While an app is open'],['on','Always (while the phone is on)']].map(m=>`<button data-rec="${d.id}|${m[0]}" class="${(c.rec||'off')===m[0]?'on':''}">${m[1]}</button>`).join('')}</div>
         ${c.rec==='app'?`<label class="sub">App that starts it: <select data-app="${d.id}"><option value="">— pick —</option>${apps.map(a=>`<option value="${esc(a.p)}" ${a.p===c.app?'selected':''}>${esc(a.n)}</option>`).join('')}${c.app&&!apps.some(a=>a.p===c.app)?`<option selected value="${esc(c.app)}">${esc(c.app)}</option>`:''}</select></label>${apps.length?'':'<div class="sub">The app list arrives a minute after the phone is paired.</div>'}`:''}
-        <div class="chips" style="margin-top:6px"><button data-keep="${d.id}" class="${keep?'on':''}">${keep?'Keeping audio until '+new Date(c.keep).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'Keep audio for 7 days (trial)'}</button></div>
+        <div class="chips" style="margin-top:6px"><label class="kpa"><input type="checkbox" data-keepbox="${d.id}" ${keep?'checked':''}> Keep audio files (to check quality) — untick = text only</label></div>
         <div class="sub">Text is always kept. Audio is saved only in the rush hours below (lunch 12:30–2:30, dinner 7:30–9:30 unless you change them), at most 600 clips a day for all phones (free limit), and each clip deletes itself after 7 days.</div>
         ${winHtml(d,c)}</div>`;
     }

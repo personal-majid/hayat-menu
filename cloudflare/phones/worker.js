@@ -296,7 +296,8 @@ async function talk(env, req, url, dev, cfg) {
   // v442: audio is kept only inside the rush hours (cfg.win, default lunch + dinner) and at most AUD_DAY clips a day,
   // so the free KV limit (1,000 writes a day, shared with pulled files and screen pictures) is never reached. Text is always kept.
   const win = cfg.win || '12:30-14:30,19:30-21:30', aud = await kvGet(db, 'aud:' + day, 0);
-  const keep = cfg.keep && cfg.keep > Date.now() && inWinAt(win, at) && aud < AUD_DAY ? 1 : 0;
+  // v445: the owner's tick box decides — ticked = keep the sound of every piece recorded (rush hours or live), else text only
+  const keep = cfg.keep && cfg.keep > Date.now() && aud < AUD_DAY ? 1 : 0; void win;
   if (keep) { await env.AUD.put(dev.id + '/' + id, buf, { expirationTtl: AUDIO_TTL }); await kvSet(db, 'aud:' + day, aud + 1); }
   await db.prepare('INSERT OR REPLACE INTO talk(dev,id,at,sec,lang,text,audio,app,segs,en) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(dev.id, id, at, sec, lang, text, keep, s(url.searchParams.get('app'), 80), segs, en).run();
   await kvSet(db, 'min:' + day, Math.round((used + sec / 60) * 100) / 100);
