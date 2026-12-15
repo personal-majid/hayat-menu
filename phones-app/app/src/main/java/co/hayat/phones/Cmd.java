@@ -48,7 +48,7 @@ public class Cmd {
       case "info": return info(c);
       case "update": return Upd.install(c);
       case "robotoff": { Robot r = Robot.me; if (r == null) return "robot was already off"; r.disableSelf(); return "robot turned off — turn it on again on the phone (Accessibility → Hayat Phones)"; }
-      case "shot": case "tap": case "hold": case "swipe": case "key": case "type": case "open": return robot(c, cmd, arg, cid);
+      case "shot": case "tap": case "hold": case "swipe": case "key": case "type": case "open": case "unlock": return robot(c, cmd, arg, cid);
     }
     return "unknown command: " + cmd;
   }
@@ -134,12 +134,14 @@ public class Cmd {
       case "swipe": ok = r.swipe(Float.parseFloat(a[0]), Float.parseFloat(a[1]), Float.parseFloat(a[2]), Float.parseFloat(a[3]), a.length > 4 ? Long.parseLong(a[4]) : 300); break;
       case "key": ok = r.key(arg); break;
       case "type": ok = r.type(arg); break;
-      case "open": { Intent i = c.getPackageManager().getLaunchIntentForPackage(arg); if (i == null) return "no app " + arg; i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); r.startActivity(i); break; }
+      case "unlock": { String u = r.unlock(); ok = !u.startsWith("still") && !u.startsWith("the lock"); if (!ok) { arg = u; } break; }
+      case "open": { if ("dial".equals(arg)) { Intent d = new Intent(Intent.ACTION_DIAL); d.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); r.startActivity(d); break; }
+        Intent i = c.getPackageManager().getLaunchIntentForPackage(arg); if (i == null) return "no app " + arg; i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); r.startActivity(i); break; }
     }
     if (!"shot".equals(cmd)) Thread.sleep("key".equals(cmd) && "wake".equals(arg) ? 700 : 1100);   // let the screen settle
     int[] wh = new int[2]; String[] err = new String[1];
     byte[] jpg = r.shot(wh, err);
-    String did = "shot".equals(cmd) ? "" : (ok ? cmd + " done" : cmd + " did not work") + ("type".equals(cmd) && !ok ? " (tap a text box first)" : "");
+    String did = "shot".equals(cmd) ? "" : (ok ? cmd + " done" : cmd + " did not work" + ("unlock".equals(cmd) ? ": " + arg : "")) + ("type".equals(cmd) && !ok ? " (tap a text box first)" : "");
     if (jpg == null) return (did.isEmpty() ? "" : did + " · ") + "no screenshot: " + err[0];
     Store st = Store.get(c);
     String meta = new JSONObject().put("fn", "screen.jpg").put("sz", jpg.length).put("ct", "image/jpeg").put("w", wh[0]).put("h", wh[1]).put("did", did).toString();

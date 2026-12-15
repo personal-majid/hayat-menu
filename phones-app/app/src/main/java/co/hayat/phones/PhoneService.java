@@ -313,16 +313,16 @@ public class PhoneService extends Service {
      .put("fg", fgApp).put("wait", st.waiting()).put("clips", Store.clips(this).size()).put("err", lastErr)
      .put("lastNote", NoteListener.lastAt);
     try { BatteryManager bm = getSystemService(BatteryManager.class); o.put("bat", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)); } catch (Exception ignore) { }
-    if (dining() && System.currentTimeMillis() - lastApps > 6 * 3600000L) {   // apps the owner can pick as "record while open"
+    if (System.currentTimeMillis() - lastApps > 6 * 3600000L) {   // apps the owner can open from the page (v446: every phone) or pick as "record while open"
       lastApps = System.currentTimeMillis();
       JSONArray a = new JSONArray();
       PackageManager pm = getPackageManager();
       Intent li = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
       for (ResolveInfo ri : pm.queryIntentActivities(li, 0)) {
         ApplicationInfo ai = ri.activityInfo.applicationInfo;
-        if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0 || ai.packageName.equals(getPackageName())) continue;
+        if (ai.packageName.equals(getPackageName())) continue;
         a.put(new JSONObject().put("p", ai.packageName).put("n", String.valueOf(ri.loadLabel(pm))));
-        if (a.length() >= 60) break;
+        if (a.length() >= 120) break;
       }
       o.put("apps", a);
     }

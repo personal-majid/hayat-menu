@@ -43,9 +43,15 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 10px}.pk button{border-radius:12px;text-align:left;padding:8px 10px;line-height:1.3}.pk b{display:block}.pk small{opacity:.8}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#c23}.dot.ok{background:#2a8f4a}
 .empty{color:var(--mute);padding:10px 0}
+.big4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.big4 button{min-height:48px;border-radius:12px}.lvon{background:#e5f4ea;border-radius:12px;padding:10px;margin:6px 0}@media (prefers-color-scheme:dark){.lvon{background:#1e3324}}
 .kpa{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px}.kpa input{width:20px;height:20px}
 .lvl{max-height:60vh;overflow:auto;border-top:1px solid var(--line)}.lvr{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .lvt{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12.5px;min-width:78px}.pk button.on{outline:2px solid var(--ac)}
+.big2{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}.big2 button{min-height:52px;font-size:16px;border-radius:14px}
+.rthumb{display:block;max-width:60%;max-height:40vh;margin-top:6px;border:1px solid var(--line);border-radius:10px;cursor:zoom-in}
+.rftop{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;color:#f1e9da;font-size:13px;margin-bottom:6px}.rftop button{background:#2b241c;color:#f1e9da;border-color:#4a3f32}
+.fsheet{position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--card);color:var(--ink);border-radius:16px 16px 0 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.25);max-height:70vh;overflow:auto}
+.fsheet .rftop{color:var(--ink)}.fsheet .rftop button{background:var(--card);color:var(--ink);border-color:var(--line)}.tsheet textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 #rfs{position:fixed;inset:0;z-index:60;background:#0b0907;display:flex;flex-direction:column;align-items:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 #rfs .rfimg{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
 #rfs .rfimg img{max-width:100%;max-height:100%;object-fit:contain;border-radius:14px;touch-action:none;user-select:none;-webkit-user-drag:none}
@@ -72,9 +78,10 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 let TOK=localStorage.getItem('hayat-phones-own')||'';
 const ST={lv:{dev:"",until:0,rows:{}},tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false,shot:null,rlive:0,rdown:null};
 /* v443: one clean menu — 6 items with icons; WhatsApp + SMS live together under Messages */
-const TABS=[['today','Today','◷'],['calls','Calls','✆'],['msg','Messages','✉'],['talk','Table talk','🎙'],['remote','See phone','▣'],['phones','Phones','⚙']];
+const TABS=[['today','Today','◷'],['calls','Calls','✆'],['msg','Messages','✉'],['talk','Listen','🎙'],['remote','Control','📱'],['phones','Phones','⚙']];
 const DAYTABS={today:1,calls:1,msg:1,talk:1};
 function pgMsg(){ const m=ST.msg||'wa'; return `<div class="seg"><button data-msg="wa" class="${m==='wa'?'on':''}">WhatsApp &amp; alerts</button><button data-msg="sms" class="${m==='sms'?'on':''}">SMS</button></div>`+(m==='sms'?pgSms():pgWa()); }
+{ const q=new URLSearchParams(location.search); if(q.get('tab')){ ST.tab=q.get('tab'); } if(q.get('dev')){ ST.lv.dev=q.get('dev'); ST.rsel=q.get('dev'); setTimeout(()=>{ if(TOK) lvLoad(); },1500); } }   // v446: links from the owner app
 const ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
 const TYPE={in:['Answered','ok'],out:['Called out',''],missed:['Missed','bad'],rejected:['Cut / rejected','bad'],blocked:['Blocked',''],voicemail:['Voicemail','warn'],elsewhere:['Answered elsewhere','']};
 
@@ -128,6 +135,7 @@ function callbacks(calls){
 
 function draw(){
   if(ST.typing) return;
+  document.body.style.overflow=ST.rfull||ST.tsheet?'hidden':'';
   if(ST.tab==='wa'||ST.tab==='sms'){ ST.msg=ST.tab; ST.tab='msg'; }
   $('tabs').innerHTML=TOK?TABS.map(t=>`<button data-tab="${t[0]}" class="${ST.tab===t[0]?'on':''}"><i>${t[2]}</i><span>${t[1]}</span></button>`).join(''):'';
   $('dayBar').style.display=TOK&&DAYTABS[ST.tab]?'':'none';
@@ -250,26 +258,28 @@ function lvLines(){ const L=[]; Object.values(ST.lv.rows).forEach(t=>{ let sg=[]
     if(!sg.length&&t.text) sg=[[0,t.text]];
     sg.forEach((g,k)=>L.push({at:t.at+g[0]*1000,txt:g[1],lang:t.lang,en:k===0?t.en:'',aud:k===0&&t.audio,dev:t.dev,id:t.id})); });
   return L.sort((a,b)=>b.at-a.at); }
-/* v444: when live transcripts run on a phone — Off / only when I start it / rush hours every day — plus start now or from–to */
-function lvPlan(d,on){ const c=(d&&d.cfg)||{}, m=c.lv||'manual', w=(c.lwin||'12:30-14:30,19:30-21:30').split(','), L=(w[0]||'12:30-14:30').split('-'), E=(w[1]||'19:30-21:30').split('-'), P=ST.lv.plan;
-  const pf=P&&P.a>Date.now()?`<div class="sub ok">Planned: ${tm(P.a)} to ${tm(P.b)} today <button data-lvgo="0">✕ cancel</button></div>`:'';
-  return `<label class="kpa"><input type="checkbox" data-keepbox="${ST.lv.dev}" ${c.keep&&c.keep>Date.now()?'checked':''}> Keep audio files too (▶ play each line, kept 7 days) — untick = text only</label>
-   <div class="sub" style="margin:4px 0">Live transcripts on this phone:</div>
-   <div class="seg"><button data-lvm="off" class="${m==='off'?'on':''}">Off</button><button data-lvm="manual" class="${m==='manual'?'on':''}">When I start it</button><button data-lvm="rush" class="${m==='rush'?'on':''}">Rush hours daily</button></div>
-   ${m==='rush'?`<div class="chips">Lunch <input type="time" id="lw0" value="${L[0]}"> to <input type="time" id="lw1" value="${L[1]}"></div>
+/* v446: one clear place to start / stop listening: Start now (10 / 20 / 30 / 60 min, or from–to), Stop,
+   "start by itself every day in the rush hours", keep audio, and 🔊 Hear it (plays each piece as it arrives). */
+function lvPlan(d,on){ const c=(d&&d.cfg)||{}, rush=c.lv==='rush', w=(c.lwin||'12:30-14:30,19:30-21:30').split(','), L=(w[0]||'12:30-14:30').split('-'), E=(w[1]||'19:30-21:30').split('-'), P=ST.lv.plan, lv=ST.lv;
+  const pf=P&&P.a>Date.now()?`<div class="sub ok">Planned today: ${tm(P.a)} to ${tm(P.b)} <button data-lvgo="0">✕ cancel</button></div>`:'';
+  return `${on?`<div class="lvon"><div><b>● Listening</b> on ${esc(d?d.name:'')} until ${tm(lv.until)}</div>
+      <div class="big2"><button class="${lv.hear?'on':'pri'}" data-hear="${lv.hear?0:1}">${lv.hear?'🔊 Hearing it · tap to stop sound':'🔊 Hear it live'}</button><button class="dng" data-lvgo="0">■ Stop</button></div>
+      ${lv.hear?'<div class="sub">Each piece plays as it arrives, about 15–20 s behind. Keep this page open.</div>':''}</div>`
+    :`<div class="sub" style="margin:6px 0 4px"><b>Start listening now</b> for:</div>
+      <div class="big4"><button class="pri" data-lvgo="10">10 min</button><button data-lvgo="20">20 min</button><button data-lvgo="30">30 min</button><button data-lvgo="60">1 hour</button></div>
+      <div class="chips" style="margin-top:6px"><span class="sub" style="align-self:center">or today from</span><input type="time" id="lf0"> to <input type="time" id="lf1"> <button data-lvspan="1">Set</button></div>${pf}`}
+   <label class="kpa"><input type="checkbox" data-rushbox="1" ${rush?'checked':''}> Start by itself every day in the rush hours</label>
+   ${rush?`<div class="chips">Lunch <input type="time" id="lw0" value="${L[0]}"> to <input type="time" id="lw1" value="${L[1]}"></div>
      <div class="chips">Dinner <input type="time" id="lw2" value="${E[0]}"> to <input type="time" id="lw3" value="${E[1]}"> <button data-lvwin="1">Save times</button></div>`:''}
-   ${m==='off'?'<p class="sub">Off: nothing is listened to live on this phone (table talk recording is set separately in Phones).</p>'
-   :`${on?`<div class="chips"><button class="dng" data-lvgo="0">■ Stop now</button><span class="sub" style="align-self:center">on until ${tm(ST.lv.until)}</span></div>`:''}
-   <div class="chips"><span class="sub" style="align-self:center">Start now for</span><button class="pri" data-lvgo="10">10 min</button><button data-lvgo="20">20 min</button><button data-lvgo="30">30 min</button><button data-lvgo="60">1 hour</button></div>
-   <div class="chips"><span class="sub" style="align-self:center">Or today from</span><input type="time" id="lf0"> to <input type="time" id="lf1"> <button data-lvspan="1">Set</button></div>${pf}`}`;
+   <label class="kpa"><input type="checkbox" data-keepbox="${lv.dev}" ${c.keep&&c.keep>Date.now()?'checked':''}> Keep audio files (▶ play each line later, 7 days) — untick = text only</label>`;
 }
 function lvCard(){
   const lv=ST.lv, on=lv.until>Date.now(), d=ST.devs.find(x=>x.id===lv.dev), b=(d&&d.hb)||{}, L=lv.dev?lvLines():[];
   const st=!lv.dev?'':!on?'':!d||Date.now()-d.seen>3*60e3?'<span class="warn">⏳ waiting for the phone to check in (up to 2 min the first time)…</span>'
     :b.rec?'<span class="ok">● listening now</span>':b.micOk===false?'<span class="bad">Mic not ready — open Hayat Phones once on that phone (Android only lets the mic start after the app was on screen), and allow the Microphone line.</span>'
     :'<span class="warn">⏳ starting the mic…</span>';
-  return `<div class="card lvc"><h2>🔴 Listen live</h2>
-   <p class="sub">Pick a phone and start. It records in short pieces and the words appear here, newest on top, usually 10–20 s after they are said. Works on any shop phone, any hour. Malayalam, Hindi and English are written out; Manipuri is not known to the speech reader, so it comes out as rough Bengali / Hindi letters.</p>
+  return `<div class="card lvc"><h2>🎙 Listen to a phone</h2>
+   <p class="sub">1 · pick the phone  2 · Start (or let it start by itself in the rush hours)  3 · words appear below, newest on top, 10–20 s after they are said. 🔊 Hear it plays the sound too. Manipuri comes out as rough Bengali / Hindi letters (the speech reader does not know it).</p>
    <div class="pk">${ST.devs.map(x=>`<button data-lvsel="${x.id}" class="${lv.dev===x.id?'on':''}"><b><span class="dot ${Date.now()-x.seen<15*60e3?'ok':''}"></span>${esc(x.name)}</b><span class="sub">${esc(ROLE[x.role]||x.role||'')}</span></button>`).join('')}</div>
    ${lv.dev?lvPlan(d,on)+`
    <div class="sub" style="margin-bottom:6px">${st} ${lv.used!=null?`· speech minutes used today ${Math.round(lv.used)} of ${lv.cap}`:''}</div>
@@ -278,10 +288,17 @@ function lvCard(){
 }
 async function lvLoad(){ const lv=ST.lv; if(!lv.dev||lv.busy) return; lv.busy=true;
   try{ const ats=Object.values(lv.rows).map(t=>t.at), since=ats.length?Math.max(...ats)-120e3:Date.now()-30*60e3;
-    const r=await api0('/owner/talk?dev='+lv.dev+'&since='+since); (r.talk||[]).forEach(t=>lv.rows[t.id]=t); lv.until=r.live||0; lv.plan=r.plan&&typeof r.plan==='object'?r.plan:null; lv.used=r.used; lv.cap=r.cap;
+    const r=await api0('/owner/talk?dev='+lv.dev+'&since='+since); (r.talk||[]).forEach(t=>{ lv.rows[t.id]=t; if(lv.hear&&t.audio&&!HEARD.has(t.id)){ HEARD.add(t.id); HEARQ.push(t); } }); hearNext(); lv.until=r.live||0; lv.hear=!!r.hear&&lv.hear; lv.plan=r.plan&&typeof r.plan==='object'?r.plan:null; lv.used=r.used; lv.cap=r.cap;
     if(lv.until>Date.now()){ const d=await api0('/owner/devices'); if(d.devices) ST.devs=d.devices; }
   }catch(e){ ST.err=e.message; } lv.busy=false; if(ST.tab==='talk') draw(); }
 setInterval(()=>{ if(TOK&&ST.tab==='talk'&&ST.lv.dev&&(ST.lv.until>Date.now()||(ST.lv.plan&&ST.lv.plan.b>Date.now()))&&document.visibilityState==='visible'&&!ST.typing) lvLoad(); },4000);
+/* v446: 🔊 Hear it — plays each new piece in order (a tap unlocks sound on phones) */
+const HEARQ=[], HEARD=new Set(); let HEARA=null, HEARBUSY=false;
+function hearUnlock(){ try{ const a=new Audio(); a.muted=true; a.play().catch(()=>{}); }catch(e){} }
+async function hearNext(){ if(HEARBUSY||!HEARQ.length||!ST.lv.hear) return; HEARBUSY=true; const t=HEARQ.sort((a,b)=>a.at-b.at).shift();
+  try{ const r=await fetch(`${API}/owner/audio?dev=${t.dev}&id=${t.id}`,{headers:{authorization:'Bearer '+TOK}}); if(r.ok){ const u=URL.createObjectURL(await r.blob()); HEARA=new Audio(u);
+      await new Promise(res=>{ HEARA.onended=res; HEARA.onerror=res; HEARA.play().catch(res); }); URL.revokeObjectURL(u); } }catch(e){}
+  HEARBUSY=false; hearNext(); }
 function pgTalk(){
   const T=ST.data.talk.filter(t=>devOk(t.dev));
   const by={}; T.forEach(t=>{ const l=t.lang||'?'; by[l]=(by[l]||0)+t.sec; });
@@ -307,6 +324,7 @@ function pgRemote(){
    ${live?`<div class="chips"><span class="sub ok" style="align-self:center">● Remote is on for ${esc(d.name)} (checks in every ~6 s)</span><button class="dng" data-rstop="${d.id}">■ Stop remote</button></div>`:`<div class="sub">Remote is off. Any button below starts it for 5 minutes; it stops by itself after that.</div>`}
    <div class="sub">${esc(b.model||'')} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.files?' · <span class="ok">all files ✓</span>':' · <span class="warn">all-files access off</span>'}${b.admin?' · <span class="ok">uninstall blocked</span>':''}</div>
    ${old?'<div class="sub bad">This phone is quiet — a command will run when it comes back online.</div>':''}
+</div>${robotCard(d,b)}<div class="card"><details><summary><b>🛠 Phone tools</b> <span class="sub">ping, files, app update…</span></summary>
    <div class="chips" style="margin-top:8px">
      <button data-cmd="ping|" class="pri">Ping now</button>
      <button data-cmd="info|">Device info</button>
@@ -314,8 +332,7 @@ function pgRemote(){
      <button data-cmd="redump|">Re-send last 3 days of calls/SMS</button>
      <button data-cmd="update|">⬆ Update the app${b.vn?' (now '+esc(b.vn)+')':''}</button></div>
    ${b.updMsg?`<div class="sub">Last update: ${esc(b.updMsg)}</div>`:''}${b.inst===false?'<div class="sub warn">Updates: on the phone tick “Install its own updates” once.</div>':''}
-   <p class="sub">A phone checks in and runs these about every 1–2 minutes (sooner when a call or message just happened). Files you pull and this list are kept 7 days; screen pictures only 10 minutes. Nothing streams: a picture is taken only when you tap 📸 or after an action you send.</p></div>`;
-  h+=robotCard(d,b);
+   <p class="sub">A phone checks in and runs these about every 1–2 minutes (sooner when a call or message just happened). Files you pull and this list are kept 7 days; screen pictures only 10 minutes. Nothing streams: a picture is taken only when you tap 📸 or after an action you send.</p></details></div>`;
   // file browser from the latest "files" result
   const fr=(ST.rcmds||[]).find(c=>c.cmd==='files'&&c.result); let fo=null; try{ fo=fr?JSON.parse(fr.result):null; }catch(e){}
   if(fo&&fo.items){
@@ -338,26 +355,40 @@ function pgRemote(){
 /* v432 ROBOT: see the phone's screen and tap / swipe / type / press keys on it. Each action queues a command; the phone does it,
    then sends a fresh screenshot (meta fn screen.jpg, w/h = real screen pixels). While in use the phone checks in every ~6 s. */
 const RK=[['back','◁ Back'],['home','○ Home'],['recents','▢ Apps open'],['notifications','🔔 Notifications'],['lock','🔒 Lock screen']];
+/* v446: phone control made simple. The picture on the page is only a look; tapping it opens the full-screen
+   control, where taps / drags / holds go to the phone (scrolling the page can no longer type on the phone).
+   App buttons open WhatsApp, VMENU…; Type is a floating box with a Send button; Unlock is one step on the phone. */
+const FAV=/whatsapp|vmenu|v-menu|v menu|petpooja|chrome|gpay|google pay|phonepe|paytm|zomato|swiggy|camera|gallery|photos|hayat/i;
+function appBtns(b,cls){ const A=(b.apps||[]).slice().sort((x,y)=>(FAV.test(y.n)-FAV.test(x.n))||x.n.localeCompare(y.n)), fav=A.filter(a=>FAV.test(a.n));
+  return `<div class="chips ${cls||''}"><button data-cmd="open|dial">📞 Phone</button>${fav.map(a=>`<button data-cmd="open|${esc(a.p)}">${esc(a.n)}</button>`).join('')}</div>
+   ${A.length>fav.length?`<details><summary class="sub">All apps (${A.length})</summary><div class="chips">${A.filter(a=>!FAV.test(a.n)).map(a=>`<button data-cmd="open|${esc(a.p)}">${esc(a.n)}</button>`).join('')}</div></details>`
+   :(A.length?'':'<div class="sub">The app list arrives with the phone app 1.117 (within a few minutes of updating).</div>')}`; }
 function robotCard(d,b){
-  const pend=(ST.rcmds||[]).filter(c=>/^(shot|tap|hold|swipe|key|type|open)$/.test(c.cmd)&&c.state!=='done').length;
+  const pend=(ST.rcmds||[]).filter(c=>/^(shot|tap|hold|swipe|key|type|open|unlock)$/.test(c.cmd)&&c.state!=='done').length;
   const sh=ST.shot&&ST.shot.dev===d.id?ST.shot:null;
-  return `<div class="card"><h2>🤖 Robot · drive the phone</h2>
-   ${b.robot?'<div class="sub ok">Robot is on on this phone.</div>':`<div class="sub warn">Robot is off. On the phone: Hayat Phones → “Remote control (robot)” → Accessibility → Hayat Phones → On (grey? App info → ⋮ → Allow restricted settings first). Commands below will say “need: robot off” until then.</div>`}
-   <div class="chips" style="margin-top:8px"><button data-cmd="shot|" class="pri">📸 Show the screen</button>${sh?'<button data-rfull="1" class="pri">⛶ Full screen</button>':''}<button data-unlock="1">🔓 Wake &amp; unlock</button>${RK.map(k=>`<button data-cmd="key|${k[0]}">${k[1]}</button>`).join('')}</div>
-   ${b.robot?`<div class="chips"><button class="dng" data-cmd="robotoff|">⏻ Turn the robot off on this phone</button></div>`:''}
-   <div class="chips" style="margin-top:6px"><input id="rtype" placeholder="type into the box that has the cursor" style="flex:1;min-width:180px"><button data-rtype="1">Type</button></div>
-   ${pend?`<div class="sub">⏳ ${pend} waiting for the phone… (the first one can take up to 2 min; after that the phone checks in every ~6 s for 5 min)</div>`:''}
-   ${sh?`<div class="sub">${esc(sh.did||'screen')} · ${tm(sh.at)} · tap the picture = tap the phone · drag = swipe · hold 0.8 s = long press</div>
-     <img id="rshot" class="rshot" src="${sh.url}" alt="phone screen" style="display:block;max-width:100%;max-height:78vh;margin-top:6px;border:1px solid #ccc;border-radius:10px;touch-action:none;user-select:none;-webkit-user-drag:none" draggable="false">`+(ST.rfull?rFull(sh,pend):'')
-     :'<p class="sub">Tap 📸 Show the screen. 🔓 Wake &amp; unlock lights the screen and swipes up — it works when the phone has no PIN / pattern (set shop phones to Swipe or None).</p>'}</div>`;
+  return `<div class="card"><h2>📱 Control this phone</h2>
+   ${b.robot?'':`<div class="sub warn">Remote control is off on this phone. On the phone: Hayat Phones → “Remote control” → Accessibility → Hayat Phones → On.</div>`}
+   <div class="big2"><button class="pri" data-ropen="1">📱 Open the phone screen</button><button data-cmd="unlock|">🔓 Unlock</button></div>
+   <div class="sub" style="margin:8px 0 2px">Open an app on the phone:</div>${appBtns(b)}
+   <div class="chips" style="margin-top:6px"><button data-tsheet="1">⌨ Type text</button><button data-golisten="${d.id}">🎙 Listen to this phone</button></div>
+   ${pend?`<div class="sub">⏳ ${pend} waiting for the phone… (the first can take up to 2 min, then every ~6 s)</div>`:''}
+   ${sh?`<div class="sub">${esc(sh.did||'screen')} · ${tm(sh.at)} · tap the picture to control it</div><img src="${sh.url}" alt="phone screen" data-ropen="0" class="rthumb">`:''}
+   <details style="margin-top:8px"><summary class="sub">More</summary><div class="chips">${RK.map(k=>`<button data-cmd="key|${k[0]}">${k[1]}</button>`).join('')}${b.robot?'<button class="dng" data-cmd="robotoff|">⏻ Turn remote control off</button>':''}</div>
+   <p class="sub">Unlock works when the phone's screen lock is Swipe or None (Android never lets an app past a PIN / pattern).</p></details></div>`
+   +(ST.rfull?rFull(sh,pend,b):'')+(ST.tsheet?tSheet():'');
 }
-/* v443: full-screen phone view — the screen as big as the browser allows, buttons in a bar under it */
-function rFull(sh,pend){
-  return `<div id="rfs"><div class="rfimg"><img class="rshot" src="${sh.url}" alt="phone screen" draggable="false"></div>
+function rFull(sh,pend,b){
+  return `<div id="rfs"><div class="rftop"><span>${pend?'⏳ waiting for the phone…':sh?esc(sh.did||'screen')+' · '+tm(sh.at):'⏳ getting the screen…'}</span><button data-rfull="0" title="Close">✕ Close</button></div>
+   <div class="rfimg">${sh?`<img class="rshot" src="${sh.url}" alt="phone screen" draggable="false">`:'<div class="sub">The phone sends its screen at its next check-in (up to 2 min the first time).</div>'}</div>
+   <div class="rfst">tap = tap · drag = swipe · hold = long press</div>
    <div class="rfbar"><button data-cmd="key|back" title="Back">◁</button><button data-cmd="key|home" title="Home">○</button><button data-cmd="key|recents" title="Apps open">▢</button>
-   <button data-cmd="shot|" title="New picture">📸</button><button data-unlock="1" title="Wake & unlock">🔓</button><button data-cmd="key|lock" title="Lock screen">🔒</button><button data-rfull="0" title="Close">✕</button></div>
-   <div class="rfst">${pend?'⏳ waiting for the phone…':esc(sh.did||'screen')+' · '+tm(sh.at)} · tap = tap · drag = swipe · hold = long press</div></div>`;
+   <button data-cmd="unlock|" title="Unlock">🔓</button><button data-tsheet="1" title="Type">⌨</button><button data-asheet="1" title="Apps">▦</button><button data-cmd="shot|" title="New picture">⟳</button></div>
+   ${ST.asheet?`<div class="fsheet"><div class="rftop"><b>Open an app</b><button data-asheet="0">✕</button></div>${appBtns(b)}</div>`:''}</div>`;
 }
+function tSheet(){ return `<div class="fsheet tsheet"><div class="rftop"><b>⌨ Type on the phone</b><button data-tsheet="0">✕</button></div>
+   <p class="sub">First tap the text box on the phone screen (so it has the cursor), then write here and Send.</p>
+   <textarea id="rtxt" rows="3" placeholder="text to type">${esc(ST.tdraft||'')}</textarea>
+   <div class="chips" style="margin-top:6px"><button class="pri" data-tsend="1">Send to phone</button><button data-tsheet="0">Cancel</button></div></div>`; }
 async function shotLoad(){ const id=ST.rsel||(ST.devs[0]&&ST.devs[0].id); const c=(ST.rcmds||[]).find(x=>x.blob&&/screen\.jpg/.test(x.result||''));
   if(!c||(ST.shot&&ST.shot.cid===c.cid)) return; let m={}; try{ m=JSON.parse(c.result); }catch(e){}
   const r=await fetch(`${API}/owner/file?cid=${c.cid}&fn=screen.jpg&ct=image/jpeg`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok) return;
@@ -369,9 +400,12 @@ document.addEventListener('pointerup',e=>{ const d=ST.rdown; ST.rdown=null; if(!
   const k=ST.shot.w/d.r.width, cl=(v,m)=>Math.max(0,Math.min(m,Math.round(v*k))), ux=e.clientX-d.r.left, uy=e.clientY-d.r.top, dx=ux-d.x, dy=uy-d.y, dt=Date.now()-d.t, W=ST.shot.w, H=ST.shot.h||1e5;
   if(Math.hypot(dx,dy)<12) robotDo(dt>700?'hold':'tap',cl(d.x,W)+','+cl(d.y,H)).catch(err=>alert(err.message));
   else robotDo('swipe',[cl(d.x,W),cl(d.y,H),cl(ux,W),cl(uy,H),Math.max(150,Math.min(1500,dt))].join(',')).catch(err=>alert(err.message)); });
-document.addEventListener('change',async e=>{ const id=e.target.dataset&&e.target.dataset.keepbox; if(!id) return;   // v445: keep audio files or text only
+document.addEventListener('change',async e=>{ if(e.target.dataset&&e.target.dataset.rushbox){ const on=e.target.checked; ST.typing=false;
+    try{ await api('/owner/set',{id:ST.lv.dev,lv:on?'rush':'manual'}); toast(on?'Starts by itself every day in the rush hours':'Only when you start it'); await load(); await lvLoad(); }catch(err){ alert(err.message); } return; }
+  const id=e.target.dataset&&e.target.dataset.keepbox; if(!id) return; ST.typing=false;   // v445: keep audio files or text only
   const on=e.target.checked; try{ await api('/owner/set',{id,keep:on?Date.now()+3650*864e5:0}); toast(on?'Audio files will be kept (7 days each)':'Text only from now on'); await load(); }catch(err){ alert(err.message); } });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&ST.rfull){ ST.rfull=false; draw(); return; } if(e.target.id==='rtype'&&e.key==='Enter'){ e.preventDefault(); const v=e.target.value; e.target.value=''; e.target.blur(); if(v) robotDo('type',v).catch(err=>alert(err.message)); } });
+document.addEventListener('input',e=>{ if(e.target.id==='rtxt') ST.tdraft=e.target.value; });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&(ST.rfull||ST.tsheet)){ if(ST.tsheet) ST.tsheet=false; else if(ST.asheet) ST.asheet=false; else ST.rfull=false; ST.typing=false; draw(); return; } if(e.target.id==='rtype'&&e.key==='Enter'){ e.preventDefault(); const v=e.target.value; e.target.value=''; e.target.blur(); if(v) robotDo('type',v).catch(err=>alert(err.message)); } });
 
 /* v440: recording hours — lunch and dinner rush (India time) */
 function winHtml(d,c){ const w=(c.win||'').split(',').filter(Boolean), L=(w[0]||'12:30-14:30').split('-'), E=(w[1]||'19:30-21:30').split('-');
@@ -419,7 +453,7 @@ function pgPhones(){
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('button,[data-tab]'); if(!b) return;
+  const b=e.target.closest('button,[data-tab],img[data-ropen]'); if(!b) return;
   const D=b.dataset, SP=setTimeout(()=>{ const x=b.isConnected?b:null; if(x) x.classList.add('ld'); },120);   // a button that takes a moment shows a spinner
   try{ await click1(b,D); } finally{ clearTimeout(SP); b.classList.remove('ld'); }
 });
@@ -450,6 +484,7 @@ async function click1(b,D){
     if(D.aud){ const [dev,id]=D.aud.split('|'); const r=await fetch(`${API}/owner/audio?dev=${dev}&id=${id}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok){ alert('Audio is gone (clips are kept 7 days).'); return; } new Audio(URL.createObjectURL(await r.blob())).play(); return; }
     if(b.id==='delTalk'){ if(b.dataset.sure){ const r=await api('/owner/deltalk',{before:dayStart(biz(Date.now()))}); alert(r.deleted+' pieces deleted.'); load(); } else { b.dataset.sure=1; b.textContent='Tap again: delete'; } return; }
     if(D.lvsel){ ST.lv={dev:D.lvsel,until:0,rows:{}}; draw(); await lvLoad(); return; }
+    if(D.hear!=null){ const on=D.hear==='1'; await api('/owner/hear',{id:ST.lv.dev,on}); ST.lv.hear=on; HEARQ.length=0; if(on){ HEARD.clear(); Object.keys(ST.lv.rows).forEach(k=>HEARD.add(k)); hearUnlock(); } else if(HEARA){ HEARA.pause(); } draw(); return; }
     if(D.lvm){ await api('/owner/set',{id:ST.lv.dev,lv:D.lvm}); toast(D.lvm==='off'?'Live transcripts off for this phone':D.lvm==='rush'?'On every day in the rush hours':'On only when you start it'); await load(); await lvLoad(); return; }
     if(D.lvwin){ const v=['lw0','lw1','lw2','lw3'].map(k=>$(k).value); if(v.some(x=>!/^\d\d:\d\d$/.test(x))) return alert('Fill all four times'); await api('/owner/set',{id:ST.lv.dev,lwin:v[0]+'-'+v[1]+','+v[2]+'-'+v[3]}); toast('Rush hours saved'); await load(); return; }
     if(D.lvspan){ const f=$('lf0').value, t=$('lf1').value; if(!f||!t) return alert('Pick both times');
@@ -460,8 +495,14 @@ async function click1(b,D){
     if(D.rsel){ ST.rsel=D.rsel; ST.rcmds=null; ST.shot=null; draw(); await remoteLoad(); return; }
     if(D.rstop){ await api('/owner/stop',{id:D.rstop}); ST.rlive=0; ST.shot=null; await remoteLoad(); toast('Remote stopped. The phone is back to its normal check-in.'); return; }
     if(D.rtype){ const i=$('rtype'), v=i?i.value:''; if(i) i.value=''; ST.typing=false; if(v) await robotDo('type',v); return; }
-    if(D.rfull!=null){ ST.rfull=D.rfull==='1'; draw(); return; }
+    if(D.rfull!=null){ ST.rfull=D.rfull==='1'; ST.asheet=false; draw(); return; }
+    if(D.ropen!=null){ ST.rfull=true; draw(); if(D.ropen==='1'||!ST.shot) await robotDo('shot',''); return; }
+    if(D.tsheet!=null){ ST.tsheet=D.tsheet==='1'; ST.asheet=false; draw(); if(ST.tsheet) setTimeout(()=>$('rtxt')&&$('rtxt').focus(),50); return; }
+    if(D.asheet!=null){ ST.asheet=D.asheet==='1'; draw(); return; }
+    if(D.tsend){ const v=($('rtxt')||{}).value||''; if(!v.trim()) return; ST.tdraft=''; ST.tsheet=false; ST.typing=false; draw(); await robotDo('type',v); toast('Sent — it appears in the box that had the cursor'); return; }
+    if(D.golisten){ ST.tab='talk'; localStorage.setItem('hayat-phones-tab','talk'); ST.lv={dev:D.golisten,until:0,rows:{}}; draw(); scrollTo(0,0); await lvLoad(); return; }
     if(D.unlock){ const W=(ST.shot&&ST.shot.w)||1080, H=(ST.shot&&ST.shot.h)||2400; await robotDo('key','wake'); await robotDo('swipe',[W>>1,Math.round(H*.85),W>>1,Math.round(H*.3),350].join(',')); toast('Waking the phone and swiping up…'); return; }
+    if(D.cmd&&/^open\|/.test(D.cmd)) ST.asheet=false;
     if(D.cmd){ const [cmd,arg]=D.cmd.split('|'); ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd,arg:arg||''}); await remoteLoad(); return; }
     if(D.files!==undefined){ ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'files',arg:D.files}); await remoteLoad(); return; }
     if(D.get){ ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'get',arg:D.get}); await remoteLoad(); return; }
@@ -479,7 +520,7 @@ document.addEventListener('change',async e=>{
   else if(t.id==='devSel'){ ST.dev=t.value; draw(); }
   else if(t.dataset.app){ try{ await api('/owner/set',{id:t.dataset.app,app:t.value}); load(); }catch(err){ ST.err=err.message; draw(); } }
 });
-document.addEventListener('focusin',e=>{ if(e.target.matches('input')) ST.typing=true; });
+document.addEventListener('focusin',e=>{ if(e.target.matches('input,textarea')) ST.typing=true; });
 document.addEventListener('focusout',()=>{ ST.typing=false; });
 setInterval(()=>{ if(TOK&&ST.liveTo&&Date.now()<ST.liveTo&&document.visibilityState==='visible'&&!ST.typing&&!ST.busy){ load(); if(ST.tab==='remote') remoteLoad(); } },10000);
 async function remoteLoad(){ const id=ST.rsel||(ST.devs[0]&&ST.devs[0].id); if(!id) return; ST.rbusy=true; draw(); try{ const r=await api('/owner/cmds?id='+id); ST.rcmds=r.cmds; }catch(e){ ST.err=e.message; } ST.rbusy=false; draw(); shotLoad().catch(()=>{}); }

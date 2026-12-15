@@ -1807,3 +1807,11 @@ What that means, and what to say if it comes up:
 ## v445 — keep audio = a tick box (every recorded piece), text only when unticked
 - Majid, 16 Dec: recording starts by itself in the rush hours he sets; audio optional — a tick box per phone "Keep audio files" (to check quality while setting up), later text only. talk(): keep = cfg.keep (far-future when ticked, 0 when not) and under AUD_DAY 600 a day — the rush-hour-only audio rule (v442) is gone. Box on the Listen live card and in Phones; live lines get ▶ Play.
 - Audio lives in Cloudflare KV namespace hayat-phones-audio (Majid's account), key <dev>/<piece id>, deleted by itself after 7 days; never on GitHub.
+
+## v446 — phone control simple · hear it live · one place to listen
+- Majid, 16 Dec: scrolling the page swiped the phone (and tapped its keyboard: "mg mo" got typed); unlock unreliable; wants app buttons (WhatsApp, VMENU…), a floating Type box, live sound, and one clear place to start / stop.
+- Phones page tabs: Today · Calls · Messages · Listen · Control · Phones. Control: phone tiles → "📱 Control this phone" (Open the phone screen = shot + full screen, 🔓 Unlock, app buttons from hb.apps with favourites (FAV regex) + 📞 Phone (open|dial), ⌨ Type text sheet with Send, 🎙 Listen to this phone) → 🛠 Phone tools fold (ping, info, files, redump, update). The picture on the page is a look only (.rthumb, tap = full screen); only the full-screen picture (.rshot) sends taps / swipes; page scroll is locked while it is open.
+- Hayat Phones 1.117: cmd unlock = wake, swipe 93%→22% up to twice, says when a PIN / pattern blocks it (KeyguardManager); open|dial = dialer; app list sent from every phone (system apps too, 120 max).
+- Listen card: Start now 10/20/30/60 min or from–to, ■ Stop, ☐ Start by itself every day in the rush hours (+ times), ☐ Keep audio files, 🔊 Hear it live (POST /owner/hear → kv hear:<id> 1 h; pieces kept 10 min in KV when Keep audio is off, page plays each new piece in order, ~15–20 s behind).
+- Owner app Shop phones card: each phone has 🎙 Listen / 📱 Control links (phones.html?tab=…&dev=…).
+- Not possible: hearing / recording phone CALLS — Android blocks call audio for apps since Android 10.

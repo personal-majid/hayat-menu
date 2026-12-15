@@ -589,6 +589,7 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 
 [data-ck="outlook"],[data-ck="fcCheck"],[data-ck="likeCard"],[data-ck="nextCust"],[data-ck="demandAhead"],[data-ck="comingUp"],[data-ck="riderCard"],[data-ck="fcAccCard"],[data-ck="similar"],[data-ck="chFc"]{--cx:var(--c-fc)}
 [data-ck="floor"],[data-ck="newOrders"],[data-ck="kitchens"],[data-ck="unrealized"],[data-ck="lastGap"],[data-ck="shpCard"]{--cx:var(--c-floor)}
+.shpact{display:flex;gap:8px;margin:2px 0 8px 18px}.shpact a{font-size:13px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:inherit}
 .shprow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}.shprow:first-of-type{border-top:0}
 .shpdot{width:10px;height:10px;border-radius:50%;flex:none;background:#2e9d5b}.shpdot.q{background:#c0392b}.shpm{flex:1;min-width:0}.shpm small{opacity:.75;font-size:12px}.shpm .shps{display:block}.shpc{text-align:right;font-size:13px;line-height:1.35;flex:none;max-width:48%}
 [data-ck="newsCard"],[data-ck="trafficCard"],[data-ck="trfPage"],[data-ck="trfNextCard"],[data-ck="fxCard"],[data-ck="compPage"],[data-ck="calPage"],[data-ck="instaCard"],[data-ck="mvPage"],[data-ck="growthPage"]{--cx:var(--c-out)}
@@ -900,7 +901,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v445';
+const BOARD='v446';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5281,7 +5282,8 @@ function shpCard(){ const tok=localStorage.getItem('hayat-phones-own');
       tIn+=X.length; tA+=a; tM+=m; const off=P.concat(d.role==='dining'?['mic','usage']:[]).filter(k=>b[k]===false||b[k]==null).length;
       return `<a class="shprow" href="phones.html"><span class="shpdot ${quiet?'q':'on'}"></span><span class="shpm"><b>${esc(d.name)}</b> <small>${SHP_ROLE[d.role]||esc(d.role||'')}</small>
         <small class="shps">${quiet?`<span class="dn">quiet · last seen ${d.seen?ago(d.seen):'never'}</span>`:'on · seen '+ago(d.seen)}${b.bat!=null?` · 🔋${b.bat}%`:''}${b.bopt===false?' · <span class="dn">battery not unrestricted</span>':''}${b.vn?` · app ${esc(b.vn)}`:''}${b.upd&&b.ver&&b.upd>b.ver?' · <span class="dn">⬆ update waiting</span>':''}${off?` · <span class="dn">${off} setting${off>1?'s':''} off</span>`:''}${b.err?` · <span class="dn">⚠</span>`:''}</small></span>
-        <span class="shpc">${X.length?`<b>${X.length}</b> in · <span class="up">${a} answered</span>${m?` · <span class="dn">${m} not picked</span>`:''}${nb?`<br><span class="dn">🔴 ${nb} never called back</span>`:''}`:'<small>no calls in</small>'}</span></a>`; }).join('');
+        <span class="shpc">${X.length?`<b>${X.length}</b> in · <span class="up">${a} answered</span>${m?` · <span class="dn">${m} not picked</span>`:''}${nb?`<br><span class="dn">🔴 ${nb} never called back</span>`:''}`:'<small>no calls in</small>'}</span></a>
+        <div class="shpact"><a href="phones.html?tab=talk&dev=${d.id}">🎙 Listen</a><a href="phones.html?tab=remote&dev=${d.id}">📱 Control</a></div>`; }).join('');
   const NV=Object.keys(nv).length, pct=tIn?Math.round(tM*100/tIn):0;
   return `<div class="card" data-ck="shpCard"><h2>📞 Shop phones <span class="n">${SHP.devs.length} phone${SHP.devs.length===1?'':'s'}${DAY===bizToday()?' · today':''}</span></h2>
     ${SHP.devs.length?`<p class="sub">${tIn} call${tIn===1?'':'s'} came in · ${tA} answered · <span class="${tM?'dn':''}">${tM} not picked${tIn?` (${pct}%)`:''}</span>${NV?` · <b class="dn">${NV} never called back</b>`:''}</p>${rows}`:'<p class="sub">No phones paired yet — add them in <a href="phones.html">📞 Phones</a> → Phones & setup.</p>'}

@@ -198,15 +198,20 @@ export default {
           if (b.from && b.to) { a = i(b.from); z = i(b.to); if (z <= a || z < now || z - a > 12 * 3600e3) return json(req, { error: 'Pick a "to" time after "from" (at most 12 hours).' }, 400); }
           else { const min = Math.max(0, Math.min(180, Number(b.min) || 0)); z = min ? now + min * 60e3 : 0; }
           await kvSet(db, 'live:' + id, z ? { a, b: z } : 0); if (a <= now) await kvSet(db, 'fast:' + id, z);
+          if (b.hear != null || !z) await kvSet(db, 'hear:' + id, z && b.hear ? z : 0);   // v446: owner wants to HEAR it: pieces kept 10 min so the page can play them
           if (z) { const d = await db.prepare('SELECT cfg FROM devices WHERE id=?').bind(id).first(); const c = JSON.parse((d && d.cfg) || '{}'); if (c.lv === 'off') { c.lv = 'manual'; await db.prepare('UPDATE devices SET cfg=? WHERE id=?').bind(JSON.stringify(c), id).run(); } }
           return json(req, { ok: true, from: a, until: z });
+        }
+        if (p === '/owner/hear') {   // v446: play the sound live: pieces kept 10 min while on (max 1 h)
+          const id = s(b.id, 20); await kvSet(db, 'hear:' + id, b.on ? Date.now() + 3600e3 : 0); return json(req, { ok: true });
         }
         if (p === '/owner/talk') {   // v444: newest transcripts since a time (the live view polls this every few seconds)
           const since = i(url.searchParams.get('since')), dev = s(url.searchParams.get('dev'), 20);
           const r = await db.prepare(`SELECT dev,id,at,sec,lang,text,segs,en,audio FROM talk WHERE at>?${dev ? ' AND dev=?' : ''} ORDER BY at DESC LIMIT 200`).bind(...(dev ? [since, dev] : [since])).all();
           let live = 0, plan = 0;
           if (dev) { const d = await db.prepare('SELECT cfg FROM devices WHERE id=?').bind(dev).first(); const c = JSON.parse((d && d.cfg) || '{}'); live = await liveEnd(db, dev, c, Date.now()); plan = await kvGet(db, 'live:' + dev, 0); }
-          return json(req, { talk: r.results, live, plan, used: await kvGet(db, 'min:' + istDay(Date.now()), 0), cap: DAY_MIN });
+          const hear = dev ? (await kvGet(db, 'hear:' + dev, 0)) > Date.now() : false;
+          return json(req, { talk: r.results, live, plan, hear, used: await kvGet(db, 'min:' + istDay(Date.now()), 0), cap: DAY_MIN });
         }
         if (p === '/owner/live') {   // v440: owner opened a phone live: it checks in every ~6 s for 5 min, no command needed
           await kvSet(db, 'fast:' + s(b.id, 20), Date.now() + 5 * 60e3); return json(req, { ok: true, until: Date.now() + 5 * 60e3 });
@@ -298,8 +303,10 @@ async function talk(env, req, url, dev, cfg) {
   const win = cfg.win || '12:30-14:30,19:30-21:30', aud = await kvGet(db, 'aud:' + day, 0);
   // v445: the owner's tick box decides — ticked = keep the sound of every piece recorded (rush hours or live), else text only
   const keep = cfg.keep && cfg.keep > Date.now() && aud < AUD_DAY ? 1 : 0; void win;
+  const hear = !keep && aud < AUD_DAY && (await kvGet(db, 'hear:' + dev.id, 0)) > Date.now() ? 1 : 0;   // v446: live hearing — 10-minute copy
+  if (hear) { await env.AUD.put(dev.id + '/' + id, buf, { expirationTtl: 600 }); await kvSet(db, 'aud:' + day, aud + 1); }
   if (keep) { await env.AUD.put(dev.id + '/' + id, buf, { expirationTtl: AUDIO_TTL }); await kvSet(db, 'aud:' + day, aud + 1); }
-  await db.prepare('INSERT OR REPLACE INTO talk(dev,id,at,sec,lang,text,audio,app,segs,en) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(dev.id, id, at, sec, lang, text, keep, s(url.searchParams.get('app'), 80), segs, en).run();
+  await db.prepare('INSERT OR REPLACE INTO talk(dev,id,at,sec,lang,text,audio,app,segs,en) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(dev.id, id, at, sec, lang, text, keep || hear, s(url.searchParams.get('app'), 80), segs, en).run();
   await kvSet(db, 'min:' + day, Math.round((used + sec / 60) * 100) / 100);
   return { ok: true, chars: text.length, lang, cfg };
 }

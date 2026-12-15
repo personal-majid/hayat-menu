@@ -64,6 +64,21 @@ public class Robot extends AccessibilityService {
     return false;
   }
 
+  /** v446: wake the screen and swipe the lock away, twice if needed. A PIN / pattern / fingerprint lock stays (Android never lets an app past it). */
+  String unlock() throws InterruptedException {
+    key("wake"); Thread.sleep(900);
+    android.app.KeyguardManager km = getSystemService(android.app.KeyguardManager.class);
+    if (km == null || !km.isKeyguardLocked()) return "screen on, not locked";
+    android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+    ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(m);
+    float w = m.widthPixels, h = m.heightPixels;
+    for (int k = 0; k < 2 && km.isKeyguardLocked(); k++) {
+      swipe(w / 2, h * 0.93f, w / 2, h * 0.22f, 420); Thread.sleep(1100);
+      if (km.isKeyguardLocked() && km.isDeviceSecure()) return "the lock screen asks for a PIN / pattern — set Screen lock to Swipe or None on this phone";
+    }
+    return km.isKeyguardLocked() ? "still locked — try again or swipe on the picture" : "unlocked";
+  }
+
   /** put text into the box that has the cursor */
   boolean type(String text) {
     AccessibilityNodeInfo n = findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
