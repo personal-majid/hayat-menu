@@ -24,6 +24,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.app.AlertDialog;
 
 import org.json.JSONObject;
 
@@ -140,6 +141,7 @@ public class MainActivity extends Activity {
       if (!allSet()) {
         text("You can allow what the app needs now, before the code:", 14, false, MUTE);
         button(wiz ? "⏳ Setting up… (press Back after each screen)" : "▶ Allow everything, step by step", v -> startWizard());
+        nextBox();
       }
       return;
     }
@@ -154,12 +156,13 @@ public class MainActivity extends Activity {
       Button go = button(wiz ? "⏳ Setting up… (press Back after each screen)" : "▶ Set up everything, step by step", v -> startWizard());
       go.setTextSize(17);
     } else text("✅ Everything is allowed. This phone is fully set up.", 15, true, OK);
+    nextBox();
     text("Android must allow these (once):", 16, true, INK);
     row("Call log (who called, missed calls)", has(Manifest.permission.READ_CALL_LOG), "Allow", v -> ask(Manifest.permission.READ_CALL_LOG));
-    row("SMS", has(Manifest.permission.READ_SMS), "Allow", v -> ask(Manifest.permission.READ_SMS));
+    row("SMS", has(Manifest.permission.READ_SMS), "Allow", v -> { if (tries.getOrDefault("sms1", 0) == 0) { tries.put("sms1", 1); ask(Manifest.permission.READ_SMS); } else guideSms(); });
     row("Contacts (is the number saved?)", has(Manifest.permission.READ_CONTACTS), "Allow", v -> ask(Manifest.permission.READ_CONTACTS));
     if (Build.VERSION.SDK_INT >= 33) row("Show its own notification", has(Manifest.permission.POST_NOTIFICATIONS), "Allow", v -> ask(Manifest.permission.POST_NOTIFICATIONS));
-    row("Read notifications (WhatsApp orders)", notesOn(this), "Open", v -> open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false));
+    row("Read notifications (WhatsApp orders)", notesOn(this), "How", v -> guideNotes());
     row("Keep running (battery)", batteryOk(), "Open", v -> open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true));
     row("All files access (owner can fetch files)", Cmd.allFiles(this), "Open", v -> {
       try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); }
@@ -176,8 +179,7 @@ public class MainActivity extends Activity {
       draw();
     }); off.setTextColor(MUTE); }
     row("Install its own updates (owner pushes updates)", Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls(), "Allow", v -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true));
-    row("Remote control (robot: owner sees the screen, taps)", Robot.on(), "Turn on", v -> open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false));
-    if (!Robot.on()) text("Robot: Accessibility → Installed apps / Downloaded apps → Hayat Phones → On → Allow. If it is grey: App info → ⋮ → Allow restricted settings first.", 13, false, MUTE);
+    row("Remote control (robot: owner sees the screen, taps)", Robot.on(), "How", v -> guideRobot());
     if (dining) {
       row("Microphone (table talk)", has(Manifest.permission.RECORD_AUDIO), "Allow", v -> ask(Manifest.permission.RECORD_AUDIO));
       row("App usage (know when the order app is open)", usageOn(this), "Open", v -> open(Settings.ACTION_USAGE_ACCESS_SETTINGS, false));
@@ -244,6 +246,65 @@ public class MainActivity extends Activity {
     text("Also:\n• Mobile data or Wi-Fi must stay on. Data saver: allow Hayat Phones to use data in the background (App info → Mobile data).\n• Do not use \"Force stop\" or clear its data — that stops it until someone opens it again.\n• After an update, open the app once.\n• More help: dontkillmyapp.com shows every brand.", 13, false, MUTE);
   }
 
+  /* ---------- clear steps that stay on screen (a toast vanished after 3 s) ---------- */
+  private static final String UNLOCK = "A. UNLOCK FIRST (once per app)\n"
+      + "1. Tap \"Unlock first\" below. App info for Hayat Phones opens.\n"
+      + "2. Tap ⋮ (three dots, top right corner).\n"
+      + "3. Tap \"Allow restricted settings\" and confirm with your fingerprint / PIN.\n"
+      + "4. Press Back to come back here.\n"
+      + "No ⋮ menu or no such line? Do part B once first: Android shows \"Restricted setting\" — tap OK — and then the line appears in ⋮.\n\n";
+
+  private void guide(String title, String steps, String openLabel, Runnable go) {
+    try {
+      new AlertDialog.Builder(this).setTitle(title).setMessage(steps)
+          .setPositiveButton(openLabel, (d, w) -> go.run())
+          .setNeutralButton("Unlock first", (d, w) -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true))
+          .setNegativeButton("Later", (d, w) -> { wiz = false; draw(); })
+          .setCancelable(false).show();
+    } catch (Exception e) { go.run(); }
+  }
+
+  private String accPath() {
+    String b = brand();
+    if (b.contains("samsung")) return "Tap \"Installed apps\" (older phones: \"Installed services\").";
+    if (b.contains("xiaomi") || b.contains("redmi") || b.contains("poco")) return "Tap \"Downloaded apps\" (some phones: \"Installed services\"). If you land in Settings, go Additional settings → Accessibility.";
+    if (b.contains("vivo") || b.contains("iqoo")) return "Tap \"Downloaded services\" (or \"Installed services\"). On some phones: Shortcuts & accessibility → Accessibility first.";
+    if (b.contains("oppo") || b.contains("realme") || b.contains("oneplus")) return "Tap \"Downloaded apps\" (or \"Installed apps\"). On some phones: Additional settings → Accessibility first.";
+    return "Tap \"Downloaded apps\" (other names: \"Installed apps\", \"Installed services\"). Scroll down if you do not see it.";
+  }
+
+  /** always on screen: the first thing still missing, with full steps and its buttons */
+  private void nextBox() {
+    String t = null, steps = null, lab = null; Runnable go = null;
+    String[] mp = missingPerms();
+    if (mp.length > 0) { t = "Next: allow SMS, call log, contacts"; steps = smsSteps(); lab = "Open App info"; go = () -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); }
+    else if (!notesOn(this)) { t = "Next: notification access"; steps = notesSteps(); lab = "Open notification access"; go = () -> open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false); }
+    else if (!Robot.on()) { t = "Next: remote control (robot)"; steps = robotSteps(); lab = "Open Accessibility"; go = () -> open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false); }
+    else if (!batteryOk()) { t = "Next: keep running (battery)"; steps = "1. Tap the button.\n2. Tap Allow.\n3. Then tap 📖 How this app runs below for your phone's battery steps."; lab = "Allow"; go = () -> open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true); }
+    else if (!installOk()) { t = "Next: allow updates from the owner"; steps = "1. Tap the button.\n2. Switch ON \"Allow from this source\".\n3. Press Back."; lab = "Open"; go = () -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true); }
+    if (t == null) return;
+    LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL);
+    int p = dp(12); c.setPadding(p, p, p, p); c.setBackgroundColor(Color.parseColor("#fff4d6"));
+    TextView h1 = new TextView(this); h1.setText("👉 " + t); h1.setTextSize(18); h1.setTypeface(Typeface.DEFAULT_BOLD); h1.setTextColor(INK); c.addView(h1);
+    TextView b = new TextView(this); b.setText(steps); b.setTextSize(15); b.setTextColor(INK); b.setLineSpacing(0, 1.15f); b.setPadding(0, dp(6), 0, dp(6)); c.addView(b);
+    Button u = new Button(this); u.setText("A. Unlock first (App info → ⋮ → Allow restricted settings)"); u.setAllCaps(false); u.setOnClickListener(v -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true)); c.addView(u);
+    final Runnable g = go; Button o = new Button(this); o.setText("B. " + lab); o.setAllCaps(false); o.setTextSize(17); o.setOnClickListener(v -> g.run()); c.addView(o);
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT); lp.setMargins(0, dp(8), 0, dp(10));
+    box.addView(c, lp);
+  }
+
+  private String robotSteps() { return "Lets the owner see this screen and tap it from the PC.\n\n" + UNLOCK
+        + "B. TURN ON\n1. Tap \"Open Accessibility\".\n2. " + accPath() + "\n3. Tap \"Hayat Phones (remote control)\".\n4. Switch it ON, then tap Allow / OK on the warning.\n5. Press Back until you are in Hayat Phones. The line shows ✅.\n\nSwitch grey, or a \"Restricted setting\" box? Do part A, then B again."; }
+  private String notesSteps() { return "Lets the app log WhatsApp messages and missed WhatsApp calls.\n\n" + UNLOCK
+        + "B. TURN ON\n1. Tap \"Open notification access\".\n2. Find \"Hayat Phones\" in the list and switch it ON.\n3. Tap Allow on the warning.\n4. Press Back to come back here.\n\n"
+        + (brand().contains("samsung") ? "By hand on Samsung: Settings → Notifications → Advanced settings → Notification access." : "By hand: Settings → Apps → Special app access → Notification access."); }
+  private String smsSteps() { return "If Android said \"denied access to SMS\", that is its lock for apps not from the Play Store.\n\n" + UNLOCK
+        + "B. ALLOW\n1. Tap \"Open App info\".\n2. Tap Permissions.\n3. SMS → Allow. Call logs → Allow. Contacts → Allow. Notifications → Allow.\n4. Press Back to come back here."; }
+
+  void guideRobot() { guide("Turn on remote control (robot)", robotSteps(), "Open Accessibility", () -> open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false)); }
+  void guideNotes() { guide("Allow notification access", notesSteps(), "Open notification access", () -> open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false)); }
+  void guideSms() { guide("Allow SMS and call log", smsSteps(), "Open App info", () -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true)); }
+
   /* ---------- set-up wizard: opens each setting Android needs, one after another ---------- */
   private boolean wiz = false;
   private long lastStep = 0;
@@ -275,17 +336,14 @@ public class MainActivity extends Activity {
     lastStep = System.currentTimeMillis();
     String[] mp = missingPerms();
     if (mp.length > 0 && tries.getOrDefault("perms", 0) == 1 && tryStep("perms")) {   // refused straight away (e.g. "App was denied access to SMS"): Android's restricted-settings lock
-      say("Android locked it. Tap ⋮ (top right) → Allow restricted settings → confirm. Then Permissions → allow SMS, Call logs, Contacts. Then press Back.");
-      open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); return; }
+      guideSms(); return; }
     if (mp.length > 0 && tryStep("perms")) { say("Tap Allow on each question (calls, SMS, contacts, notifications)."); requestPermissions(mp, 7); return; }
     if (!notesOn(this) && tryStep("notes")) {
-      if (restricted("notes")) { say("Android blocked it. Tap ⋮ (top right) → Allow restricted settings, then press Back."); open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); return; }
-      say("Find Hayat Phones → turn it ON → Allow. Then press Back."); open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false); return; }
+      guideNotes(); return; }
     if (!batteryOk() && tryStep("battery")) { say("Tap Allow so Android never stops Hayat Phones."); open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true); return; }
     if (!installOk() && tryStep("install")) { say("Turn ON \"Allow from this source\" so the owner can push updates. Then press Back."); open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true); return; }
     if (!Robot.on() && tryStep("robot")) {
-      if (restricted("robot")) { say("Android blocked it. Tap ⋮ (top right) → Allow restricted settings, then press Back."); open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); return; }
-      say("Tap Installed / Downloaded apps → Hayat Phones (remote control) → ON → Allow. Then press Back."); open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false); return; }
+      guideRobot(); return; }
     if (!Cmd.allFiles(this) && tryStep("files")) {
       say("Turn ON \"Allow access to manage all files\". Then press Back.");
       try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); }
