@@ -72,7 +72,8 @@ public class PhoneService extends Service {
   public static void poke(Context c) { PhoneService s = me; if (s != null) s.soon(4000); }
 
   /** the owner is driving this phone from the Phones page: check in every 6 s instead of every 2 min */
-  static volatile long fastUntil = 0;
+  static volatile long fastUntil = 0, liveUntil = 0;   // v444: owner listening live: record any hour, short pieces, send at once
+  static boolean live() { return System.currentTimeMillis() < liveUntil; }
   public static void fastFor(long ms) { fastUntil = Math.max(fastUntil, System.currentTimeMillis() + ms); }
 
   @Override public IBinder onBind(Intent i) { return null; }
@@ -103,7 +104,7 @@ public class PhoneService extends Service {
 
   private void goForeground(boolean ui) {
     int type = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
-    boolean wantMic = dining() && Collect.can(this, Manifest.permission.RECORD_AUDIO) && (ui || micOk);
+    boolean wantMic = Collect.can(this, Manifest.permission.RECORD_AUDIO) && (ui || micOk);
     try {
       if (Build.VERSION.SDK_INT >= 30 && wantMic) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
       if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE, note(), type); else startForeground(NOTE, note());
@@ -162,6 +163,7 @@ public class PhoneService extends Service {
   private static int mins(String t) { String[] x = t.trim().split(":"); return Integer.parseInt(x[0]) * 60 + Integer.parseInt(x[1]); }
 
   private void watchApp() {
+    if (live()) { setRec(micOk); return; }   // live listening: any phone, any hour (mic needs the app opened once since the last restart)
     if (!dining()) { setRec(false); return; }
     JSONObject cfg = Store.get(this).cfg();
     String mode = cfg.optString("rec", "off"), app = cfg.optString("app", "");
@@ -211,7 +213,8 @@ public class PhoneService extends Service {
         String app = fgApp;
         java.io.ByteArrayOutputStream pcm = new java.io.ByteArrayOutputStream(RATE * 2 * CHUNK_SEC);
         int frames = 0, voiced = 0;
-        while (recWanted && frames < CHUNK_SEC * 20) {
+        int piece = live() ? 8 : CHUNK_SEC;                      // live: 8-s pieces so the text shows within ~15 s
+        while (recWanted && frames < piece * 20) {
           int n = ar.read(frame, 0, frame.length);
           if (n <= 0) break;
           double sum = 0;
@@ -222,7 +225,7 @@ public class PhoneService extends Service {
           frames++;
         }
         // keep a piece only when people were talking for at least ~4 s of it
-        if (frames >= 60 && voiced >= 80) saveWav(pcm.toByteArray(), at, frames / 20, app);
+        if (live() ? frames >= 20 && voiced >= 16 : frames >= 60 && voiced >= 80) saveWav(pcm.toByteArray(), at, frames / 20, app);
       }
     } catch (Exception e) {
       lastErr = "rec: " + e.getMessage();
@@ -269,6 +272,7 @@ public class PhoneService extends Service {
         if (r.has("role")) st.put("role", r.optString("role"));   // the owner picks the phone's job on the Phones page
         if (r.has("name")) st.put("name", r.optString("name"));
         if (r.optBoolean("fast")) fastFor(60000);
+        liveUntil = r.optLong("live", 0);
         if (b.n > 0) st.done(b.maxId);
         org.json.JSONArray cmds = r.optJSONArray("cmds");
         if (cmds != null && cmds.length() > 0) Cmd.run(this, cmds, results);   // run what the owner asked for; answers ride the next /up

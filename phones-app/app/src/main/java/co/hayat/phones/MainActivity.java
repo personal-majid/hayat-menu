@@ -177,8 +177,8 @@ public class MainActivity extends Activity {
     }); off.setTextColor(MUTE); }
     row("Install its own updates (owner pushes updates)", Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls(), "Allow", v -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true));
     row("Remote control (robot: owner sees the screen, taps)", Robot.on(), "How", v -> guideRobot());
+    row("Microphone (table talk + live listening)", has(Manifest.permission.RECORD_AUDIO), "Allow", v -> ask(Manifest.permission.RECORD_AUDIO));
     if (dining) {
-      row("Microphone (table talk)", has(Manifest.permission.RECORD_AUDIO), "Allow", v -> ask(Manifest.permission.RECORD_AUDIO));
       row("App usage (know when the order app is open)", usageOn(this), "Open", v -> open(Settings.ACTION_USAGE_ACCESS_SETTINGS, false));
     }
     text("If \"Allow\" does nothing, or Android says \"denied access to SMS\" or \"Restricted setting\": App info → ⋮ (top right) → Allow restricted settings, then come back and tap Allow again.", 13, false, BAD);
@@ -311,7 +311,7 @@ public class MainActivity extends Activity {
     java.util.ArrayList<String> L = new java.util.ArrayList<>();
     L.add(Manifest.permission.READ_CALL_LOG); L.add(Manifest.permission.READ_SMS); L.add(Manifest.permission.READ_CONTACTS);
     if (Build.VERSION.SDK_INT >= 33) L.add(Manifest.permission.POST_NOTIFICATIONS);
-    if ("dining".equals(Store.get(this).role())) L.add(Manifest.permission.RECORD_AUDIO);
+    L.add(Manifest.permission.RECORD_AUDIO);   // v444: every phone, so the owner can listen live on any of them
     java.util.ArrayList<String> out = new java.util.ArrayList<>();
     for (String p : L) if (!has(p)) out.add(p);
     return out.toArray(new String[0]);

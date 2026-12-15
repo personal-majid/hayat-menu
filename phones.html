@@ -43,6 +43,8 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 10px}.pk button{border-radius:12px;text-align:left;padding:8px 10px;line-height:1.3}.pk b{display:block}.pk small{opacity:.8}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#c23}.dot.ok{background:#2a8f4a}
 .empty{color:var(--mute);padding:10px 0}
+.lvl{max-height:60vh;overflow:auto;border-top:1px solid var(--line)}.lvr{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.lvt{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12.5px;min-width:78px}.pk button.on{outline:2px solid var(--ac)}
 #rfs{position:fixed;inset:0;z-index:60;background:#0b0907;display:flex;flex-direction:column;align-items:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 #rfs .rfimg{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
 #rfs .rfimg img{max-width:100%;max-height:100%;object-fit:contain;border-radius:14px;touch-action:none;user-select:none;-webkit-user-drag:none}
@@ -67,7 +69,7 @@ const APK='https://personal-majid.github.io/hayat-menu/apk/hayat-phones.apk';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let TOK=localStorage.getItem('hayat-phones-own')||'';
-const ST={tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false,shot:null,rlive:0,rdown:null};
+const ST={lv:{dev:"",until:0,rows:{}},tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false,shot:null,rlive:0,rdown:null};
 /* v443: one clean menu — 6 items with icons; WhatsApp + SMS live together under Messages */
 const TABS=[['today','Today','◷'],['calls','Calls','✆'],['msg','Messages','✉'],['talk','Table talk','🎙'],['remote','See phone','▣'],['phones','Phones','⚙']];
 const DAYTABS={today:1,calls:1,msg:1,talk:1};
@@ -240,11 +242,49 @@ function talkWhy(){
       [keep,keep?'Audio kept 7 days (▶ Play works)':'Audio NOT kept — only the text. Tap “Keep audio 7 days” to listen']];
     return `<div class="row" style="display:block"><b>${esc(d.name)}</b><div>${L.map(x=>`<div class="sub ${x[0]?'ok':'bad'}">${x[0]?'✓':'✗'} ${esc(x[1])}</div>`).join('')}</div><div class="sub">Only pieces with at least 4 s of speech are kept; quiet moments are skipped. Text comes ~1 min after.</div></div>`; }).join('');
 }
+/* v444: live listening — the owner starts it, the phone records 8-s pieces at any hour and sends them at once;
+   each sentence shows with the clock time it was said (piece start + Whisper's second), language, and an English line. */
+const tms=ms=>new Date(ms).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'});
+function lvLines(){ const L=[]; Object.values(ST.lv.rows).forEach(t=>{ let sg=[]; try{ sg=JSON.parse(t.segs||'[]'); }catch(e){}
+    if(!sg.length&&t.text) sg=[[0,t.text]];
+    sg.forEach((g,k)=>L.push({at:t.at+g[0]*1000,txt:g[1],lang:t.lang,en:k===0?t.en:'',dev:t.dev,id:t.id})); });
+  return L.sort((a,b)=>b.at-a.at); }
+/* v444: when live transcripts run on a phone — Off / only when I start it / rush hours every day — plus start now or from–to */
+function lvPlan(d,on){ const c=(d&&d.cfg)||{}, m=c.lv||'manual', w=(c.lwin||'12:30-14:30,19:30-21:30').split(','), L=(w[0]||'12:30-14:30').split('-'), E=(w[1]||'19:30-21:30').split('-'), P=ST.lv.plan;
+  const pf=P&&P.a>Date.now()?`<div class="sub ok">Planned: ${tm(P.a)} to ${tm(P.b)} today <button data-lvgo="0">✕ cancel</button></div>`:'';
+  return `<div class="sub" style="margin:4px 0">Live transcripts on this phone:</div>
+   <div class="seg"><button data-lvm="off" class="${m==='off'?'on':''}">Off</button><button data-lvm="manual" class="${m==='manual'?'on':''}">When I start it</button><button data-lvm="rush" class="${m==='rush'?'on':''}">Rush hours daily</button></div>
+   ${m==='rush'?`<div class="chips">Lunch <input type="time" id="lw0" value="${L[0]}"> to <input type="time" id="lw1" value="${L[1]}"></div>
+     <div class="chips">Dinner <input type="time" id="lw2" value="${E[0]}"> to <input type="time" id="lw3" value="${E[1]}"> <button data-lvwin="1">Save times</button></div>`:''}
+   ${m==='off'?'<p class="sub">Off: nothing is listened to live on this phone (table talk recording is set separately in Phones).</p>'
+   :`${on?`<div class="chips"><button class="dng" data-lvgo="0">■ Stop now</button><span class="sub" style="align-self:center">on until ${tm(ST.lv.until)}</span></div>`:''}
+   <div class="chips"><span class="sub" style="align-self:center">Start now for</span><button class="pri" data-lvgo="10">10 min</button><button data-lvgo="20">20 min</button><button data-lvgo="30">30 min</button><button data-lvgo="60">1 hour</button></div>
+   <div class="chips"><span class="sub" style="align-self:center">Or today from</span><input type="time" id="lf0"> to <input type="time" id="lf1"> <button data-lvspan="1">Set</button></div>${pf}`}`;
+}
+function lvCard(){
+  const lv=ST.lv, on=lv.until>Date.now(), d=ST.devs.find(x=>x.id===lv.dev), b=(d&&d.hb)||{}, L=lv.dev?lvLines():[];
+  const st=!lv.dev?'':!on?'':!d||Date.now()-d.seen>3*60e3?'<span class="warn">⏳ waiting for the phone to check in (up to 2 min the first time)…</span>'
+    :b.rec?'<span class="ok">● listening now</span>':b.micOk===false?'<span class="bad">Mic not ready — open Hayat Phones once on that phone (Android only lets the mic start after the app was on screen), and allow the Microphone line.</span>'
+    :'<span class="warn">⏳ starting the mic…</span>';
+  return `<div class="card lvc"><h2>🔴 Listen live</h2>
+   <p class="sub">Pick a phone and start. It records in short pieces and the words appear here, newest on top, usually 10–20 s after they are said. Works on any shop phone, any hour. Malayalam, Hindi and English are written out; Manipuri is not known to the speech reader, so it comes out as rough Bengali / Hindi letters.</p>
+   <div class="pk">${ST.devs.map(x=>`<button data-lvsel="${x.id}" class="${lv.dev===x.id?'on':''}"><b><span class="dot ${Date.now()-x.seen<15*60e3?'ok':''}"></span>${esc(x.name)}</b><span class="sub">${esc(ROLE[x.role]||x.role||'')}</span></button>`).join('')}</div>
+   ${lv.dev?lvPlan(d,on)+`
+   <div class="sub" style="margin-bottom:6px">${st} ${lv.used!=null?`· speech minutes used today ${Math.round(lv.used)} of ${lv.cap}`:''}</div>
+   <div class="lvl">${L.length?L.slice(0,300).map(x=>`<div class="lvr"><span class="lvt">${tms(x.at)}</span><div class="m"><span class="tag">${esc(LANG[x.lang]||x.lang||'?')}</span> ${esc(x.txt)}${x.en?`<div class="sub">EN: ${esc(x.en)}</div>`:''}</div></div>`).join('')
+     :'<div class="empty">Nothing heard yet in the last 30 minutes.</div>'}</div>`:''}</div>`;
+}
+async function lvLoad(){ const lv=ST.lv; if(!lv.dev||lv.busy) return; lv.busy=true;
+  try{ const ats=Object.values(lv.rows).map(t=>t.at), since=ats.length?Math.max(...ats)-120e3:Date.now()-30*60e3;
+    const r=await api0('/owner/talk?dev='+lv.dev+'&since='+since); (r.talk||[]).forEach(t=>lv.rows[t.id]=t); lv.until=r.live||0; lv.plan=r.plan&&typeof r.plan==='object'?r.plan:null; lv.used=r.used; lv.cap=r.cap;
+    if(lv.until>Date.now()){ const d=await api0('/owner/devices'); if(d.devices) ST.devs=d.devices; }
+  }catch(e){ ST.err=e.message; } lv.busy=false; if(ST.tab==='talk') draw(); }
+setInterval(()=>{ if(TOK&&ST.tab==='talk'&&ST.lv.dev&&(ST.lv.until>Date.now()||(ST.lv.plan&&ST.lv.plan.b>Date.now()))&&document.visibilityState==='visible'&&!ST.typing) lvLoad(); },4000);
 function pgTalk(){
   const T=ST.data.talk.filter(t=>devOk(t.dev));
   const by={}; T.forEach(t=>{ const l=t.lang||'?'; by[l]=(by[l]||0)+t.sec; });
   const tot=Object.values(by).reduce((a,b)=>a+b,0)||1;
-  return `<div class="card"><h2>🎙 Table talk · ${T.length} pieces · ${Math.round(tot/60)} min</h2>
+  return lvCard()+`<div class="card"><h2>🎙 Table talk · ${T.length} pieces · ${Math.round(tot/60)} min</h2>
    <p class="sub">Dining phones record while the order app is open (set per phone in Phones & setup), skip quiet moments, and turn speech into text. Used today: ${ST.mins} of ${ST.cap} free minutes.</p>
    ${talkWhy()}
    <p class="sub">🖨 <a href="table-notice.html" target="_blank">Table card to print</a> — tells customers the table may be recorded (English + Malayalam).</p>
@@ -405,6 +445,13 @@ async function click1(b,D){
     if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
     if(D.aud){ const [dev,id]=D.aud.split('|'); const r=await fetch(`${API}/owner/audio?dev=${dev}&id=${id}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok){ alert('Audio is gone (clips are kept 7 days).'); return; } new Audio(URL.createObjectURL(await r.blob())).play(); return; }
     if(b.id==='delTalk'){ if(b.dataset.sure){ const r=await api('/owner/deltalk',{before:dayStart(biz(Date.now()))}); alert(r.deleted+' pieces deleted.'); load(); } else { b.dataset.sure=1; b.textContent='Tap again: delete'; } return; }
+    if(D.lvsel){ ST.lv={dev:D.lvsel,until:0,rows:{}}; draw(); await lvLoad(); return; }
+    if(D.lvm){ await api('/owner/set',{id:ST.lv.dev,lv:D.lvm}); toast(D.lvm==='off'?'Live transcripts off for this phone':D.lvm==='rush'?'On every day in the rush hours':'On only when you start it'); await load(); await lvLoad(); return; }
+    if(D.lvwin){ const v=['lw0','lw1','lw2','lw3'].map(k=>$(k).value); if(v.some(x=>!/^\d\d:\d\d$/.test(x))) return alert('Fill all four times'); await api('/owner/set',{id:ST.lv.dev,lwin:v[0]+'-'+v[1]+','+v[2]+'-'+v[3]}); toast('Rush hours saved'); await load(); return; }
+    if(D.lvspan){ const f=$('lf0').value, t=$('lf1').value; if(!f||!t) return alert('Pick both times');
+      const day=biz(Date.now()), at=x=>new Date(day+'T'+x+':00+05:30').getTime(); let a=at(f), z=at(t); if(z<=a) z+=864e5; if(a<Date.now()-60e3&&z>Date.now()) a=Date.now();
+      const r=await api('/owner/listen',{id:ST.lv.dev,from:a,to:z}); if(r.error) return alert(r.error); toast('Set: '+f+' to '+t); await lvLoad(); return; }
+    if(D.lvgo!=null){ const r=await api('/owner/listen',{id:ST.lv.dev,min:Number(D.lvgo)}); ST.lv.until=r.until||0; toast(r.until?'Listening — the phone starts within a minute or two':'Stopped'); await lvLoad(); return; }
     if(D.msg){ ST.msg=D.msg; draw(); return; }
     if(D.rsel){ ST.rsel=D.rsel; ST.rcmds=null; ST.shot=null; draw(); await remoteLoad(); return; }
     if(D.rstop){ await api('/owner/stop',{id:D.rstop}); ST.rlive=0; ST.shot=null; await remoteLoad(); toast('Remote stopped. The phone is back to its normal check-in.'); return; }

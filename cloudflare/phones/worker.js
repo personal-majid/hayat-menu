@@ -8,7 +8,7 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 
 const ORIGINS = ['https://personal-majid.github.io', 'http://localhost:8125', 'http://localhost:8791', 'http://127.0.0.1:8791'];
-const WHISPER = '@cf/openai/whisper-large-v3-turbo';
+const WHISPER = '@cf/openai/whisper-large-v3-turbo', M2M = '@cf/meta/m2m100-1.2b';
 const PROMPT = 'Hayat Fish and Mandi restaurant, Kerala. Waiter and customer talk in Malayalam, English, Hindi or Manipuri. Mandi, alfaham, broast, porotta, kuzhimandi, king fish, juice, lime, bill, parcel.';
 const DAY_MIN = 240;            // most minutes of talk turned to text a day (Workers AI free limit)
 const AUDIO_TTL = 7 * 86400;
@@ -18,6 +18,15 @@ function inWinAt(win, at) {        // "12:30-14:30,19:30-21:30" in India time
   return String(win).split(',').some(w => { const [a, b] = w.split('-').map(t => { const [h, mi] = t.split(':').map(Number); return h * 60 + mi; }); return a <= b ? m >= a && m < b : m >= a || m < b; });
 }    // a kept clip disappears after 7 days
 
+/* v444: is live listening on for a phone right now? 'off' = never; 'rush' = inside cfg.lwin every day;
+   plus a one-off span the owner starts (now for N min, or from–to) kept in kv live:<id> {a, b}. Returns the end time or 0. */
+async function liveEnd(db, id, cfg, now) {
+  if (cfg.lv === 'off') return 0;
+  const o = await kvGet(db, 'live:' + id, 0), a = typeof o === 'object' && o ? o.a : 0, b = typeof o === 'object' && o ? o.b : Number(o) || 0;
+  if (b > now && a <= now) return b;
+  if (cfg.lv === 'rush' && inWinAt(cfg.lwin || '12:30-14:30,19:30-21:30', now)) return now + Math.min(10, (cfg.hb || 2) + 1) * 60e3;   // good until the next check-in
+  return 0;
+}
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS owners(tok TEXT PRIMARY KEY, name TEXT, at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS devices(id TEXT PRIMARY KEY, tok TEXT UNIQUE, name TEXT, role TEXT, at INTEGER, seen INTEGER, hb TEXT, cfg TEXT)`,
@@ -35,7 +44,9 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS cmds_dev ON cmds(dev,at)`,
 ];
 let READY = false;
-async function ready(db) { if (READY) return; await db.batch(SCHEMA.map(s => db.prepare(s))); READY = true; }
+async function ready(db) { if (READY) return; await db.batch(SCHEMA.map(s => db.prepare(s)));
+  for (const c of ['segs TEXT', 'en TEXT']) { try { await db.prepare('ALTER TABLE talk ADD COLUMN ' + c).run(); } catch (e) { } }   // v444: timestamps + English, added once
+  READY = true; }
 
 const rnd = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(b => b.toString(16).padStart(2, '0')).join(''); };
 const code6 = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 1000000).padStart(6, '0'); };
@@ -167,6 +178,8 @@ export default {
           if (b.keep != null) cfg.keep = i(b.keep);
           if (b.hb != null) cfg.hb = Math.max(1, Math.min(60, i(b.hb) || 2));   // v440: normal check-in every n minutes (owner picks; free tier)
           if (b.win != null) cfg.win = /^(\d{2}:\d{2}-\d{2}:\d{2})(,\d{2}:\d{2}-\d{2}:\d{2}){0,3}$/.test(String(b.win)) ? String(b.win) : '';   // recording hours (India time), '' = any time           // keep audio until this time (ms), 0 = text only
+          if (b.lv != null) { cfg.lv = ['off', 'rush', 'manual'].includes(b.lv) ? b.lv : 'manual'; if (cfg.lv === 'off') await kvSet(db, 'live:' + s(b.id, 20), 0); }   // v444 live transcripts
+          if (b.lwin != null && /^(\d{2}:\d{2}-\d{2}:\d{2})(,\d{2}:\d{2}-\d{2}:\d{2}){0,3}$/.test(String(b.lwin))) cfg.lwin = String(b.lwin);
           if (b.name != null) await db.prepare('UPDATE devices SET name=? WHERE id=?').bind(s(b.name, 40), b.id).run();
           if (b.role != null && ['cashier', 'delivery', 'dining', 'other'].includes(b.role)) { await db.prepare('UPDATE devices SET role=? WHERE id=?').bind(b.role, b.id).run(); if (b.role === 'dining' && cfg.app == null) { cfg.app = ''; cfg.keep = 0; } }
           await db.prepare('UPDATE devices SET cfg=? WHERE id=?').bind(JSON.stringify(cfg), b.id).run();
@@ -178,6 +191,22 @@ export default {
           await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind(cid, s(b.id, 20), s(b.cmd, 20), s(b.arg, 300), Date.now(), 'queued').run();
           await kvSet(db, 'fast:' + s(b.id, 20), Date.now() + 5 * 60e3);   // the owner is driving: that phone checks in every few seconds for 5 min
           return json(req, { cid });
+        }
+        if (p === '/owner/listen') {   // v444: live listening — the phone records 8-s pieces any hour and sends them at once, text shows on the page
+          const id = s(b.id, 20), now = Date.now();
+          let a = now, z = 0;
+          if (b.from && b.to) { a = i(b.from); z = i(b.to); if (z <= a || z < now || z - a > 12 * 3600e3) return json(req, { error: 'Pick a "to" time after "from" (at most 12 hours).' }, 400); }
+          else { const min = Math.max(0, Math.min(180, Number(b.min) || 0)); z = min ? now + min * 60e3 : 0; }
+          await kvSet(db, 'live:' + id, z ? { a, b: z } : 0); if (a <= now) await kvSet(db, 'fast:' + id, z);
+          if (z) { const d = await db.prepare('SELECT cfg FROM devices WHERE id=?').bind(id).first(); const c = JSON.parse((d && d.cfg) || '{}'); if (c.lv === 'off') { c.lv = 'manual'; await db.prepare('UPDATE devices SET cfg=? WHERE id=?').bind(JSON.stringify(c), id).run(); } }
+          return json(req, { ok: true, from: a, until: z });
+        }
+        if (p === '/owner/talk') {   // v444: newest transcripts since a time (the live view polls this every few seconds)
+          const since = i(url.searchParams.get('since')), dev = s(url.searchParams.get('dev'), 20);
+          const r = await db.prepare(`SELECT dev,id,at,sec,lang,text,segs,en,audio FROM talk WHERE at>?${dev ? ' AND dev=?' : ''} ORDER BY at DESC LIMIT 200`).bind(...(dev ? [since, dev] : [since])).all();
+          let live = 0, plan = 0;
+          if (dev) { const d = await db.prepare('SELECT cfg FROM devices WHERE id=?').bind(dev).first(); const c = JSON.parse((d && d.cfg) || '{}'); live = await liveEnd(db, dev, c, Date.now()); plan = await kvGet(db, 'live:' + dev, 0); }
+          return json(req, { talk: r.results, live, plan, used: await kvGet(db, 'min:' + istDay(Date.now()), 0), cap: DAY_MIN });
         }
         if (p === '/owner/live') {   // v440: owner opened a phone live: it checks in every ~6 s for 5 min, no command needed
           await kvSet(db, 'fast:' + s(b.id, 20), Date.now() + 5 * 60e3); return json(req, { ok: true, until: Date.now() + 5 * 60e3 });
@@ -238,7 +267,8 @@ async function up(env, db, dev, b, cfg) {
   const q = await db.prepare('SELECT cid,cmd,arg FROM cmds WHERE dev=? AND state=? ORDER BY at LIMIT 20').bind(dev.id, 'queued').all();
   if (q.results.length) await db.prepare(`UPDATE cmds SET state='sent' WHERE dev=? AND state='queued'`).bind(dev.id).run();
   const fast = (await kvGet(db, 'fast:' + dev.id, 0)) > Date.now();
-  return { ok: true, n: st.length - 1, cfg, cmds: q.results, fast, role: dev.role, name: dev.name };
+  const live = await liveEnd(db, dev.id, cfg, Date.now());
+  return { ok: true, n: st.length - 1, cfg, cmds: q.results, fast, role: dev.role, name: dev.name, live };
 }
 
 async function talk(env, req, url, dev, cfg) {
@@ -256,12 +286,19 @@ async function talk(env, req, url, dev, cfg) {
   try { r = await env.AI.run(WHISPER, { audio: b64, task: 'transcribe', vad_filter: true, initial_prompt: PROMPT }); }
   catch (e) { return { ok: false, error: 'AI: ' + String(e.message || e).slice(0, 200), cfg }; }
   const text = s(r && r.text, 4000).trim(), lang = s(r && r.transcription_info && r.transcription_info.language, 8);
+  // v444: each sentence with its second inside the piece, so the page can show the clock time it was said
+  const segs = JSON.stringify(((r && r.segments) || []).filter(x => x && String(x.text || '').trim()).slice(0, 80).map(x => [Math.round((x.start || 0) * 10) / 10, s(String(x.text).trim(), 400)]));
+  // Malayalam / Hindi (and Manipuri, which Whisper does not know and writes as Bengali or Hindi letters) also get an English line
+  let en = '';
+  if (text && /^(ml|hi|bn|ta|te|kn|mr|ur|as|ne)$/.test(lang)) {
+    try { const t = await env.AI.run(M2M, { text: text.slice(0, 1500), source_lang: lang, target_lang: 'en' }); en = s(t && t.translated_text, 2000).trim(); } catch (e) { }
+  }
   // v442: audio is kept only inside the rush hours (cfg.win, default lunch + dinner) and at most AUD_DAY clips a day,
   // so the free KV limit (1,000 writes a day, shared with pulled files and screen pictures) is never reached. Text is always kept.
   const win = cfg.win || '12:30-14:30,19:30-21:30', aud = await kvGet(db, 'aud:' + day, 0);
   const keep = cfg.keep && cfg.keep > Date.now() && inWinAt(win, at) && aud < AUD_DAY ? 1 : 0;
   if (keep) { await env.AUD.put(dev.id + '/' + id, buf, { expirationTtl: AUDIO_TTL }); await kvSet(db, 'aud:' + day, aud + 1); }
-  await db.prepare('INSERT OR REPLACE INTO talk(dev,id,at,sec,lang,text,audio,app) VALUES(?,?,?,?,?,?,?,?)').bind(dev.id, id, at, sec, lang, text, keep, s(url.searchParams.get('app'), 80)).run();
+  await db.prepare('INSERT OR REPLACE INTO talk(dev,id,at,sec,lang,text,audio,app,segs,en) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(dev.id, id, at, sec, lang, text, keep, s(url.searchParams.get('app'), 80), segs, en).run();
   await kvSet(db, 'min:' + day, Math.round((used + sec / 60) * 100) / 100);
   return { ok: true, chars: text.length, lang, cfg };
 }
