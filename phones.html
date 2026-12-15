@@ -147,8 +147,12 @@ function draw(){
   if(!TOK) h+=setupOwner();
   else if(!ST.data) h+='<div class="empty">Loading…</div>';
   else h+=({today:pgToday,calls:pgCalls,msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
-  $('main').innerHTML=h;
+  if(h!==LASTMAIN&&!PDOWN){ $('main').innerHTML=h; LASTMAIN=h; } else if(PDOWN) REDRAW=true;   // v446b: no redraw while a finger / mouse is down, and none when nothing changed (taps were lost)
 }
+let LASTMAIN='', PDOWN=false, REDRAW=false;
+document.addEventListener('pointerdown',()=>{ PDOWN=true; },true);
+document.addEventListener('pointerup',()=>{ setTimeout(()=>{ PDOWN=false; if(REDRAW){ REDRAW=false; draw(); } },350); },true);
+document.addEventListener('pointercancel',()=>{ PDOWN=false; },true);
 
 /* v436: sign in with the SAME name + office code as the owner app. A browser where the owner app is signed in
    (localStorage hayat-owner-me) gets in by itself. The old owner claim / invite code stay under "Other ways". */
