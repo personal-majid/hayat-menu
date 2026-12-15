@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     h.removeCallbacksAndMessages(null);
     h.postDelayed(new Runnable() { @Override public void run() { draw(); h.postDelayed(this, 2500); } }, 2500);
     if (wiz) h.postDelayed(this::nextStep, 900);   // back from a settings screen: on to the next one
+    else if (Store.get(this).l("wiz0", 0) == 0 && !allSet()) { Store.get(this).put("wiz0", 1); h.postDelayed(this::startWizard, 1200); }   // first open: start the set-up by itself
   }
 
   @Override protected void onPause() { super.onPause(); h.removeCallbacksAndMessages(null); }
@@ -136,6 +137,10 @@ public class MainActivity extends Activity {
       box.addView(code);
       button("Pair this phone", v -> pair(code.getText().toString().trim()));
       if (msg.length() > 0) text(msg, 15, false, BAD);
+      if (!allSet()) {
+        text("You can allow what the app needs now, before the code:", 14, false, MUTE);
+        button(wiz ? "⏳ Setting up… (press Back after each screen)" : "▶ Allow everything, step by step", v -> startWizard());
+      }
       return;
     }
 
