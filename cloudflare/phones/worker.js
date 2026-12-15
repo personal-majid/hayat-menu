@@ -88,6 +88,15 @@ export default {
         await db.prepare('INSERT INTO owners(tok,name,at) VALUES(?,?,?)').bind(tok, s(b.name, 40) || 'Owner', Date.now()).run();
         return json(req, { tok });
       }
+      // v438: a phone joins by itself, no code (Majid, 15 Dec: "we shall never ask for code"; security later). The owner sets its job on the Phones page.
+      if (p === '/join' && req.method === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        const role = ['cashier', 'delivery', 'dining', 'other'].includes(b.role) ? b.role : 'other';
+        const id = 'd' + rnd(4), tok = 'p_' + rnd(24), model = s(b.model, 60);
+        const cfg = role === 'dining' ? { rec: 'off', app: '', keep: 0 } : { rec: 'off' };
+        await db.prepare('INSERT INTO devices(id,tok,name,role,at,seen,hb,cfg) VALUES(?,?,?,?,?,?,?,?)').bind(id, tok, s(b.name, 40) || model || 'New phone', role, Date.now(), Date.now(), JSON.stringify({ model }), JSON.stringify(cfg)).run();
+        return json(req, { tok, id, name: s(b.name, 40) || model || 'New phone', role, cfg });
+      }
       if (p === '/pair' && req.method === 'POST') {
         const b = await req.json().catch(() => ({})); const c = s(b.code, 6);
         const r = await db.prepare('SELECT * FROM pair WHERE code=? AND until>?').bind(c, Date.now()).first();
@@ -151,6 +160,7 @@ export default {
           if (b.app != null) cfg.app = s(b.app, 120);
           if (b.keep != null) cfg.keep = i(b.keep);           // keep audio until this time (ms), 0 = text only
           if (b.name != null) await db.prepare('UPDATE devices SET name=? WHERE id=?').bind(s(b.name, 40), b.id).run();
+          if (b.role != null && ['cashier', 'delivery', 'dining', 'other'].includes(b.role)) { await db.prepare('UPDATE devices SET role=? WHERE id=?').bind(b.role, b.id).run(); if (b.role === 'dining' && cfg.app == null) { cfg.app = ''; cfg.keep = 0; } }
           await db.prepare('UPDATE devices SET cfg=? WHERE id=?').bind(JSON.stringify(cfg), b.id).run();
           return json(req, { cfg });
         }
@@ -211,7 +221,7 @@ async function up(env, db, dev, b, cfg) {
   const q = await db.prepare('SELECT cid,cmd,arg FROM cmds WHERE dev=? AND state=? ORDER BY at LIMIT 20').bind(dev.id, 'queued').all();
   if (q.results.length) await db.prepare(`UPDATE cmds SET state='sent' WHERE dev=? AND state='queued'`).bind(dev.id).run();
   const fast = (await kvGet(db, 'fast:' + dev.id, 0)) > Date.now();
-  return { ok: true, n: st.length - 1, cfg, cmds: q.results, fast };
+  return { ok: true, n: st.length - 1, cfg, cmds: q.results, fast, role: dev.role, name: dev.name };
 }
 
 async function talk(env, req, url, dev, cfg) {

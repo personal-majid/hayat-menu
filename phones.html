@@ -300,17 +300,15 @@ function pgPhones(){
         <div class="chips" style="margin-top:6px"><button data-keep="${d.id}" class="${keep?'on':''}">${keep?'Keeping audio until '+new Date(c.keep).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'Keep audio for 7 days (trial)'}</button></div>
         <div class="sub">Text is always kept. Audio only during the trial, and each clip deletes itself after 7 days.</div></div>`;
     }
+    x+=`<div class="chips" style="margin-top:8px"><span class="sub" style="align-self:center">This phone is for:</span>${['cashier','delivery','dining','other'].map(r=>`<button data-role="${d.id}|${r}" class="${d.role===r?'on':''}">${ROLE[r]}</button>`).join('')}</div>`;
     x+=`<div class="chips" style="margin-top:8px"><button data-ren="${d.id}">Rename</button><button class="dng" data-rm="${d.id}">Remove (tap twice)</button></div></div>`;
     return x;
   }).join('');
   return `<div class="card"><h2>＋ Add a phone</h2>
-    <p class="sub">1) On the phone, install <a href="${APK}">hayat-phones.apk</a> (allow "install unknown apps"). 2) Pick what the phone is for and make a code here. 3) Type the code in Hayat Phones on that phone and tick every line it lists.</p>
-    <select id="newRole"><option value="cashier">Cashier phone</option><option value="delivery">Delivery orders phone</option><option value="dining">Dining area phone</option><option value="other">Other</option></select>
-    <input id="newName" placeholder="Name, e.g. Delivery 1"> <button class="pri" id="mkCode">Make a code</button>
-    ${ST.code?`<div class="code">${ST.code.code}</div><div class="sub" style="text-align:center">${ST.code.kind==='owner'?'Owner invite':'For '+esc(ST.code.name||ST.code.role)} · works until ${tm(ST.code.until)}</div>`:''}</div>
+    <p class="sub">On the phone, open <a href="apk.html"><b>apk.html</b></a>, install Hayat Phones and open it. No code: it shows up here by itself within a minute. Then tap what the phone is for (Cashier · Delivery orders · Dining area).</p></div>
     ${rows||'<div class="card empty">No phones yet.</div>'}
     <div class="card"><h2>Before recording table talk</h2><p class="sub">Tell the staff, and put a small sign at the tables, e.g. "Conversations at the table may be recorded to improve our service." India's data-protection law (DPDP Act 2023) expects people to be told when their personal data is collected. Recording is only on for the phones and times you switch on here, and the phone shows "🎙 Recording" in its notification.</p></div>
-    <div class="card"><h2>Another owner</h2><p class="sub">Make a code, then on their browser open this page and use "owner invite code".</p><button id="mkOwn">Make an owner invite</button></div>`;
+`;
 }
 
 /* ---------- events ---------- */
@@ -330,6 +328,7 @@ document.addEventListener('click',async e=>{
     if(b.id==='useInv'){ const r=await fetch(API+'/pair',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:$('invCode').value.trim(),name:'Owner'})}).then(r=>r.json()); if(r.tok&&r.owner){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); load(); } else { ST.err=r.error||'That is a phone code, not an owner code.'; draw(); } return; }
     if(b.id==='mkCode'){ const role=$('newRole').value, name=$('newName').value.trim()||ROLE[role]; const r=await api('/owner/pair',{role,name}); ST.code={...r,role,name}; draw(); return; }
     if(b.id==='mkOwn'){ const r=await api('/owner/pair',{kind:'owner'}); ST.code={...r,kind:'owner'}; ST.tab='phones'; draw(); scrollTo(0,0); return; }
+    if(D.role){ const [id,role]=D.role.split('|'); const d=ST.devs.find(x=>x.id===id); const o={id,role}; if(d&&/^(Samsung|Xiaomi|Redmi|POCO|vivo|OPPO|realme|OnePlus|motorola|Google|Nokia|New phone)/i.test(d.name||'')) o.name=ROLE[role]+' · '+(d.name||''); await api('/owner/set',o); load(); return; }
     if(D.rec){ const [id,rec]=D.rec.split('|'); await api('/owner/set',{id,rec}); load(); return; }
     if(D.keep){ const d=ST.devs.find(x=>x.id===D.keep); const on=d.cfg.keep&&d.cfg.keep>Date.now(); await api('/owner/set',{id:D.keep,keep:on?0:Date.now()+7*864e5}); load(); return; }
     if(D.ren){ const n=prompt('New name for this phone'); if(n){ await api('/owner/set',{id:D.ren,name:n}); load(); } return; }

@@ -131,15 +131,12 @@ public class MainActivity extends Activity {
       button("⬇ Download the update", v -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Upd.APK))); } catch (Exception e) { msg = e.getMessage(); } });
     }
 
-    if (!st.paired()) {
-      text("Shop phone log. Calls, SMS and notifications on this phone go to the owner's Phones page.\n\nOn the owner app: More → 📞 Phones → ＋ Add a phone. Type the 6-digit code here.", 15, false, MUTE);
-      EditText code = new EditText(this);
-      code.setHint("6-digit code"); code.setInputType(InputType.TYPE_CLASS_NUMBER); code.setTextSize(24);
-      box.addView(code);
-      button("Pair this phone", v -> pair(code.getText().toString().trim()));
-      if (msg.length() > 0) text(msg, 15, false, BAD);
+    if (!st.paired()) {   // v438: no code — the phone joins by itself; the owner picks its job on the Phones page
+      text("Connecting this phone to the owner's Phones page…", 16, true, INK);
+      if (msg.length() > 0) { text(msg, 15, false, BAD); button("Try again", v -> join()); }
+      else if (!joining) h.post(this::join);
       if (!allSet()) {
-        text("You can allow what the app needs now, before the code:", 14, false, MUTE);
+        text("While it connects, allow what the app needs:", 14, false, MUTE);
         button(wiz ? "⏳ Setting up… (press Back after each screen)" : "▶ Allow everything, step by step", v -> startWizard());
         nextBox();
       }
@@ -202,8 +199,8 @@ public class MainActivity extends Activity {
     button("Send now", v -> { PhoneService.start(this, true); PhoneService.poke(this); });
     button("Check for an update", v -> { msg = "Checking…"; new Thread(() -> { Upd.check(this, true); msg = Upd.waiting(this) ? "" : "You have the newest version (" + Upd.mineName(this) + ")."; runOnUiThread(this::draw); }).start(); });
     if (msg.length() > 0) text(msg, 14, false, MUTE);
-    Button un = button("Unpair (hold)", v -> msg = "Hold the button to unpair.");
-    un.setOnLongClickListener(v -> { st.put("tok", ""); draw(); return true; });
+    Button un = button("Connect again as a new phone (hold)", v -> msg = "Hold the button to connect again.");
+    un.setOnLongClickListener(v -> { st.put("tok", ""); msg = ""; draw(); return true; });
   }
 
   private boolean showGuide = false;
@@ -372,20 +369,19 @@ public class MainActivity extends Activity {
     switch (r) { case "cashier": return "Cashier phone"; case "delivery": return "Delivery orders phone"; case "dining": return "Dining area phone"; default: return r; }
   }
 
-  private void pair(String code) {
-    if (code.length() != 6) { msg = "The code has 6 digits."; draw(); return; }
-    msg = "Pairing…"; draw();
+  private boolean joining = false;
+  private void join() {
+    if (joining) return; joining = true; msg = "";
     new Thread(() -> {
       Store st = Store.get(this);
       try {
-        JSONObject r = Net.postJson(st.url() + "/pair", null, new JSONObject().put("code", code).put("model", Build.MANUFACTURER + " " + Build.MODEL));
-        if (r.has("tok") && !r.optBoolean("owner")) {
+        JSONObject r = Net.postJson(st.url() + "/join", null, new JSONObject().put("model", Build.MANUFACTURER + " " + Build.MODEL));
+        if (r.has("tok")) {
           st.put("tok", r.getString("tok")); st.put("name", r.optString("name")); st.put("role", r.optString("role"));
           st.put("cfg", r.optJSONObject("cfg") == null ? "{}" : r.getJSONObject("cfg").toString());
-          msg = "";
-        } else msg = r.optBoolean("owner") ? "That is an owner code, not a phone code." : r.optString("error", "Could not pair");
-      } catch (Exception e) { msg = "No connection: " + e.getMessage(); }
-      runOnUiThread(() -> { getCurrentFocus(); if (getCurrentFocus() != null) getCurrentFocus().clearFocus(); draw(); if (Store.get(this).paired()) { PhoneService.start(this, true); h.postDelayed(this::startWizard, 800); } });
+        } else msg = r.optString("error", "Could not connect");
+      } catch (Exception e) { msg = "No internet? " + e.getMessage(); }
+      runOnUiThread(() -> { joining = false; draw(); if (Store.get(this).paired()) { PhoneService.start(this, true); if (!wiz && !allSet()) h.postDelayed(this::startWizard, 800); } });
     }).start();
   }
 }

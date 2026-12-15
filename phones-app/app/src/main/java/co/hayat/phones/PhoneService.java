@@ -247,9 +247,11 @@ public class PhoneService extends Service {
         JSONObject body = new JSONObject().put("calls", b.calls).put("sms", b.sms).put("notes", b.notes).put("hb", hb());
         if (results.length() > 0) { body.put("results", results); results = new org.json.JSONArray(); }
         JSONObject r = Net.postJson(st.url() + "/up", st.tok(), body);
-        if (r.optInt("_status") == 401) { lastErr = r.optString("error"); return; }
+        if (r.optInt("_status") == 401) { lastErr = "Removed on the Phones page. Open the app to connect again."; st.put("tok", ""); return; }
         if (!r.optBoolean("ok")) { lastErr = r.optString("error", "send failed"); return; }
         if (r.has("cfg")) st.put("cfg", r.getJSONObject("cfg").toString());
+        if (r.has("role")) st.put("role", r.optString("role"));   // the owner picks the phone's job on the Phones page
+        if (r.has("name")) st.put("name", r.optString("name"));
         if (r.optBoolean("fast")) fastFor(60000);
         if (b.n > 0) st.done(b.maxId);
         org.json.JSONArray cmds = r.optJSONArray("cmds");
