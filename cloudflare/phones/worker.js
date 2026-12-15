@@ -158,7 +158,9 @@ export default {
           const cfg = { ...JSON.parse(d.cfg || '{}') };
           if (b.rec != null) cfg.rec = ['off', 'app', 'on'].includes(b.rec) ? b.rec : 'off';
           if (b.app != null) cfg.app = s(b.app, 120);
-          if (b.keep != null) cfg.keep = i(b.keep);           // keep audio until this time (ms), 0 = text only
+          if (b.keep != null) cfg.keep = i(b.keep);
+          if (b.hb != null) cfg.hb = Math.max(1, Math.min(60, i(b.hb) || 2));   // v440: normal check-in every n minutes (owner picks; free tier)
+          if (b.win != null) cfg.win = /^(\d{2}:\d{2}-\d{2}:\d{2})(,\d{2}:\d{2}-\d{2}:\d{2}){0,3}$/.test(String(b.win)) ? String(b.win) : '';   // recording hours (India time), '' = any time           // keep audio until this time (ms), 0 = text only
           if (b.name != null) await db.prepare('UPDATE devices SET name=? WHERE id=?').bind(s(b.name, 40), b.id).run();
           if (b.role != null && ['cashier', 'delivery', 'dining', 'other'].includes(b.role)) { await db.prepare('UPDATE devices SET role=? WHERE id=?').bind(b.role, b.id).run(); if (b.role === 'dining' && cfg.app == null) { cfg.app = ''; cfg.keep = 0; } }
           await db.prepare('UPDATE devices SET cfg=? WHERE id=?').bind(JSON.stringify(cfg), b.id).run();
@@ -170,6 +172,9 @@ export default {
           await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind(cid, s(b.id, 20), s(b.cmd, 20), s(b.arg, 300), Date.now(), 'queued').run();
           await kvSet(db, 'fast:' + s(b.id, 20), Date.now() + 5 * 60e3);   // the owner is driving: that phone checks in every few seconds for 5 min
           return json(req, { cid });
+        }
+        if (p === '/owner/live') {   // v440: owner opened a phone live: it checks in every ~6 s for 5 min, no command needed
+          await kvSet(db, 'fast:' + s(b.id, 20), Date.now() + 5 * 60e3); return json(req, { ok: true, until: Date.now() + 5 * 60e3 });
         }
         if (p === '/owner/stop') {   // v439: owner stops driving: the phone goes back to its normal 2-minute check-in, queued commands are dropped
           const id = s(b.id, 20);

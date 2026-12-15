@@ -141,16 +141,31 @@ public class PhoneService extends Service {
     @Override public void run() {
       n++;
       try { watchApp(); } catch (Exception e) { lastErr = "watch: " + e.getMessage(); }
-      if (n % 40 == 0 || (System.currentTimeMillis() < fastUntil && n % 2 == 0)) soon(0);
+      int every = Math.max(1, Math.min(60, Store.get(PhoneService.this).cfg().optInt("hb", 2))) * 20;   // owner's check-in setting (minutes → 3-s ticks)
+      if (n % every == 0 || (System.currentTimeMillis() < fastUntil && n % 2 == 0)) soon(0);
       main.postDelayed(this, 3000);
     }
   };
+
+  /** "12:30-14:30,19:30-21:30" in India time; empty = any time */
+  static boolean inWin(String win) {
+    if (win == null || win.length() == 0) return true;
+    java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata"));
+    int m = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE);
+    for (String w : win.split(",")) {
+      try { String[] p = w.split("-"); int a = mins(p[0]), b = mins(p[1]);
+        if (a <= b ? (m >= a && m < b) : (m >= a || m < b)) return true; } catch (Exception e) { }
+    }
+    return false;
+  }
+  private static int mins(String t) { String[] x = t.trim().split(":"); return Integer.parseInt(x[0]) * 60 + Integer.parseInt(x[1]); }
 
   private void watchApp() {
     if (!dining()) { setRec(false); return; }
     JSONObject cfg = Store.get(this).cfg();
     String mode = cfg.optString("rec", "off"), app = cfg.optString("app", "");
     boolean want;
+    if (!inWin(cfg.optString("win", ""))) { setRec(false); return; }   // owner's recording hours (lunch / dinner rush)
     if ("on".equals(mode)) want = true;
     else if ("app".equals(mode) && app.length() > 0) {
       fgApp = foreground();

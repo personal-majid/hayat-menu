@@ -117,6 +117,7 @@ function draw(){
     <select id="devSel"><option value="">All phones</option>${ST.devs.map(d=>`<option value="${d.id}" ${ST.dev===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select>
     <button id="reload">${ST.busy?'…':'↻'}</button>`:'';
   let h=ST.err?`<div class="err">⚠ ${esc(ST.err)}</div>`:'';
+  if(TOK&&ST.liveTo&&Date.now()<ST.liveTo){ const d=ST.devs.find(x=>x.id===ST.liveId); h+=`<div class="sub ok" style="background:#e5f4ea;padding:7px 10px;border-radius:9px;margin-bottom:8px">● Live: ${esc(d?d.name:'phone')} checks in every ~6 s · last check-in ${d?ago(d.seen):'—'} · page refreshes every 10 s · ${Math.ceil((ST.liveTo-Date.now())/60e3)} min left</div>`; }
   if(!TOK) h+=setupOwner();
   else if(!ST.data) h+='<div class="empty">Loading…</div>';
   else h+=({today:pgToday,calls:pgCalls,wa:pgWa,sms:pgSms,talk:pgTalk,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
@@ -305,6 +306,19 @@ document.addEventListener('pointerup',e=>{ const d=ST.rdown; ST.rdown=null; if(!
   else robotDo('swipe',[cl(d.x,W),cl(d.y,H),cl(ux,W),cl(uy,H),Math.max(150,Math.min(1500,dt))].join(',')).catch(err=>alert(err.message)); });
 document.addEventListener('keydown',e=>{ if(e.target.id==='rtype'&&e.key==='Enter'){ e.preventDefault(); const v=e.target.value; e.target.value=''; e.target.blur(); if(v) robotDo('type',v).catch(err=>alert(err.message)); } });
 
+/* v440: recording hours — lunch and dinner rush (India time) */
+function winHtml(d,c){ const w=(c.win||'').split(',').filter(Boolean), L=(w[0]||'12:30-14:30').split('-'), E=(w[1]||'19:30-21:30').split('-');
+  return `<div style="margin-top:8px"><b>When to record</b>
+   <div class="chips" style="margin-top:6px"><button data-winall="${d.id}" class="${w.length?'':'on'}">Any time</button><button data-winrush="${d.id}" class="${w.length?'on':''}">Only lunch &amp; dinner rush</button></div>
+   ${w.length?`<div class="chips"><span class="sub" style="align-self:center">Lunch</span><input type="time" id="wl0${d.id}" value="${L[0]}"><span>–</span><input type="time" id="wl1${d.id}" value="${L[1]}"></div>
+   <div class="chips"><span class="sub" style="align-self:center">Dinner</span><input type="time" id="we0${d.id}" value="${E[0]}"><span>–</span><input type="time" id="we1${d.id}" value="${E[1]}"><button class="pri" data-winsave="${d.id}">Save hours</button></div>
+   <div class="sub">Records only between these times (India time). Now: ${esc(c.win)}</div>`:'<div class="sub">Records whenever the mode above says. Tip: lunch and dinner rush only saves the free 240 minutes a day.</div>'}</div>`; }
+/* v440: how often the phone checks in (free tier: 100,000 requests a day for every phone together) */
+function hbHtml(d,c){ const hb=c.hb||2, all=ST.devs.reduce((t,x)=>t+1440/((x.cfg&&x.cfg.hb)||2),0), live=d.id===ST.liveId&&Date.now()<ST.liveTo;
+  return `<div style="margin-top:8px"><b>Check-in</b> <span class="sub">· calls and messages arrive within seconds anyway; this is the heartbeat</span>
+   <div class="chips" style="margin-top:6px">${[1,2,5,15,30].map(m=>`<button data-hb="${d.id}|${m}" class="${hb===m?'on':''}">every ${m} min</button>`).join('')}
+   <button class="${live?'on':'pri'}" data-live="${d.id}">${live?'● Live · '+Math.ceil((ST.liveTo-Date.now())/60e3)+' min left':'🔴 Go live (5 min)'}</button></div>
+   <div class="sub">All phones together ≈ ${Math.round(all).toLocaleString('en-IN')} check-ins a day of 100,000 free. Live = every ~6 s for 5 min, then back to normal by itself.</div></div>`; }
 function pgPhones(){
   const rows=ST.devs.map(d=>{
     const b=d.hb||{}, c=d.cfg||{}, old=Date.now()-d.seen>15*60e3;
@@ -321,8 +335,10 @@ function pgPhones(){
         ${[['off','Off'],['app','While an app is open'],['on','Always (while the phone is on)']].map(m=>`<button data-rec="${d.id}|${m[0]}" class="${(c.rec||'off')===m[0]?'on':''}">${m[1]}</button>`).join('')}</div>
         ${c.rec==='app'?`<label class="sub">App that starts it: <select data-app="${d.id}"><option value="">— pick —</option>${apps.map(a=>`<option value="${esc(a.p)}" ${a.p===c.app?'selected':''}>${esc(a.n)}</option>`).join('')}${c.app&&!apps.some(a=>a.p===c.app)?`<option selected value="${esc(c.app)}">${esc(c.app)}</option>`:''}</select></label>${apps.length?'':'<div class="sub">The app list arrives a minute after the phone is paired.</div>'}`:''}
         <div class="chips" style="margin-top:6px"><button data-keep="${d.id}" class="${keep?'on':''}">${keep?'Keeping audio until '+new Date(c.keep).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'Keep audio for 7 days (trial)'}</button></div>
-        <div class="sub">Text is always kept. Audio only during the trial, and each clip deletes itself after 7 days.</div></div>`;
+        <div class="sub">Text is always kept. Audio only during the trial, and each clip deletes itself after 7 days.</div>
+        ${winHtml(d,c)}</div>`;
     }
+    x+=hbHtml(d,c);
     x+=`<div class="chips" style="margin-top:8px"><span class="sub" style="align-self:center">This phone is for:</span>${['cashier','delivery','dining','other'].map(r=>`<button data-role="${d.id}|${r}" class="${d.role===r?'on':''}">${ROLE[r]}</button>`).join('')}</div>`;
     x+=`<div class="chips" style="margin-top:8px"><button data-ren="${d.id}">Rename</button><button class="dng" data-rm="${d.id}">Remove (tap twice)</button></div></div>`;
     return x;
@@ -356,6 +372,11 @@ async function click1(b,D){
     if(b.id==='mkOwn'){ const r=await api('/owner/pair',{kind:'owner'}); ST.code={...r,kind:'owner'}; ST.tab='phones'; draw(); scrollTo(0,0); return; }
     if(D.role){ const [id,role]=D.role.split('|'); const d=ST.devs.find(x=>x.id===id); const o={id,role}; if(d&&/^(Samsung|Xiaomi|Redmi|POCO|vivo|OPPO|realme|OnePlus|motorola|Google|Nokia|New phone)/i.test(d.name||'')) o.name=ROLE[role]+' · '+(d.name||''); await api('/owner/set',o); load(); return; }
     if(D.rec){ const [id,rec]=D.rec.split('|'); await api('/owner/set',{id,rec}); load(); return; }
+    if(D.hb){ const [id,hb]=D.hb.split('|'); await api('/owner/set',{id,hb:+hb}); await load(); toast('Check-in every '+hb+' min — the phone picks it up at its next check-in.'); return; }
+    if(D.live){ await api('/owner/live',{id:D.live}); ST.liveId=D.live; ST.liveTo=Date.now()+5*60e3; draw(); toast('Live for 5 min: the page refreshes every 10 s.'); return; }
+    if(D.winall){ await api('/owner/set',{id:D.winall,win:''}); await load(); return; }
+    if(D.winrush){ await api('/owner/set',{id:D.winrush,win:'12:30-14:30,19:30-21:30'}); await load(); return; }
+    if(D.winsave){ const i=D.winsave, v=k=>($(k+i)||{}).value||''; const w=v('wl0')+'-'+v('wl1')+','+v('we0')+'-'+v('we1'); await api('/owner/set',{id:i,win:w}); ST.typing=false; await load(); toast('Recording hours saved: '+w); return; }
     if(D.keep){ const d=ST.devs.find(x=>x.id===D.keep); const on=d.cfg.keep&&d.cfg.keep>Date.now(); await api('/owner/set',{id:D.keep,keep:on?0:Date.now()+7*864e5}); load(); return; }
     if(D.ren){ const n=prompt('New name for this phone'); if(n){ await api('/owner/set',{id:D.ren,name:n}); load(); } return; }
     if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
@@ -383,6 +404,7 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('focusin',e=>{ if(e.target.matches('input')) ST.typing=true; });
 document.addEventListener('focusout',()=>{ ST.typing=false; });
+setInterval(()=>{ if(TOK&&ST.liveTo&&Date.now()<ST.liveTo&&document.visibilityState==='visible'&&!ST.typing&&!ST.busy){ load(); if(ST.tab==='remote') remoteLoad(); } },10000);
 async function remoteLoad(){ const id=ST.rsel||(ST.devs[0]&&ST.devs[0].id); if(!id) return; ST.rbusy=true; draw(); try{ const r=await api('/owner/cmds?id='+id); ST.rcmds=r.cmds; }catch(e){ ST.err=e.message; } ST.rbusy=false; draw(); shotLoad().catch(()=>{}); }
 setInterval(()=>{ if(TOK&&ST.tab==='remote'&&Date.now()-ST.rlive<5*60e3&&document.visibilityState==='visible'&&!ST.typing&&!ST.rbusy) remoteLoad(); },3000);
 setInterval(()=>{ if(TOK&&document.visibilityState==='visible'&&!ST.typing){ if(ST.tab==='remote') remoteLoad(); else if(ST.day===biz(Date.now())) load(); } },15000);
