@@ -71,6 +71,19 @@ details>summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:14px
 .vrow small{color:var(--muted);font-weight:500;white-space:nowrap}
 tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 .units{display:flex;gap:5px;flex-wrap:wrap} .units button{padding:8px 11px}
+
+@media(min-width:900px){
+  .wrap{max-width:1060px;grid-template-columns:1fr 1fr;align-items:start}
+  nav.tabs{grid-column:1/-1;max-width:460px}
+  .warn,.card.full{grid-column:1/-1}
+  .savebar{position:static;border:0;background:transparent;padding:8px 0 0;grid-column:1/-1;justify-content:flex-start}
+  .savebar .btn{max-width:240px}
+  body{padding-bottom:0}
+  .sbox{max-width:560px}
+  input,select,.pick{font-size:16px}
+  .audit .big{font-size:26px}
+}
+@media(min-width:1200px){ .wrap{max-width:1160px} }
 </style></head><body>
 <header><a href="./hub.html" title="all apps" aria-label="all apps" style="text-decoration:none;font-size:20px;line-height:1;padding:2px 6px 2px 0">⌂</a><h1>💵 Day close</h1><span class="sp"></span><span class="chip" id="who">…</span></header>
 <main class="wrap" id="app"><div class="note">Loading…</div></main>
@@ -202,7 +215,7 @@ function balanceTab(){ const ds=Object.keys(CB).filter(d=>CB[d]&&CB[d].cash!=nul
   return `<div class="card"><h2>Money with us now</h2>${latest?`<div class="tot"><div>Cash<b>${rs(+latest.cash||0)}</b></div><div>GPay / bank<b>${rs(+latest.gpay||0)}</b></div><div>Total<b>${rs((+latest.cash||0)+(+latest.gpay||0))}</b></div></div><p class="note">End of ${esc(nice(ds[0]))}.</p>`:'<p class="note">No closing saved yet. Close a day first.</p>'}</div>
     <div class="card"><h2>Spends</h2><div class="tot"><div>This week<b>${rs(sWk)}</b></div><div>This month<b>${rs(sMo)}</b></div><div>Last month<b>${rs(sLm)}</b></div></div>
       ${GM.length?`<table>${GM.map(([g,aa])=>`<tr><td>${esc(g)}</td><td style="width:42%"><div class="bar" style="width:${Math.max(3,aa/gmax*100).toFixed(0)}%"></div></td><td class="r">${rs(aa)}</td></tr>`).join('')}</table>`:'<p class="note">No spends entered this month yet.</p>'}</div>
-    <div class="card"><h2>Balance sheet · day by day</h2><table><tr><th>Day</th><th class="r">Cash</th><th class="r">GPay</th><th class="r">Total</th><th class="r">Change</th><th class="r">Off</th></tr>${rows||'<tr><td colspan="6"><span class="note">No days saved yet.</span></td></tr>'}</table>
+    <div class="card full"><h2>Balance sheet · day by day</h2><table><tr><th>Day</th><th class="r">Cash</th><th class="r">GPay</th><th class="r">Total</th><th class="r">Change</th><th class="r">Off</th></tr>${rows||'<tr><td colspan="6"><span class="note">No days saved yet.</span></td></tr>'}</table>
       <p class="note">Tap a day to open and edit it. <b>Off</b> = short (−) or extra (+) vs sales − spends; ✓ means it matched.</p></div>`; }
 
 function render(){ const s=window.scrollY;
