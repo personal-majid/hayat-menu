@@ -417,6 +417,60 @@ def read_payments(src, m: Masters, day: str, start_hour: int) -> dict:
     return out
 
 
+def read_balances(src, m: Masters, day: str, start_hour: int) -> dict:
+    """The day's cash position, straight from VMENU - READ ONLY.
+
+    svr_counterstatusparent: one row per counter open->close. openingbalance is
+    the float at open; closingbalance is what VMENU EXPECTS at close; enteredamount
+    is what the cashier actually counted and typed (= cash + card + credit, and it
+    becomes the next day's opening). short/over = counted - expected.
+    svr_daystatus: when the business day was opened and closed.
+    Counter cycles open around noon and close after midnight, so the whole cycle
+    sits inside one business day window [day 05:00, next day 05:00)."""
+    base = dt.datetime.strptime(day, "%Y-%m-%d")
+    lo = base.replace(hour=start_hour, minute=0, second=0, microsecond=0)
+    hi = lo + dt.timedelta(days=1)
+    q = src.q
+    counters = []
+    if src.has("svr_counterstatusparent"):
+        for r in q("SELECT * FROM svr_counterstatusparent WHERE opentime >= %s AND opentime < %s ORDER BY opentime", (lo, hi)):
+            opn = n(r.get("openingbalance"))
+            exp = n(r.get("closingbalance"))       # what VMENU expects in the drawer at close
+            cnt = n(r.get("enteredamount"))        # what the cashier counted and entered
+            closed = n(r.get("statusflag")) == 0 and r.get("closetime")
+            diff = round((cnt or 0) - (exp or 0), 2) if (closed and cnt is not None and exp is not None) else None
+            counters.append({
+                "id": r.get("id"), "counter": n(r.get("counterid")), "by": m.who(r.get("employeeid")),
+                "open": iso(r.get("opentime")), "close": iso(r.get("closetime")),
+                "status": "closed" if closed else "open",
+                "opening": opn, "expected": exp if closed else None, "counted": cnt if closed else None,
+                "cash": n(r.get("entered_cash")), "card": n(r.get("entered_card")), "credit": n(r.get("entered_credit")),
+                "cashIn": n(r.get("entered_cashin")), "cashOut": n(r.get("entered_cashout")),
+                "diff": diff, "reason": (str(r.get("short_reason") or "").strip() or None),
+            })
+    dayst = None
+    if src.has("svr_daystatus"):
+        rows = q("SELECT * FROM svr_daystatus WHERE dayopendate >= %s AND dayopendate < %s ORDER BY dayopendate DESC LIMIT 1", (lo, hi))
+        if rows:
+            r = rows[0]
+            dayst = {"open": iso(r.get("dayopendate")), "close": iso(r.get("dayclosingdate")),
+                     "status": "open" if n(r.get("dayopenstatus")) == 1 else "closed", "by": m.who(r.get("userid"))}
+
+    def tot(f, only_closed=False):
+        vals = [c[f] for c in counters if c.get(f) is not None and (not only_closed or c["status"] == "closed")]
+        return round(sum(vals), 2) if vals else None
+
+    bal = {"counters": counters, "day": dayst,
+           "opening": tot("opening"), "expected": tot("expected", True), "counted": tot("counted", True),
+           "cash": tot("cash", True), "card": tot("card", True), "credit": tot("credit", True),
+           "open": sum(1 for c in counters if c["status"] == "open"),
+           "closed": sum(1 for c in counters if c["status"] == "closed")}
+    exp, cnt = bal["expected"], bal["counted"]
+    bal["diff"] = round((cnt or 0) - (exp or 0), 2) if (exp is not None and cnt is not None) else None
+    bal["ver"] = rec_hash(bal)
+    return bal
+
+
 def read_drafts(src, m: Masters) -> dict:
     """A purchase still on the entry screen - typed, not yet saved with a
     supplier and due date. VMENU parks it in temp tables; we show it at once."""
@@ -632,6 +686,7 @@ def run_day(cfg, src, m, day: str, db, with_open: bool) -> dict:
     purchases = read_purchases(src, m, day, cfg.getint("vmenu", "day_start_hour", fallback=5)) if spend_due else dict(havep)
     payments = read_payments(src, m, day, cfg.getint("vmenu", "day_start_hour", fallback=5)) if spend_due else {k: v for k, v in havet.items() if not v.get("deleted")}
     drafts = read_drafts(src, m) if (spend_due and with_open) else None
+    balances = read_balances(src, m, day, cfg.getint("vmenu", "day_start_hour", fallback=5)) if spend_due else doc.get("balances")
     if spend_due:
         doc["spendAt"] = now
     if drafts is not None and drafts != doc.get("drafts", {}):
@@ -695,15 +750,21 @@ def run_day(cfg, src, m, day: str, db, with_open: bool) -> dict:
                 "paymentCount": sum(1 for t in havet.values() if not t.get("deleted")),
                 "paidOut": round(sum((t.get("amount") or 0) for t in havet.values() if t.get("flow") == "out" and not t.get("deleted")), 2),
                 "paidIn": round(sum((t.get("amount") or 0) for t in havet.values() if t.get("flow") == "in" and not t.get("deleted")), 2)})
+    bal_changed = False
+    if balances is not None and balances.get("ver") != (doc.get("balances") or {}).get("ver"):
+        doc["balances"] = balances
+        bal_changed = True
     doc["schema"] = SCHEMA
     save_local(doc)
     top = {k: doc[k] for k in ("day", "updatedAt", "count", "settled", "open", "revenue", "purchaseCount", "purchaseTotal",
                                "paymentCount", "paidOut", "paidIn")}
-    if (changed or changedp or changedt or gone) and db is not None:
+    if (changed or changedp or changedt or gone or bal_changed) and db is not None:
         ref = db.collection("vm_daylog").document(day)
         # the summary merges; each changed record REPLACES its map, so a bill
         # that went open -> settled does not keep stale open-only fields online
         ref.set(top, merge=True, timeout=30)
+        if bal_changed:
+            ref.update({"balances": doc.get("balances")}, timeout=30)
         paths = {}
         if gone:
             from google.cloud import firestore as gcf
@@ -725,6 +786,11 @@ def run_day(cfg, src, m, day: str, db, with_open: bool) -> dict:
         db.collection("vm_meta").document("days").set({"days": {day: {
             "rev": top["revenue"], "bills": top["settled"], "open": top["open"], "paidOut": top["paidOut"],
             "purchases": top["purchaseTotal"], "close": closure(have),
+            "bal": ({"opening": doc["balances"].get("opening"), "expected": doc["balances"].get("expected"),
+                     "counted": doc["balances"].get("counted"), "cash": doc["balances"].get("cash"),
+                     "card": doc["balances"].get("card"), "credit": doc["balances"].get("credit"),
+                     "diff": doc["balances"].get("diff"), "dayStatus": (doc["balances"].get("day") or {}).get("status")}
+                    if doc.get("balances") else None),
             "hours": hourly(have, cfg.getint("vmenu", "day_start_hour", fallback=5)), "updatedAt": now}}}, merge=True, timeout=30)
     if with_open and db is not None:
         push_masters(db, m)
@@ -797,6 +863,44 @@ def wipe(cfg) -> int:
     return 0
 
 
+def run_commands(cfg, src, db):
+    """Read-only remote queries from the owner app (the "ping from anywhere" tool).
+    A query is dropped into Firestore svc_cmd/{id} = {sql, token, limit, status:'new'};
+    we run it on the READ-ONLY VMENU login and write the answer to svc_result/{id}.
+    Never writes to VMENU. Guarded by a shared token kept in config.ini [remote]."""
+    if db is None:
+        return
+    token = (cfg.get("remote", "token", fallback="") or "").strip()
+    if not token:
+        return
+    now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        docs = list(db.collection("svc_cmd").limit(25).stream(timeout=20))
+    except Exception as e:
+        LOG.warning("svc_cmd read failed: %s", e)
+        return
+    for d in docs:
+        c = d.to_dict() or {}
+        if c.get("status") != "new":
+            continue
+        try:
+            if str(c.get("token") or "") != token:
+                body = {"id": d.id, "ok": False, "error": "wrong token", "at": now}
+            else:
+                cols, rows, note = src.query_readonly(c.get("sql"), cap=c.get("limit") or 500, timeout_s=15)
+                body = {"id": d.id, "ok": True, "cols": cols, "rows": rows, "rowCount": len(rows),
+                        "note": note, "sql": str(c.get("sql") or "")[:500], "at": now}
+                if len(json.dumps(VS.jsonable(body), default=str)) > 300000:
+                    body = {"id": d.id, "ok": False, "error": "result too big (>300 KB) - use a tighter LIMIT or fewer columns", "at": now}
+        except Exception as e:
+            body = {"id": d.id, "ok": False, "error": str(e)[:400], "at": now}
+        try:
+            db.collection("svc_result").document(d.id).set(VS.jsonable(body), timeout=30)
+            d.reference.update({"status": "done", "doneAt": now}, timeout=30)
+        except Exception as e:
+            LOG.warning("svc_result write failed: %s", e)
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["tick", "day", "backfill", "check", "wipe", "sync"])
@@ -843,6 +947,10 @@ def main(argv):
                 for day in drift(src, (t - dt.timedelta(days=3)).strftime("%Y-%m-%d"), (t - dt.timedelta(days=1)).strftime("%Y-%m-%d")):
                     LOG.warning("spends moved: rebuilding %s", day)
                     print(run_day(cfg, src, m, day, db, False))
+            try:
+                run_commands(cfg, src, db)            # read-only remote queries (owner app DB tool)
+            except Exception as e:
+                LOG.warning("remote commands failed: %s", e)
         elif a.cmd == "day":
             day = a.arg or today_business(start_hour)
             print(run_day(cfg, src, m, day, db, day == today_business(start_hour)))

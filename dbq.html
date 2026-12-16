@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hayat · Service & database tool</title>
+<style>
+ :root{--ink:#2b2116;--mut:#7a6a55;--line:#e3d8c3;--card:#fffaf0;--accent:#8a6d1a;--ok:#2f7d32;--bad:#b3261e}
+ *{box-sizing:border-box}
+ body{margin:0;background:#f5f0e4;color:var(--ink);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;padding:14px;max-width:1000px;margin:0 auto}
+ h1{font-size:20px;margin:6px 0 2px} .sub{color:var(--mut);font-size:13px}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0}
+ h2{font-size:16px;margin:0 0 8px} ol{padding-left:20px} li{margin:7px 0}
+ code,kbd{background:#efe6d3;padding:1px 6px;border-radius:5px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+ .tok{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+ input,textarea,select{font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;color:var(--ink);width:100%}
+ textarea{min-height:92px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+ button{font:inherit;border:0;border-radius:999px;padding:9px 16px;background:var(--accent);color:#fff;cursor:pointer}
+ button.g{background:#efe6d3;color:var(--ink)} button:disabled{opacity:.5;cursor:default}
+ .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+ .chips button{background:#efe6d3;color:var(--ink);font-size:13px;padding:7px 12px}
+ .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px;max-height:160px;overflow:auto}
+ .scroll{overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fff;max-height:60vh}
+ table{border-collapse:collapse;width:100%;font-size:13px}
+ th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;white-space:nowrap;vertical-align:top}
+ th{position:sticky;top:0;background:#f3ead6}
+ .ok{color:var(--ok)} .bad{color:var(--bad)} .pill{display:inline-block;background:#efe6d3;border-radius:999px;padding:2px 9px;font-size:12px;margin-left:6px}
+ details summary{cursor:pointer;font-weight:600}
+ a{color:var(--accent)}
+</style></head><body>
+<p class="sub"><a href="owner.html">‹ Owner app</a></p>
+<h1>🛠 Service &amp; database tool</h1>
+<p class="sub">Deploy the read-only service updates on the shop PC, then run any database query from anywhere. <b>Read-only — nothing here can change the VMENU database.</b></p>
+
+<div class="card">
+<h2>① Set your tool password</h2>
+<p class="sub">A shared secret. Put the same value on the shop PC (step ②) and keep it here. It only lets you run read-only queries.</p>
+<div class="tok">
+  <input id="tok" placeholder="tool password" style="max-width:420px">
+  <button class="g" id="gen">Generate</button>
+  <button class="g" id="save">Save here</button>
+  <span id="tokst" class="sub"></span>
+</div>
+</div>
+
+<details class="card"><summary>② Deploy the updates on the shop PC (one time) — open this page there and follow it</summary>
+<ol>
+<li><b>Update the code.</b> In your <code>hayat-menu</code> folder, double-click <code>PULL.bat</code>. Wait for “Now at …”.</li>
+<li><b>Turn on the query tool.</b> Open <code>hayat-menu\local-service\config.ini</code> in Notepad and paste these two lines at the very end, then Save:
+<div class="mono" id="cfgblk">[remote]
+token = (set your password above first)</div></li>
+<li><b>Apply now.</b> Double-click <code>hayat-menu\local-service\daylog-now.bat</code>. It prints one line and closes.</li>
+<li><b>Check it’s healthy.</b> Double-click <code>daylog-status.bat</code> — it should say the task is Ready and “local vs Firebase” matches.</li>
+</ol>
+<p class="sub"><b>If <code>PULL.bat</code> fails</b>, replace these two files by hand (save into <code>hayat-menu\local-service\</code>, overwriting):
+<a id="dl1" href="#" target="_blank">daylog.py</a> · <a id="dl2" href="#" target="_blank">vmenu_sync.py</a>. Nothing else changed.</p>
+<p class="sub">What this adds: <b>daily opening / closing / cash / card / short balances</b> (shown on the owner Cash tab) and <b>this read-only query tool</b>. Both only read VMENU.</p>
+</details>
+
+<div class="card">
+<h2>③ Run a query</h2>
+<div class="chips row">
+  <button data-q="SHOW TABLES">List tables</button>
+  <button data-q="SELECT table_name, table_rows, ROUND(data_length/1048576,1) AS data_mb, ROUND(index_length/1048576,1) AS idx_mb FROM information_schema.tables WHERE table_schema=DATABASE() ORDER BY data_length DESC LIMIT 40">Biggest tables</button>
+  <button data-q="SELECT ROUND(SUM(data_length+index_length)/1048576,1) AS db_mb, COUNT(*) AS tables FROM information_schema.tables WHERE table_schema=DATABASE()">DB size</button>
+  <button data-q="SHOW COLUMNS FROM svr_inv_purchase_item_parent">Purchase header cols</button>
+  <button data-q="SELECT * FROM svr_counterstatusparent ORDER BY opentime DESC LIMIT 10">Last 10 counter closes</button>
+  <button data-q="SELECT * FROM svr_supplerparent">Suppliers</button>
+</div>
+<textarea id="sql" placeholder="SELECT ... (SELECT / SHOW / DESCRIBE / EXPLAIN only)"></textarea>
+<div class="row">
+  <label class="sub">Max rows <input id="lim" type="number" value="500" style="width:90px"></label>
+  <button id="run">▶ Run</button>
+  <span id="runst" class="sub"></span>
+</div>
+<div id="out"></div>
+</div>
+
+<script type="module">
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore, doc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const CFG = { apiKey:"AIzaSyA48aGGeEvg9lyVzeTX5fPIA21SrMZQPn8", authDomain:"h-menu.firebaseapp.com", projectId:"h-menu", storageBucket:"h-menu.firebasestorage.app" };
+const app = getApps().length ? getApp() : initializeApp(CFG);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const RAW = 'https://raw.githubusercontent.com/personal-majid/hayat-menu/main/local-service/';
+$('dl1').href = RAW+'daylog.py'; $('dl2').href = RAW+'vmenu_sync.py';
+
+let TOK = localStorage.getItem('hayat-dbq-token') || '';
+$('tok').value = TOK;
+function cfgBlock(){ $('cfgblk').textContent = '[remote]\ntoken = ' + ($('tok').value.trim() || '(set your password above first)'); }
+cfgBlock();
+$('tok').oninput = cfgBlock;
+$('gen').onclick = () => { const a=new Uint8Array(18); crypto.getRandomValues(a); $('tok').value='hayat-'+[...a].map(x=>x.toString(16).padStart(2,'0')).join(''); cfgBlock(); };
+$('save').onclick = () => { TOK=$('tok').value.trim(); localStorage.setItem('hayat-dbq-token',TOK); $('tokst').textContent='saved on this device'; };
+
+document.querySelectorAll('.chips button').forEach(b => b.onclick = () => { $('sql').value = b.dataset.q; });
+
+let busy=false;
+async function run(){
+  const sql=$('sql').value.trim(); if(!sql) return;
+  TOK=$('tok').value.trim();
+  if(!TOK){ $('runst').innerHTML='<span class="bad">Set a tool password first.</span>'; return; }
+  if(busy) return; busy=true; $('run').disabled=true;
+  localStorage.setItem('hayat-dbq-token',TOK);
+  const id='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  $('out').innerHTML=''; $('runst').textContent='sent — waiting for the shop PC (it checks every minute)…';
+  let done=false;
+  const stop=onSnapshot(doc(db,'svc_result',id), s=>{ if(!s.exists()||done) return; done=true; stop(); busy=false; $('run').disabled=false; show(s.data()); });
+  const timer=setTimeout(()=>{ if(done) return; done=true; stop(); busy=false; $('run').disabled=false; $('runst').innerHTML='<span class="bad">No answer in 4 min. Is the service running on the shop PC (daylog-status.bat) and the token the same?</span>'; }, 240000);
+  try{ await setDoc(doc(db,'svc_cmd',id), { sql, token:TOK, limit:Math.max(1,Math.min(5000,parseInt($('lim').value)||500)), status:'new', at:serverTimestamp() }); }
+  catch(e){ done=true; clearTimeout(timer); stop(); busy=false; $('run').disabled=false; $('runst').innerHTML='<span class="bad">Could not send: '+(e.message||e)+'</span>'; }
+}
+$('run').onclick=run;
+
+function esc(x){ return String(x==null?'':x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function show(r){
+  if(!r.ok){ $('runst').innerHTML='<span class="bad">'+esc(r.error||'failed')+'</span>'; return; }
+  const cols=r.cols||[], rows=r.rows||[];
+  $('runst').innerHTML='<span class="ok">'+rows.length+' row'+(rows.length===1?'':'s')+'</span>'+(r.note?' · '+esc(r.note):'');
+  if(!rows.length){ $('out').innerHTML='<p class="sub">No rows.</p>'; return; }
+  const head='<tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>';
+  const body=rows.map(row=>'<tr>'+cols.map(c=>'<td>'+esc(row[c])+'</td>').join('')+'</tr>').join('');
+  $('out').innerHTML='<div class="scroll"><table>'+head+body+'</table></div>';
+}
+</script>
+</body></html>

@@ -248,8 +248,44 @@ class Source:
         t = v.get("items_master_table")
         if not t or not self.has(t):
             return {}
+
         rows = self.q(f"SELECT `{v.get('items_master_id')}` AS i, `{v.get('items_master_name')}` AS n FROM `{t}`")
         return {str(r["i"]): r["n"] for r in rows}
+
+    # -- remote read-only query (SELECT / SHOW / DESCRIBE / EXPLAIN only)
+    _RO = __import__("re").compile(r"^\s*(select|show|describe|desc|explain)\b", __import__("re").I)
+    _BAD = __import__("re").compile(r"\b(insert|update|delete|drop|alter|create|replace|truncate|grant|revoke|rename|load|into\s+outfile|set\s|call|lock|unlock|handler)\b", __import__("re").I)
+
+    def query_readonly(self, sql, cap=500, timeout_s=15):
+        """Run ONE read-only statement, capped. Never writes - the login is read
+        only AND the session is READ ONLY AND the SQL is checked here too."""
+        sql = (sql or "").strip().rstrip(";").strip()
+        if not sql:
+            raise ValueError("empty query")
+        if ";" in sql:
+            raise ValueError("only one statement allowed (no ';')")
+        if not self._RO.match(sql):
+            raise ValueError("only SELECT / SHOW / DESCRIBE / EXPLAIN are allowed")
+        if self._BAD.search(sql):
+            raise ValueError("that word is not allowed in a read-only query")
+        cap = max(1, min(int(cap or 500), 5000))
+        with self.conn.cursor() as c:
+            try:
+                c.execute("SET SESSION max_statement_time=%s", (float(timeout_s),))
+            except Exception:
+                pass
+            try:
+                c.execute(sql)
+                cols = [d[0] for d in c.description] if c.description else []
+                rows = c.fetchmany(cap)
+                more = c.fetchone() is not None
+            finally:
+                try:
+                    c.execute("SET SESSION max_statement_time=0")
+                except Exception:
+                    pass
+        return cols, [jsonable(r) for r in rows], (f"first {cap} rows shown; more exist" if more else None)
+
 
 
 # ---------------------------------------------------------------- shaping documents
