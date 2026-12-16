@@ -282,6 +282,11 @@ service cloud.firestore {
          print_jobs/{id}  a ticket for the shop PC's print agent; the
                           agent (admin SDK) marks it done and prunes */
     match /settings/{id}   { allow read: if isCrew(); allow write: if isOffice(); }
+    /* v450 day close (cash.html): the cashier's closing cash + GPay, the page photo, and expenses entered on the phone.
+       Never VMENU's vm_* data. */
+    match /cashbook/{day}     { allow read: if isCrew(); allow write: if hasRole(['office','cashier']); }
+    match /cashbook_img/{day} { allow read: if isCrew(); allow write: if hasRole(['office','cashier']); }
+    match /cash_exp/{day}     { allow read: if isCrew(); allow write: if hasRole(['office','cashier']); }
     match /print_jobs/{id} { allow read, create, update: if isOffice(); allow delete: if false; }
     match /pos_days/{d}    { allow read: if isCrew(); allow write: if isOffice(); }   /* the drawer: float, cash in/out, day close */
 

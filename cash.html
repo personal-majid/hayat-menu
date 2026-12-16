@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#2F5A74"><title>Hayat Day close</title>
+<!-- v450 (Majid, 16 Dec): the cashier's day close on the phone.
+     Close: cash in hand + GPay balance + card swipes + photo of the handwritten page -> checked at once against VMENU
+     (sales and paid-out for that day, synced by the shop PC) and against yesterday's closing.
+     Expenses: quick entry by category / vendor, paid cash or GPay, compared with what VMENU has for the day.
+     Writes ONLY its own collections: cashbook/{day}, cashbook_img/{day}, cash_exp/{day}.  It never writes VMENU's vm_* data
+     (writing to the VMENU database is a separate plan that waits for Majid's yes). -->
+<script src="config.js" onerror="window.CONFIG=window.CONFIG||null"></script>
+<script src="nav.js" onerror="0"></script>
+<script src="hayat-auth.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#F5F4EF;--card:#FFFFFF;--ink:#1F2328;--muted:#5F6770;--line:#DDDAD2;--soft:#ECEAE3;--accent:#2F5A74;--good:#2E7D5B;--warn:#A8812F;--bad:#C2362C}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121518;--card:#1B1F23;--ink:#E7E5E0;--muted:#9AA2AA;--line:#2E343A;--soft:#242A2F;--accent:#8DB8D3;--good:#5FB38A;--warn:#D2A85A;--bad:#E0776E} }
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 "Jost",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:center}
+header h1{margin:0;font:600 26px "Cormorant Garamond",Georgia,serif} header .sp{flex:1}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--muted);white-space:nowrap;background:var(--card)}
+.wrap{max-width:640px;margin:0 auto;padding:12px 14px 120px;display:grid;gap:12px}
+nav.tabs{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px}
+nav.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:600 15px "Jost",sans-serif;padding:11px 4px;border-radius:9px;cursor:pointer}
+nav.tabs button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+h2{margin:0;font:600 12px "Jost",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.note{color:var(--muted);font-size:13px;margin:0}
+input,select{font:600 18px "Jost",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0;width:100%}
+input[type=date]{font-size:16px}
+label.f{display:grid;gap:3px;font-size:13px;color:var(--muted);font-weight:600}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px} .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 14px;font:600 15px "Jost",sans-serif;cursor:pointer;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff} .btn.wa{background:#1f8a4c;border-color:#1f8a4c;color:#fff} .btn:disabled{opacity:.5} .btn.sm{padding:6px 10px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.audit{border-radius:14px;padding:14px;display:grid;gap:6px;background:var(--soft)}
+.audit.ok{background:#e3f1e6;color:#145c2c} .audit.bad{background:#f6d9d6;color:#7a1f18} .audit.mid{background:#f8ecd2;color:#7a4f00}
+.audit .big{font-size:30px;font-weight:700;line-height:1.1} .audit .ln{display:flex;justify-content:space-between;gap:10px;font-size:14.5px} .audit .ln b{font-weight:700}
+.audit .ln.t{border-top:1px solid currentColor;padding-top:6px;margin-top:2px;opacity:1}
+.shot{display:flex;gap:10px;align-items:center} .shot label{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;font-weight:700}
+.shot input{display:none} .shot img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.cats{display:flex;gap:6px;flex-wrap:wrap} .cats button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 12px;font:600 14px "Jost",sans-serif;color:var(--ink);cursor:pointer}
+.cats button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.pm{display:flex;gap:6px} .pm button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px;font:700 15px "Jost",sans-serif;color:var(--ink);cursor:pointer}
+.pm button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.el{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.el small{display:block;color:var(--muted);font-size:12.5px} .el .x{border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
+.tot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px} .tot div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--muted)} .tot b{display:block;font-size:19px;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:left} th{font-size:12px;color:var(--muted);font-weight:600} .r{text-align:right}
+.dn{color:var(--bad);font-weight:700} .up{color:var(--good);font-weight:700}
+.bar{height:8px;border-radius:4px;background:var(--accent)}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:70;max-width:92vw}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+.savebar[hidden]{display:none} .savebar .btn{flex:1;max-width:300px;font-size:16px;padding:14px}
+details>summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:14px}
+</style></head><body>
+<header><a href="./hub.html" title="all apps" aria-label="all apps" style="text-decoration:none;font-size:20px;line-height:1;padding:2px 6px 2px 0">⌂</a><h1>💵 Day close</h1><span class="sp"></span><span class="chip" id="who">…</span></header>
+<main class="wrap" id="app"><div class="note">Loading…</div></main>
+<div class="savebar" id="savebar" hidden><button class="btn pri" id="save">✓ Save</button><button class="btn wa" id="wa">📤 WhatsApp</button></div>
+<script>
+const $=id=>document.getElementById(id), esc=HayatAuth.esc;
+const ROLES=['office','cashier'];
+const rs=n=>(n<0?'−':'')+'₹'+Math.abs(Math.round(+n||0)).toLocaleString('en-IN');
+const num=v=>{ const x=parseFloat(String(v==null?'':v).replace(/[^0-9.\-]/g,'')); return isFinite(x)?x:null; };
+const bizDay=(t=Date.now())=>{ const d=new Date(t-5*3600e3); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const addD=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
+const nice=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+function toast(m){ let t=$('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.className='toast'; document.body.appendChild(t); } t.textContent=m; t.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>t.hidden=true,2600); }
+const typing=()=>{ const a=document.activeElement; return a&&(a.tagName==='INPUT'||a.tagName==='SELECT'); };
+
+/* expense groups, same words as the owner page's spends finder */
+const CATS=[['🐔','Chicken'],['🐟','Fish'],['🥛','Dairy'],['🥩','Meat'],['🥬','Vegetables'],['🍚','Rice & grocery'],['🍞','Bakery'],['🥤','Drinks'],['🔥','Gas & fuel'],['🧽','Cleaning & packing'],['👥','Salary & staff'],['🛵','Transport'],['🔧','Repairs'],['💡','Bills & rent'],['📦','Other']];
+
+let CTX=null, TAB='close', DAY=bizDay(Date.now()-3600e3*2), CB={}, IDX={}, CFG={card:'in'}, EXP={}, PHOTO=null, DRAFT={}, EF={cat:'',mode:'cash',vendor:'',n:'',amt:''}, VMD={};
+try{ DRAFT=JSON.parse(localStorage.getItem('hayat-cashdraft')||'{}'); }catch(e){ DRAFT={}; }
+const saveDraft=()=>{ try{ localStorage.setItem('hayat-cashdraft',JSON.stringify(DRAFT)); }catch(e){} };
+
+/* ---------- the check: same sum as the cashier's page and the owner page's cash book ---------- */
+function prevClose(d){ const ks=Object.keys(CB).filter(k=>k<d&&CB[k]&&CB[k].cash!=null).sort(); const k=ks[ks.length-1]; return k?{d:k,cash:+CB[k].cash||0,gpay:+CB[k].gpay||0}:null; }
+function audit(d,f){ const ix=IDX[d]||{}, pc=prevClose(d);
+  const cash=num(f.cash), gpay=num(f.gpay), card=num(f.card)||0;
+  const open=pc?pc.cash+pc.gpay:(num(f.ycash)!=null?num(f.ycash)+(num(f.ygpay)||0):null);
+  const sales=ix.rev!=null?+ix.rev:null, spend=ix.paidOut!=null?+ix.paidOut:null;
+  const exp=open!=null&&sales!=null?open+sales-(spend||0)-(CFG.card==='out'?card:0):null;
+  const real=cash!=null&&gpay!=null?cash+gpay:null, diff=exp!=null&&real!=null?real-exp:null;
+  return {pc,open,sales,spend,card,exp,real,diff,syncedAt:ix.updatedAt||null}; }
+const cls=x=>x==null?'':Math.abs(x)<=100?'ok':Math.abs(x)<=1000?'mid':'bad';
+
+function closeTab(){ const f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), A=audit(DAY,f), done=CB[DAY]&&CB[DAY].cash!=null;
+  const v=k=>f[k]==null?'':esc(f[k]);
+  const ex=EXP[DAY]||{}, L=Object.values(ex.lines||{}), ec=L.filter(l=>l.mode==='cash').reduce((a,l)=>a+(+l.amt||0),0), eg=L.filter(l=>l.mode!=='cash').reduce((a,l)=>a+(+l.amt||0),0);
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Closing · ${esc(nice(DAY))}</h2><input type="date" id="day" value="${DAY}" max="${bizDay()}" style="width:auto"></div>
+    ${done?`<p class="note">✓ Saved by ${esc(CB[DAY].by||'')} · you can still correct it.</p>`:''}
+    <div class="g2"><label class="f">💵 Cash in hand now<input inputmode="decimal" data-f="cash" value="${v('cash')}" placeholder="0"></label>
+      <label class="f">📱 GPay / bank balance<input inputmode="decimal" data-f="gpay" value="${v('gpay')}" placeholder="0"></label></div>
+    <label class="f">💳 Card swipes today (all machines)<input inputmode="decimal" data-f="card" value="${v('card')}" placeholder="0"></label>
+    ${!A.pc?`<div class="g2"><label class="f">Yesterday cash (first day only)<input inputmode="decimal" data-f="ycash" value="${v('ycash')}"></label><label class="f">Yesterday GPay<input inputmode="decimal" data-f="ygpay" value="${v('ygpay')}"></label></div>`:''}
+    <div class="shot"><label>📷 Photo of the day's page<input type="file" accept="image/*" capture="environment" id="ph"></label>${PHOTO?`<img src="${PHOTO}" alt="page">`:''}</div>
+  </div>
+  <div class="audit ${cls(A.diff)}">
+    ${A.diff==null?`<div class="big">${A.real==null?'Fill cash and GPay':A.open==null?'Enter yesterday\'s closing once':'Waiting for VMENU sales'}</div>`:`<div class="big">${Math.abs(A.diff)<=100?'✓ Matches':A.diff<0?'Short '+rs(-A.diff):'Extra '+rs(A.diff)}</div>`}
+    <div class="ln"><span>Yesterday closing${A.pc?' ('+esc(nice(A.pc.d))+')':''}</span><b>${A.open==null?'—':rs(A.open)}</b></div>
+    <div class="ln"><span>+ Sales in VMENU</span><b>${A.sales==null?'not synced yet':rs(A.sales)}</b></div>
+    <div class="ln"><span>− Paid out in VMENU</span><b>${A.spend==null?'—':rs(A.spend)}</b></div>
+    ${CFG.card==='out'?`<div class="ln"><span>− Card swipes (other bank)</span><b>${rs(A.card)}</b></div>`:''}
+    <div class="ln t"><span>Should have</span><b>${A.exp==null?'—':rs(A.exp)}</b></div>
+    <div class="ln"><span>You have (cash + GPay)</span><b>${A.real==null?'—':rs(A.real)}</b></div>
+    ${L.length?`<div class="ln" style="opacity:.85"><span>Expenses entered here</span><b>${rs(ec+eg)}${A.spend!=null&&Math.abs(ec+eg-A.spend)>100?' · VMENU '+rs(A.spend):''}</b></div>`:''}
+  </div>
+  <p class="note">Sales and paid-out come from VMENU through the shop PC${A.syncedAt?', last synced '+new Date(A.syncedAt).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):''}. Settle all bills and enter all expenses in VMENU before closing, or the check is off.</p>
+  <details class="card"><summary>Figures written on the page (optional)</summary>
+    <div class="g2"><label class="f">Sales on page<input inputmode="decimal" data-f="csales" value="${v('csales')}"></label><label class="f">Expenses on page<input inputmode="decimal" data-f="cexp" value="${v('cexp')}"></label>
+    <label class="f">Expenses cash<input inputmode="decimal" data-f="ecash" value="${v('ecash')}"></label><label class="f">Expenses GPay<input inputmode="decimal" data-f="egpay" value="${v('egpay')}"></label>
+    <label class="f">Difference on page<input inputmode="decimal" data-f="cdiff" value="${v('cdiff')}"></label></div></details>`; }
+
+/* ---------- expenses ---------- */
+function vendors(){ const s={}; Object.values(EXP).forEach(x=>Object.values(x.lines||{}).forEach(l=>{ if(l.vendor) s[l.vendor]=(s[l.vendor]||0)+1; })); return Object.keys(s).sort((a,b)=>s[b]-s[a]).slice(0,40); }
+function expTab(){ const ex=EXP[DAY]||{}, L=Object.entries(ex.lines||{}).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+  const ec=L.filter(([,l])=>l.mode==='cash').reduce((a,[,l])=>a+(+l.amt||0),0), eg=L.reduce((a,[,l])=>a+(+l.amt||0),0)-ec, vm=(IDX[DAY]||{}).paidOut;
+  const vl=(VMD[DAY]||[]);
+  /* month by group */
+  const mo=DAY.slice(0,7), G={}; Object.entries(EXP).filter(([d])=>d.startsWith(mo)).forEach(([,x])=>Object.values(x.lines||{}).forEach(l=>{ G[l.cat||'Other']=(G[l.cat||'Other']||0)+(+l.amt||0); }));
+  const GM=Object.entries(G).sort((a,b)=>b[1]-a[1]), gmax=GM.length?GM[0][1]:1;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Add expense · ${esc(nice(DAY))}</h2><input type="date" id="day" value="${DAY}" max="${bizDay()}" style="width:auto"></div>
+    <div class="cats">${CATS.map(([i,c])=>`<button data-cat="${esc(c)}" class="${EF.cat===c?'on':''}">${i} ${esc(c)}</button>`).join('')}</div>
+    <div class="g2"><label class="f">Amount ₹<input inputmode="decimal" id="eamt" value="${esc(EF.amt)}" placeholder="0"></label>
+      <label class="f">Vendor / paid to<input id="even" list="vlist" value="${esc(EF.vendor)}" placeholder="e.g. Barath Traders" autocomplete="off"></label></div>
+    <datalist id="vlist">${vendors().map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+    <label class="f">What (optional)<input id="enm" value="${esc(EF.n)}" placeholder="e.g. milk 20 L, 15 kg chicken" style="font-weight:500"></label>
+    <div class="pm"><button data-pm="cash" class="${EF.mode==='cash'?'on':''}">💵 Cash</button><button data-pm="gpay" class="${EF.mode!=='cash'?'on':''}">📱 GPay</button></div>
+    <button class="btn pri" id="eadd" style="font-size:17px;padding:14px">＋ Add expense</button></div>
+  <div class="card"><h2>Today's expenses</h2>
+    <div class="tot"><div>Cash<b>${rs(ec)}</b></div><div>GPay<b>${rs(eg)}</b></div><div>VMENU<b>${vm==null?'—':rs(vm)}</b></div></div>
+    ${vm!=null&&L.length?`<p class="note ${Math.abs(ec+eg-vm)>100?'dn':'up'}">${Math.abs(ec+eg-vm)<=100?'✓ Same as VMENU':(ec+eg>vm?'VMENU is missing '+rs(ec+eg-vm)+' — enter it in VMENU too':'VMENU has '+rs(vm-ec-eg)+' more than here')}</p>`:''}
+    ${L.map(([id,l])=>`<div class="el"><span>${esc(l.cat||'Other')} · <b>${esc(l.vendor||'')}</b><small>${esc(l.n||'')}${l.n?' · ':''}${l.mode==='cash'?'cash':'GPay'} · ${esc(l.by||'')}</small></span><b>${rs(l.amt)}</b><button class="x" data-del="${esc(id)}" title="remove">✕</button></div>`).join('')||'<p class="note">Nothing yet. Tap a group, type the amount, Add.</p>'}
+    ${vl.length?`<details><summary>VMENU lines this day (${vl.length})</summary><table>${vl.map(x=>`<tr><td>${esc(x.n)}</td><td class="r">${rs(x.a)}</td></tr>`).join('')}</table></details>`:''}
+  </div>
+  ${GM.length?`<div class="card"><h2>This month by group</h2><table>${GM.map(([g,a])=>`<tr><td>${esc(g)}</td><td style="width:45%"><div class="bar" style="width:${Math.max(3,a/gmax*100).toFixed(0)}%"></div></td><td class="r">${rs(a)}</td></tr>`).join('')}</table></div>`:''}`; }
+
+/* ---------- history ---------- */
+function histTab(){ const ds=Object.keys(CB).filter(d=>CB[d]&&CB[d].cash!=null).sort().reverse().slice(0,45);
+  let wk=0, mo=0, all=0; const today=bizDay();
+  const rows=ds.map(d=>{ const A=audit(d,CB[d]); if(A.diff!=null){ all+=A.diff; if(d>=addD(today,-6)) wk+=A.diff; if(d.slice(0,7)===today.slice(0,7)) mo+=A.diff; }
+    return `<tr data-go="${d}"><td>${esc(nice(d))}</td><td class="r">${A.real==null?'—':rs(A.real)}</td><td class="r ${A.diff==null?'':Math.abs(A.diff)<=100?'up':'dn'}">${A.diff==null?'—':Math.abs(A.diff)<=100?'✓':rs(A.diff)}</td></tr>`; }).join('');
+  return `<div class="card"><h2>Difference · real minus should-have</h2><div class="tot"><div>7 days<b class="${wk<-100?'dn':''}">${rs(wk)}</b></div><div>This month<b class="${mo<-100?'dn':''}">${rs(mo)}</b></div><div>Since start<b class="${all<-100?'dn':''}">${rs(all)}</b></div></div>
+    <table><tr><th>Day</th><th class="r">Cash + GPay</th><th class="r">Difference</th></tr>${rows||'<tr><td colspan="3">No days saved yet.</td></tr>'}</table>
+    <p class="note">Tap a day to open it. Within ₹100 counts as matching.</p></div>`; }
+
+function render(){ const s=window.scrollY;
+  $('app').innerHTML=`<nav class="tabs">${[['close','Close the day'],['exp','Expenses'],['hist','History']].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${TAB===k}">${t}</button>`).join('')}</nav>`+(TAB==='close'?closeTab():TAB==='exp'?expTab():histTab());
+  $('savebar').hidden=TAB!=='close'; window.scrollTo(0,s); }
+
+/* ---------- photo ---------- */
+async function shrink(file){ const img=await new Promise((ok,no)=>{ const u=URL.createObjectURL(file), i=new Image(); i.onload=()=>{ URL.revokeObjectURL(u); ok(i); }; i.onerror=no; i.src=u; });
+  const k=Math.min(1,1300/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height); let q=.62, d=c.toDataURL('image/jpeg',q); while(d.length>650000&&q>.3){ q-=.08; d=c.toDataURL('image/jpeg',q); } return d; }
+
+function summary(d){ const f=Object.assign({},CB[d]||{},DRAFT[d]||{}), A=audit(d,f);
+  return [`Hayat day close · ${nice(d)}`,
+    `Sales ${A.sales==null?'—':rs(A.sales)} · Paid out ${A.spend==null?'—':rs(A.spend)}`,
+    `Cash ${rs(num(f.cash))} · GPay ${rs(num(f.gpay))}${num(f.card)?' · Card '+rs(num(f.card)):''}`,
+    `Should have ${A.exp==null?'—':rs(A.exp)} · Have ${A.real==null?'—':rs(A.real)}`,
+    A.diff==null?'':Math.abs(A.diff)<=100?'✓ Matches':(A.diff<0?'⚠️ Short ':'⚠️ Extra ')+rs(Math.abs(A.diff))].filter(Boolean).join('\n'); }
+
+async function save(){ const fs=CTX.fs, db=CTX.db, f=Object.assign({},DRAFT[DAY]||{}); const out={day:DAY,by:CTX.name||CTX.role,at:Date.now(),src:'cashier'};
+  ['cash','gpay','card','ycash','ygpay','csales','cexp','ecash','egpay','cdiff'].forEach(k=>{ if(f[k]!==undefined&&f[k]!=='') out[k]=num(f[k]); });
+  const cur=Object.assign({},CB[DAY]||{},out); if(cur.cash==null||cur.gpay==null){ toast('Fill cash and GPay first'); return; }
+  const A=audit(DAY,cur); out.sales=A.sales; out.spend=A.spend; out.diff=A.diff;
+  $('save').disabled=true;
+  try{ await fs.setDoc(fs.doc(db,'cashbook',DAY),out,{merge:true});
+    if(PHOTO&&PHOTO!==(CB[DAY]||{}).__img) await fs.setDoc(fs.doc(db,'cashbook_img',DAY),{img:PHOTO,day:DAY,by:out.by,at:Date.now()});
+    delete DRAFT[DAY]; saveDraft(); toast('Saved · '+(A.diff==null?'':Math.abs(A.diff)<=100?'matches':(A.diff<0?'short ':'extra ')+rs(Math.abs(A.diff))));
+  }catch(e){ toast('Could not save — check the signal and try again'); }
+  $('save').disabled=false; }
+
+async function share(){ const text=summary(DAY);
+  try{ if(PHOTO&&navigator.canShare){ const b=await (await fetch(PHOTO)).blob(), file=new File([b],'hayat-'+DAY+'.jpg',{type:'image/jpeg'});
+      if(navigator.canShare({files:[file]})){ await navigator.share({files:[file],text}); return; } }
+    if(navigator.share){ await navigator.share({text}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank'); }
+
+async function loadDay(d){ const fs=CTX.fs, db=CTX.db;
+  try{ const x=await fs.getDoc(fs.doc(db,'cashbook_img',d)); PHOTO=x.exists()?x.data().img||null:null; if(CB[d]) CB[d].__img=PHOTO; }catch(e){ PHOTO=null; }
+  if(!VMD[d]) try{ const x=await fs.getDoc(fs.doc(db,'vm_daylog',d)); const P=(x.exists()&&x.data().purchases)||{}; const L=[];
+    Object.values(P).forEach(p=>(p.items||[]).forEach(i=>L.push({n:i.n||p.supplier||'',a:+i.cost||+i.total||0}))); VMD[d]=L; }catch(e){ VMD[d]=[]; }
+  if(!typing()) render(); }
+
+document.addEventListener('click',async e=>{ const b=e.target.closest('button,[data-go]'); if(!b) return; const D=b.dataset;
+  if(D.tab){ TAB=D.tab; render(); }
+  else if(D.go){ DAY=D.go; TAB='close'; loadDay(DAY); render(); }
+  else if(D.cat){ EF.cat=EF.cat===D.cat?'':D.cat; render(); }
+  else if(D.pm){ EF.mode=D.pm; render(); }
+  else if(D.del){ if(!confirm('Remove this expense?')) return; const fs=CTX.fs; try{ await fs.updateDoc(fs.doc(CTX.db,'cash_exp',DAY),{['lines.'+D.del]:fs.deleteField()}); }catch(err){ toast('Could not remove'); } }
+  else if(b.id==='eadd'){ const amt=num(EF.amt); if(!amt||amt<=0){ toast('Type the amount'); return; } if(!EF.cat){ toast('Tap a group first'); return; }
+    const id='e'+Date.now().toString(36), fs=CTX.fs; b.disabled=true;
+    try{ await fs.setDoc(fs.doc(CTX.db,'cash_exp',DAY),{day:DAY,lines:{[id]:{cat:EF.cat,vendor:EF.vendor.trim(),n:EF.n.trim(),amt,mode:EF.mode,by:CTX.name||CTX.role,at:Date.now()}}},{merge:true});
+      toast('Added '+rs(amt)+' · '+EF.cat); EF.amt=''; EF.n=''; render(); }catch(err){ toast('Could not save — check the signal'); b.disabled=false; } }
+});
+document.addEventListener('input',e=>{ const t=e.target;
+  if(t.dataset.f){ (DRAFT[DAY]=DRAFT[DAY]||{})[t.dataset.f]=t.value; saveDraft(); const p=document.activeElement, k=t.dataset.f, pos=t.selectionStart; render(); const n=document.querySelector(`[data-f="${k}"]`); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } }
+  else if(t.id==='eamt') EF.amt=t.value; else if(t.id==='even') EF.vendor=t.value; else if(t.id==='enm') EF.n=t.value; });
+document.addEventListener('change',async e=>{ const t=e.target;
+  if(t.id==='day'&&t.value){ DAY=t.value; loadDay(DAY); render(); }
+  else if(t.id==='ph'){ const f=t.files&&t.files[0]; t.value=''; if(!f) return; try{ PHOTO=await shrink(f); render(); toast('Photo ready · Save keeps it'); }catch(err){ toast('Could not read that photo'); } } });
+
+(async function boot(){
+  try{ CTX=await HayatAuth.start({cache:true}); }catch(e){ $('app').innerHTML='<div class="card"><p class="note">'+esc(e.message||e)+'</p></div>'; return; }
+  const go=()=>{ $('who').textContent=(CTX.name||'staff')+' · '+CTX.role; const fs=CTX.fs, db=CTX.db, since=addD(bizDay(),-120);
+    fs.onSnapshot(fs.query(fs.collection(db,'cashbook'),fs.where('day','>=',since)),q=>{ const n={}; q.docs.forEach(d=>{ n[d.id]=Object.assign({},d.data(),{__img:(CB[d.id]||{}).__img}); }); CB=n; if(!typing()) render(); },()=>{});
+    fs.onSnapshot(fs.query(fs.collection(db,'cash_exp'),fs.where('day','>=',addD(bizDay(),-70))),q=>{ EXP={}; q.docs.forEach(d=>{ EXP[d.id]=d.data(); }); if(!typing()) render(); },()=>{});
+    fs.onSnapshot(fs.doc(db,'vm_meta','days'),d=>{ IDX=(d.exists()&&d.data().days)||{}; if(!typing()) render(); },()=>{});
+    fs.onSnapshot(fs.doc(db,'settings','cashbook'),d=>{ CFG=Object.assign({card:'in'},d.exists()?d.data():{}); if(!typing()) render(); },()=>{});
+    $('save').onclick=save; $('wa').onclick=share;
+    const q=new URLSearchParams(location.search).get('day'); if(/^\d{4}-\d{2}-\d{2}$/.test(q||'')) DAY=q;
+    render(); loadDay(DAY); };
+  if(CTX.role&&ROLES.includes(CTX.role)) go();
+  else { $('who').textContent='sign in'; HayatAuth.form($('app'),CTX,ROLES,()=>go(),'Office or cashier. Once per phone.'); }
+})();
+</script>
+</body></html>

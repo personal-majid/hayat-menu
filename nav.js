@@ -18,6 +18,7 @@ var A=[
  ['clean',  'kitchen','🧹','Cleaning',         'Tables to clean, overdue, cleaners',              './clean.html',     'office cleaner waiter kitchen'],
  ['owner',  'money','📊', 'Owner board',      'Live sales, forecast, spends, replay',            './owner.html',     'office'],
  ['cash',   'money','💵', 'Drawer',           'Float, cash in / out, close the day',             './#/admin/cash',   'office'],
+ ['dayclose','money','📒', 'Day close',        'Cashier: closing cash + GPay, photo, expenses, instant check', './cash.html', 'office cashier'],
  ['stock',  'money','📦', 'Stock buys',       'Photo of a supplier bill → stock',                './stock.html',     'office kitchen'],
  ['apk',    'setup','📲', 'Install phone app','Hayat Phones for the shop phones (Android) · no sign-in needed', './apk.html', '*'],
  ['phones', 'money','📞', 'Phones',           'Shop phones: missed calls, call-backs, WhatsApp, SMS, table talk', './phones.html', 'office'],
