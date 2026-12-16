@@ -737,6 +737,57 @@ body:has(#tblv) .sheetwrap{z-index:115}
 .tppar{margin:2px 0 12px} .tpstrip{display:flex;height:16px;border-radius:6px;overflow:hidden;background:var(--soft)} .tpstrip i{display:block;height:100%;border-right:1px solid var(--card)} .tpstrip .p1{background:var(--tp1)} .tpstrip .p2{background:var(--tp2)} .tpstrip .p3{background:var(--tp3)} .tpstrip .p4{background:var(--tp4)} .tpstrip .p5{background:var(--tp5)} .tpstrip .po{background:var(--tpo);opacity:.55}
 .tpsum{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:6px 0} .tpmt{align-items:center} .tpmt small{color:var(--muted);font-size:11.5px} .tpszm{display:block;font-size:11px;color:var(--muted);white-space:normal}
 @media (max-width:640px){ .tpr{grid-template-columns:18px minmax(0,1fr) 60px 44px;grid-template-areas:"n l v p" ". b b b" ". q q q";row-gap:3px;padding:7px 0;border-bottom:1px solid var(--line)} .tpr .tpn2{grid-area:n} .tpr .tpl{grid-area:l;white-space:normal;overflow:visible;line-height:1.25} .tpr .tpb{grid-area:b;align-self:center} .tpr .tpq{grid-area:q;text-align:left;white-space:normal;font-size:12px} .tpr .tpv{grid-area:v;text-align:right;font-weight:700} .tpr .tpp{grid-area:p;text-align:right} .tpr .tpq small{display:inline;margin-left:8px} .tpr .tpq small.tpoff{display:inline} }
+
+/* ===== v451 OWNER R3 ===== */
+.r3pic{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px} .r3pic .linkbtn{width:auto;flex:none;border:0;background:none;text-decoration:underline;padding:4px 6px;color:var(--muted);cursor:pointer} .r3pic .pri{padding:8px 14px;border-radius:10px;border:0;background:var(--ink);color:#fff;font-weight:700;cursor:pointer}
+.r3hb{display:grid;gap:5px;margin:6px 0} .r3hr{display:grid;grid-template-columns:minmax(70px,34%) 1fr auto;gap:8px;align-items:center;font-size:12.5px} .r3hn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r3hbar{position:relative;height:12px;background:var(--soft);border-radius:6px} .r3hbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px} .r3hbar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
+.r3hr b{font-size:12px;white-space:nowrap}
+.r3hrs{display:flex;gap:2px;align-items:flex-end;height:120px;margin:6px 0 2px} .r3hc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.r3hc i{width:78%;border-radius:3px 3px 0 0;display:block} .r3hc em{font-style:normal;font-size:9px;color:var(--muted);white-space:nowrap} .r3hc span{font-size:9.5px;color:var(--muted)}
+.r3ts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px} .r3t{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.r3t small{color:var(--muted);font-size:11.5px} .r3t b{font-size:17px} .r3t em{font-style:normal;font-size:11.5px;color:var(--muted)} .r3t.bad{border-color:#d6452b;background:rgba(214,69,43,.06)}
+.r3big{display:flex;gap:14px;flex-wrap:wrap;margin:4px 0 8px} .r3big>div{display:flex;flex-direction:column} .r3big small{color:var(--muted);font-size:12px} .r3big b{font-size:24px} .r3big em{font-style:normal;color:var(--muted);font-size:12px}
+.r3big .up b{color:#1f8a4c} .r3big .dn b{color:#c0392b} .r3two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px} .r3two h3{margin:0 0 2px;font-size:14px}
+@media (max-width:640px){ .r3two{grid-template-columns:1fr} .r3ts{grid-template-columns:1fr 1fr} .r3t b{font-size:15px} }
+.r3how summary{cursor:pointer;color:var(--muted);font-size:12.5px;margin-top:8px}
+.dbook .dbc{margin-top:12px} .dbook .dbc h3{margin:0 0 4px;font-size:15px} .dbg{border:1px solid var(--line);border-radius:10px;margin:4px 0;overflow:hidden}
+.dbgh{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:left;padding:8px 10px;background:var(--card);border:0;cursor:pointer;font:inherit;color:inherit} .dbgh small{color:var(--muted);font-size:11.5px} .dbgh em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-size:12.5px;white-space:nowrap}
+.dbg.open .dbgh{background:var(--soft)} .dbgi{padding:6px 10px} .dbi{display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px dashed var(--line);font-size:13px} .dbi span{flex:1;min-width:0} .dbi em{font-style:normal;color:var(--muted);font-size:12px} .dbi i{font-style:normal;color:#1f8a4c} .dbi i.new{background:#eb6834;color:#fff;border-radius:6px;padding:0 5px;font-size:11px}
+.dbga{margin-top:6px} .dbnew{border:1px solid #eb6834;border-radius:10px;padding:8px 10px;margin:8px 0;background:rgba(235,104,52,.05)} .dbnew h3{margin:0 0 4px;font-size:14px}
+.prept td small{font-size:11px} .cxf{margin:0;padding-left:18px;font-size:13px} .cxf li{margin:3px 0} .r3toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;z-index:9999;font-size:13px}
+/* ===== v452 R3b ===== */
+.csgrid{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0}@media(min-width:760px){.csgrid{grid-template-columns:1fr 1fr}}
+.csch{border:1px solid #eee;border-radius:10px;padding:6px 8px}.cschh{display:flex;justify-content:space-between;gap:8px;font-size:13px}.cschh span{color:#777;font-size:12px}
+.cssvg{width:100%;height:74px;display:block}.fvsvg{width:100%;max-width:640px;height:auto;display:block;margin:4px 0}
+.csrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:14px}.csrow input{width:84px;font-size:16px;padding:6px;text-align:right}
+/* ===== v450 OWNER R2 ===== */
+.gema{background:var(--soft,#f1efe8);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin-top:6px}
+@media (max-width:640px){.hmap{font-size:9.5px;border-spacing:1px}.hmap td,.hmap th{min-width:20px;padding:3px 1px}}
+.dfbar{margin:0 0 10px}.dfbar input,#spq{width:100%;box-sizing:border-box;font:500 16px inherit;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit}
+.dfres{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:6px;padding:4px 10px}
+.dfrow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.dfrow small{display:block;color:var(--muted);font-size:12px}
+.dfrow.dfall{background:rgba(235,104,52,.07);margin:0 -10px;padding:8px 10px}.dfv{text-align:right}.dfb{display:flex;gap:4px}
+.wltab{display:grid;gap:2px}.wlr{display:grid;grid-template-columns:minmax(110px,1.4fr) .9fr .9fr .7fr 88px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.wlr small{display:block;color:var(--muted);font-size:12px}.wln i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}.wlx{display:flex;gap:4px}
+@media(max-width:640px){.wlr{grid-template-columns:1fr auto auto;grid-template-areas:"n v p" "u s x"}.wln{grid-area:n}.wlv{grid-area:v;text-align:right}.wlp{grid-area:p;text-align:right}.wlu{grid-area:u;color:var(--muted);font-size:13px}.wls{grid-area:s}.wlx{grid-area:x}
+ .dfrow{grid-template-columns:1fr auto}.dfb{grid-column:1/-1;justify-content:flex-end}}
+.vcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.vcols{grid-template-columns:1fr}}
+.vrow{display:grid;grid-template-columns:1fr auto auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.vrow small{color:var(--muted)}
+h3.dn,b.dn,.dn{color:#c0392b}h3.up,b.up,.up{color:#1baf7a}.ok{color:#1baf7a}
+.hmap{border-collapse:separate;border-spacing:2px;font-size:11.5px}.hmap td,.hmap th{padding:4px 3px;text-align:center;border-radius:4px;min-width:28px}.hmap tr.on td:first-child{color:#eb6834}.hmap tr.avg td{color:var(--muted);font-weight:600}
+.hmap td:first-child{text-align:left}.dgh th.we{color:#eb6834}.hmk{display:grid;gap:4px;margin:8px 0;font-size:13.5px}
+.spk3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.spk3>span{background:var(--bg);border-radius:10px;padding:8px}.spk3 b{display:block;font-size:17px}.spk3 small{color:var(--muted);font-size:12px}
+.spcats{display:grid;gap:4px;margin:8px 0}.spcat{position:relative;display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 10px;color:inherit;font:inherit;cursor:pointer;overflow:hidden}
+.spcat i{position:absolute;left:0;bottom:0;height:3px;background:#eb6834}.spcat small{grid-column:1/-1;color:var(--muted);font-size:12px}.spcat.on{border-color:#eb6834;background:rgba(235,104,52,.07)}.spact{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.cbtop{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--bg);margin:6px 0}.cbtop b{font-size:22px}.cbtop small{color:var(--muted)}.cbtop.dn b{color:#c0392b}.cbtop.ok b,.cbtop.up b{color:#1baf7a}
+.cbtot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.cbtot>span{background:var(--bg);border-radius:10px;padding:7px 8px;font-size:12.5px}.cbtot b{display:block;font-size:15px}.cbtot small{display:block;color:var(--muted);font-size:11.5px}
+.cbtab td,.cbtab th{white-space:nowrap}.cbtab tr.cbfl td{background:rgba(237,161,0,.08)}.cbf{white-space:normal;font-size:12px;color:#b26b00;text-align:left;max-width:260px}
+.cbform{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:8px 10px}.cbform summary{cursor:pointer;font-weight:600}.cbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.cbg label{display:grid;gap:3px;font-size:12.5px;color:var(--muted)}.cbg input{font:600 16px inherit;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:inherit}.cbbtn{display:flex;gap:8px;align-items:center}
+.rsig{display:grid;gap:6px;margin:8px 0}.rsig>div{background:rgba(192,57,43,.07);border-left:3px solid #c0392b;padding:8px 10px;border-radius:8px;font-size:14px}
+.cmpact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px}.spk{vertical-align:middle}
+.tbcmp1{display:flex;gap:8px;align-items:center;list-style:none;cursor:pointer;font-size:13.5px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft2,var(--soft))} .tbcmp1::-webkit-details-marker{display:none} .tbcmp1 span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .tbcmp1 em{font-style:normal;font-weight:700} .tbcmp1 i{font-style:normal;color:var(--muted);font-size:12px} details.tbcmp[open] .tbcmp1 i{visibility:hidden} .tbcmp .tbcs{margin-top:6px} .tbcmp .tbc{padding:4px 8px} .tbcmp .tbc small{font-size:11px} .tbcmp .tbc b{font-size:14px}
 </style>
 <style id="v283">
 /* v283 one colour code everywhere: Dine teal · CO purple · Delivery coral · Staff grey · unpaid amber · forecast blue · up green · down red */
@@ -901,7 +952,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v450';
+const BOARD='v454';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -2488,9 +2539,9 @@ function lgSuggest(rows){ const S=rows.filter(r=>r.status==='settled'||r.status=
    by order time from its day log once, and keeps it in settings/ohours {v, d:{day:{h:[24], lg:{billKey:[hour,amount]}}}}
    so every chart, pattern and the forecast read the same clock as today's live hours. */
 let OHS={}; const OH_V=1; const OHSCAN={busy:false};
-function ohOf(doc,d){ const H=Array(24).fill(0), B=Array(24).fill(0), P=Array(24).fill(0), V=Array(24).fill(0), VB=Array(24).fill(0), lg={}; let C=0, CB=0; Object.values(doc.records||{}).forEach(r=>{ if(!isSale(r)) return; const v0=saleV(r); C+=v0; CB++; const i=bh(r.createdAt||(r.kots&&r.kots[0])||r.settledAt); if(i<0) return; const v=v0; H[i]+=v; if(v>2000) lg[lgRaw(Object.assign({},r,{day:d}))]=[i,v,bulkLike(r)?1:0]; B[i]++; P[i]+=guestsOf(r);
+function ohOf(doc,d){ const H=Array(24).fill(0), B=Array(24).fill(0), P=Array(24).fill(0), V=Array(24).fill(0), VB=Array(24).fill(0), lg={}; let C=0, CBK=0; Object.values(doc.records||{}).forEach(r=>{ if(!isSale(r)) return; const v0=saleV(r); C+=v0; CBK++; const i=bh(r.createdAt||(r.kots&&r.kots[0])||r.settledAt); if(i<0) return; const v=v0; H[i]+=v; if(v>2000) lg[lgRaw(Object.assign({},r,{day:d}))]=[i,v,bulkLike(r)?1:0]; B[i]++; P[i]+=guestsOf(r);
     /* v282 avg bill: customer bills only, by the hour they were MADE (no time = left out, never moved to pay time), pre-bookings out */
-    if(r.kind!=='staff'&&r.createdAt&&!isLarge(r,d)){ const j=bh(r.createdAt); if(j>=0){ V[j]+=v; VB[j]++; } } }); return {h:H.map(x=>Math.round(x*100)/100),lg,b:B,p:P,v:V.map(x=>Math.round(x)),vb:VB,c:Math.round(C),cb:CB,ns:1}; }
+    if(r.kind!=='staff'&&r.createdAt&&!isLarge(r,d)){ const j=bh(r.createdAt); if(j>=0){ V[j]+=v; VB[j]++; } } }); return {h:H.map(x=>Math.round(x*100)/100),lg,b:B,p:P,v:V.map(x=>Math.round(x)),vb:VB,c:Math.round(C),cb:CBK,ns:1}; }
 /* guests of a bill: dine covers when entered, else 1 (one visit per counter / delivery / dine bill) */
 const guestsOf=r=>r.kind==='dine'&&+r.pax>0?+r.pax:1;
 async function ohScan(){ if(OHSCAN.busy||!FB||!FB.fs||FB.role!=='office') return;
@@ -2971,9 +3022,9 @@ function expDaily(pay,P,sp){
     ${bars}<div class="exprows">${rows}</div></div>`;
 }
 /* two days side by side: every spend line of day A and day B, matched by name, with the difference */
-let SPC={a:'',b:''};
+let R2CAT={a:'',b:''};
 function spCompare(sp){ const SB=(sp&&sp.byDay)||{}, days=Object.keys(SB).filter(d=>(SB[d]||[]).length).sort(); if(days.length<2) return '';
-  let a=days.includes(SPC.a)?SPC.a:days[days.length-1], b=days.includes(SPC.b)&&SPC.b!==a?SPC.b:days.filter(d=>d!==a).slice(-1)[0];
+  let a=days.includes(R2CAT.a)?R2CAT.a:days[days.length-1], b=days.includes(R2CAT.b)&&R2CAT.b!==a?R2CAT.b:days.filter(d=>d!==a).slice(-1)[0];
   const sumBy=d=>{ const m={}; (SB[d]||[]).forEach(x=>{ const k=String(x.n||'—').trim().toUpperCase(); const y=m[k]=m[k]||{n:x.n,g:x.g||spGrp(x.n,x.cat),v:0,q:0,unit:x.unit}; y.v+=x.v; y.q+=x.q||0; }); return m; };
   const A=sumBy(a), B=sumBy(b), keys=[...new Set([...Object.keys(A),...Object.keys(B)])].sort((x,y)=>Math.max((A[y]||{}).v||0,(B[y]||{}).v||0)-Math.max((A[x]||{}).v||0,(B[x]||{}).v||0));
   const tg=(M,g)=>Object.values(M).filter(x=>x.g===g).reduce((n,x)=>n+x.v,0), ta=Object.values(A).reduce((n,x)=>n+x.v,0), tb=Object.values(B).reduce((n,x)=>n+x.v,0);
@@ -3038,9 +3089,9 @@ async function spScan(){
   const key=PER.from+'|'+PER.to; if(SPD.busy||SPD.key===key) return; SPD.busy=true; SPD.key=key; SPD.dups=null; SPD.prog=0; render();
   const D=spDays(addDays(PER.from,-7),addDays(PER.to,7)>bizToday()?bizToday():addDays(PER.to,7)).filter(d=>INDEX[d]&&((INDEX[d].purchases||0)+(INDEX[d].paidOut||0))>0);
   for(let i=0;i<D.length;i++){ const d=D[i]; if(!SPD.docs[d]) SPD.docs[d]=d===bizToday()?DOC:await loadDay(d); SPD.prog=(i+1)/D.length; if(i%5===4&&MODE==='period'&&PTAB==='money'){ const el=$('spProg'); if(el) el.textContent=Math.round(100*SPD.prog)+'%'; } }
-  SPD.dups=spFind(D); SPD.busy=false; if(MODE==='period'&&PTAB==='money') render();
+  SPD.dups=spFinder(D); SPD.busy=false; if(MODE==='period'&&PTAB==='money') render();
 }
-function spFind(D){
+function spFinder(D){
   const groups={}; const add=(sig,lvl,x)=>{ (groups[sig]=groups[sig]||{lvl,items:[]}).items.push(x); };
   const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim(), r0=v=>Math.round(+v||0);
   D.forEach(day=>{ const doc=SPD.docs[day]; if(!doc) return;
@@ -6037,7 +6088,7 @@ let FCO=null; const MAT=[['chicken','Chicken','kg',220],['rice','Rice','kg',120]
 const matPrice=k=>{ const v=FCO&&FCO.price&&+FCO.price[k]; return v>0?v:MAT.find(m=>m[0]===k)[3]; };
 const priceSet=k=>!!(FCO&&FCO.price&&+FCO.price[k]>0);
 /* weights per FULL plate: defaults you can change (settings/costing.wt); Half ½, Qtr ¼ */
-const WT_DEF=[['birdKg','Chicken · kg per bird',1.1],['rice','Rice · kg per Full mandi',.6],['oil','Oil · L per Full mandi',.04],['fish','Fish · kg per Full fish mandi',1],['beef','Beef/mutton · kg per Full mandi',1]];
+const WT_DEF=[['birdKg','Chicken · kg per bird',1.1],['rice','Rice · kg per Full mandi',.65],['oil','Oil · L per Full mandi',.04],['fish','Fish · kg per Full fish mandi',1],['beef','Beef/mutton · kg per Full mandi',.3]];
 const WT=k=>{ const v=FCO&&FCO.wt&&+FCO.wt[k]; if(v>0) return v; if(k==='birdKg'&&RCP&&+RCP.perBird>0) return +RCP.perBird; return WT_DEF.find(w=>w[0]===k)[2]; };
 function recGuess(n){ const u=String(n||'').toUpperCase(), sf=/\bFULL\b/.test(u)?1:/\bHALF\b/.test(u)?.5:/\bQTR\b|QUARTER/.test(u)?.25:1, r={};
   const birds=chickenOf(u); if(birds>0) r.chicken=Math.round(birds*WT('birdKg')*1000)/1000;
@@ -6653,11 +6704,11 @@ function pdCard(from,to){ const days=pdDays(from,to); if(!days.length) return ''
 /* v312: events for the period chart — what the office entered (settings/events), price changes found in the bills
    (dgChanges: dishes selling 1+ plate a day), and RUNS OF OFFERS: 2+ days in a row with 3+ discounted bills on CO or
    Delivery (a discount = bill total below its items). Each run is one marker at its first day. */
-function pdEvents(from,to,days){ const out=[], inR=d=>d>=from&&d<=to;
-  Object.values(EVENTS||{}).forEach(e=>{ if(e&&inR(e.d)) out.push({d:e.d,ic:EV_IC[e.kind]||'•',t:((LAB_KINDS.find(k=>k[0]===e.kind)||[0,e.kind])[1])+(e.note?': '+e.note:'')}); });
-  try{ const ch=dgChanges(days.slice().sort()), by={}; const F=PD.f; ch.filter(c=>inR(c.d)&&(!F||(F[0]==='g'?dgFam(c.n)===F.slice(2):c.n===F.slice(2)))).forEach(c=>(by[c.d]=by[c.d]||[]).push(c));
+function pdEvents(from,to,days){ const out=[], inRg=d=>d>=from&&d<=to;
+  Object.values(EVENTS||{}).forEach(e=>{ if(e&&inRg(e.d)) out.push({d:e.d,ic:EV_IC[e.kind]||'•',t:((LAB_KINDS.find(k=>k[0]===e.kind)||[0,e.kind])[1])+(e.note?': '+e.note:'')}); });
+  try{ const ch=dgChanges(days.slice().sort()), by={}; const F=PD.f; ch.filter(c=>inRg(c.d)&&(!F||(F[0]==='g'?dgFam(c.n)===F.slice(2):c.n===F.slice(2)))).forEach(c=>(by[c.d]=by[c.d]||[]).push(c));
     Object.entries(by).forEach(([d,L])=>{ const top=L.slice(0,3).map(c=>tcase(c.n)+' '+c.h.map(h=>'₹'+h.a+'→₹'+h.b)[0]).join(', '); out.push({d,ic:'₹',cls:'evpr',t:'price change: '+top+(L.length>3?' +'+(L.length-3)+' more':'')}); }); }catch(e){}
-  const sd=days.filter(inR).sort();
+  const sd=days.filter(inRg).sort();
   [['counter','CO'],['delivery','Delivery']].forEach(([c,nm])=>{ let run=[]; const flush=()=>{ if(run.length>=2&&run.reduce((a,x)=>a+x[2],0)>=300){   /* small round-offs (₹5–10 a bill) are not offers */ const b=run.reduce((a,x)=>a+x[1],0), v=run.reduce((a,x)=>a+x[2],0); out.push({d:run[0][0],ic:'🏷',cls:'evof',t:`offers on ${nm}: ${run.length} days in a row, ${b} bills, ${rs(v)} off`}); } run=[]; };
     sd.forEach(d=>{ const x=dgDay(d), q=x&&x.dc['T'+c]; if(q&&q[1]>=3) run.push([d,q[1],q[0]]); else flush(); }); flush(); });
   return out.sort((a,b)=>a.d<b.d?-1:1); }
@@ -6669,8 +6720,8 @@ function pdTable(days,pdays){ const isG=PD.tb==='g', F=PD.f, ses=PD.ses, A={};
   const L=Object.values(A).map(o=>Object.assign(o,{t:(o.dine+o.counter+o.delivery)/nd,pp:o.p/np})).filter(o=>o.t>0).sort((a,b)=>b.t-a.t), top=L.slice(0,PD.n), tt=L.reduce((a,o)=>a+o.t,0);
   const pc=(a,b)=>b>0?`<b class="${a<b*.95?'dn':a>b*1.05?'up':''}">${a>=b?'+':''}${Math.round((a/b-1)*100)}%</b>`:'<span class="n">new</span>';
   const bar=o=>{ const w=v=>(100*v/nd/(top[0]?top[0].t:1)).toFixed(1); return `<div class="pdstk"><i style="width:${w(o.dine)}%;background:#12805d"></i><i style="width:${w(o.counter)}%;background:#6656d0"></i><i style="width:${w(o.delivery)}%;background:#c4532a"></i></div>`; };
-  return `<div class="card wide"><h2>${isG?'Dish groups':'Dishes'}${F[0]==='g'?' in '+esc(F.slice(2)):''} <span class="n">₹ a day by channel · ${nd} days vs the previous ${pdays.length}${ses==='L'?' · lunch':ses==='E'?' · evening':''}</span></h2>
-    <div class="chips trchips"><button class="chip${isG?' on':''}" data-pd="tb:g">Dish groups</button><button class="chip${!isG?' on':''}" data-pd="tb:i">Dishes</button>
+  return `<div class="card wide"><h2>${isG?'Categories':'Dishes'}${F[0]==='g'?' in '+esc(F.slice(2)):''} <span class="n">₹ a day by channel · ${nd} days vs the previous ${pdays.length}${ses==='L'?' · lunch':ses==='E'?' · evening':''}</span></h2>
+    <div class="chips trchips"><button class="chip${isG?' on':''}" data-pd="tb:g">Categories</button><button class="chip${!isG?' on':''}" data-pd="tb:i">Dishes</button>
       <select id="pdN">${[10,15,20,25,30].map(k=>`<option value="${k}"${PD.n===k?' selected':''}>Top ${k}</option>`).join('')}</select>
       <span class="n"><i class="trdot" style="background:#12805d"></i>Dine-in <i class="trdot" style="background:#6656d0"></i>CO <i class="trdot" style="background:#c4532a"></i>Delivery · tap a row to chart it</span></div>
     <div class="scroll"><table class="pdtb"><tr><th>#</th><th>${isG?'Group':'Dish'}</th><th></th><th class="r">Dine-in</th><th class="r">CO</th><th class="r">Delivery</th><th class="r">Total</th><th class="r">Share</th><th class="r">Plates</th><th class="r">vs before</th></tr>
@@ -6895,7 +6946,7 @@ const dgSave=()=>{ try{ localStorage.setItem('hayat-dg',JSON.stringify({n:DG.n,s
 /* v366: Dish groups shortcut on Sales (Majid spends ~2 h on Insights → Dish groups; 27 Nov "yes" to a shortcut).
    Today's dish groups so far vs the last 4 same weekdays by the same minute (whole day for a past day); tap = the full page. */
 function dgMini(){ if(MODE!=='day'||!DOC||String(DOC.day||'').includes('→')) return ''; const live=DAY===bizToday(), D=tmDow(DAY,4);
-  const head=`<h2>🍽 Dish groups ${live?'today':esc(rpName(DAY))} <span class="n">vs the last ${D.length} ${rpWd(DAY)}s ${live?'by this time':'(whole day)'} · <a href="#" data-dgopen>all dish groups ›</a></span></h2>`;
+  const head=`<h2>🍽 Categories ${live?'today':esc(rpName(DAY))} <span class="n">vs the last ${D.length} ${rpWd(DAY)}s ${live?'by this time':'(whole day)'} · <a href="#" data-dgopen>all dish groups ›</a></span></h2>`;
   if(D.length<3) return ''; const need=D.filter(d=>CACHE[d]===undefined); if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide dgmini">${head}<p class="note">Loading the last 4 ${rpWd(DAY)}s…</p></div>`; }
   const x=dgDay(DAY); if(!x) return ''; const v=live?nowMinOf():1440;
   const agg=bs=>{ const o={}; bs.forEach(([,,,,mn,fm])=>{ if(mn==null||mn>v) return; Object.entries(fm||{}).forEach(([f,a])=>{ const g=dgFam(f), z=o[g]=o[g]||[0,0]; z[0]+=a[0]; z[1]+=a[1]; }); }); return o; };
@@ -6912,12 +6963,13 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
    so the groups add up to the day with nothing twice. DGV 'ing' = the second view, by main ingredient (King fish = mandi + meals + pieces). Never both in one list. */
 let DGV='type'; try{ DGV=localStorage.getItem('hayat-dgv')==='ing'?'ing':'type'; }catch(e){}
 function dgIng(n,t){ if(/KING ?FISH/.test(n)) return 'King fish'; if(/PRAWN/.test(n)) return 'Prawns'; if(SEA_RE.test(n)) return 'Other fish';
-  if(/BEEF|MUTTON/.test(n)) return 'Beef & mutton'; if(/drinks|Tea/.test(t)) return 'Drinks'; if(t==='Mandi rice') return 'Rice, breads & other';
-  if(/CHICKEN|ALFAHAM|ALFHAM|SHAWAYA|BROAST/.test(n)||/^(Alfaham|Chicken|Peri|Broast|Biriyani)/.test(t)) return 'Chicken'; return 'Rice, breads & other'; }
+  if(/BEEF|MUTTON/.test(n)) return 'Beef & mutton'; if(/drinks|Tea|juice/i.test(t)) return 'Drinks'; if(/MANDI RICE|BIRIYANI RICE/.test(n)) return 'Rice, breads & other';
+  if(/CHICKEN|ALFAHAM|ALFHAM|SHAWAYA|BROAST|LOLLIPOP|MANDI|HONEY|PERI/.test(n)||/^(Alfaham|Chicken|Mandi|Fried chicken|Biriyani)/.test(t)) return 'Chicken'; return 'Rice, breads & other'; }
 function dgFam(n,v){ n=String(n||'').toUpperCase(); const t=dgType(n); return (v||DGV)==='ing'?dgIng(n,t):t; }
 function dgvSw(){ return `<div class="chips dgvsw"><button type="button" class="chip${DGV!=='ing'?' on':''}" data-dgv="type">By dish type</button><button type="button" class="chip${DGV==='ing'?' on':''}" data-dgv="ing">By ingredient</button><small>${DGV==='ing'?'King fish, Prawns and Other fish shown apart':'every fish dish (mandi, meals, pieces, prawns) is in Fish & seafood'}</small></div>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-dgv]'); if(!b) return; e.preventDefault(); DGV=b.dataset.dgv==='ing'?'ing':'type'; try{ localStorage.setItem('hayat-dgv',DGV); }catch(x){} renderNow(); });
-function dgType(n){
+function dgType(n){ return dbCat(n); }
+function dgTypeOld(n){
   if(SEA_RE.test(n)) return 'Fish & seafood';   /* v395 (Majid, 3 Dec): every fish dish in the same fish group - king fish mandi, fish meals, fish biriyani, pieces, prawns. 'By ingredient' still splits King fish / Prawns / Other fish */
   if(/BEEF|MUTTON/.test(n)) return 'Beef & mutton';
   if(/^ALFAHAM MANDH?I/.test(n)) return 'Alfaham Mandi';
@@ -6968,7 +7020,7 @@ function dgEff(days,d0,get){ const have=new Set(days), A=days.filter(d=>d>=d0).s
   return {a:avg(A),b:avg(B),nA:A.length}; }
 function dgPage(){ const days=dgDays(); if(!days.length) return `<div class="card wide"><p class="note">No finished days yet.</p></div>`;
   const need=days.filter(d=>CACHE[d]===undefined); if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0);
-    return `<div class="card wide"><h2>Dish groups day by day</h2><p class="note">Loading ${need.length} days of bills… (once; they are kept on this device)</p></div>`; }
+    return `<div class="card wide"><h2>Categories day by day</h2><p class="note">Loading ${need.length} days of bills… (once; they are kept on this device)</p></div>`; }
   const TD=bizToday(), show=days.slice(-DG.n).concat(DAY===TD&&DOC&&DOC.records?[TD]:[]), key=DG.ses+DG.ch, mv=DG.m==='v'?0:1, wl=['S','M','T','W','T','F','S'];
   const val=(d,g)=>{ const x=dgDay(d); if(!x) return null; const r=g?(x.g[g]||{})[key]:x.b[key]; return r?r[mv]:0; };
   const usual=(d,g)=>{ if(d===TD) return null; const L=[1,2,3,4].map(k=>dgAdd(d,-7*k)).filter(b=>days.includes(b)&&dgDay(b)).map(b=>val(b,g)); return L.length>=2?L.reduce((a,b)=>a+b,0)/L.length:null; };
@@ -6986,7 +7038,7 @@ function dgPage(){ const days=dgDays(); if(!days.length) return `<div class="car
   const rows=G.map(g=>`<tr><td class="dgn">${esc(g)}</td>${show.map(d=>cell(d,g)).join('')}</tr>`).join('');
   const chip=(k,v,l,cur)=>`<button class="chip${cur===v?' on':''}" data-dg="${k}:${v}">${l}</button>`;
   const ctr=`<div class="chips dgchips">${chip('m','v','₹',DG.m)}${chip('m','q','Plates',DG.m)} · ${chip('ses','T','All day',DG.ses)}${chip('ses','L','Lunch',DG.ses)}${chip('ses','E','Evening',DG.ses)} · ${chip('ch','all','All',DG.ch)}${chip('ch','dine','Dine',DG.ch)}${chip('ch','counter','CO',DG.ch)}${chip('ch','delivery','Delivery',DG.ch)} · ${chip('n','14','14 days',String(DG.n))}${chip('n','28','28',String(DG.n))}${chip('n','56','56',String(DG.n))}</div>`;
-  const grid=`<div class="card wide"><h2>Dish groups day by day <span class="n"><a href="#" id="dgCsv">⬇ CSV</a></span></h2>${dgvSw()}${ctr}
+  const grid=`<div class="card wide"><h2>Categories day by day <span class="n"><a href="#" id="dgCsv">⬇ CSV</a></span></h2>${dgvSw()}${ctr}
     <div class="scroll dgwrap" id="dgWrap"><table class="dgt">${head}${allRow}${rows}</table></div>
     <p class="note">Each box against the same group on the last 4 same weekdays: <span class="ug1">&nbsp;+10%&nbsp;</span> <span class="ug2">&nbsp;+25%&nbsp;</span> <span class="dg1">&nbsp;−10%&nbsp;</span> <span class="dg2">&nbsp;−25%&nbsp;</span>. ₹ above a date = a price changed that day. Lunch = bills made before 4 pm. Customer bills only; staff food and pre-bookings over ₹4,000 left out. "now" = today so far (not coloured: the day is not over).</p></div>`;
   return grid+dgChangeCard(days,CH,show); }
@@ -7018,7 +7070,7 @@ function dgWire(){ if(TAB!=='dgrp') return;
       Object.keys(G).sort().forEach(g=>{ const m=(x.g[g]||{})[key]||[0,0]; rows.push([d,wd,DG.ses,DG.ch,g,Math.round(m[0]),m[1],bl]); }); });
     download('dish-groups-'+days[0]+'-to-'+days[days.length-1]+'.csv','﻿'+rows.map(r=>r.join(',')).join('\n')); }; }
 const TABFWD={trend:'dish',growth:'drivers'};
-const TSUB={buy:[['buy','Spends'],['cash','Cash & bank']],patterns:[['dgrp','Dish groups'],['patterns','Patterns'],['lab','Forecast lab'],['price','Price & trend'],['dish','Dishes & trends'],['drivers','What moved sales'],['ai','Ask Gemini'],['comp','Competitors'],['gbiz','Google & Insta'],['cmp','Compare'],['cal','Calendar'],['traffic','Traffic']]};
+const TSUB={buy:[['buy','Spends'],['cash','Cash & bank']],patterns:[['dgrp','Categories'],['patterns','Patterns'],['lab','Forecast lab'],['price','Price & trend'],['dish','Dishes & trends'],['drivers','What moved sales'],['ai','Ask Gemini'],['comp','Competitors'],['gbiz','Google & Insta'],['cmp','Compare'],['cal','Calendar'],['traffic','Traffic']]};
 const TGRP={}; Object.entries(TSUB).forEach(([g,L])=>L.forEach(t=>TGRP[t[0]]=g)); const TLAST={patterns:'dgrp'}; TGRP.similar='patterns';   /* v391: Similar days has no chip of its own - it opens from the Days like today card; Trends lives on Dishes & trends, Why we grew on What moved sales */   /* v373: Insights opens on Dish groups (the most-used Insights page) */
 const PG_N={around:['Around us','competitors busy now, Google searches, Instagram'],gbiz:['Google & Instagram','where Hayat stands in Google searches, reviews, and the jobs that move it up'],ai:['Ask Gemini','send your numbers to Gemini for a second opinion'],drivers:['What moved sales','each event in ₹ a day, channel lines, the story by period · then why we grew'],dish:['Dishes & trends','every dish by lunch / evening, channel and price · then trends over time'],traffic:['Traffic','road trip times and speed, day by day'],floor:['Live','what is happening now'],sales:['Sales','money by hour, running total, bills'],buy:['Spends','money paid out'],cash:['Cash & bank','drawer and bank'],items:['Dishes','what sold, analyse any dish, channels, profit, big bills'],bills:['Bills','every bill'],patterns:['Insights · Patterns',''],similar:['Insights · Similar days','days that went like this one'],lab:['Insights · Forecast lab',''],growth:['Insights · Why we grew','week by week, what grew, what we did'],price:['Insights · Price & trend','the trend, what changed, and what a price change would do'],comp:['Insights · Competitors','how busy the places around us are, now and day by day'],cal:['Insights · Calendar','holidays, school breaks, festivals and what each did to sales'],trend:['Insights · Trends','what changed, compare anything over time, combo and price ideas'],dgrp:['Insights · Dish groups','every day, every dish group, and what each price change did'],cmp:['Insights · Compare','']};
 function pgHead(){ const n=PG_N[TAB]; if(!n) return ''; return `<div class="pghead"><b>${n[0]}</b><span>${esc(rpName(DAY))}${DAY===bizToday()&&!/today/i.test(rpName(DAY))?' · live':''}${n[1]?' · '+n[1]:''}</span>${TAB==='sales'||TAB==='floor'?`<a href="#" class="pgsim" data-tab="similar">🔍 Similar days</a>`:''}</div>`; }
@@ -7035,7 +7087,7 @@ function dock(){
   const sec=SIM_?(MODE==='period'?[['people','People'],['voids','Voids']]:[['patterns','Insights'],['bills','Bills']]):MODE==='period'?[['money','💸 Spends'],['people','People'],['voids','Voids']]:[['buy','💸 Spends'],['bills','Bills']];
   const cur=MODE==='period'?(PTAB==='cash'?'money':PTAB):(TGRP[TAB]||TAB), attr=MODE==='period'?'data-ptab':'data-tab', inSec=sec.find(t=>t[0]===cur);
   $('dockTabs').innerHTML=prim.map(t=>t[0]==='@live'?`<button class="dtab" data-golive="1" title="today, live">${svg(t[2])}<span>${t[1]}</span></button>`:`<button class="dtab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${svg(t[2])}<span>${t[1]}</span></button>`).join('')+(SIM_?`<button class="dtab" data-full="sales" title="every chart and number">${svg('patterns')}<span>Analysis</span></button><button id="dockMoreBtn" hidden></button>`:`<button class="dtab${inSec?' on':''}" id="dockMoreBtn" aria-expanded="${!$('dockSheet').hidden}">${svg('more')}<span>${inSec?inSec[1].replace('💸 ',''):'More'}</span></button>`);
-  $('dockMore').innerHTML=(MODE==='period'?'':`<button class="tab rpgo" id="rpOpen">▶ Replay</button>`)+sec.map(t=>`<button class="tab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${t[1]}</button>`).join('')+`<a class="tab" href="captain.html" target="_blank" rel="noopener" title="tables, KOT, bills, UPI, cleaning · staff & tables in Admin">🧑‍🍳 Captain app ↗</a><button class="tab simv" data-simple="1">◧ Simple view</button>${CLASSIC?'<button class="tab" data-classic="0">✦ New layout</button>':'<button class="tab" data-classic="1">◧ Classic layout</button>'}<a class="tab" href="phones.html" title="shop phones: missed calls, who was never called back, WhatsApp, SMS, table talk">📞 Phones</a><a class="tab" href="${SHP_APK}" title="Android: download Hayat Phones, open the file, Install, then pair with a code from 📞 Phones">📲 Install phone app</a><button class="tab" data-tgset="1" title="a Telegram message for every new bill, add-on and void">📨 Telegram alerts</button><button class="tab" data-ownout="1" title="forget the sign-in on this browser">⎋ Sign out here</button><span class="tab ver" title="app version">App ${BOARD}</span>`;
+  $('dockMore').innerHTML=(MODE==='period'?'':`<button class="tab rpgo" id="rpOpen">▶ Replay</button>`)+sec.map(t=>`<button class="tab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${t[1]}</button>`).join('')+`<a class="tab" href="captain.html" target="_blank" rel="noopener" title="tables, KOT, bills, UPI, cleaning · staff & tables in Admin">🧑‍🍳 Captain app ↗</a><button class="tab simv" data-simple="1">◧ Simple view</button>${CLASSIC?'<button class="tab" data-classic="0" title="Back to the current card order">✦ Current card order</button>':'<button class="tab" data-classic="1" title="Live and Sales with the cards in the order used before 30 Nov">◧ Old card order (before 30 Nov)</button>'}<a class="tab" href="phones.html" title="shop phones: missed calls, who was never called back, WhatsApp, SMS, table talk">📞 Phones</a><a class="tab" href="${SHP_APK}" title="Android: download Hayat Phones, open the file, Install, then pair with a code from 📞 Phones">📲 Install phone app</a><button class="tab" data-tgset="1" title="a Telegram message for every new bill, add-on and void">📨 Telegram alerts</button><button class="tab" data-ownout="1" title="forget the sign-in on this browser">⎋ Sign out here</button><span class="tab ver" title="app version">App ${BOARD}</span>`;
   const sh=$('dockSheet'); $('dockMoreBtn').onclick=()=>{ sh.hidden=!sh.hidden; dockH(); };
   $$('#dockTabs [data-tab],#dockMore [data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); Q=''; sh.hidden=true; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
   $$('#dockTabs [data-ptab],#dockMore [data-ptab]').forEach(b=>b.onclick=()=>{ PTAB=b.dataset.ptab; Q=''; sh.hidden=true; render(); });
@@ -7321,18 +7373,18 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   else if(VIEW==='simple'&&(()=>{ if(!['floor','days','buy','cash','items'].includes(TAB)) TAB='floor'; const sm=simpleMain(live); if(sm==null) return false; m.innerHTML=sm+`<div class="note">Day log ${esc(DOC.updatedAt||'')} · board ${BOARD} · <a href="#" data-full="sales">full analysis</a></div>`; return true; })()){}
   else m.innerHTML=((TAB==='floor'||TAB==='sales')?kpis():'')+pgHead()+subNav()+
     (TAB==='sales'&&CLASSIC?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(pushCard,'pushCard')()}${SAFE(likeCard,'likeCard')()}${SAFE(dayMatrix,'dayMatrix')()}${billsCard()}</div>${moreG('sales','More breakdowns','by section · type · payment · pace · bill times · waiters · upselling · tables · voids · discounts',breakdown()+pace()+closures()+waiters()+upsell()+tables()+voids()+discounts())}${layoutFoot()}`:
-     TAB==='sales'?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(bigBillsCard,'bigBills')()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(dgMini,'dgMini')()}${discounts()}${outlook()||SAFE(likeCard,'likeCard')()}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${moreG('sales2','More breakdowns · tap to open','what to notice · lunch and evening · more numbers · by section · payment · bill times · waiters · upselling · tables · voids',`<div class="grid">${SAFE(noticeCard,'noticeCard')()}${SAFE(dayMatrix,'dayMatrix')()}</div>`+kpis('more')+breakdown()+closures()+waiters()+upsell()+tables()+voids(),1)}${layoutFoot()}`:
+     TAB==='sales'?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(noticeCard,'noticeCard')()}${SAFE(bigBillsCard,'bigBills')()}${SAFE(hourMap,'hourMap')()}${SAFE(trendCard,'trendCard')()}${SAFE(svsCard,'svsCard')()}${SAFE(cbCard,'cbCard')(false)}${SAFE(cxCard,'cxCard')()}${SAFE(riskCard,'riskCard')()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(dgMini,'dgMini')()}${discounts()}${outlook()||SAFE(likeCard,'likeCard')()}${SAFE(sumCard,'sumCard')()}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${moreG('sales2','More breakdowns · tap to open','lunch and evening · more numbers · by section · payment · bill times · waiters · upselling · tables · voids',`<div class="grid">${SAFE(dayMatrix,'dayMatrix')()}</div>`+kpis('more')+breakdown()+closures()+waiters()+upsell()+tables()+voids(),1)}${layoutFoot()}`:
      TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
      TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
-     TAB==='buy'?`<div class="grid">${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(DAY)}${drafts()}${payments()}</div>`:
+     TAB==='buy'?`<div class="grid">${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(DAY)}${drafts()}${payments()}</div>`:
      TAB==='patterns'?patterns():
      TAB==='lab'?SAFE(fcAccCard,'fcAccCard')()+lab():
      TAB==='similar'?`<div class="grid">${similar()}</div>`:
      TAB==='cmp'?`<div class="grid">${compare()}</div>`:
      TAB==='growth'?growthPage():
      TAB==='price'?`<div class="grid">${pricePage()}</div>`:
-     TAB==='dgrp'?`<div class="grid">${dgPage()}</div>`:
+     TAB==='dgrp'?`<div class="grid">${SAFE(dgHeat,'dgHeat')()}${dgPage()}</div>`:
      TAB==='dish'?`<div class="grid">${SAFE(pushCard,'pushCard')()}${SAFE(ofCard,'ofCard')()}${SAFE(dishPage,'dishPage')()}</div><div class="pghead" id="trendsPart"><b>Trends</b><span>what changed, compare anything over time, combo and price ideas</span></div><div class="grid">${SAFE(trPage,'trPage')()}</div>`:
      TAB==='drivers'?`<div class="grid">${SAFE(mvPage,'mvPage')()}</div><div class="pghead" id="growPart"><b>Why we grew</b><span>week by week, what grew, what we did</span></div>${SAFE(growthPage,'growthPage')()}`:
      TAB==='ai'?`<div class="grid">${SAFE(aiPage,'aiPage')()}</div>`:
@@ -7342,7 +7394,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='around'?aroundPage():
      TAB==='comp'?`<div class="grid">${SAFE(compPage,'compPage')()}</div>`:
      TAB==='gbiz'?`<div class="grid">${SAFE(gbPage,'gbPage')()}</div>`:
-     TAB==='cash'?`<div class="grid">${cashCard(DAY)}${payments()}</div>`:itemsPage())+
+     TAB==='cash'?`<div class="grid">${SAFE(cbCard,'cbCard')(true)}${cashCard(DAY)}${payments()}</div>`:itemsPage())+
     (DOC?`<div class="note">Day log ${esc(DOC.updatedAt||'')} · ${DOC.count||0} records · shop PC sends changes every minute · app ${BOARD}</div>`:`<div class="note">No bills today yet · board ${BOARD}</div>`);
   document.documentElement.style.setProperty('--toph',(document.querySelector('.top')||{offsetHeight:52}).offsetHeight+'px');
   { const to=$('tmOpen'); if(to) to.onclick=e=>{ e.preventDefault(); TMR.open=!TMR.open; tmSave(); render(); }; const tdo=$('tdOpen'); if(tdo) tdo.onclick=e=>{ e.preventDefault(); TMR.topen=!TMR.topen; tmSave(); render(); }; $$('[data-tmf]').forEach(b=>b.onclick=()=>{ TMR.f=b.dataset.tmf; tmSave(); render(); }); $$('[data-tmn]').forEach(b=>b.onclick=()=>{ TMR.n=+b.dataset.tmn; tmSave(); render(); }); }
@@ -7350,7 +7402,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   { const fe=$('fcoEdit'); if(fe) fe.onclick=e=>{ e.preventDefault(); fcoSheet(MODE==='period'?(PER.V?itemsOf(PER.V.records):((PER.doc&&PER.doc.items)||{})):itemsOf(recs())); }; }
   { const ts=$('trfSet'); if(ts) ts.onclick=e=>{ e.preventDefault(); trafficSheet(); }; const tn=$('trfNow'); if(tn) tn.onclick=e=>{ e.preventDefault(); trfRead(true); }; const tf=$('trfFlow'); if(tf) tf.onclick=e=>{ e.preventDefault(); flowSheet(); }; const th=$('trfHist'); if(th) th.onclick=e=>{ e.preventDefault(); trfHist(); }; }
   { const so=$('shOpen'); if(so) so.onclick=e=>{ e.preventDefault(); hoursSheet(); }; }
-  $$('[data-spc]').forEach(x=>x.onchange=()=>{ SPC[x.dataset.spc]=x.value; render(); });
+  $$('[data-spc]').forEach(x=>x.onchange=()=>{ R2CAT[x.dataset.spc]=x.value; render(); });
   $$('[data-topn]').forEach(b=>b.onclick=()=>{ TOPN=+b.dataset.topn; try{ localStorage.setItem('hayat-topn',TOPN); }catch(e){} render(); });
   dock(); slRow(); const stg=$('slTog'); if(stg) stg.onclick=e=>{ e.preventDefault(); slClose(); }; const st2=$('slTog2'); if(st2) st2.onclick=e=>{ e.stopPropagation(); if(SL.open) slClose(); else { SL.open=true; render(); } }; addShare(); fitTables(); if(RP.open&&!RP.playing&&!RP.drag) rpTick();
   simWire(); lgCardWire(); ptWire(); labWire(); spWire(); simpleWire(); growWire(); instaWire(); psWire(); dgWire(); trWire(); pdWire(); calWire(); compWire(); gbWire(); document.body.classList.toggle('simple',VIEW==='simple');
@@ -7390,8 +7442,9 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
    · Big bills (over dates, which dishes make a big bill, how to turn more bills into big ones) · Merge & costs
    (merge dish variants into one dish; material cost per full plate). One date range for all of them (RG).
    Merges live in settings/dish_merge {g:{"Group name":["BASE NAME",...]}}; costs in settings/costing.full (existing). */
+let CMPOPEN=false; document.addEventListener('toggle',e=>{ if(e.target&&e.target.dataset&&e.target.dataset.cmpdet) CMPOPEN=e.target.open; },true);
 let ITAB='day'; try{ ITAB=localStorage.getItem('hayat-itab')||'day'; }catch(e){}
-const ITABS=[['day','Day'],['lab','Analyse'],['ch','By channel'],['profit','Menu profit'],['big','Big bills'],['merge','Merge & costs']];
+const ITABS=[['day','Day'],['lab','Analyse'],['ch','By channel'],['profit','Menu profit'],['big','Big bills'],['merge','Groups & costs']];
 let RG={k:'28',from:'',to:''}; try{ Object.assign(RG,JSON.parse(localStorage.getItem('hayat-rg')||'{}')); }catch(e){}
 let DL={lv:'dish',sel:[],m:'v',sort:'v',q:'',all:false}; try{ Object.assign(DL,JSON.parse(localStorage.getItem('hayat-dl')||'{}')); DL.q=''; }catch(e){}
 let BB={th:'2000',pre:false}; try{ Object.assign(BB,JSON.parse(localStorage.getItem('hayat-bb')||'{}')); }catch(e){}
@@ -7413,7 +7466,7 @@ function dmBase(n){ let u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim()
 function dmIdx(){ const M={}; Object.entries((DMG&&DMG.g)||{}).forEach(([g,L])=>(L||[]).forEach(b=>{ M[String(b).toUpperCase()]=g; })); return M; }
 let MGI={};
 function dk(n,lv){ const c=KC[lv]=KC[lv]||{}; if(c[n]!==undefined) return c[n]; const u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(); let k;
-  if(lv==='raw') k=u; else if(lv==='type') k=dgFam(u,'type'); else if(lv==='ing') k=dgFam(u,'ing'); else { const b=dmBase(u); k=MGI[b]||b; } return c[n]=k; }
+  if(lv==='raw') k=u; else if(lv==='type') k=dgFam(u,'type'); else if(lv==='ing') k=dgFam(u,'ing'); else k=dbGroup(u); return c[n]=k; }
 const dkName=(k,lv)=>lv==='type'||lv==='ing'||(MGI&&Object.values(MGI).includes(k))?k:tcase(k);
 function sizeLab(n,p){ const z=sizeOf(String(n).toUpperCase().replace(/\s+/g,' ').trim()); if(z.lab) return z.lab; const m=String(n).match(/\s(\d{3,4})\s*$/); if(m) return '₹'+m[1]; if(p>0&&VARP[dmBase(n)]) return '₹'+p; return ''; }
 
@@ -7505,7 +7558,7 @@ function labPage(){ const L=rgDays(), st=rgReady(L); const A=dlAgg(L,DL.lv), R=A
    </div>
    <div class="card wide"><h2>Every ${DL.lv==='type'||DL.lv==='ing'?'group':'dish'} <span class="n">top 5 = ${tot.v?Math.round(100*top5/tot.v):0}% of sales · tap a heading to sort</span></h2>
     <input class="search" id="dlq" placeholder="Look up a dish… (e.g. king fish, alfaham, mandi)" value="${esc(DL.q)}">${allT}
-    <p class="note">Plates = quantity on the bills (a Half and a Full each count as one). Trend = the second half of these days against the first half, per day. Merges come from <a href="#" data-itab="merge">Merge & costs</a>.</p></div></div>`; }
+    <p class="note">Plates = quantity on the bills (a Half and a Full each count as one). Trend = the second half of these days against the first half, per day. Merges come from <a href="#" data-itab="merge">Groups & costs</a>.</p></div></div>`; }
 
 /* ================= By channel ================= */
 function chPage(){ const L=rgDays(), st=rgReady(L), lv=DL.lv==='raw'?'dish':DL.lv, A=dlAgg(L,lv), R=A.R, tot=A.tot, nd=A.nd||1; if(!R.length) return rgBar(L,st)+`<div class="card wide"><p class="note">${st.need?'Loading the days…':'No sales in these days.'}</p></div>`;
@@ -7531,7 +7584,7 @@ function chPage(){ const L=rgDays(), st=rgReady(L), lv=DL.lv==='raw'?'dish':DL.l
 function profitRows(L){ const A=dlAgg(L,'dish',{cost:true}), nd=A.nd||1; const R=A.R.filter(r=>r.q>=Math.max(3,nd*0.15)); R.forEach(r=>{ r.known=r.q>0&&r.cq/r.q>=0.8; r.guess=r.cq>0&&r.cg/r.cq>0.5; r.cm=r.known?(r.v-r.cost*(r.q/r.cq))/r.q:null; r.fc=r.known&&r.v>0?100*r.cost*(r.q/r.cq)/r.v:null; r.pd=r.q/nd; r.fam=(()=>{ const n=Object.entries(r.raw).sort((a,b)=>b[1]-a[1])[0][0]; return sizeOf(String(n).toUpperCase().replace(/\s+/g,' ').trim()).fam; })(); }); return {A,R,nd}; }
 function profitPage(){ const L=rgDays(), st=rgReady(L), {A,R,nd}=profitRows(L); if(!R.length) return rgBar(L,st)+`<div class="card wide"><p class="note">${st.need?'Loading the days…':'No sales in these days.'}</p></div>`;
   const K=R.filter(r=>r.known&&r.cm!=null), U=R.filter(r=>!r.known).slice(0,15);
-  if(K.length<4) return rgBar(L,st)+`<div class="card wide"><h2>Menu profit</h2><p class="note">Needs material costs for at least 4 dishes. Set them in <a href="#" data-itab="merge">Merge & costs</a>.</p></div>`;
+  if(K.length<4) return rgBar(L,st)+`<div class="card wide"><h2>Menu profit</h2><p class="note">Needs material costs for at least 4 dishes. Set them in <a href="#" data-itab="merge">Groups & costs</a>.</p></div>`;
   const Q=K.reduce((t,r)=>t+r.q,0), popT=0.7/K.length, cmT=K.reduce((t,r)=>t+r.cm*r.q,0)/Q;
   K.forEach(r=>{ const hp=r.q/Q>=popT, hc=r.cm>=cmT; r.qd=hp&&hc?'star':hp?'plow':hc?'puz':'dog'; });
   const QD={star:['⭐ Stars','sell a lot, earn a lot','Keep the quality and the portion. No discounts needed. Keep it on top of every menu.','#1baf7a'],puz:['💎 Profitable but slow','earn a lot per plate, sell little','Push these: waiter suggestion, menu photo, top of the Swiggy / Zomato list, a combo with a star.','#2a78d6'],plow:['🐎 Popular, thin margin','sell a lot, earn little per plate','Raise the price ₹10–20, or bring the cost down (portion, supplier). People already love them.','#eda100'],dog:['🪨 Slow and thin','sell little, earn little','Rework or drop. Keep only if it brings a group in.','#a8a49a']};
@@ -7614,11 +7667,15 @@ function mergePage(){ const L=rgDays(), st=rgReady(L); const A=dlAgg(L,'dish'), 
   const F=Object.values(FM).sort((a,b)=>b.v-a.v).slice(0,40);
   const crow=f=>{ const own=FCO&&FCO.full&&+FCO.full[f.fam]>0, pc=plateCost(f.fam), c=own?+FCO.full[f.fam]:(()=>{ const x=plateCost(f.fam+' FULL'); return x.c>0?x.c:pc.c; })(), pp=f.fe?f.v/f.fe:0;
     return `<tr><td>${esc(tcase(f.fam))}</td><td class="r">${rs(pp)}</td><td class="r">${c>0?rs(c):'—'} <small class="dlsub">${own?'yours':c>0?'≈ guess':''}</small></td><td class="r hm">${c>0&&pp>0?Math.round(100*c/pp)+'%':'—'}</td><td class="r"><input class="mgin" type="number" min="0" step="1" inputmode="numeric" data-fcf="${esc(f.fam)}" placeholder="${c>0?Math.round(c):'₹'}" value="${own?Math.round(+FCO.full[f.fam]):''}"></td></tr>`; };
+  if(!window.__oldMerge) return rgBar(L,st)+`<div class="grid">${SAFE(dbPage,'dbPage')(L,st)}`+h_cost(F,crow)+`</div>`;
   return rgBar(L,st)+`<div class="grid"><div class="card wide"><h2>Merged dishes <span class="n">${G.length} merge${G.length===1?'':'s'} · used on every Dishes page</span></h2>${gl}<button type="button" class="chip on" data-mgnew="1">+ New merge</button></div>
    ${sl?`<div class="card wide"><h2>Suggested merges <span class="n">names that look like one dish</span></h2>${sl}</div>`:''}
    <div class="card wide"><h2>Material cost per full plate <span class="n">top ${F.length} by money · Half = ½, Qtr = ¼</span></h2><p class="note">Type what the ingredients of one FULL plate cost you. Blank = the app's guess from the recipe and material prices. Used for Menu profit and food cost.</p>
     <div class="scroll"><table class="dlt nostack"><tr><th>Dish</th><th class="r">Full price</th><th class="r">Cost now</th><th class="r hm">Food cost</th><th class="r">Yours ₹</th></tr>${F.map(crow).join('')}</table></div>
     <div class="mgsave"><button type="button" class="chip on" id="fcfSave">Save costs</button><button type="button" class="chip" id="fcoEdit">Recipes & material prices ›</button><span id="fcfMsg" class="note"></span></div></div></div>`; }
+function h_cost(F,crow){ return `<div class="card wide"><h2>Material cost per full plate <span class="n">top ${F.length} by money · Half = ½, Qtr = ¼</span></h2><p class="note">Type what the ingredients of one FULL plate cost you. Blank = the app's guess from the recipe and material prices. Used for Menu profit and food cost.</p>
+    <div class="scroll"><table class="dlt nostack"><tr><th>Dish</th><th class="r">Full price</th><th class="r">Cost now</th><th class="r hm">Food cost</th><th class="r">Yours ₹</th></tr>${F.map(crow).join('')}</table></div>
+    <div class="mgsave"><button type="button" class="chip on" id="fcfSave">Save costs</button><button type="button" class="chip" id="fcoEdit">Recipes & material prices ›</button><span id="fcfMsg" class="note"></span></div></div>`; }
 let MGSUG=[];
 function mergeSheet(name,pre){ const old=$('mgSheet'); if(old) old.remove(); const L=rgDays(); const s=MGI; MGI={}; for(const k in KC.dish||{}) delete KC.dish[k]; const R=dlAgg(L,'dish').R; MGI=s; for(const k in KC.dish||{}) delete KC.dish[k];
   const cur=new Set(((name&&DMG.g[name])||(pre&&pre.M.map(r=>r.k))||[]).map(x=>String(x).toUpperCase())), others=new Set(Object.entries(DMG.g||{}).filter(([g])=>g!==name).flatMap(([,M])=>M.map(x=>String(x).toUpperCase())));
@@ -7642,8 +7699,8 @@ async function fcfSave(){ const msg=$('fcfMsg'), I=$$('[data-fcf]'), full={}; le
 function itemsPage(){ if(!ITABS.some(t=>t[0]===ITAB)) ITAB='day';
   const nav=`<div class="subnav itabs">${ITABS.map(([k,l])=>`<button type="button" class="${ITAB===k?'on':''}" data-itab="${k}">${l}</button>`).join('')}</div>`;
   let body; try{ body=ITAB==='lab'?labPage():ITAB==='ch'?chPage():ITAB==='profit'?profitPage():ITAB==='big'?bbPage():ITAB==='merge'?mergePage():null; }catch(e){ console.error(e); body=`<div class="card wide"><p class="note">This page hit an error: ${esc(e.message||e)}</p></div>`; }
-  if(body==null) body=`<div class="grid">${items()}${fcostCard(itemsOf(recs()))}${juiceCard(itemsOf(recs()),dayLines(DOC))}</div>`;
-  return nav+body; }
+  if(body==null) body=`<div class="grid">${SAFE(watchCard,'watchCard')()}${SAFE(varCard,'varCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(periodTop,'periodTop')()}${items()}${fcostCard(itemsOf(recs()))}${juiceCard(itemsOf(recs()),dayLines(DOC))}</div>`;
+  return dfBar()+nav+body; }
 /* the Day page's rows merged by dish (sizes and prices joined) */
 function mergeItemRows(rows){ const M={}; rows.forEach(r=>{ const k=dk(r.n,'dish'), o=M[k]=M[k]||{n:dkName(k,'dish'),k,cat:r.cat,q:0,v:0,lv:0,off:0,offq:0,bills:0,ch:{},sz:{},nm:0}; o.q+=r.q||0; o.v+=r.v; o.lv+=r.lv||0; o.off+=r.off||0; o.offq+=r.offq||0; o.bills+=r.bills||0; o.nm++;
   Object.entries(r.ch||{}).forEach(([c,x])=>{ const y=o.ch[c]=o.ch[c]||[0,0]; y[0]+=x[0]; y[1]+=x[1]; }); const sl=sizeLab(r.n)||'—'; o.sz[sl]=(o.sz[sl]||0)+(r.q||0); }); return Object.values(M); }
@@ -7657,7 +7714,9 @@ function cmpStrip(me,live){ const j=live?bh(new Date(NOW+19800000).toISOString()
   const lab={fc:'Forecast',lastwd:'Last '+wd,wd4:'Avg 4 '+pl,wd8:'Avg 8 '+pl,y1:'Previous day',d7:'Avg last 7 days',d28:'Avg last 28 days',wkd:we?'Avg weekend days':'Avg weekdays',sim2:'2 similar days'};
   const C=CMPS.map(([k])=>{ let W=null; try{ W=weekdayAvgK(DAY,k); }catch(e){} if(k==='fc'&&W&&!W.fc) W=null; const v=by(W); return v>0?{k,v,W,p:Math.round(100*(me-v)/v)}:null; }).filter(Boolean); if(!C.length) return '';
   const on=OV.avg?C.find(c=>c.k===CMPSEL):null, W=on&&on.W, dl=W&&W.days&&W.days.length&&!W.fc?W.days.map(dshort):null;
-  return `<div class="tbcmp"><div class="tbcmph">${live?'Today by now':'The day'} vs · tap one: every chart on this page follows it</div><div class="tbcs">${C.map(c=>`<button type="button" class="tbc ${c.p>=0?'up':'dn'}${on&&on.k===c.k?' on':''}" data-cmpset="${c.k}"><small>${esc(lab[c.k])}</small><b>${kfmt(c.v)}</b><em>${c.p>=0?'▲':'▼'} ${Math.abs(c.p)}%</em></button>`).join('')}</div>${on?`<div class="cmpdays">${esc(lab[on.k])}${W.fc?' · the morning forecast, hour by hour':dl?' = '+esc(dl.length>6?dl[0]+' to '+dl[dl.length-1]+' ('+dl.length+' days)':dl.join(', ')):''}${live?' · pre-bookings left out':''}</div>`:''}</div>`; }
+  const sel=on||C.find(c=>c.k===CMPSEL)||C[0];
+  /* v451 (Majid, 16 Dec): one slim line; tap to open the choices */
+  return `<details class="tbcmp"${CMPOPEN?' open':''} data-cmpdet="1"><summary class="tbcmp1"><span>${live?'By now':'The day'} vs <b>${esc(lab[sel.k])}</b> ${kfmt(sel.v)}</span><em class="${sel.p>=0?'up':'dn'}">${sel.p>=0?'▲':'▼'} ${Math.abs(sel.p)}% · ${sel.p>=0?'+':'−'}${kfmt(Math.abs(me-sel.v))}</em><i>change ▾</i></summary><div class="tbcs">${C.map(c=>`<button type="button" class="tbc ${c.p>=0?'up':'dn'}${on&&on.k===c.k?' on':''}" data-cmpset="${c.k}"><small>${esc(lab[c.k])}</small><b>${kfmt(c.v)}</b><em>${c.p>=0?'▲':'▼'} ${Math.abs(c.p)}% · ${kfmt(Math.abs(me-c.v))}</em></button>`).join('')}</div>${on?`<div class="cmpdays">${esc(lab[on.k])}${W.fc?' · the morning forecast, hour by hour':dl?' = '+esc(dl.length>6?dl[0]+' to '+dl[dl.length-1]+' ('+dl.length+' days)':dl.join(', ')):''}${live?' · pre-bookings left out':''}</div>`:''}<div class="cmpact"><button type="button" class="linkbtn" data-cmppin="1">📌 keep this pick on every phone</button></div></details>`; }
 
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-itab],[data-rg],[data-dllv],[data-dlm],[data-dladd],[data-dlrm],[data-dlsort],[data-dlall],[data-bbth],[data-bbpre],[data-golab],[data-mgedit],[data-mgnew],[data-mgsug],[data-cmpset],[data-tpm]'); if(!t) return; const D=t.dataset;
   if(D.mgedit!=null){ e.preventDefault(); mergeSheet(D.mgedit); return; } if(D.mgnew!=null){ e.preventDefault(); mergeSheet(null); return; } if(D.mgsug!=null){ e.preventDefault(); mergeSheet(null,MGSUG[+D.mgsug]); return; }
@@ -7674,6 +7733,645 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
 document.addEventListener('change',e=>{ const t=e.target; if(!t||!t.id) return; if(t.id==='rgFrom'||t.id==='rgTo'){ RG[t.id==='rgFrom'?'from':'to']=t.value; proSave(); render(); } });
 document.addEventListener('input',e=>{ const t=e.target; if(!t||t.id!=='dlq') return; DL.q=t.value; const pos=t.selectionStart; render(); const q2=$('dlq'); if(q2){ q2.focus(); try{ q2.setSelectionRange(pos,pos); }catch(x){} } });
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#fcfSave'); if(!t) return; e.preventDefault(); fcfSave(); });
+
+/* ===== v450 OWNER R2 (Majid, 16 Dec): dish finder + tracked dishes, top by week / month, unusual and unsteady dishes,
+   hours map (weekday x hour, moving average), cash book audit (cashier ledger vs VMENU), sales vs spends vs materials,
+   spends finder (category / vendor), cancellations & unusual activity, WhatsApp day summary ===== */
+const lsJ=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)||'null'); return v==null?d:v; }catch(e){ return d; } };
+const lsS=(k,v)=>{ try{ localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v)); }catch(e){} };
+let GEMA={busy:false,text:'',err:''}; let WL=lsJ('hayat-wl',[]), WLY=lsJ('hayat-wly','wd4'), DFQ='', PTOP=lsJ('hayat-ptop','w0'), SPF=lsJ('hayat-spf',{r:'m0',c:'',q:''}), RSK=lsJ('hayat-rsk','7'), SVS=lsJ('hayat-svs','28');
+let CBK={}, CBCFG={card:'in'}, CBIMG={};
+const wkd=d=>new Date(d+'T12:00:00').getDay();
+const addD=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return ymd(x); };
+const okDays=()=>Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort();
+const nowCut=d=>d===bizToday()&&DAY===d?bizMin(NOW):null;   /* live day: compare "by now" */
+const pct=(a,b)=>b>0?Math.round(100*(a-b)/b):null;
+const pcs=p=>p==null?'—':(p>0?'+':'')+p+'%';
+const pcb=p=>p==null?'<span class="z">—</span>':`<b class="${p>=5?'up':p<=-5?'dn':''}">${pcs(p)}</b>`;
+const trk=k=>WL.includes(k);
+function wlSave(){ lsS('hayat-wl',WL); try{ if(FB) FB.fs.setDoc(FB.fs.doc(FB.db,'settings','dish_watch'),{l:WL,at:Date.now()}); }catch(e){} }
+function wlToggle(k){ WL=trk(k)?WL.filter(x=>x!==k):WL.concat([k]).slice(-12); wlSave(); }
+/* yardstick days for one day */
+function ydays(d,k){ const P=okDays().filter(x=>x<d); if(k==='d7') return P.slice(-7); if(k==='d28') return P.slice(-28); const w=wkd(d), S=P.filter(x=>wkd(x)===w); return S.slice(k==='wd8'?-8:k==='wd6'?-6:-4); }
+const YNM={wd4:'last 4 same weekdays',wd8:'last 8 same weekdays',d7:'last 7 days',d28:'last 28 days'};
+/* one day's dishes as raw name -> [plates, ₹], optionally only bills started before minute `cut` */
+const DRC={};
+function dayRaw(d,cut){ const key=d+'|'+(cut==null?'':cut), live=d===bizToday(); if(!live&&DRC[key]) return DRC[key]; const x=dlDay(d); if(!x) return null; const M={};
+  x.B.forEach(b=>{ if(cut!=null&&b.mn!=null&&b.mn>cut) return; b.it.forEach(([n,q,a])=>{ const k=String(n).toUpperCase().replace(/\s+/g,' ').trim(), r=M[k]=M[k]||[0,0]; r[0]+=q; r[1]+=a; }); });
+  if(!live) DRC[key]=M; return M; }
+/* a tracked key: a dish (merged sizes) or "~word, word" = every dish whose name has any of the words */
+const isTerm=k=>k[0]==='~';
+const nrmQ=s=>String(s).toUpperCase().replace(/[^A-Z0-9 ]/g,'').replace(/H/g,'').replace(/(.)\1+/g,'$1').replace(/IY/g,'Y').replace(/E{2}/g,'I').replace(/ +/g,' ').trim(), sklQ=w=>w.replace(/[AEIOU]/g,'');
+/* forgiving dish search: biryani finds BIRIYANI, parota finds POROTTA, alfaham finds ALFHAM; spaces and doubled letters ignored */
+const termRe=k=>{ const Q=k.slice(1).split(',').map(nrmQ).filter(Boolean); const C={};
+  return {test:n=>{ if(!Q.length) return false; if(C[n]!=null) return C[n]; const N=nrmQ(n), NJ=N.replace(/ /g,''), NW=N.split(' ').map(sklQ);
+    return C[n]=Q.some(q=>NJ.includes(q.replace(/ /g,''))||q.split(' ').every(w=>{ const s=sklQ(w); return s.length>=2&&w.length>=4&&NW.some(x=>x.startsWith(s)); })); }}; };
+const trkName=k=>isTerm(k)?'All “'+k.slice(1)+'”':dkName(k,'dish');
+function keyDay(k,d,cut){ const M=dayRaw(d,cut); if(!M) return null; let q=0,v=0; const re=isTerm(k)?termRe(k):null;
+  for(const n in M){ if(re?re.test(n):dk(n,'dish')===k){ q+=M[n][0]; v+=M[n][1]; } } return [q,v]; }
+function keyAvg(k,L,cut){ let q=0,v=0,n=0; L.forEach(d=>{ const r=keyDay(k,d,cut); if(!r) return; n++; q+=r[0]; v+=r[1]; }); return n?{q:q/n,v:v/n,n}:null; }
+function spark(P,c){ const W=84,H=22, mx=Math.max(1,...P); return `<svg class="spk" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${P.map((p,i)=>{ const bw=W/P.length, h=Math.max(p>0?2:0,(H-2)*p/mx); return `<rect x="${(i*bw+.5).toFixed(1)}" y="${(H-h).toFixed(1)}" width="${(bw-1.2).toFixed(1)}" height="${h.toFixed(1)}" rx="1" fill="${i===P.length-1?c:'var(--line2,#c9c3b8)'}"/>`; }).join('')}</svg>`; }
+
+/* ---- dish finder: one search box over every dish, at the top of the Dishes page ---- */
+function dfBar(){ const q=DFQ.trim(); let res='';
+  if(q.length>=2){ const L28=okDays().slice(-28), st=rgReady(L28.concat([DAY])), cut=nowCut(DAY), Y=ydays(DAY,'wd4'), names={};
+    [DAY].concat(L28).forEach(d=>{ const M=dayRaw(d); if(M) for(const n in M) names[n]=1; });
+    const re=termRe('~'+q.replace(/[,]+/g,',')), K={}; Object.keys(names).filter(n=>re.test(n)).forEach(n=>{ K[dk(n,'dish')]=1; });
+    const rows=Object.keys(K).map(k=>{ const t=keyDay(k,DAY,cut)||[0,0], a=keyAvg(k,Y,cut), a28=keyAvg(k,L28); return {k,t,a,a28}; }).sort((x,y)=>(y.a28?y.a28.v:0)-(x.a28?x.a28.v:0)).slice(0,14);
+    const tk='~'+q, tt=keyDay(tk,DAY,cut)||[0,0], ta=keyAvg(tk,Y,cut);
+    res=`<div class="dfres">${rows.length>1?`<div class="dfrow dfall"><span class="dfn"><b>${esc(trkName(tk))}</b> <small>${rows.length} dishes together</small></span><span class="dfv"><b>${r1(tt[0])}</b> plates · ${rs(tt[1])}<small>usual ${ta?r1(ta.q):'—'} · ${pcs(ta?pct(tt[0],ta.q):null)}</small></span><span class="dfb"><button type="button" class="chip${trk(tk)?' on':''}" data-wl="${esc(tk)}">${trk(tk)?'★ Tracked':'☆ Track'}</button></span></div>`:''}
+      ${rows.map(r=>`<div class="dfrow"><span class="dfn">${esc(dkName(r.k,'dish'))}<small>${r.a28?r1(r.a28.q)+' a day · '+kfmt(r.a28.v)+' a day (28 days)':'not in the last 28 days'}</small></span><span class="dfv"><b>${r1(r.t[0])}</b> plates · ${rs(r.t[1])}<small>${YNM.wd4.replace('last 4 same weekdays','usual '+new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'}))} ${r.a?r1(r.a.q):'—'} · ${pcs(r.a?pct(r.t[0],r.a.q):null)}</small></span><span class="dfb"><button type="button" class="chip${trk(r.k)?' on':''}" data-wl="${esc(r.k)}">${trk(r.k)?'★':'☆'}</button><button type="button" class="chip" data-dfan="${esc(r.k)}">Analyse</button></span></div>`).join('')||`<p class="note">${st.need?'Loading the last 28 days…':'No dish matches “'+esc(q)+'”.'}</p>`}
+      <p class="note">${esc(rpName(DAY))}${cut!=null?' so far':''} vs the usual ${new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long'})} (last 4)${cut!=null?' by this time':''}. ☆ puts a dish on your tracked list (Dishes → Day, top). Several words with commas track them as one: “parota, chapati”.</p></div>`; }
+  return `<div class="dfbar"><input id="dfq" type="search" autocomplete="off" placeholder="🔍 Find any dish · biryani, king fish, parota, chapati…" value="${esc(DFQ)}">${res}</div>`; }
+
+/* ---- tracked dishes: today vs the yardstick, with the last 14 days ---- */
+function watchCard(){ if(!WL.length) return `<div class="card wide wlcard"><h2>⭐ Tracked dishes</h2><p class="note">Search a dish above and tap ☆ to keep it here: today, the usual, and the last 14 days, every time you open Dishes.</p></div>`;
+  const cut=nowCut(DAY), Y=ydays(DAY,WLY), L14=okDays().filter(d=>d<DAY).slice(-13), st=rgReady(Y.concat(L14,[DAY]));
+  const rows=WL.map((k,i)=>{ const t=keyDay(k,DAY,cut)||[0,0], a=keyAvg(k,Y,cut), P=L14.concat([DAY]).map(d=>{ const r=keyDay(k,d); return r?r[0]:0; }); return {k,t,a,P,c:PCOL[i%6]}; });
+  return `<div class="card wide wlcard"><h2>⭐ Tracked dishes <span class="n">${esc(rpName(DAY))}${cut!=null?' so far':''}</span></h2>
+    <div class="chips">${Object.entries(YNM).map(([k,l])=>`<button type="button" class="chip${WLY===k?' on':''}" data-wly="${k}">vs ${l}</button>`).join('')}</div>
+    <div class="wltab">${rows.map(r=>{ const pq=r.a?pct(r.t[0],r.a.q):null, dv=r.a?r.t[1]-r.a.v:0; return `<div class="wlr"><span class="wln"><i style="background:${r.c}"></i>${esc(trkName(r.k))}</span>
+      <span class="wlv"><b>${r1(r.t[0])}</b> plates <small>${rs(r.t[1])}</small></span><span class="wlu">usual ${r.a?r1(r.a.q):'—'} <small>${r.a?rs(r.a.v):''}</small></span><span class="wlp">${pcb(pq)}<small>${r.a?(dv>=0?'+':'−')+rs(Math.abs(dv)).replace('−',''):''}</small></span>
+      <span class="wls">${spark(r.P,r.c)}</span><span class="wlx"><button type="button" class="chip" data-dfan="${esc(r.k)}">Analyse</button><button type="button" class="chip" data-wl="${esc(r.k)}" title="stop tracking">✕</button></span></div>`; }).join('')}</div>
+    <p class="note">Usual = ${esc(YNM[WLY])} (${Y.length} days${cut!=null?', only bills up to this time':''}). Bars: plates a day, last 14 days, today in colour.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
+
+/* ---- top dishes of the week / month, against the period before ---- */
+function ptRange(k){ const td=DAY, w=(wkd(td)+6)%7, mon=addD(td,-w);
+  if(k==='w0') return [mon,td,'This week (Mon–'+dshort(td)+')'];
+  if(k==='w1') return [addD(mon,-7),addD(mon,-1),'Last week'];
+  if(k==='m0') return [td.slice(0,8)+'01',td,'This month so far'];
+  const x=new Date(td.slice(0,8)+'01T12:00:00'); x.setDate(0); const e=ymd(x); return [e.slice(0,8)+'01',e,'Last month']; }
+function inRg(a,b){ return Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<=bizToday()&&(nrev(d)>0||d===bizToday())).sort(); }
+function periodTop(){ const [a,b,lab]=ptRange(PTOP), L=inRg(a,b); if(!L.length) return '';
+  const n=L.length, pb=addD(a,-1), P=inRg(addD(a,-(PTOP[0]==='m'?Math.max(28,n):n)),pb).slice(-n), st=rgReady(L.concat(P)), A=dlAgg(L,'dish'), B=dlAgg(P,'dish');
+  const rB={}; B.R.forEach((r,i)=>rB[r.k]=i+1); const R=A.R.slice(0,15), tot=A.tot.v||1;
+  return `<div class="card wide"><h2>🏆 Top dishes · ${esc(lab)} <span class="n">${n} day${n>1?'s':''} · ${kfmt(A.tot.v)}</span></h2>
+    <div class="chips">${[['w0','This week'],['w1','Last week'],['m0','This month'],['m1','Last month']].map(([k,l])=>`<button type="button" class="chip${PTOP===k?' on':''}" data-ptop="${k}">${l}</button>`).join('')}</div>
+    <div class="scroll"><table class="pttab"><tr><th>#</th><th>Dish</th><th class="r">Plates</th><th class="r">₹</th><th class="r hm">Share</th><th class="r">vs before</th></tr>${R.map((r,i)=>{ const o=B.K[r.k], pr=rB[r.k], mv=pr?pr-(i+1):null; return `<tr><td>${i+1}${mv?`<small class="${mv>0?'up':'dn'}">${mv>0?'▲':'▼'}${Math.abs(mv)}</small>`:pr?'':'<small class="up">new</small>'}</td><td>${esc(r.name)}</td><td class="r">${Math.round(r.q)}</td><td class="r"><b>${kfmt(r.v)}</b></td><td class="r hm">${Math.round(100*r.v/tot)}%</td><td class="r">${pcb(o?pct(r.v/n,o.v/(B.nd||1)):null)}</td></tr>`; }).join('')}</table></div>
+    <p class="note">Sizes and prices merged into one dish. “vs before” = ₹ a day against the ${P.length} days before (${P.length?dshort(P[0])+' – '+dshort(P[P.length-1]):'—'}); ▲▼ = places moved.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
+
+/* ---- unusual today (vs the same weekday) and unsteady over 28 days (hard to plan, maybe running out) ---- */
+function varCard(){ const cut=nowCut(DAY), Y=ydays(DAY,'wd6'), L28=okDays().filter(d=>d<DAY).slice(-28), st=rgReady(Y.concat(L28,[DAY]));
+  const T=dayRaw(DAY,cut); if(!T||Y.length<3) return '';
+  const keys={}; const add=M=>{ if(M) for(const n in M) keys[dk(n,'dish')]=1; }; add(T); Y.forEach(d=>add(dayRaw(d,cut))); (WL||[]).forEach(k=>{ keys[k]=1; });
+  const U=[]; Object.keys(keys).forEach(k=>{ const t=keyDay(k,DAY,cut)||[0,0], S=Y.map(d=>(keyDay(k,d,cut)||[0])[0]), m=S.reduce((a,b)=>a+b,0)/S.length; if(m<1.5&&t[0]<3) return;
+    const sd=Math.sqrt(S.reduce((a,b)=>a+(b-m)*(b-m),0)/Math.max(1,S.length-1)), z=(t[0]-m)/Math.max(sd,1,m*.25), vu=(keyAvg(k,Y,cut)||{v:0}).v;
+    if((Math.abs(z)>=1.8&&Math.abs(t[0]-m)>=3)||(m>=3&&t[0]<=m*.5&&m-t[0]>=2)) U.push({k,t,m,z,dv:t[1]-vu}); });
+  const dn=U.filter(u=>u.z<0).sort((a,b)=>a.dv-b.dv).slice(0,8), up=U.filter(u=>u.z>0).sort((a,b)=>b.dv-a.dv).slice(0,6);
+  /* unsteady: daily plates jump around (coefficient of variation) or days with none at all */
+  const K28={}; L28.forEach(d=>add(dayRaw(d))); const V=[]; if(L28.length>=14) Object.keys(keys).forEach(k=>{ const S=L28.map(d=>(keyDay(k,d)||[0])[0]), m=S.reduce((a,b)=>a+b,0)/S.length; if(m<2) return;
+    const sd=Math.sqrt(S.reduce((a,b)=>a+(b-m)*(b-m),0)/S.length), zero=S.filter(x=>x===0).length, cv=sd/m; if(cv<0.6&&zero<3) return; const v=(keyAvg(k,L28)||{v:0}).v; if(v<250) return; V.push({k,m,cv,zero,S,v,sc:(cv+zero/L28.length)*Math.sqrt(v)}); });
+  V.sort((a,b)=>b.sc-a.sc); const V8=V.slice(0,8);
+  const row=u=>`<div class="vrow"><span>${esc(dkName(u.k,'dish'))}</span><span><b>${r1(u.t[0])}</b> <small>usual ${r1(u.m)}</small></span><b class="${u.dv<0?'dn':'up'}">${u.dv<0?'−':'+'}${rs(Math.abs(u.dv)).replace('−','')}</b></div>`;
+  return `<div class="card wide"><h2>⚠️ Unusual dishes · ${esc(rpName(DAY))}${cut!=null?' so far':''} <span class="n">vs the last ${Y.length} ${new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long'})}s</span></h2>
+    ${dn.length||up.length?`<div class="vcols"><div><h3 class="dn">Way down</h3>${dn.map(row).join('')||'<p class="note">none</p>'}</div><div><h3 class="up">Way up</h3>${up.map(row).join('')||'<p class="note">none</p>'}</div></div>`:`<p class="note">No dish is far from its usual today.</p>`}
+    <h3 style="margin-top:12px">Unsteady over the last ${L28.length} days <small class="z">hard to plan · check if the kitchen runs out</small></h3>
+    ${V8.length?`<div class="scroll"><table><tr><th>Dish</th><th class="r">A day</th><th class="r">Days with none</th><th class="r hm">Swing</th><th>28 days</th></tr>${V8.map(v=>`<tr><td>${esc(dkName(v.k,'dish'))}</td><td class="r">${r1(v.m)} <small>${kfmt(v.v)}</small></td><td class="r"><b class="${v.zero>=5?'dn':''}">${v.zero}</b></td><td class="r hm">${Math.round(v.cv*100)}%</td><td>${spark(v.S,'#eb6834')}</td></tr>`).join('')}</table></div>`:'<p class="note">Every regular dish sells steadily.</p>'}
+    <p class="note">Way down / up = far outside the usual spread for this weekday, or half the usual or less. Tracked dishes are always checked. Unsteady = dishes worth ₹250+ a day whose plates swing a lot or with days of none: fix supply or drop it.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
+
+/* ---- hours map: weekday x hour, the usual week (last 8 weeks), hot and weak hours, daily line with a 7-day average ---- */
+/* hourMap moved to the v451 block */
+
+/* ---- spends: categories and vendors (VMENU spend lines carry only the rupees) ---- */
+const R2SPC=[['Salary & staff',/SALAR|WAGE|ADVANCE|BATA|OVERTIME|STAFF FOOD|INCENTIVE/],['Rent & bills',/RENT|ELECTRIC|KSEB|RECHARGE|INTERNET|WATER TEST|WATER CHECK|LICEN|TAX|BILL PAY/],['Gas & fuel',/\bGAS\b|PETROL|DIESEL|AUTO CHARGE|FIREWOOD|CHARCOAL|FUEL/],
+  ['Chicken',/CHICKEN|K-?P\b|BROILER|KP CHI/],['Fish & seafood',/FISH|PRAWN|SQUID|KOONTHAL|AVOLI|SEER|NEYMEEN|MATHI|AYALA|CRAB/],['Beef & mutton',/BEEF|MUTTON|LAMB|GOAT|CAMEL|MEAT|FROZEN/],
+  ['Dairy & eggs',/MILK|CURD|BUTTER|GHEE|CHEESE|CREAM|PANEER|\bEGG|YOG|MAYO/],['Vegetables & fruit',/VEG|ONION|TOMAT|GARLIC|GINGER|POTATO|FRUIT|LEMON|LIME|CHILL|CARROT|CUCUMB|CORIANDER|MINT|BANANA|CABBAGE|BEETROOT|LEAF/],
+  ['Drinks',/SOFT DRINK|PEPSI|COLA|SODA|JUICE|7UP|SPRITE|WATER|DRINK/],['Rice, bread & grocery',/RICE|ATTA|MAIDA|FLOUR|OIL|SUGAR|SALT|MASALA|SPICE|POWDER|DAL|SAUCE|TEA|COFFEE|KUBOOS|BREAD|BUN|NOODLE|VINEGAR|GRAM|JEERA|CHICKPEA|PAPER|PACK|FOIL|CONTAINER|COVER/],
+  ['Supplier bills (mixed)',/TRADER|STORE|SUPPL|ENTERPRI|AGENC|MART|\bBSR\b|WAKA?LA|WAKKALA|BAZAR|MARKET/],['Charity & other',/./]];
+const FOODC=new Set(['Chicken','Fish & seafood','Beef & mutton','Dairy & eggs','Vegetables & fruit','Drinks','Rice, bread & grocery','Supplier bills (mixed)']);
+const spCatOf=n=>{ const u=String(n||'').toUpperCase(); for(const [c,re] of R2SPC) if(re.test(u)) return c; return 'Charity & other'; };
+const isVendor=n=>/TRADER|STORE|SUPPL|ENTERPRI|AGENC|MART|\bBSR\b|WAKA?LA|WAKKALA|BAZAR|MARKET|& SONS|CO\.?$/.test(String(n||'').toUpperCase());
+function spDayLines(d){ const doc=dlDoc(d); if(!doc) return null; return spRows(doc).filter(x=>x.amount>0).map(x=>Object.assign({d,c:spCatOf(x.what)},x)); }
+function matOf(d){ const L=spDayLines(d); if(!L) return null; return L.filter(x=>FOODC.has(x.c)).reduce((a,x)=>a+x.amount,0); }
+function spfRange(){ const td=bizToday(); if(SPF.r==='m0') return inRg(DAY.slice(0,8)+'01',DAY); if(SPF.r==='m1'){ const x=new Date(DAY.slice(0,8)+'01T12:00:00'); x.setDate(0); const e=ymd(x); return inRg(e.slice(0,8)+'01',e); } const n=+SPF.r||28; return Object.keys(INDEX).filter(d=>d<=DAY&&d<=td).sort().slice(-n); }
+function spFinder(){ const L=spfRange(), st=rgReady(L); const A=[]; L.forEach(d=>{ const x=spDayLines(d); if(x) A.push(...x); }); const sales=L.reduce((a,d)=>a+nrev(d),0), nd=L.length||1;
+  const C={}; A.forEach(x=>{ const c=C[x.c]=C[x.c]||{v:0,n:0,it:{}}; c.v+=x.amount; c.n++; const k=(x.what||'?').replace(/\s+/g,' ').trim().toUpperCase(), i=c.it[k]=c.it[k]||{n:k,v:0,t:0,last:'',days:{}}; i.v+=x.amount; i.t++; i.days[x.d]=1; if(x.d>i.last) i.last=x.d; });
+  const tot=A.reduce((a,x)=>a+x.amount,0), mat=A.filter(x=>FOODC.has(x.c)).reduce((a,x)=>a+x.amount,0), CS=Object.entries(C).sort((a,b)=>b[1].v-a[1].v), mx=Math.max(1,...CS.map(c=>c[1].v));
+  const q=(SPF.q||'').trim().toUpperCase(); let list='';
+  if(q||SPF.c){ const its=[]; Object.entries(C).forEach(([c,o])=>Object.values(o.it).forEach(i=>{ if((!SPF.c||SPF.c===c)&&(!q||i.n.includes(q))) its.push(Object.assign({c},i)); })); its.sort((a,b)=>b.v-a.v);
+    list=`<div class="scroll"><table><tr><th>${SPF.c==='Supplier bills (mixed)'?'Vendor':'Item / vendor'}</th><th class="r">Times</th><th class="r">₹</th><th class="r hm">Per time</th><th class="r hm">A day</th><th class="m">Last</th></tr>${its.slice(0,40).map(i=>`<tr><td>${esc(tcase(i.n))}${isVendor(i.n)?' <small class="z">vendor</small>':''}${SPF.c?'':` <small class="z">${esc(i.c)}</small>`}</td><td class="r">${i.t}</td><td class="r"><b>${rs(i.v)}</b></td><td class="r hm">${rs(i.v/i.t)}</td><td class="r hm">${rs(i.v/nd)}</td><td class="m">${dshort(i.last)}</td></tr>`).join('')||'<tr><td colspan="6" class="note">Nothing matches.</td></tr>'}</table></div>`; }
+  /* weekly ₹ of the picked category (or materials) */
+  const wk={}; A.filter(x=>SPF.c?x.c===SPF.c:FOODC.has(x.c)).filter(x=>!q||String(x.what).toUpperCase().includes(q)).forEach(x=>{ const w=addD(x.d,-((wkd(x.d)+6)%7)); wk[w]=(wk[w]||0)+x.amount; }); const WK=Object.keys(wk).sort();
+  return `<div class="card wide"><h2>🔎 Spends finder <span class="n">${esc(rgLabel(L))} · ${rs(tot)}</span></h2>
+    <div class="chips">${[['m0','This month'],['m1','Last month'],['28','28 days'],['90','90 days'],['all','All']].map(([k,l])=>`<button type="button" class="chip${SPF.r===k?' on':''}" data-spr="${k}">${l}</button>`).join('')}</div>
+    <input id="spq" type="search" autocomplete="off" placeholder="Search: milk, fish, chicken, BSR, Wakala…" value="${esc(SPF.q||'')}">
+    <div class="spk3"><span>Materials <b>${rs(mat)}</b><small>${sales?Math.round(100*mat/sales)+'% of sales':''}</small></span><span>All spends <b>${rs(tot)}</b><small>${sales?Math.round(100*tot/sales)+'% of sales':''}</small></span><span>Sales <b>${rs(sales)}</b><small>${nd} days</small></span></div>
+    <div class="spcats">${CS.map(([c,o])=>`<button type="button" class="spcat${SPF.c===c?' on':''}" data-spc="${esc(c)}"><span>${esc(c)}${FOODC.has(c)?'':' <small class="z">not food</small>'}</span><i style="width:${(100*o.v/mx).toFixed(1)}%"></i><b>${rs(o.v)}</b><small>${rs(o.v/nd)}/day · ${sales?(100*o.v/sales).toFixed(1)+'%':''}</small></button>`).join('')}</div>
+    ${WK.length>1?`<h3 style="margin:10px 0 2px">${esc(SPF.c||'Materials')}${q?' · “'+esc(SPF.q)+'”':''} by week</h3>${svgBars([{c:'#eb6834',p:WK.map(w=>wk[w]),n:'₹'}],WK.map(dshort),{f:kfmt,h:130})}`:''}
+    ${list}
+    <div class="spact"><button type="button" class="chip" data-gemq="1" ${GEMA.busy?'disabled':''}>${GEMA.busy?'⏳ Asking Gemini…':'✨ Ask Gemini: are these prices good?'}</button>${SPF.c||q?'<button type="button" class="chip" data-spc="">Show all</button>':''}</div>${GEMA.text?`<div class="gema">${esc(GEMA.text).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}<p class="note">From Gemini, an outside AI: check prices before acting.</p></div>`:GEMA.err?`<p class="note">${esc(GEMA.err)}</p>`:''}
+    <p class="note">VMENU spend lines carry only rupees (no kg), so “per time” is the average purchase. Vendor lines (BSR, Wakala, traders) mix many items. The Gemini button copies a short question with these numbers and opens Gemini (free, your own Google account).${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
+function gemQ(){ const L=spfRange(); const C={}; L.forEach(d=>(spDayLines(d)||[]).forEach(x=>{ const k=x.c+': '+tcase(String(x.what).trim()); C[k]=(C[k]||0)+x.amount; }));
+  const top=Object.entries(C).sort((a,b)=>b[1]-a[1]).slice(0,25).map(([k,v])=>k+' ₹'+Math.round(v)).join('\n');
+  return `I run a Kerala restaurant (mandi, alfaham, fish, Malappuram). Purchases ${rgLabel(L)}, total per item:\n${top}\n\nTypical Malappuram market prices this month for chicken, beef, fish, eggs, milk, onion, oil, rice? Where am I likely overpaying, and what should I buy cheaper or in bulk? Short pointers.`; }
+
+/* ---- cash book: the cashier's daily page (cash + GPay balances) checked against VMENU sales and spends ---- */
+function cbSorted(){ return Object.keys(CBK).filter(d=>CBK[d]&&(CBK[d].cash!=null||CBK[d].gpay!=null)).sort(); }
+function cbRow(d){ const E=CBK[d]; if(!E) return null; const S=cbSorted(), i=S.indexOf(d), pd=i>0?S[i-1]:null, P=pd?CBK[pd]:null;
+  const close=(+E.cash||0)+(+E.gpay||0), prevClose=P?(+P.cash||0)+(+P.gpay||0):null, pageOpen=E.ycash!=null?(+E.ycash||0)+(+E.ygpay||0):null, open=pageOpen!=null?pageOpen:prevClose;
+  const x=INDEX[d]||{}, sales=(d===DAY&&typeof DOC!=='undefined'&&DOC&&DOC.revenue!=null)?+DOC.revenue:x.revPC!=null?x.revPC:x.rev!=null?x.rev:nrev(d),   /* VMENU's own day revenue, the figure the cashier's page uses */  spend=x.paidOut!=null?x.paidOut:(x.purchases||0), card=+E.card||0, cardOut=CBCFG.card==='out';
+  const exp=open==null?null:open+sales-spend-(cardOut?card:0), diff=exp==null?null:close-exp, alt=exp==null?null:close-(open+sales-spend-(cardOut?0:card));
+  const flags=[]; if(pageOpen!=null&&prevClose!=null&&Math.abs(pageOpen-prevClose)>1) flags.push(`opening on the page ${rs(pageOpen)} ≠ last closing ${rs(prevClose)}`);
+  if(E.csales!=null&&Math.abs(E.csales-sales)>1) flags.push(`page sales ${rs(E.csales)} vs VMENU ${rs(sales)}`);
+  if(E.cexp!=null&&Math.abs(E.cexp-spend)>1) flags.push(`page spends ${rs(E.cexp)} vs VMENU ${rs(spend)}`);
+  if(E.cchg!=null&&open!=null&&Math.abs(Math.abs(E.cchg)-Math.abs(close-open))>1) flags.push(`page balance change ${rs(Math.abs(E.cchg))}, real ${rs(Math.abs(close-open))}`);
+  if(E.cdiff!=null&&diff!=null&&Math.abs(Math.abs(E.cdiff)-Math.abs(diff))>1) flags.push(`page difference ${rs(Math.abs(E.cdiff))}, real ${rs(Math.abs(diff))}`);
+  if(E.ecash!=null&&E.egpay!=null&&Math.abs((+E.ecash)+(+E.egpay)-spend)>1) flags.push(`page spend columns add to ${rs((+E.ecash)+(+E.egpay))}`);
+  return {d,E,open,close,sales,spend,card,exp,diff,alt,flags,photo:!!E.photo}; }
+const dcls=v=>v==null?'':Math.abs(v)<=100?'ok':v<0?'dn':'up';
+const dtxt=v=>v==null?'—':Math.abs(v)<=100?'matches':(v<0?'short ':'over ')+rs(Math.abs(v)).replace('−','');
+function cbTotals(R){ const sum=(L)=>L.reduce((a,r)=>a+(r.diff||0),0), td=DAY, w=addD(td,-((wkd(td)+6)%7)), m=td.slice(0,8)+'01';
+  const ok=R.filter(r=>r.diff!=null&&r.d<=td); return {w:sum(ok.filter(r=>r.d>=w)),wn:ok.filter(r=>r.d>=w).length,m:sum(ok.filter(r=>r.d>=m)),mn:ok.filter(r=>r.d>=m).length,a:sum(ok),an:ok.length,short:sum(ok.filter(r=>r.diff<-100)),over:sum(ok.filter(r=>r.diff>100))}; }
+function cbForm(d){ const E=CBK[d]||{}, f=(k,l,ph)=>`<label>${l}<input type="number" inputmode="numeric" data-cbf="${k}" value="${E[k]!=null?esc(E[k]):''}" placeholder="${ph||''}"></label>`;
+  return `<details class="cbform"${CBK[d]?'':' open'}><summary>✏️ ${CBK[d]?'Change':'Enter'} ${esc(rpName(d))}'s page</summary><div class="cbg">${f('cash','Closing cash')}${f('gpay','Closing GPay')}${f('card','Card swipes (total)')}</div>
+    <details><summary>More from the page (to check the cashier's sums)</summary><div class="cbg">${f('ycash',"Yesterday's cash written")}${f('ygpay',"Yesterday's GPay written")}${f('ecash','Spends · cash column')}${f('egpay','Spends · GPay column')}${f('csales','Sales written')}${f('cexp','Spends written')}${f('cchg','Balance change written')}${f('cdiff','Difference written')}</div></details>
+    <div class="cbbtn"><button type="button" class="chip on" data-cbsave="${d}">Save</button><span id="cbMsg" class="note"></span></div></details>`; }
+function cbSave(d){ const E=Object.assign({},CBK[d]||{},{day:d}); $$('[data-cbf]').forEach(i=>{ const v=i.value.trim(); E[i.dataset.cbf]=v===''?null:+v; }); E.at=Date.now(); E.by=(window.__OWNUX&&__OWNUX.who&&__OWNUX.who())||'owner'; E.src=E.src||'owner';
+  CBK[d]=E; render(); try{ FB.fs.setDoc(FB.fs.doc(FB.db,'cashbook',d),E,{merge:true}).catch(e=>alert('Could not save: '+(e.code||e))); }catch(e){} }
+function cbCard(full){ if(full) setTimeout(()=>cbImg(DAY),0); const S=cbSorted(), R=S.map(cbRow), T=cbTotals(R), me=cbRow(DAY), last=R.slice(-14).reverse();
+  const head=me?`<div class="cbtop ${dcls(me.diff)}"><span>${esc(rpName(DAY))}</span><b>${dtxt(me.diff)}</b><small>counted ${rs(me.close)} · should be ${me.exp==null?'—':rs(me.exp)}</small></div>`:`<div class="cbtop"><span>${esc(rpName(DAY))}</span><b>not entered yet</b><small>the cashier enters it on the cashier page · <a href="./cash.html" target="_blank">open cash.html</a></small></div>`;
+  const tot=`<div class="cbtot"><span>This week <b class="${dcls(T.w)}">${dtxt(T.w)}</b><small>${T.wn} days</small></span><span>This month <b class="${dcls(T.m)}">${dtxt(T.m)}</b><small>${T.mn} days</small></span><span>Since start <b class="${dcls(T.a)}">${dtxt(T.a)}</b><small>${T.an} days · short ${rs(-T.short)} · over ${rs(T.over)}</small></span></div>`;
+  if(!full) return `<div class="card wide cbcard"><h2>📒 Cash book <span class="n">cash + GPay vs VMENU</span></h2>${head}${tot}<p class="note"><a href="#" data-tab="cash">Open the cash book ›</a></p></div>`;
+  const tb=last.length?`<div class="scroll"><table class="cbtab nostack"><tr><th>Day</th><th class="r">Opening</th><th class="r">+ Sales</th><th class="r">− Spends</th>${CBCFG.card==='out'?'<th class="r">− Card</th>':''}<th class="r">Should be</th><th class="r">Counted</th><th class="r">Difference</th></tr>${last.map(r=>`<tr${r.flags.length?' class="cbfl"':''}><td><a href="#" data-cbday="${r.d}">${dshort(r.d)}</a>${r.photo?' 📷':''}</td><td class="r">${r.open==null?'—':kfmt(r.open)}</td><td class="r">${kfmt(r.sales)}</td><td class="r">${kfmt(r.spend)}</td>${CBCFG.card==='out'?`<td class="r">${kfmt(r.card)}</td>`:''}<td class="r">${r.exp==null?'—':kfmt(r.exp)}</td><td class="r">${kfmt(r.close)}</td><td class="r"><b class="${dcls(r.diff)}">${dtxt(r.diff)}</b>${r.flags.length?`<div class="cbf">⚠ ${r.flags.map(esc).join('<br>⚠ ')}</div>`:''}</td></tr>`).join('')}</table></div>`:'<p class="note">No pages entered yet.</p>';
+  const chart=R.length>1?svgBars([{c:'#c0392b',p:R.map(r=>r.diff!=null&&r.diff<0?-r.diff:0),n:'short'},{c:'#1baf7a',p:R.map(r=>r.diff>0?r.diff:0),n:'over'}],R.map(r=>dshort(r.d)),{f:kfmt,h:120,label:'difference'}):'';
+  return `<div class="card wide cbcard"><h2>📒 Cash book · the cashier's page checked <span class="n">${S.length} pages</span></h2>${head}${tot}<p class="note">The cashier closes the day on <a href="./cash.html?day=${DAY}" target="_blank" rel="noopener">📒 Day close</a> (cash, GPay, card, photo, expenses) and sees short or extra before sending the WhatsApp.</p>
+    <div class="chips"><span class="z">Card swipes land in:</span><button type="button" class="chip${CBCFG.card==='in'?' on':''}" data-cbcard="in">the GPay account (cashier's way)</button><button type="button" class="chip${CBCFG.card==='out'?' on':''}" data-cbcard="out">another bank</button></div>
+    ${tb}${chart?'<h3 style="margin:10px 0 2px">Short and over, day by day</h3>'+chart+lgnd([{c:'#c0392b',n:'short'},{c:'#1baf7a',n:'over'}]):''}
+    ${cbForm(DAY)}${CBIMG[DAY]?`<details><summary>📷 The photo of ${esc(rpName(DAY))}'s page</summary><img src="${CBIMG[DAY]}" style="max-width:100%;border-radius:10px"></details>`:''}
+    <p class="note">Should be = opening (cash + GPay) + VMENU sales − VMENU spends${CBCFG.card==='out'?' − card swipes':''}. Cash and GPay are judged together: cash paid into GPay and back is not a loss. Within ₹100 = matches. Sales and spends come from VMENU, so the cashier only types the two closing balances and the card total on <b>cash.html</b>.</p></div>`; }
+async function cbImg(d){ if(CBIMG[d]!==undefined||!FB) return; CBIMG[d]=null; try{ const s=await FB.fs.getDoc(FB.fs.doc(FB.db,'cashbook_img',d)); if(s.exists()){ CBIMG[d]=s.data().img||null; render(); } }catch(e){} }
+
+/* ---- sales vs spends vs materials, day by day ---- */
+function svsCard(){ const n=+SVS||28, L=okDays().filter(d=>d<=DAY).slice(-n), st=rgReady(L); if(L.length<3) return '';
+  const S=L.map(nrev), X=L.map(d=>(INDEX[d].paidOut!=null?INDEX[d].paidOut:INDEX[d].purchases)||0), M=L.map(d=>{ const m=matOf(d); return m==null?0:m; });
+  const s=S.reduce((a,b)=>a+b,0), x=X.reduce((a,b)=>a+b,0), m=M.reduce((a,b)=>a+b,0), me=L.indexOf(DAY);
+  const day=me>=0?`<div class="spk3"><span>${esc(rpName(DAY))} sales <b>${rs(S[me])}</b></span><span>Spends <b>${rs(X[me])}</b><small>${S[me]?Math.round(100*X[me]/S[me])+'%':''}</small></span><span>Materials <b>${rs(M[me])}</b><small>${S[me]?Math.round(100*M[me]/S[me])+'% food cost':''}</small></span></div>`:'';
+  return `<div class="card wide"><h2>💸 Sales vs spends vs materials <span class="n">last ${L.length} days</span></h2>
+    <div class="chips">${['14','28','56','90'].map(k=>`<button type="button" class="chip${SVS===k?' on':''}" data-svs="${k}">${k} days</button>`).join('')}</div>${day}
+    ${svgBars([{c:'#2a78d6',p:S,n:'Sales'},{c:'#eb6834',p:X,n:'Spends'},{c:'#1baf7a',p:M,n:'Materials'}],L.map(dshort),{f:kfmt,h:170,label:'sales vs spends'})}${lgnd([{c:'#2a78d6',n:'Sales'},{c:'#eb6834',n:'All spends'},{c:'#1baf7a',n:'Materials (food buys)'}])}
+    <div class="spk3"><span>Sales <b>${kfmt(s)}</b></span><span>Spends <b>${kfmt(x)}</b><small>${s?Math.round(100*x/s):0}% of sales</small></span><span>Materials <b>${kfmt(m)}</b><small>${s?Math.round(100*m/s):0}% food cost</small></span></div>
+    <p class="note">Spends = what VMENU paid out (salary, rent and gas included). Materials = only food buys (chicken, fish, meat, dairy, vegetables, grocery, drinks, supplier bills). Big salary days make single days look red: read the total.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
+
+/* ---- cancellations & unusual activity, like an auditor ---- */
+function riskCard(){ const n=RSK==='day'?1:+RSK, L=Object.keys(INDEX).filter(d=>d<=DAY&&(nrev(d)>0||d===DAY)).sort().slice(-n), st=rgReady(L);
+  const P={}, per=k=>P[k]=P[k]||{voids:0,vv:0,after:0,disc:0,dn:0,canc:0,cv:0,bills:0,cash:0,sales:0,staff:0,sv:0}; const big=[], gaps=[], NOS={}; let bills=0, sales=0, nd=0;
+  L.forEach(d=>{ const doc=dlDoc(d); if(!doc||!doc.records) return; nd++; const R=Object.values(doc.records), nos=[], book={}; R.forEach(r=>(r.items||[]).forEach(i=>{ if(i.p&&!book[i.n]) book[i.n]=i.p; }));
+    R.forEach(r=>{ const who=r.cashier||'?', w=r.waiter||who, v=+r.total||0; if(r.billNo) nos.push(+r.billNo);
+      if(r.kind==='staff'){ const p=per(w); p.staff++; p.sv+=v; return; }
+      if(r.status==='settled'){ bills++; sales+=v; const p=per(who); p.bills++; p.sales+=v; let c=r.cash||0; if(!c&&!(r.card||r.credit)&&r.payMode!=='card'&&r.payMode!=='credit') c=v; p.cash+=c;
+        const dsc=(()=>{ try{ return discOf(r)||0; }catch(err){ return r.discount||0; } })(); if(dsc>0){ const q=per(who); q.disc+=dsc; q.dn++; if(dsc>=Math.max(100,.1*(v+dsc))) big.push({d,k:'Big discount',who,v:dsc,t:String(r.settledAt||'').slice(11,16),b:r.billNo,x:Math.round(100*dsc/(v+dsc))+'% of '+rs(v+dsc)}); } }
+      else if(r.status&&r.status!=='open'){ const p=per(who); p.canc++; p.cv+=v; big.push({d,k:'Bill '+r.status,who,v,t:String(r.createdAt||'').slice(11,16),b:r.billNo,x:(r.items||[]).length+' items'}); }
+      (r.edits||[]).forEach(e=>{ const it=(r.items||[]).find(i=>i.n===e.item), pr=e.price||(it&&it.p)||book[e.item]||0, gone=e.void||e.from===e.to, val=pr*(gone?(e.from||e.to||0):Math.max(0,(e.from||0)-(e.to||0))), p=per(e.by||r.waiter||'?'); p.voids++; p.vv+=val;
+        const late=r.dueAt&&e.at&&e.at>r.dueAt; if(late){ p.after++; big.push({d,k:'Removed after the bill was printed',who:e.by||'?',v:val,t:String(e.at).slice(11,16),b:r.billNo,x:(e.item||'').trim()+(e.reason?' · '+e.reason:'')}); }
+        else if(val>=500) big.push({d,k:'Big void',who:e.by||'?',v:val,t:String(e.at||'').slice(11,16),b:r.billNo,x:(e.item||'').trim()+(e.reason?' · '+e.reason:'')}); }); });
+    nos.forEach(x=>{ if(!(x in NOS)) NOS[x]=d; }); });
+  /* missing bill numbers: judged over all days together (plus the day after), because a bill made late at night can land in the next day's log */
+  { const nx=addD(DAY,1), xd=L.length&&L[L.length-1]<DAY?null:dlDoc(nx); if(xd&&xd.records) Object.values(xd.records).forEach(r=>{ if(r.billNo&&!(+r.billNo in NOS)) NOS[+r.billNo]=nx; });
+    const all=Object.keys(NOS).map(Number).sort((a,b)=>a-b); for(let i=1;i<all.length;i++){ const g=all[i]-all[i-1], d=NOS[all[i-1]]; if(g>1&&g<50&&L.includes(d)) gaps.push({d,a:all[i-1],b:all[i],n:g-1}); } }
+  const shopCash=Object.values(P).reduce((a,p)=>a+p.cash,0)/Math.max(1,Object.values(P).reduce((a,p)=>a+p.sales,0));
+  const PR=Object.entries(P).filter(([k,p])=>p.voids||p.disc||p.canc||p.bills>=10||p.staff).map(([k,p])=>{ const cs=p.sales?p.cash/p.sales:null, low=p.bills>=15&&cs!=null&&cs<shopCash-0.15;
+    return {k,p,cs,low,score:p.vv+p.disc+p.cv+p.after*500+(low?1000:0)}; }).sort((a,b)=>b.score-a.score);
+  const cb=cbSorted().filter(d=>L.includes(d)).map(cbRow).filter(r=>r&&r.diff!=null&&r.diff<-500);
+  const miss=gaps.reduce((a,g)=>a+g.n,0); big.sort((a,b)=>b.v-a.v);
+  const sig=[]; if(cb.length) sig.push(`📒 Cash book short on ${cb.length} day${cb.length>1?'s':''}: ${cb.map(r=>dshort(r.d)+' '+rs(-r.diff)).join(', ')}`);
+  if(miss) sig.push(`🧾 ${miss} bill number${miss>1?'s':''} missing in the sequence (${gaps.slice(0,4).map(g=>dshort(g.d)+' #'+(g.a+1)+(g.n>1?'–'+(g.b-1):'')).join(', ')}${gaps.length>4?'…':''}) · ask VMENU who deleted them`);
+  const af=PR.reduce((a,r)=>a+r.p.after,0); if(af) sig.push(`✂️ ${af} item${af>1?'s':''} removed after the bill was printed: the customer may have paid the printed bill`);
+  PR.filter(r=>r.low).forEach(r=>sig.push(`💵 ${esc(r.k)} takes ${Math.round(100*r.cs)}% in cash vs ${Math.round(100*shopCash)}% for the shop: check their cash bills`));
+  return `<div class="card wide rskcard"><h2>🛡 Cancellations &amp; unusual activity <span class="n">${nd} day${nd>1?'s':''} · ${bills} bills</span></h2>
+    <div class="chips">${[['day','This day'],['7','7 days'],['28','28 days'],['90','90 days']].map(([k,l])=>`<button type="button" class="chip${RSK===k?' on':''}" data-rsk="${k}">${l}</button>`).join('')}</div>
+    ${sig.length?`<div class="rsig">${sig.map(s=>`<div>${s}</div>`).join('')}</div>`:'<p class="note">✓ Nothing stands out: no missing bill numbers, no edits after printing, cash share normal.</p>'}
+    ${PR.length?`<h3 style="margin:10px 0 2px">By person</h3><div class="scroll"><table><tr><th>Person</th><th class="r">Voids</th><th class="r">After print</th><th class="r">Discounts</th><th class="r hm">Cancelled</th><th class="r hm">Cash share</th><th class="r hm">Staff food</th></tr>${PR.slice(0,10).map(r=>`<tr><td><b>${esc(r.k)}</b></td><td class="r">${r.p.voids?r.p.voids+' · '+rs(r.p.vv):''}</td><td class="r">${r.p.after?`<b class="dn">${r.p.after}</b>`:''}</td><td class="r">${r.p.dn?r.p.dn+' · '+rs(r.p.disc):''}</td><td class="r hm">${r.p.canc?r.p.canc+' · '+rs(r.p.cv):''}</td><td class="r hm">${r.cs==null||!r.p.bills?'':`<span class="${r.low?'dn':''}">${Math.round(100*r.cs)}%</span>`}</td><td class="r hm">${r.p.staff?r.p.staff+' · '+rs(r.p.sv):''}</td></tr>`).join('')}</table></div>`:''}
+    ${big.length?`<h3 style="margin:10px 0 2px">Biggest single events</h3><div class="scroll"><table><tr><th>When</th><th>What</th><th>Who</th><th class="r">₹</th></tr>${big.slice(0,12).map(b=>`<tr><td>${dshort(b.d)} ${esc(b.t||'')}</td><td>${esc(b.k)}<small class="z"> · bill ${esc(b.b||'?')} · ${esc(b.x||'')}</small></td><td>${esc(b.who)}</td><td class="r"><b>${rs(b.v)}</b></td></tr>`).join('')}</table></div>`:''}
+    <p class="note">What an auditor looks for: bill numbers skipped (deleted bills), items removed after the bill was printed, big discounts and voids by one person, one cashier taking far less cash than the shop, staff food, and short days in the cash book. A flag is a question to ask, not proof.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
+
+/* ---- WhatsApp day summary ---- */
+function daySummary(d){ const x=INDEX[d]||{}, live=d===bizToday(), doc=dlDoc(d), sale=nrev(d)||(live&&DOC?0:0); let W=null; try{ W=weekdayAvg(d); }catch(e){}
+  const base=W&&W.H?W.H.reduce((a,b)=>a+b,0):null, cut=nowCut(d), B=(dlDay(d)||{B:[]}).B, n=B.length, tot=B.reduce((a,b)=>a+b.v,0)||sale;
+  const seg={DL:0,DD:0,CO:0,DE:0}; B.forEach(b=>seg[b.seg]+=b.v);
+  const A=dlAgg([d],'dish'), top=A.R.slice(0,5).map(r=>`${r.name} ${Math.round(r.q)}`).join(', ');
+  const Y=ydays(d,'wd6'), dn=[]; A.R.slice(0,40).forEach(r=>{ const a=keyAvg(r.k,Y,cut); if(a&&a.q>=4&&r.q<a.q*.6) dn.push(`${r.name} ${Math.round(r.q)} (usual ${Math.round(a.q)})`); });
+  const bigN=B.filter(b=>b.v>=2000), sp=x.paidOut||x.purchases||0, mat=matOf(d), cbr=cbRow(d);
+  let vv=0, vn=0, disc=0; if(doc&&doc.records){ const RR=Object.values(doc.records), book={}; RR.forEach(r=>(r.items||[]).forEach(i=>{ if(i.p&&!book[i.n]) book[i.n]=i.p; }));
+    /* same pricing as the Voids card and the same discount rule as the Discounts card, so the summary never disagrees with the page */
+    RR.forEach(r=>{ (r.edits||[]).forEach(e=>{ const it=(r.items||[]).find(i=>i.n===e.item), pr=e.price||(it&&it.p)||book[e.item]||0, gone=e.void||e.from===e.to; vn++; vv+=pr*(gone?(e.from||e.to||0):Math.max(0,(e.from||0)-(e.to||0))); });
+      if(r.status==='settled'&&r.kind!=='staff'){ try{ disc+=discOf(r)||0; }catch(err){ disc+=r.discount||0; } } }); }
+  const tm=addD(d,1), tw=ydays(tm,'wd4').map(nrev).filter(v=>v>0), fc=tw.length?tw.reduce((a,b)=>a+b,0)/tw.length:0;
+  const L=[`*Hayat · ${rpName(d)}*${live?' (so far)':''}`, `Sales ${rs(tot)} · ${n} bills · avg ${rs(n?tot/n:0)}${base?` · ${tot>=base?'▲':'▼'}${Math.abs(pct(tot,base)||0)}% vs ${W.label}`:''}`,
+    `Lunch ${kfmt(seg.DL)} · Dinner ${kfmt(seg.DD)} · Counter ${kfmt(seg.CO)} · Delivery ${kfmt(seg.DE)}`, top?`Top: ${top}`:'', dn.length?`Down: ${dn.slice(0,3).join(', ')}`:'',
+    bigN.length?`Big bills: ${bigN.length} over ₹2,000 = ${kfmt(bigN.reduce((a,b)=>a+b.v,0))}`:'', `Voids ${vn} · ${rs(vv)} | Discounts ${rs(disc)}`,
+    sp?`Spends ${rs(sp)}${mat!=null&&tot?` · materials ${kfmt(mat)} (${Math.round(100*mat/tot)}% of sales)`:''}`:'',
+    cbr&&cbr.diff!=null?`Cash book: counted ${kfmt(cbr.close)} vs ${kfmt(cbr.exp)} → ${dtxt(cbr.diff)}`:'Cash book: not entered',
+    fc?`Tomorrow (${new Date(tm+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'})}) usual ${kfmt(fc)}`:''];
+  return L.filter(Boolean).join('\n'); }
+function waShare(d){ const t=daySummary(d); if(navigator.share){ navigator.share({text:t}).catch(()=>{}); return; } window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); }
+
+/* ---- Insights · Dish groups by day: one heat table (group x day), colour = vs that group's own average ---- */
+let DGH=lsJ('hayat-dgh',{n:14,m:'v'});
+function dgHeat(){ const L=okDays().filter(d=>d<=DAY).slice(-DGH.n), st=rgReady(L); if(L.length<3) return '';
+  const G={}; L.forEach(d=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>b.it.forEach(([n,q,a])=>{ const g=dgFam(String(n).toUpperCase()), o=G[g]=G[g]||{d:{},t:0}; const v=DGH.m==='v'?a:q; o.d[d]=(o.d[d]||0)+v; o.t+=v; })); });
+  const R=Object.entries(G).sort((a,b)=>b[1].t-a[1].t).slice(0,16), f=v=>DGH.m==='v'?(v>=1000?(v/1000).toFixed(v>=10000?0:1)+'K':Math.round(v)):Math.round(v);
+  const tb=`<div class="scroll"><table class="hmap dgh nostack"><tr><th>Group</th>${L.map(d=>`<th class="${wkd(d)===0||wkd(d)===6?'we':''}">${new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'narrow'})}<br>${+d.slice(8)}</th>`).join('')}<th class="r">Avg</th><th class="r">Trend</th></tr>${R.map(([g,o])=>{ const avg=o.t/L.length, h=Math.floor(L.length/2), a=L.slice(0,h).reduce((s,d)=>s+(o.d[d]||0),0)/h, b=L.slice(-h).reduce((s,d)=>s+(o.d[d]||0),0)/h;
+    return `<tr><td><b>${esc(g)}</b></td>${L.map(d=>{ const v=o.d[d]||0, r=avg>0?v/avg:0, c=r>=1?`rgba(27,175,122,${Math.min(.75,(r-1)*1.2).toFixed(2)})`:`rgba(192,57,43,${Math.min(.75,(1-r)*1.2).toFixed(2)})`; return `<td style="background:${c}" title="${esc(g)} ${dshort(d)} ${f(v)}">${v?f(v):'·'}</td>`; }).join('')}<td class="r">${f(avg)}</td><td class="r">${pcb(pct(b,a))}</td></tr>`; }).join('')}</table></div>`;
+  return `<div class="card wide"><h2>🍽 Categories, day by day <span class="n">${DGH.m==='v'?'₹':'plates'} · green above the group's own average, red below</span></h2>
+    <div class="chips">${[7,14,28].map(k=>`<button type="button" class="chip${DGH.n===k?' on':''}" data-dgh="${k}">${k} days</button>`).join('')}<button type="button" class="chip${DGH.m==='v'?' on':''}" data-dghm="v">₹</button><button type="button" class="chip${DGH.m==='q'?' on':''}" data-dghm="q">Plates</button></div>
+    ${tb}<p class="note">Read across a row: a red run = that group is slipping (supply, price or staff). Trend = second half of the days vs the first half.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
+
+/* ---- wiring ---- */
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-wl],[data-wly],[data-dfan],[data-ptop],[data-spr],[data-spc],[data-gemq],[data-rsk],[data-svs],[data-cbcard],[data-cbsave],[data-cbday],[data-wa],[data-dgh],[data-dghm],[data-cmppin]'); if(!t) return; const D=t.dataset; e.preventDefault();
+  if(D.wl!=null) wlToggle(D.wl);
+  else if(D.wly){ WLY=D.wly; lsS('hayat-wly',WLY); }
+  else if(D.dfan!=null){ const k=D.dfan; if(isTerm(k)){ DFQ=k.slice(1); } else { DL.lv='dish'; DL.sel=[k].concat(DL.sel.filter(x=>x!==k)).slice(0,6); ITAB='lab'; proSave(); } window.scrollTo(0,0); }
+  else if(D.ptop){ PTOP=D.ptop; lsS('hayat-ptop',PTOP); }
+  else if(D.spr){ SPF.r=D.spr; lsS('hayat-spf',SPF); }
+  else if(D.spc!=null){ SPF.c=SPF.c===D.spc?'':D.spc; if(D.spc==='') SPF.q=''; lsS('hayat-spf',SPF); }
+  else if(D.gemq){ const q=gemQ(); if(GEMA.busy) return; GEMA={busy:true,text:'',err:''}; render();
+    /* same Worker as Insights → Ask Gemini (key kept there as GEMINI_KEY); if it is not set up, copy the question and open Gemini instead */
+    fetch(((typeof AIQ!=='undefined'&&AIQ.cfg||{}).url)||AI_URL0,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:q,data:{}})})
+      .then(r=>r.json().then(j=>{ if(!r.ok||j.error) throw new Error(j.error||('error '+r.status)); GEMA={busy:false,text:j.text||'',err:''}; }))
+      .catch(err=>{ try{ navigator.clipboard.writeText(q); }catch(x){} GEMA={busy:false,text:'',err:'Gemini is not connected yet ('+String(err.message||err).slice(0,60)+'). The question is copied: paste it in Gemini.'}; window.open('https://gemini.google.com/app','_blank'); })
+      .finally(()=>render()); return; }
+  else if(D.rsk){ RSK=D.rsk; lsS('hayat-rsk',RSK); }
+  else if(D.svs){ SVS=D.svs; lsS('hayat-svs',SVS); }
+  else if(D.cbcard){ CBCFG.card=D.cbcard; try{ FB.fs.setDoc(FB.fs.doc(FB.db,'settings','cashbook'),{card:CBCFG.card,at:Date.now()},{merge:true}); }catch(x){} }
+  else if(D.cbsave){ cbSave(D.cbsave); return; }
+  else if(D.cbday){ setDay(D.cbday); MODE='day'; TAB='cash'; }
+  else if(D.wa){ waShare(D.wa||DAY); return; }
+  else if(D.dgh){ DGH.n=+D.dgh; lsS('hayat-dgh',DGH); }
+  else if(D.dghm){ DGH.m=D.dghm; lsS('hayat-dgh',DGH); }
+  else if(D.cmppin){ try{ FB.fs.setDoc(FB.fs.doc(FB.db,'settings','owner_prefs'),{cmp:CMPSEL,at:Date.now()},{merge:true}); }catch(x){} t.textContent='✓ Saved for every phone'; return; }
+  render(); },true);
+document.addEventListener('input',e=>{ const t=e.target; if(!t||!t.id) return; if(t.id!=='dfq'&&t.id!=='spq') return; const pos=t.selectionStart;
+  if(t.id==='dfq') DFQ=t.value; else { SPF.q=t.value; lsS('hayat-spf',SPF); }
+  clearTimeout(window.__dfT); window.__dfT=setTimeout(()=>{ render(); setTimeout(()=>{ const n=$(t.id); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(x){} } },0); },250); });
+
+/* ===== v451 OWNER R3 (Majid, 16 Dec): hours + trend with projection, picture share, graphical day summary ===== */
+const R3HB=(rows,o)=>{ o=o||{}; const mx=Math.max(1,...rows.map(r=>Math.max(+r.v||0,+r.u||0))); return `<div class="r3hb">${rows.map(r=>`<div class="r3hr"><span class="r3hn">${esc(r.n)}</span><span class="r3hbar"><i style="width:${Math.max(1.5,100*(+r.v||0)/mx).toFixed(1)}%;background:${r.c||'#eb6834'}"></i>${r.u!=null?`<s style="left:${Math.min(100,100*r.u/mx).toFixed(1)}%" title="usual"></s>`:''}</span><b>${esc(r.t!=null?r.t:kfmt(r.v))}</b></div>`).join('')}</div>`; };
+const R3PIC=t=>`<div class="r3pic"><button type="button" class="pri" data-picgo="1">🖼 Share picture${t?' · '+esc(t):''}</button></div>`;
+const pr=(a,b)=>{ const p=pct(a,b); return p==null?'':`${p>=0?'▲':'▼'} ${Math.abs(p)}% · ${a>=b?'+':'−'}${kfmt(Math.abs(a-b))}`; };
+
+/* ---- 🕒 Hours: the usual week as a heat map, plus one bar per hour (hot red, weak blue) ---- */
+let HMW=lsJ('hayat-hmw',8);
+function hourMap(){ const P=okDays().filter(d=>d<DAY).slice(-HMW*7).filter(d=>INDEX[d].hours); if(P.length<14) return '';
+  const order=[1,2,3,4,5,6,0], WN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], M={}, C={}; order.forEach(w=>{ M[w]=Array(24).fill(0); C[w]=0; });
+  P.forEach(d=>{ const w=wkd(d), h=INDEX[d].hours; C[w]++; for(let i=0;i<24;i++) M[w][i]+=h[i]||0; }); order.forEach(w=>{ if(C[w]) M[w]=M[w].map(v=>v/C[w]); });
+  const H=HRS.filter(i=>order.some(w=>M[w][i]>50)), all=H.map(i=>order.reduce((a,w)=>a+M[w][i],0)/7), day=all.reduce((a,b)=>a+b,0)||1, mx=Math.max(1,...order.flatMap(w=>H.map(i=>M[w][i])));
+  const tw=wkd(DAY), hl=i=>hlab(i);
+  const tb=`<div class="scroll"><table class="hmap nostack"><tr><th></th>${H.map(i=>`<th>${hl(i)}</th>`).join('')}<th class="r">Day</th></tr>${order.map(w=>`<tr class="${w===tw?'on':''}"><td><b>${WN[w]}</b></td>${H.map(i=>{ const v=M[w][i], a=v/mx; return `<td style="background:rgba(235,104,52,${(a*.85).toFixed(2)});color:${a>.55?'#fff':'inherit'}" title="${WN[w]} ${hl(i)} ${rs(v)}">${v>=1000?(v/1000).toFixed(v>=10000?0:1)+'K':v>=50?Math.round(v/100)/10+'K':''}</td>`; }).join('')}<td class="r"><b>${kfmt(M[w].reduce((a,b)=>a+b,0))}</b></td></tr>`).join('')}</table></div>`;
+  /* one bar per hour: the average day; the 3 best hours red, the 3 quietest open hours blue */
+  const idx=H.map((i,j)=>j), core=idx.filter(j=>j>0&&j<H.length-1), hot=new Set(idx.slice().sort((a,b)=>all[b]-all[a]).slice(0,3)), weak=new Set(core.slice().sort((a,b)=>all[a]-all[b]).slice(0,3));
+  const bmx=Math.max(1,...all), bars=`<div class="r3hrs">${H.map((i,j)=>`<div class="r3hc"><em>${all[j]>=1000?(all[j]/1000).toFixed(1)+'K':''}</em><i style="height:${Math.max(2,100*all[j]/bmx).toFixed(0)}%;background:${hot.has(j)?'#d6452b':weak.has(j)?'#2a78d6':'#d9cfc2'}"></i><span>${hl(i)}</span></div>`).join('')}</div>`;
+  const list=(S,ic)=>[...S].sort((a,b)=>H[a]-H[b]).map(j=>`<b>${hl(H[j])}</b> ${kfmt(all[j])} (${Math.round(100*all[j]/day)}% of the day)`).join(' · ');
+  const chip=(n,t)=>`<button type="button" class="chip${HMW===n?' on':''}" data-hmw="${n}">${t}</button>`;
+  return `<div class="card wide"><h2>🕒 Hours · the usual week <span class="n">avg ₹ per hour · last ${P.length} days</span></h2>
+    <div class="chips"><span class="n">Look back:</span>${chip(4,'4 weeks')}${chip(8,'8 weeks')}${chip(12,'12 weeks')}${chip(26,'6 months')}</div>${tb}
+    <h3 style="margin:12px 0 2px">An average day, hour by hour</h3>${bars}
+    <div class="hmk"><span>🔥 Busiest: ${list(hot)}</span><span>🧊 Quietest: ${list(weak)}</span></div>
+    <p class="note">Each cell = average sales in that hour on that weekday over the look-back. Red bars = the 3 busiest hours (full staff, everything prepped); blue = the 3 quietest open hours (lunch offer or delivery push). Today's weekday is highlighted.</p>${R3PIC('hours')}</div>`; }
+
+/* ---- 📈 Every day: line with a moving average, choice of range and average, and a projection ---- */
+let TRD=lsJ('hayat-trd',{n:84,a:7});
+function trendProj(){ const done=okDays().filter(d=>d<bizToday()), q=v=>v.slice().sort((a,b)=>a-b);
+  const base=d=>{ const S=done.filter(x=>x<d&&wkd(x)===wkd(d)).slice(-8).map(nrev).filter(v=>v>0); return S.length>=3?S:null; };
+  const R=done.slice(-28); let act=0, exp=0; R.forEach(d=>{ const S=base(d); if(!S) return; act+=nrev(d); exp+=S.reduce((a,b)=>a+b,0)/S.length; });
+  const m=exp?Math.min(1.2,Math.max(.8,act/exp)):1, F=[]; let d=bizToday();
+  for(let k=0;k<14;k++){ const S=done.filter(x=>wkd(x)===wkd(d)).slice(-8).map(nrev).filter(v=>v>0); if(S.length>=3){ const s=q(S), av=S.reduce((a,b)=>a+b,0)/S.length; F.push({d,v:av*m,lo:s[Math.floor(s.length*.2)]*m,hi:s[Math.min(s.length-1,Math.ceil(s.length*.8)-1)]*m}); } d=addD(d,1); }
+  return {m,F,act,exp}; }
+function trendCard(){ const L=okDays().filter(d=>d<bizToday()).slice(-TRD.n); if(L.length<14) return ''; const V=L.map(nrev), a=TRD.a;
+  const MA=V.map((v,i)=>i<a-1?null:V.slice(i-a+1,i+1).reduce((s,x)=>s+x,0)/a), P=trendProj(), F=P.F, X=L.map(dshort).concat(F.map(f=>dshort(f.d)));
+  const pad=Array(L.length).fill(null), pj=pad.slice(0,-1).concat([V[V.length-1]]).concat(F.map(f=>f.v)), lo=pad.concat(F.map(f=>f.lo)), hi=pad.concat(F.map(f=>f.hi));
+  const chart=svgLines([{c:'#d9cfc2',p:V.concat(F.map(()=>null))},{c:'#eb6834',p:MA.concat(F.map(()=>null))},{c:'#2a78d6',p:pj,dash:1},{c:'#9cc0ea',p:lo,dash:1},{c:'#9cc0ea',p:hi,dash:1}],X,{f:kfmt,label:'daily sales with projection',h:210});
+  const sum=(A)=>A.reduce((s,x)=>s+x,0), all=okDays().filter(d=>d<bizToday()), V7=sum(all.slice(-7).map(nrev)), P7=sum(all.slice(-14,-7).map(nrev)), V28=sum(all.slice(-28).map(nrev)), P28=sum(all.slice(-56,-28).map(nrev));
+  const best=L.reduce((b,d)=>nrev(d)>nrev(b)?d:b,L[0]), worst=L.filter(d=>nrev(d)>0).reduce((b,d)=>nrev(d)<nrev(b)?d:b,L[0]);
+  /* month: days done + today (forecast, or so far if more) + projection for the rest of the month */
+  const mo=bizToday().slice(0,7), done=all.filter(d=>d.startsWith(mo)), mtd=sum(done.map(nrev)), rest=F.filter(f=>f.d.slice(0,7)===mo), left=(()=>{ const e=new Date(+mo.slice(0,4),+mo.slice(5,7),0).getDate(); return e-(+bizToday().slice(8))+1; })();
+  const known=rest.length>=left, moEst=mtd+sum(rest.map(f=>f.v))+(known?0:(left-rest.length)*(rest.length?sum(rest.map(f=>f.v))/rest.length:0));
+  const pm=(()=>{ const d=new Date(+mo.slice(0,4),+mo.slice(5,7)-2,1), k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); return {k,v:sum(all.filter(x=>x.startsWith(k)).map(nrev)),n:all.filter(x=>x.startsWith(k)).length}; })();
+  const wk=F.slice(0,7), wkv=sum(wk.map(f=>f.v));
+  const c1=(n,t)=>`<button type="button" class="chip${TRD.n===n?' on':''}" data-trn="${n}">${t}</button>`, c2=(n,t)=>`<button type="button" class="chip${TRD.a===n?' on':''}" data-tra="${n}">${t}</button>`;
+  const tile=(l,v,s)=>`<div class="r3t"><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`;
+  return `<div class="card wide"><h2>📈 Every day · trend and projection <span class="n">customer sales · last ${L.length} days + next ${F.length}</span></h2>
+    <div class="chips"><span class="n">Range:</span>${c1(28,'4 weeks')}${c1(84,'12 weeks')}${c1(182,'6 months')}${c1(365,'1 year')}</div>
+    <div class="chips"><span class="n">Average of:</span>${c2(7,'7 days')}${c2(14,'14 days')}${c2(28,'28 days')}</div>
+    ${chart}<div class="sglg"><span><i style="background:#d9cfc2"></i>each day</span><span><i style="background:#eb6834"></i>${a}-day average</span><span><i style="background:#2a78d6"></i>projection</span><span><i style="background:#9cc0ea"></i>likely range</span></div>
+    <div class="r3ts">${tile('Next 7 days likely',kfmt(wkv),`range ${kfmt(sum(wk.map(f=>f.lo)))}–${kfmt(sum(wk.map(f=>f.hi)))}`)}${tile(new Date(mo+'-15T12:00:00').toLocaleDateString('en-IN',{month:'long'})+' likely',kfmt(moEst),pm.v?`${new Date(pm.k+'-15T12:00:00').toLocaleDateString('en-IN',{month:'short'})} was ${kfmt(pm.v)} · ${pr(moEst,pm.v)}`:'')}
+      ${tile('Last 7 days',kfmt(V7),'vs week before '+pr(V7,P7))}${tile('Last 28 days',kfmt(V28),'vs 28 before '+pr(V28,P28))}
+      ${tile('Recent pace',(P.m>=1?'+':'−')+Math.abs(Math.round((P.m-1)*100))+'%',`last 28 days ${kfmt(P.act)} vs usual ${kfmt(P.exp)}`)}${tile('Best / weakest',`${dshort(best)} · ${dshort(worst)}`,`${kfmt(nrev(best))} · ${kfmt(nrev(worst))}`)}</div>
+    <details class="r3how"><summary>How these lines are worked out</summary><p class="note">Each day = customer sales (pre-bookings and bills over the big-bill line left out). The ${a}-day average for a day = that day plus the ${a-1} days before it, divided by ${a}, so a slow Monday does not look like a fall. Projection for a coming day = the average of the last 8 same weekdays × the recent pace (last 28 days against what those weekdays usually make, kept between −20% and +20%). Likely range = the middle 60% of those 8 same weekdays, so about 3 days in 5 land inside it. The month figure = days done + the projection for the days left.</p></details>
+    ${R3PIC('trend')}</div>`; }
+
+/* ---- 📊 Day summary as a picture (bottom of Sales) ---- */
+function sumCard(){ const d=DAY, x=INDEX[d]||{}, live=d===bizToday(), doc=dlDoc(d), DD=dlDay(d); if(!DD||!DD.B.length) return ''; let W=null; try{ W=weekdayAvg(d); }catch(e){}
+  const B=DD.B, n=B.length, tot=B.reduce((a,b)=>a+b.v,0), cut=nowCut(d), H=W&&W.H?W.H:null, j=live?bh(new Date(NOW+19800000).toISOString()):23, fr=live?new Date(NOW).getMinutes()/60:1;
+  let base=null; if(H){ base=0; for(let i=0;i<j;i++) base+=H[i]||0; base+=(H[j]||0)*fr; }
+  const seg={DL:0,DD:0,CO:0,DE:0}; B.forEach(b=>seg[b.seg]+=b.v);
+  const A=dlAgg([d],'dish'), Y=ydays(d,'wd6'), top=A.R.slice(0,6), dn=[];
+  A.R.slice(0,60).forEach(r=>{ const k=keyAvg(r.k,Y,cut); if(k&&k.q>=4&&r.q<k.q*.6) dn.push({n:r.name,q:r.q,u:k.q}); });
+  let vv=0, vn=0, disc=0; if(doc&&doc.records){ const RR=Object.values(doc.records), book={}; RR.forEach(r=>(r.items||[]).forEach(i=>{ if(i.p&&!book[i.n]) book[i.n]=i.p; }));
+    RR.forEach(r=>{ (r.edits||[]).forEach(e=>{ const it=(r.items||[]).find(i=>i.n===e.item), p=e.price||(it&&it.p)||book[e.item]||0, gone=e.void||e.from===e.to; vn++; vv+=p*(gone?(e.from||e.to||0):Math.max(0,(e.from||0)-(e.to||0))); });
+      if(r.status==='settled'&&r.kind!=='staff'){ try{ disc+=discOf(r)||0; }catch(err){ disc+=r.discount||0; } } }); }
+  const sp=x.paidOut||0, mat=matOf(d), cbr=cbRow(d), hrs=INDEX[d]&&INDEX[d].hours, HH=HRS.filter(i=>(H&&H[i]>50)||(hrs&&hrs[i]>50));
+  const hb=HH.length?svgBars([{c:'#eb6834',p:HH.map(i=>hrs?hrs[i]||0:0),n:'today'},{c:'#d9cfc2',p:HH.map(i=>H?H[i]||0:0),n:'usual'}],HH.map(hlab),{f:kfmt,h:130,label:'today vs usual by hour'}):'';
+  const tile=(l,v,s,t)=>`<div class="r3t ${t||''}"><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`, sh=v=>tot?Math.round(100*v/tot)+'%':'';
+  const tm=addD(d,1), tw=ydays(tm,'wd4').map(nrev).filter(v=>v>0), fc=tw.length?tw.reduce((a,b)=>a+b,0)/tw.length:0;
+  return `<div class="card wide r3sum"><h2>📊 ${esc(rpName(d))} in one picture <span class="n">${live?'so far · ':''}for WhatsApp</span></h2>
+    <div class="r3big"><div><small>Sales${live?' so far':''}</small><b>${rs(tot)}</b><em>${n} bills · avg ${rs(n?tot/n:0)}</em></div>${base?`<div class="${tot>=base?'up':'dn'}"><small>vs ${esc(W.label||'usual')}${live?' by now':''}</small><b>${pr(tot,base)}</b><em>usual ${kfmt(base)}</em></div>`:''}</div>
+    ${R3HB([{n:'Lunch',v:seg.DL,c:'#2f8f5b',t:`${kfmt(seg.DL)} · ${sh(seg.DL)}`},{n:'Dinner',v:seg.DD,c:'#1f6f4a',t:`${kfmt(seg.DD)} · ${sh(seg.DD)}`},{n:'Counter',v:seg.CO,c:'#6c5ce7',t:`${kfmt(seg.CO)} · ${sh(seg.CO)}`},{n:'Delivery',v:seg.DE,c:'#e08a1e',t:`${kfmt(seg.DE)} · ${sh(seg.DE)}`}])}
+    ${hb?`<h3 style="margin:10px 0 2px">By hour · orange today, grey usual</h3>${hb}`:''}
+    <div class="r3two"><div><h3>🏆 Top dishes</h3>${R3HB(top.map(r=>({n:r.name,v:r.v,t:`${Math.round(r.q)} · ${kfmt(r.v)}`})))}</div>
+      <div><h3>📉 Well below usual</h3>${dn.length?R3HB(dn.slice(0,6).map(r=>({n:r.n,v:r.q,u:r.u,c:'#2a78d6',t:`${Math.round(r.q)} of ${Math.round(r.u)}`}))):'<p class="note">Nothing big down.</p>'}</div></div>
+    <div class="r3ts">${tile('Voids',rs(vv),`${vn} lines · ${tot?(100*vv/tot).toFixed(1):0}% of sales`,vv>tot*.02?'bad':'')}${tile('Discounts',rs(disc),`${tot?(100*disc/tot).toFixed(1):0}% of sales`,disc>tot*.03?'bad':'')}
+      ${tile('Spends',rs(sp),mat!=null&&tot?`materials ${kfmt(mat)} · ${Math.round(100*mat/tot)}% of sales`:'')}${tile('Cash book',cbr&&cbr.diff!=null?esc(dtxt(cbr.diff)):'not entered',cbr&&cbr.diff!=null?`counted ${kfmt(cbr.close)} · should be ${kfmt(cbr.exp)}`:'',cbr&&cbr.diff!=null&&Math.abs(cbr.diff)>100?'bad':'')}
+      ${fc?tile('Tomorrow usual',kfmt(fc),new Date(tm+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long'})):''}</div>
+    <div class="r3pic"><button type="button" class="pri" data-picgo="1">🖼 Share picture</button><button type="button" class="linkbtn" data-wa="1">or send as text</button></div></div>`; }
+
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-picgo],[data-hmw],[data-trn],[data-tra]'); if(!t) return; const D=t.dataset; e.preventDefault(); e.stopPropagation();
+  if(D.picgo){ const c=t.closest('.card'); if(c) cardPic0(c); return; }
+  if(D.hmw){ HMW=+D.hmw; localStorage.setItem('hayat-hmw',JSON.stringify(HMW)); }
+  if(D.trn){ TRD.n=+D.trn; localStorage.setItem('hayat-trd',JSON.stringify(TRD)); }
+  if(D.tra){ TRD.a=+D.tra; localStorage.setItem('hayat-trd',JSON.stringify(TRD)); }
+  render(); },true);
+/* ===== end v451 R3a ===== */
+
+/* ===== v451 dish book (Majid, 16 Dec): DISH GROUP = one dish whatever the size or price (Broast 4/8/12 pcs, Alfaham mandi Qtr/Half/Full);
+   CATEGORY = the family (Mandi, Fried chicken, Fish...). Every item sits in exactly ONE group and every group in ONE category, so nothing counts twice.
+   New VMENU items are placed by the rules below and listed as "new, check". settings/dish_book {map:{RAW:GROUP}, cat:{GROUP:Category}, ok:{RAW:1}} */
+let DBK={map:{},cat:{},ok:{}};
+const DBFIX=[[/\bAL ?FHAM\b|\bALFAM\b|\bAL FAHAM\b|\bALFAHAAM\b/g,'ALFAHAM'],[/\bAFGANI\b/g,'AFGHANI'],[/\bNOODELS\b/g,'NOODLES'],[/\bCHICCKU\b/g,'CHIKKU'],[/MANCHURURIAN/g,'MANCHURIAN'],[/\bCOFFE\b/g,'COFFEE'],[/PINNAPLE/g,'PINEAPPLE'],[/\bBLUBERRY\b/g,'BLUEBERRY'],[/\bWATER MELON\b/g,'WATERMELON'],[/\bMENIRAL\b/g,'MINERAL'],[/\bTHUMBS UP\b/g,'THUMS UP'],[/^PRAWNS DRAGON$/,'DRAGON PRAWNS'],[/^DYNAMIC PRAWN$/,'DYNAMIC PRAWNS'],[/^AVILMILK/,'AVIL MILK'],[/^RUMALI PLATE$/,'RUMALI ROTTI'],[/^PAYASAM GLASS$/,'PAYASAM']];
+const DBDRINK=[[/^(COCOCOLA|COCA COLA|COLA|COKE)\b/,'COCA COLA'],[/^PEPSI ZERO/,'PEPSI ZERO SUGAR'],[/^PEPSI\b/,'PEPSI'],[/^7UP ZERO/,'7UP ZERO SUGAR'],[/^7UP\b/,'7UP'],[/^DEW\b/,'DEW'],[/^SPRITE ?\(LIME MINT\)/,'SPRITE LIME MINT'],[/^SPRITE\b/,'SPRITE'],[/^MINERAL WATER\b/,'MINERAL WATER'],[/^THUMS UP\b/,'THUMS UP'],[/^MIRINDA\b/,'MIRINDA'],[/^FANTA\b/,'FANTA'],[/^SLICE\b/,'SLICE'],[/^APPY FIZZ\b/,'APPY FIZZ'],[/^(MANGO TILO|TILO)\b/,'TILO'],[/^RED ?BULL/,'RED BULL'],[/^LITCHI\b/,'LITCHI'],[/^TROPICANA GUVA/,'TROPICANA GUAVA'],[/^TROPICANA ORANGE/,'TROPICANA ORANGE']];
+function dbBase(n){ let u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(); const u0=u; DBFIX.forEach(([r,s])=>{ u=u.replace(r,s); });
+  for(const [r,s] of DBDRINK) if(r.test(u)) return s;
+  u=u.replace(/\(\s*\d+\s*PCS?\s*\)|\b\d+\s*PCS?\b/g,' ').replace(/\bPARCEL\b|\b\d+(\.\d+)?\s*KG\b|\(PP\)/g,' ').replace(/\(?\s*\d+(\.\d+)?\s*(ML|LTR|LT|L)\b\s*\)?/g,' ').replace(/\s+/g,' ').trim();
+  u=dmBase(u); if(/^(WHEAT )?(POROTTA|PAROTTA|PARATHA|CHAPATI|CHAPATHI|CHAPPATHI)$/.test(u)) return 'POROTTA & CHAPATI'; u=u.replace(/(^|[^N])\s+\(?\d{2}\)?$/,'$1').replace(/\s+(SINGLE|DOUBLE) SCOOP$/,' SCOOP').replace(/\s+/g,' ').trim(); return u||u0; }
+const DBCATS=[['Alfaham (no rice)',g=>/ALFAHAM ONLY|SHAWAYA ONLY|CHICKEN ONLY|BEEF ONLY/.test(g)||(/ALFAHAM|SHAWAYA/.test(g)&&!/MANDI|KABSA|MAJBOOS|RICE/.test(g))],['Mandi',g=>/MANDI|KABSA|MAJBOOS/.test(g)],['Fish & seafood',g=>SEA_RE.test(g)||/KUNTHAL|KOONTHAL|SQUID/.test(g)],
+  ['Biriyani',g=>/BIRIYANI/.test(g)],['Meals',g=>/MEALS/.test(g)],['Fried chicken',g=>/BROAST|CHICKEN 65|LOLLIPOP|CHICKEN POPS|CHICKEN STRIPS|FRIED CHICKEN/.test(g)],
+  ['Fried rice & noodles',g=>/FRIED RICE|NOODLE|POOMIN/.test(g)],['Desserts',g=>/PAYASAM|PUDDING|ICE ?CREAM|SCOOP|FALOODA|KUNAFA|DESSERT|BURFI|DATES|FRUIT SALAD/.test(g)],['Soups & salads',g=>/SOUP|SALAD/.test(g)],
+  ['Breads',g=>/POROTTA|CHAPATI|RUMALI ROTTI|KUBOOS|ROTTI|NAAN|PATHIRI|APPAM/.test(g)],['Beef',g=>/BEEF|MUTTON/.test(g)],['Veg',g=>/^VEG |PANEER|GOBI|MUSHROOM|DAL\b|CHANA/.test(g)],
+  ['Chicken curry & dry',g=>/CHICKEN/.test(g)],
+  ['Soft drinks & water',g=>/^(COCA COLA|PEPSI|7UP|DEW|SPRITE|MINERAL WATER|THUMS UP|MIRINDA|FANTA|SLICE|APPY|TILO|RED BULL|LITCHI|MAAZA|FROOTI|STING|PREDATOR|TROPICANA|CAVINS|SODA LEHAR|NIMBOOZ|SMOODH|KOPCO|DAILEE|CREAM BELL)/.test(g)],
+  ['Fresh juice & shakes',g=>/JUICE|MOJITO|LIME|SHAKE|LASSI|AVIL|SODA$|MINT$|CHILLI$|KESER|BADAM|COLD COFFEE/.test(g)],['Tea & coffee',g=>/\bTEA\b|COFFEE|HORLICKS|MILK$|BOOST/.test(g)]];
+const DBCATN=DBCATS.map(c=>c[0]).concat(['Other']);
+function dbGroup(n){ const u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(); if(DBK.map[u]) return DBK.map[u]; const b=dbBase(u); return (typeof MGI!=='undefined'&&MGI[b])||b; }
+function dbRuleCat(g){ for(const [c,f] of DBCATS) if(f(g)) return c; return 'Other'; }
+function dbCat(n){ const g=dbGroup(n); return DBK.cat[g]||dbRuleCat(g); }
+function dbSet(d){ DBK={at:(d&&d.at)||0,map:Object.assign({},(d&&d.map)||{}),cat:Object.assign({},(d&&d.cat)||{}),ok:Object.assign({},(d&&d.ok)||{})}; for(const k in KC) delete KC[k]; try{ DG.dd={}; }catch(e){} DMV++; }
+async function dbSave(patch,msg){ const N={at:1,map:Object.assign({},DBK.map,patch.map||{}),cat:Object.assign({},DBK.cat,patch.cat||{}),ok:Object.assign({},DBK.ok,patch.ok||{})};
+  (patch.unmap||[]).forEach(k=>delete N.map[k]); (patch.uncat||[]).forEach(k=>delete N.cat[k]);
+  /* a group with no items left loses its category line */
+  dbSet(N); render();
+  try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','dish_book'),Object.assign({},N,{at:tsNow(),by:(window.__OWNUX&&__OWNUX.who&&__OWNUX.who())||''})); if(msg) toastR3(msg); }catch(e){ alert('Could not save: '+(e.code||e)); } }
+function toastR3(t){ const d=document.createElement('div'); d.className='r3toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
+
+/* all items in the chosen days, with their group and category */
+function dbRows(L){ const R={}; L.forEach(d=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>b.it.forEach(([n,q,a])=>{ const u=String(n).toUpperCase().replace(/\s+/g,' ').trim(), o=R[u]=R[u]||{k:u,q:0,v:0,d:{},f:d}; o.q+=q; o.v+=a; o.d[d]=1; if(d<o.f) o.f=d; })); });
+  return Object.values(R).map(r=>Object.assign(r,{g:dbGroup(r.k),c:dbCat(r.k),n:Object.keys(r.d).length,auto:!DBK.map[r.k]})); }
+let DBQ='', DBC='', DBOPEN={};
+function dbPage(L,st){ const R=dbRows(L); if(!R.length) return `<div class="card wide"><h2>Dish groups & categories</h2><p class="note">${st.need?'Loading the bills…':'No bills in these days.'}</p></div>`;
+  const G={}; R.forEach(r=>{ const o=G[r.g]=G[r.g]||{g:r.g,c:DBK.cat[r.g]||dbRuleCat(r.g),own:!!DBK.cat[r.g],it:[],v:0,q:0}; o.it.push(r); o.v+=r.v; o.q+=r.q; });
+  const C={}; Object.values(G).forEach(g=>{ const o=C[g.c]=C[g.c]||{c:g.c,g:[],v:0}; o.g.push(g); o.v+=g.v; }); const CL=Object.values(C).sort((a,b)=>b.v-a.v), tot=R.reduce((a,r)=>a+r.v,0)||1;
+  const q=DBQ.trim(), tq=q?termRe('~'+q):null, qm=r=>!tq||tq.test(r.k)||tq.test(r.g), last14=L.slice(-14)[0]||'';
+  const nw=R.filter(r=>r.auto&&!DBK.ok[r.k]&&(DBK.at||r.f>=last14)).sort((a,b)=>b.v-a.v), fresh=nw.filter(r=>r.f>=last14);
+  const nd=L.length||1, chips=`<div class="chips"><button type="button" class="chip${!DBC?' on':''}" data-dbc="">All · ${Object.keys(G).length}</button>${CL.map(c=>`<button type="button" class="chip${DBC===c.c?' on':''}" data-dbc="${esc(c.c)}">${esc(c.c)} · ${c.g.length}</button>`).join('')}</div>`;
+  const grow=g=>{ const its=g.it.filter(qm); if(q&&!its.length) return ''; const open=DBOPEN[g.g]||!!q;
+    return `<div class="dbg${open?' open':''}"><button type="button" class="dbgh" data-dbopen="${esc(g.g)}"><b>${esc(tcase(g.g))}</b><small>${g.it.length} item${g.it.length>1?'s':''}${g.own?'':' · auto'}</small><em>${kfmt(g.v/nd)}/day · ${r1(g.q/nd)} plates</em></button>
+      ${open?`<div class="dbgi">${g.it.sort((a,b)=>b.v-a.v).map(r=>`<div class="dbi"><span>${esc(tcase(r.k))}${r.auto?'':' <i title="placed by you">✓</i>'}</span><em>${kfmt(r.v)}</em><button type="button" class="chip" data-dbmove="${esc(r.k)}">Move</button></div>`).join('')}
+        <div class="dbga"><button type="button" class="chip on" data-dbedit="${esc(g.g)}">Edit group · add items · rename · category</button></div></div>`:''}</div>`; };
+  const sect=CL.filter(c=>!DBC||c.c===DBC).map(c=>{ const rows=c.g.sort((a,b)=>b.v-a.v).map(grow).join(''); return rows?`<div class="dbc"><h3>${esc(c.c)} <span class="n">${kfmt(c.v/nd)}/day · ${Math.round(100*c.v/tot)}% of dish sales · ${c.g.length} groups</span></h3>${rows}</div>`:''; }).join('');
+  const nwl=nw.length?`<div class="dbnew"><h3>🆕 ${fresh.length?fresh.length+' new item'+(fresh.length>1?'s':'')+' in the last 14 days · ':''}${nw.length} placed by the app, not checked yet</h3>${nw.slice(0,8).map(r=>`<div class="dbi"><span><b>${esc(tcase(r.k))}</b> → ${esc(tcase(r.g))} <small>(${esc(r.c)})</small>${r.f>=last14?' <i class="new">new</i>':''}</span><em>${kfmt(r.v)}</em><button type="button" class="chip on" data-dbok="${esc(r.k)}">OK</button><button type="button" class="chip" data-dbmove="${esc(r.k)}">Move</button></div>`).join('')}
+    <div class="dbga"><button type="button" class="chip on" data-dbokall="1">These look right · OK all ${nw.length}</button></div></div>`:'';
+  return `<div class="card wide dbook"><h2>🍽 Dish groups & categories <span class="n">${Object.keys(G).length} groups · ${R.length} VMENU items · ${CL.length} categories</span></h2>
+    <p class="note"><b>Dish group</b> = one dish at any size or price (Broast 4 / 8 / 12 pcs, Alfaham mandi Qtr / Half / Full). <b>Category</b> = the family (Mandi, Fried chicken, Fish…). Each item is in exactly one group, each group in one category, so nothing is counted twice. New VMENU items are placed by name and listed below to check.</p>
+    ${nwl}<input class="search" id="dbQ" placeholder="Find a dish or group… (biryani, king fish)" value="${esc(DBQ)}">${chips}${sect}</div>`; }
+function dbSheet(gk,item){ const old=$('dbSheet'); if(old) old.remove(); const L=rgDays(), R=dbRows(L), G=[...new Set(R.map(r=>r.g))].sort(), box=document.createElement('div'); box.className='sheetwrap'; box.id='dbSheet';
+  if(item){ const r=R.find(x=>x.k===item)||{k:item,g:dbGroup(item)};
+    box.innerHTML=`<div class="sheet"><h2>Move ${esc(tcase(item))} <button type="button" class="x" aria-label="close">✕</button></h2><p class="note">Now in <b>${esc(tcase(r.g))}</b> (${esc(dbCat(item))}). Pick its dish group, or type a new one.</p>
+      <input class="search" id="dbMq" list="dbGl" placeholder="Group name, e.g. Broast"><datalist id="dbGl">${G.map(g=>`<option value="${esc(tcase(g))}">`).join('')}</datalist>
+      <div class="mgsave"><button type="button" class="chip on" id="dbMok">Move</button><button type="button" class="chip" id="dbMown">Own group</button>${DBK.map[item]?'<button type="button" class="chip" id="dbMauto">Back to auto</button>':''}</div></div>`;
+    document.body.appendChild(box); const close=()=>box.remove(); box.querySelector('.x').onclick=close; box.onclick=e=>{ if(e.target===box) close(); };
+    box.querySelector('#dbMok').onclick=()=>{ const v=box.querySelector('#dbMq').value.trim().toUpperCase(); if(!v) return; close(); dbSave({map:{[item]:v},ok:{[item]:1}},tcase(item)+' → '+tcase(v)); };
+    box.querySelector('#dbMown').onclick=()=>{ close(); dbSave({map:{[item]:item},ok:{[item]:1}},tcase(item)+' is its own group'); };
+    const au=box.querySelector('#dbMauto'); if(au) au.onclick=()=>{ close(); dbSave({unmap:[item],ok:{[item]:1}},'Back to the app\'s placing'); }; return; }
+  const cur=R.filter(r=>r.g===gk), cat=DBK.cat[gk]||dbRuleCat(gk);
+  const rows=()=>R.filter(r=>r.g!==gk).sort((a,b)=>b.v-a.v).map(r=>`<label class="mgrow" data-n="${esc(r.k.toLowerCase())} ${esc(r.g.toLowerCase())}" hidden><input type="checkbox" value="${esc(r.k)}"><span>${esc(tcase(r.k))} <small>· in ${esc(tcase(r.g))}</small></span><em>${kfmt(r.v)}</em></label>`).join('');
+  box.innerHTML=`<div class="sheet"><h2>${esc(tcase(gk))} <button type="button" class="x" aria-label="close">✕</button></h2>
+    <label class="mgl">Group name<input id="dbN" value="${esc(tcase(gk))}"></label>
+    <label class="mgl">Category<input id="dbCt" list="dbCl" value="${esc(cat)}"><datalist id="dbCl">${DBCATN.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+    <h3 style="margin:10px 0 4px;font-size:14px">In this group · untick to take out</h3><div class="mglist">${cur.map(r=>`<label class="mgrow on"><input type="checkbox" data-in="1" value="${esc(r.k)}" checked><span>${esc(tcase(r.k))}</span><em>${kfmt(r.v)}</em></label>`).join('')}</div>
+    <h3 style="margin:10px 0 4px;font-size:14px">Add items</h3><input class="search" id="dbAq" placeholder="Type to find items to add…"><div class="mglist" id="dbAl">${rows()}</div>
+    <div class="mgsave"><button type="button" class="chip on" id="dbOk">Save group</button><span class="note" id="dbMsg"></span></div></div>`;
+  document.body.appendChild(box); const close=()=>box.remove(); box.querySelector('.x').onclick=close; box.onclick=e=>{ if(e.target===box) close(); };
+  const aq=box.querySelector('#dbAq'); aq.oninput=()=>{ const v=aq.value.trim().toLowerCase(); box.querySelectorAll('#dbAl .mgrow').forEach(r=>r.hidden=!r.querySelector('input').checked&&(v.length<2||!r.dataset.n.includes(v))); };
+  box.querySelectorAll('.mgrow input').forEach(c=>c.onchange=()=>c.parentElement.classList.toggle('on',c.checked));
+  box.querySelector('#dbOk').onclick=()=>{ const nm=box.querySelector('#dbN').value.trim().toUpperCase()||gk, ct=box.querySelector('#dbCt').value.trim()||cat, map={}, ok={}, unmap=[];
+    box.querySelectorAll('.mgrow input').forEach(c=>{ const k=c.value; if(c.dataset.in){ if(c.checked) map[k]=nm; else map[k]=dbBase(k)===gk?k:dbBase(k); } else if(c.checked) map[k]=nm; ok[k]=1; });
+    Object.keys(map).forEach(k=>{ if(map[k]===dbBase(k)&&!(typeof MGI!=='undefined'&&MGI[dbBase(k)])){ unmap.push(k); delete map[k]; } });
+    const catp={}, uncat=[]; if(ct!==dbRuleCat(nm)) catp[nm]=ct; else uncat.push(nm); if(nm!==gk) uncat.push(gk);
+    close(); dbSave({map,ok,unmap,cat:catp,uncat},'Saved '+tcase(nm)); }; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-dbc],[data-dbopen],[data-dbedit],[data-dbmove],[data-dbok],[data-dbokall]'); if(!t) return; const D=t.dataset; e.preventDefault();
+  if(D.dbc!=null&&t.matches('[data-dbc]')){ DBC=D.dbc; render(); return; }
+  if(D.dbopen){ DBOPEN[D.dbopen]=!DBOPEN[D.dbopen]; render(); return; }
+  if(D.dbedit){ dbSheet(D.dbedit); return; } if(D.dbmove){ dbSheet(null,D.dbmove); return; }
+  if(D.dbok){ dbSave({ok:{[D.dbok]:1}}); return; }
+  if(D.dbokall){ const R=dbRows(rgDays()), ok={}; R.forEach(r=>{ if(r.auto&&!DBK.ok[r.k]) ok[r.k]=1; }); dbSave({ok},'Checked '+Object.keys(ok).length+' items'); return; } },true);
+document.addEventListener('input',e=>{ if(e.target&&e.target.id==='dbQ'){ DBQ=e.target.value; clearTimeout(window.__dbqT); window.__dbqT=setTimeout(()=>{ const p=e.target.selectionStart; render(); const n=$('dbQ'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(x){} } },350); } });
+
+/* ---- 🎯 Steady or unpredictable: which dish groups can be prepped ahead, which must be made to order ---- */
+let PRF=lsJ('hayat-prf','');
+function prepCard(){ const L=okDays().filter(d=>d<DAY||(DAY!==bizToday()&&d<=DAY)).filter(d=>d<bizToday()).slice(-56); if(L.length<14) return ''; const st=rgReady(L); if(st.need) return `<div class="card wide"><h2>🎯 Steady or unpredictable</h2><p class="note">Loading ${st.need} days of bills…</p></div>`;
+  const P={}; L.forEach((d,i)=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>b.it.forEach(([n,q,a])=>{ const g=dk(n,'dish'), o=P[g]=P[g]||{g,q:{},v:0}; o.q[d]=(o.q[d]||0)+q; o.v+=a; })); });
+  const nx=addD(DAY===bizToday()?bizToday():DAY,1), nw=wkd(nx), L28=L.slice(-28), W8=L.filter(d=>wkd(d)===nw).slice(-8), qs=(A,p)=>{ const s=A.slice().sort((a,b)=>a-b); return s.length?s[Math.min(s.length-1,Math.max(0,Math.ceil(s.length*p)-1))]:0; };
+  const rows=Object.values(P).map(o=>{ const D=L28.map(d=>o.q[d]||0), m=D.reduce((a,b)=>a+b,0)/D.length, sd=Math.sqrt(D.reduce((a,b)=>a+(b-m)*(b-m),0)/D.length), cv=m?sd/m:9, z=D.filter(v=>v===0).length, W=W8.map(d=>o.q[d]||0), vd=o.v/L.length;
+    const verdict=vd<300&&m<1.2?'drop':m>=3&&cv<=.4?'steady':cv<=.7&&z<=4?'care':'order';
+    return {g:o.g,m,cv,z,lo:qs(D,.2),hi:qs(D,.8),vd,prep:Math.round(qs(W,.7)),wm:W.reduce((a,b)=>a+b,0)/(W.length||1),verdict,c:dbCat(o.g)}; }).filter(r=>r.vd>=60&&r.c!=='Soft drinks & water');
+  const VN={steady:['🟢 Steady','prep ahead to the "prep" number'],care:['🟡 Prep with care','prep the usual, keep a quick backup'],order:['🔴 Make to order','sales jump around, do not stock ahead'],drop:['⚫ Think about dropping','sells very little']};
+  const cnt=k=>rows.filter(r=>r.verdict===k).length, show=rows.filter(r=>!PRF||r.verdict===PRF).sort((a,b)=>b.vd-a.vd).slice(0,20);
+  const chip=(k,t)=>`<button type="button" class="chip${PRF===k?' on':''}" data-prf="${k}">${t}</button>`, nn=new Date(nx+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'});
+  const tb=`<div class="scroll"><table class="dlt nostack prept"><tr><th>Dish group</th><th class="r">A day</th><th class="r">Swing</th><th class="r">Prep ${esc(nn)}</th></tr>${show.map(r=>`<tr><td><b>${VN[r.verdict][0].slice(0,2)} ${esc(tcase(r.g))}</b><br><small class="dlsub">${esc(r.c)} · ${kfmt(r.vd)}/day · 0 sold on ${r.z} of ${L28.length} days</small></td><td class="r">${r1(r.m)}<br><small class="dlsub">${Math.round(r.lo)}–${Math.round(r.hi)}</small></td><td class="r"><b class="${r.cv>.7?'dn':r.cv<=.4?'up':''}">${Math.round(r.cv*100)}%</b></td><td class="r"><b>${r.verdict==='order'||r.verdict==='drop'?'to order':r.prep}</b></td></tr>`).join('')}</table></div>`;
+  return `<div class="card wide"><h2>🎯 Steady or unpredictable <span class="n">dish groups · plates a day · last ${L28.length} days</span></h2>
+    <div class="chips">${chip('','All '+rows.length)}${chip('steady','🟢 Steady '+cnt('steady'))}${chip('care','🟡 Care '+cnt('care'))}${chip('order','🔴 To order '+cnt('order'))}${chip('drop','⚫ Drop? '+cnt('drop'))}</div>${tb}
+    <p class="note">Swing = how much plates jump day to day (standard deviation ÷ average): under 40% is steady, over 70% means you cannot guess, so make it to order. Usual range = most days fall inside it. Prep = enough for 7 of 10 recent ${esc(nn)}s. ${Object.entries(VN).map(([k,v])=>`${v[0]}: ${v[1]}`).join(' · ')}.</p>${R3PIC('prep guide')}</div>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-prf]'); if(!t) return; e.preventDefault(); PRF=t.dataset.prf; localStorage.setItem('hayat-prf',JSON.stringify(PRF)); render(); },true);
+/* ===== end v451 dish book ===== */
+
+/* ===== v451 cancellations & removals (Majid, 16 Dec): 28 days, by day / person / reason / hour / dish, plus the checks a fraud auditor runs ===== */
+let CXN=lsJ('hayat-cxn',28);
+function cxData(L){ const R={days:{},by:{},rs:{},hr:Array(24).fill(0),it:{},flags:[],gone:[],n:0,v:0,sales:0};
+  L.forEach(d=>{ const doc=dlDoc(d); if(!doc||!doc.records) return; const RR=Object.values(doc.records), book={}; RR.forEach(r=>(r.items||[]).forEach(i=>{ if(i.p&&!book[String(i.n).trim()]) book[String(i.n).trim()]=i.p; }));
+    const kotOwner={}; RR.forEach(r=>{ if(r.status!=='gone') (r.kots||[]).forEach(k=>{ kotOwner[k]=r.key; }); });
+    const D=R.days[d]={n:0,v:0,sale:0}; RR.forEach(r=>{ if(isSale(r)) D.sale+=(r.items||[]).reduce((a,i)=>a+(i.a||0),0); });
+    RR.forEach(r=>{
+      if(r.status==='gone'){ const v=(r.items||[]).reduce((a,i)=>a+(i.a||0),0); if(!v) return; const into=(r.kots||[]).map(k=>kotOwner[k]).find(Boolean);
+        const its=(r.items||[]).map(i=>String(i.n).trim()), t0=T(r.createdAt||(r.kots||[])[0]), twin=into?null:RR.find(s=>s!==r&&isSale(s)&&Math.abs(T(s.createdAt)-t0)<45*60000&&its.every(n=>(s.items||[]).some(i=>String(i.n).trim()===n)));
+        R.gone.push({d,key:r.key,kind:r.kind,table:r.table||(r.token?'T'+r.token:''),v,printed:!!r.billPrinted,into,twin:twin&&twin.key,its:(r.items||[]).map(i=>`${Math.round(i.q||0)}× ${tcase(String(i.n).trim())}`).join(', '),at:(r.kots||[])[0]||r.createdAt,waiter:r.waiter}); return; }
+      (r.edits||[]).forEach(e=>{ const nm=String(e.item||'').trim(), it=(r.items||[]).find(i=>String(i.n).trim()===nm), pr=e.price||(it&&it.p)||book[nm]||0, gone=e.void||e.from===e.to, cut=gone?(e.from||e.to||0):Math.max(0,(e.from||0)-(e.to||0)), v=cut*pr; if(!v) return;
+        const by=e.by||r.waiter||'—', rs0=String(e.reason||e.remarks||'no reason').trim()||'no reason', h=+String(e.at||'').slice(11,13);
+        R.n++; R.v+=v; D.n++; D.v+=v; const b=R.by[by]=R.by[by]||{n:0,v:0,days:{},other:0,late:0,after:0,it:{}}; b.n++; b.v+=v; b.days[d]=1; if(/OTHER|NO REASON/i.test(rs0)) b.other+=v; b.it[nm]=(b.it[nm]||0)+1;
+        const x=R.rs[rs0]=R.rs[rs0]||{n:0,v:0}; x.n++; x.v+=v; if(h>=0) R.hr[(h-BH0+24)%24]+=v; const y=R.it[nm]=R.it[nm]||{n:0,v:0,q:0}; y.n++; y.v+=v; y.q+=cut;
+        const kot=(r.kots||[])[0]||r.createdAt, mn=kot&&e.at?Math.round((T(e.at)-T(kot))/60000):null, after=r.settledAt&&e.at&&T(e.at)>T(r.settledAt);
+        if(after){ b.after++; R.flags.push({k:'after',d,by,v,t:`${tcase(nm)} removed after the bill was paid`,key:r.key}); }
+        else if(mn!=null&&mn>=30&&v>=150){ b.late++; R.flags.push({k:'late',d,by,v,t:`${tcase(nm)} removed ${mn} min after the order (food likely made)`,key:r.key}); }
+        if(/OTHER|NO REASON/i.test(rs0)&&v>=300) R.flags.push({k:'vague',d,by,v,t:`${tcase(nm)} ${rs(v)} with reason "${rs0.toLowerCase()}"`,key:r.key}); }); }); });
+  R.sales=Object.values(R.days).reduce((a,x)=>a+x.sale,0); return R; }
+function cxCard(){ const L=okDays().filter(d=>d<=DAY).slice(-CXN); if(!L.includes(DAY)&&DAY===bizToday()) L.push(DAY); if(L.length<3) return ''; const st=rgReady(L);
+  if(st.need) return `<div class="card wide"><h2>❌ Cancellations & removals</h2><p class="note">Loading ${st.need} days of bills…</p></div>`;
+  const C=cxData(L), td=C.days[DAY]||{n:0,v:0,sale:0}, past=L.filter(d=>d!==DAY&&C.days[d]), uv=past.length?past.reduce((a,d)=>a+C.days[d].v,0)/past.length:0, rate=C.sales?100*C.v/C.sales:0;
+  const vg=C.gone.filter(g=>!g.into&&!g.twin), vgv=vg.reduce((a,g)=>a+g.v,0), mg=C.gone.filter(g=>g.into), tw=C.gone.filter(g=>!g.into&&g.twin), twv=tw.reduce((a,g)=>a+g.v,0);
+  const P=Object.entries(C.by).map(([k,b])=>({k,...b,nd:Object.keys(b.days).length})).sort((a,b)=>b.v-a.v), team=P.reduce((a,p)=>a+p.v,0);
+  /* person flags: removing far more than the rest, or mostly "other reason" */
+  P.forEach(p=>{ const rest=P.filter(q=>q!==p), rv=rest.length?rest.reduce((a,q)=>a+q.v/q.nd,0)/rest.length:0; p.perDay=p.v/p.nd; p.hi=rv>0&&p.perDay>=2*rv&&p.v>=1000; p.rep=Object.entries(p.it).filter(([,n])=>n>=3).map(([n,c])=>`${tcase(n)} ×${c}`); });
+  const pf=P.filter(p=>p.hi||p.other>=p.v*.6&&p.v>=600||p.after||p.rep.length);
+  const bars=svgBars([{c:'#c0392b',p:L.map(d=>(C.days[d]||{}).v||0),n:'removed'}],L.map(dshort),{f:kfmt,h:130,label:'removed per day'});
+  const hrs=HRS.filter(i=>C.hr[i]>0), hb=hrs.length?svgBars([{c:'#e08a1e',p:hrs.map(i=>C.hr[i]),n:'removed'}],hrs.map(hlab),{f:kfmt,h:110,label:'removed by hour'}):'';
+  const RS=Object.entries(C.rs).sort((a,b)=>b[1].v-a[1].v), IT=Object.entries(C.it).sort((a,b)=>b[1].v-a[1].v).slice(0,8);
+  const tile=(l,v,s,t)=>`<div class="r3t ${t||''}"><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`, chip=(n,t)=>`<button type="button" class="chip${CXN===n?' on':''}" data-cxn="${n}">${t}</button>`;
+  const fl=C.flags.sort((a,b)=>b.v-a.v).slice(0,10), FK={after:'💳',late:'⏱',vague:'❓'};
+  return `<div class="card wide cxc"><h2>❌ Cancellations & removals <span class="n">last ${L.length} days · priced at the bill price</span></h2>
+    <div class="chips"><span class="n">Look back:</span>${chip(7,'7 days')}${chip(28,'28 days')}${chip(56,'8 weeks')}</div>
+    <div class="r3ts">${tile(rpName(DAY),rs(td.v),`${td.n} lines · ${td.sale?(100*td.v/td.sale).toFixed(1):0}% of sales · usual ${kfmt(uv)}`,td.v>uv*1.8&&td.v>500?'bad':'')}${tile(`${L.length} days`,rs(C.v),`${C.n} lines · ${rate.toFixed(1)}% of sales`)}
+      ${tile('Bills that vanished',rs(vgv),`${vg.length} bills gone from VMENU · ${vg.filter(g=>g.printed).length} had the bill printed`,vg.length?'bad':'')}${tile('Gone, then re-billed',rs(twv),`${tw.length} bills · the same dishes were billed again within 45 min`)}${tile('Joined to another bill',String(mg.length),'moved into another bill (normal)')}</div>
+    <h3 style="margin:10px 0 2px">₹ removed each day</h3>${bars}
+    ${vg.length?`<h3 style="margin:10px 0 4px">🚩 Bills that vanished (no other bill took their order)</h3><div class="scroll"><table class="dlt nostack"><tr><th>When · bill</th><th class="r">₹</th></tr>${vg.slice(-15).reverse().map(g=>`<tr class="rowlink" data-drill="${esc(g.key)}"><td><b>${dshort(g.d)} ${esc(String(g.at||'').slice(11,16))}</b> · ${esc(g.kind)} ${esc(g.table||'')}<br><small class="dlsub">${g.printed?'bill printed':'not printed'}${g.waiter?' · '+esc(g.waiter):''} · ${esc(g.its)}</small></td><td class="r"><b>${rs(g.v)}</b></td></tr>`).join('')}</table></div>`:''}
+    <div class="r3two"><div><h3>👤 By person</h3>${R3HB(P.slice(0,8).map(p=>({n:p.k,v:p.v,c:p.hi?'#c0392b':'#e08a1e',t:`${p.n} · ${kfmt(p.v)} · ${team?Math.round(100*p.v/team):0}%`})))}</div>
+      <div><h3>📝 By reason</h3>${R3HB(RS.slice(0,6).map(([k,x])=>({n:tcase(k),v:x.v,c:/OTHER|NO REASON/i.test(k)?'#c0392b':'#6c5ce7',t:`${x.n} · ${kfmt(x.v)}`})))}</div></div>
+    <div class="r3two"><div><h3>🍽 Most removed dishes</h3>${R3HB(IT.map(([k,x])=>({n:tcase(k),v:x.v,t:`${Math.round(x.q)} · ${kfmt(x.v)}`})))}</div><div><h3>🕒 By hour</h3>${hb||'<p class="note">—</p>'}</div></div>
+    <h3 style="margin:12px 0 4px">🔎 Worth a look</h3>${pf.length||fl.length?`<ul class="cxf">${pf.map(p=>`<li><b>${esc(p.k)}</b>: ${[p.hi?`removes ${kfmt(p.perDay)} a day, over twice the others`:'',p.other>=p.v*.6&&p.v>=600?`${Math.round(100*p.other/p.v)}% of their removals say "other reason"`:'',p.after?`${p.after} removal${p.after>1?'s':''} after the bill was paid`:'',p.rep.length?`same dish again and again: ${esc(p.rep.slice(0,3).join(', '))}`:''].filter(Boolean).join(' · ')}</li>`).join('')}${fl.map(f=>`<li class="rowlink" data-drill="${esc(f.key)}">${FK[f.k]} ${dshort(f.d)} · <b>${esc(f.by)}</b> · ${esc(f.t)} · ${rs(f.v)}</li>`).join('')}</ul>`:'<p class="note">Nothing unusual in these days.</p>'}
+    <details class="r3how"><summary>What each check means</summary><p class="note">A removal is priced at the dish's bill price. "Vanished" = a bill VMENU had (KOT sent, often the bill printed) that later disappeared, whose KOT is on no other bill and whose dishes were not billed again within 45 minutes. "Re-billed" = gone, but the same dishes show on another bill soon after (usually a correction). 💳 = a dish taken off after the bill was paid. ⏱ = taken off 30+ minutes after it was ordered, so the kitchen likely made it (waste or a plate sold without a bill). ❓ = ₹300+ removed with only "other reason". A person is flagged when they remove over twice the others per working day, or keep removing the same dish. None of these proves anything; each is a bill to open and ask about.</p></details>${R3PIC('cancellations')}</div>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-cxn]'); if(!t) return; e.preventDefault(); CXN=+t.dataset.cxn; localStorage.setItem('hayat-cxn',JSON.stringify(CXN)); render(); },true);
+/* ===== end v451 cancellations ===== */
+
+/* ===== v452 R3b: raw material used per day (Majid's weights) + salaries and fixed vs variable costs =====
+   Majid 16 Dec: "full Mandi has 650 grams in dining and around 900 grams in delivery and counter, chickens in mandi alfaham consumes around 1.1 kg,
+   Beef Mandi full consumes around 300", "calculate consumption of king fish pieces daily", "beef consumption every day",
+   "monthly weekly avg salaries and fixed and variable consumption curve". Weights live in settings/consume; Half = ½ and Qtr = ¼ of Full. */
+const CSD={riceDine:.65,riceOther:.9,birdKg:1.1,beefMandi:.3,beefDish:.35,kfMandi:4,kfPlate:1,kfMeals:1,
+  riceBiri:.18,riceMeals:.2,riceFried:.15,kfPieceKg:.1,fishPlate:.25,prawnPlate:.2,flourPorotta:.08,flourChapati:.04,oilFry:.05,oilOther:.015,paneerDish:.2,eggDish:1};
+/* [key, label, 1 = Majid's own figure (16 Dec), 0 = my estimate] */
+const CSL=[['riceDine','Mandi rice, kg per Full · dining',1],['riceOther','Mandi rice, kg per Full · delivery & counter',1],['birdKg','Chicken, kg per Full alfaham / mandi / 8 pc broast',1],
+  ['beefMandi','Beef, kg per Full beef mandi',1],['beefDish','Beef, kg per Full beef fry / roast / curry',1],['kfMandi','King fish pieces per Full king fish mandi',1],['kfPlate','King fish pieces per King fish plate',1],['kfMeals','King fish pieces per King fish meals',1],
+  ['kfPieceKg','King fish, kg per piece',0],['riceBiri','Rice, kg per biriyani',0],['riceMeals','Rice, kg per meals',0],['riceFried','Rice, kg per Full fried rice',0],
+  ['fishPlate','Other fish, kg per Full fish plate (aila, pomfret…)',0],['prawnPlate','Prawns / squid, kg per Full plate',0],['flourPorotta','Maida, kg per porotta',0],['flourChapati','Atta, kg per chapati',0],
+  ['oilFry','Oil, L per Full fried plate (broast, 65, fry)',0],['oilOther','Oil, L per Full other plate',0],['paneerDish','Paneer, kg per Full paneer dish',0],['eggDish','Eggs per egg dish (omelette, egg rice)',0]];
+/* market prices, Kerala, checked 16 Dec 2026 (see CLAUDE.md v453 for sources) */
+const CSP=[['chicken','Chicken (dressed)','kg',240,'Kerala meat list, 14 Dec 2026'],['beef','Beef','kg',300,'Kerala Kaumudi 3 Dec / Onmanorama 12 Dec 2026'],['kingfish','King fish (neymeen)','kg',800,'Kerala Kaumudi, Jul 2026 (no Dec figure found)'],
+  ['fish','Other fish (avg)','kg',600,'pomfret ₹690, aila ₹360 · Dec / Jul 2026'],['prawn','Prawns','kg',400,'Kerala meat list, 14 Dec 2026'],['rice','Mandi rice (basmati)','kg',130,'estimate · Kerala Kaumudi says basmati up ₹50+'],
+  ['flour','Maida / atta','kg',45,'estimate, no source found'],['oil','Oil','L',170,'estimate, no source found'],['egg','Egg','pc',8,'Kerala Kaumudi, 15 Nov 2026'],['paneer','Paneer','kg',400,'estimate, no source found']];
+let CSW=null;   /* settings/consume: weights + price{} */
+const csw=k=>{ const v=CSW&&CSW[k]; return (v!=null&&v!==''&&+v>=0)?+v:CSD[k]; };
+const csOldP={chicken:'chicken',beef:'beef',kingfish:'fish',rice:'rice',oil:'oil'};
+const csOld=k=>{ const o=csOldP[k], f=o&&FCO&&FCO.price&&+FCO.price[o]; return f>0?f:0; };   /* the Menu profit page's own saved price */
+function csp(k){ const v=CSW&&CSW.price&&+CSW.price[k]; if(v>0) return {v,src:'yours'}; const m=CSP.find(p=>p[0]===k); return {v:m[3],src:'market'}; }
+const SEA_OTHER=/AILA|POMFRET|HAMMOOR|MANDAL|CHEMBALLY|VATTA|MATHI|AYALA|SARDINE|FISH/, PRAWN_RE=/PRAWN|CHEMMEEN|KUNTHAL|KOONTHAL|SQUID|CRAB/;
+function csUse(n,q,dine){ const u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(), z=sizeOf(u), s=z.s||1, o={ch:0,rice:0,beef:0,kf:0,fish:0,flour:0,oil:0,egg:0,paneer:0};
+  const b=chickenOf(u); if(b>0) o.ch=b*csw('birdKg')*q;
+  const mandi=/MANDI|KABSA|MAJBOOS/.test(u)&&!/\bONLY\b/.test(u), kf=/KING ?FISH|NEYMEEN|SEER/.test(u);
+  if(mandi) o.rice=(dine?csw('riceDine'):csw('riceOther'))*s*q;
+  else if(/BIRIYANI|BIRYANI/.test(u)) o.rice=csw('riceBiri')*q;
+  else if(/MEALS/.test(u)) o.rice=csw('riceMeals')*q;
+  else if(/FRIED RICE|GHEE RICE/.test(u)) o.rice=csw('riceFried')*s*q;
+  if(/BEEF/.test(u)) o.beef=(mandi?csw('beefMandi'):csw('beefDish'))*s*q;
+  if(kf) o.kf=(mandi?csw('kfMandi')*s:/MEALS/.test(u)?csw('kfMeals'):csw('kfPlate')*s)*q;
+  else if(PRAWN_RE.test(u)) o.fish=csw('prawnPlate')*s*q;
+  else if(SEA_OTHER.test(u)&&!/MEALS/.test(u)) o.fish=csw('fishPlate')*s*q;
+  if(/POROTTA|PAROTTA|PARATHA/.test(u)) o.flour=csw('flourPorotta')*q; else if(/CHAPATI|CHAPPATHI|CHAPATHI|ROTTI|ROTI/.test(u)) o.flour=csw('flourChapati')*q;
+  if(/BROAST|\b65\b|FRY|FRIES|CRISPY|LOLLIPOP|POPS|STRIPS/.test(u)&&!/FRIED RICE/.test(u)) o.oil=csw('oilFry')*s*q; else if(b>0||o.beef||o.kf||o.fish||o.paneer) o.oil=csw('oilOther')*s*q;
+  if(/PANEER/.test(u)) o.paneer=csw('paneerDish')*s*q;
+  if(/OMELETTE/.test(u)) o.egg=(/DOUBLE/.test(u)?2:1)*csw('eggDish')*q; else if(/\bEGG\b/.test(u)) o.egg=csw('eggDish')*q;
+  return o; }
+/* [key, label, unit, colour, spend category, price key, chart?] */
+const CSM=[['ch','Chicken','kg','#d9822b','Chicken','chicken',1],['rice','Rice','kg','#8a6d3b',null,'rice',1],['beef','Beef','kg','#a23b3b','Beef & mutton','beef',1],['kf','King fish','pcs','#2f6fb0','Fish & seafood','kingfish',1],
+  ['fish','Other fish & prawns','kg','#4a90a4','Fish & seafood','fish',0],['flour','Maida & atta','kg','#b39b6b',null,'flour',0],['oil','Oil','L','#c9a227',null,'oil',0],['egg','Eggs','pcs','#e0b84a',null,'egg',0],['paneer','Paneer','kg','#9b8',null,'paneer',0]];
+const csCost=(k,v)=>{ const m=CSM.find(x=>x[0]===k); if(k==='kf') return v*csw('kfPieceKg')*csp('kingfish').v; if(k==='fish') return v*csp('fish').v; return v*csp(m[5]).v; };
+function csDay(d){ const x=dlDay(d); if(!x) return null; const o={by:{}}; CSM.forEach(([k])=>{ o[k]=0; o.by[k]={}; });
+  x.B.forEach(b=>{ const dine=b.seg==='DL'||b.seg==='DD'; b.it.forEach(([n,q])=>{ const u=csUse(n,q,dine); CSM.forEach(([k])=>{ if(u[k]>0){ o[k]+=u[k]; const g=dbGroup(n); o.by[k][g]=(o.by[k][g]||0)+u[k]; } }); }); });
+  return o; }
+let CSN=28; try{ CSN=+localStorage.getItem('hayat-csn')||28; }catch(e){}
+const csf=(v,u)=>u==='pcs'?String(Math.round(v)):(v>=10?Math.round(v):Math.round(v*10)/10)+'';
+function csBars(vals,days,col,unit){ const W=320,H=74,n=vals.length,mx=Math.max(1e-9,...vals),bw=W/n; let o='';
+  vals.forEach((v,i)=>{ const h=Math.max(v>0?2:0,(H-14)*v/mx), x=i*bw; o+=`<rect x="${(x+bw*.12).toFixed(1)}" y="${(H-12-h).toFixed(1)}" width="${(bw*.76).toFixed(1)}" height="${h.toFixed(1)}" fill="${col}" opacity="${i===n-1?1:.75}"><title>${days[i]} · ${csf(v,unit)} ${unit}</title></rect>`; });
+  const av=vals.reduce((a,b)=>a+b,0)/(n||1), y=H-12-(H-14)*av/mx;
+  o+=`<line x1="0" x2="${W}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#555" stroke-dasharray="4 3" stroke-width="1"/>`;
+  o+=`<text x="0" y="${H-1}" font-size="9" fill="#888">${days[0].slice(8)}/${days[0].slice(5,7)}</text><text x="${W}" y="${H-1}" font-size="9" fill="#888" text-anchor="end">${days[n-1].slice(8)}/${days[n-1].slice(5,7)}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="cssvg" preserveAspectRatio="none" role="img">${o}</svg>`; }
+function consumeCard(){ const L=okDays().filter(d=>d<=DAY).slice(-CSN); if(L.length<3) return ''; const st=rgReady(L);
+  const D=L.map(d=>({d,u:csDay(d)})).filter(x=>x.u); if(D.length<3) return `<div class="card wide"><h2>🥩 Raw material used per day</h2><p class="note">${st.need?'Loading the bills…':'Not enough days.'}</p></div>`;
+  const last=D[D.length-1], wd=new Date(last.d+'T12:00:00').getDay(), same=D.filter(x=>x.d!==last.d&&new Date(x.d+'T12:00:00').getDay()===wd), WDS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const sp={}; let spOK=0; D.forEach(x=>{ const ls=spDayLines(x.d); if(!ls) return; spOK++; ls.forEach(l=>{ sp[l.c]=(sp[l.c]||0)+l.amount; }); });
+  const tot={}; CSM.forEach(m=>tot[m[0]]=D.reduce((a,x)=>a+x.u[m[0]],0)); const nd=D.length, sales=D.reduce((a,x)=>a+nrev(x.d),0);
+  const costDay=CSM.reduce((a,[k])=>a+csCost(k,tot[k]),0)/nd;
+  const tiles=CSM.filter(m=>m[6]).map(([k,lab,unit])=>{ const v=last.u[k], u=same.length?same.reduce((a,x)=>a+x.u[k],0)/same.length:null, dif=u?Math.round(100*(v-u)/u):null;
+    return `<div class="kpi"><small>${lab} · ${last.d.slice(8)}/${last.d.slice(5,7)}</small><b>${csf(v,unit)} ${unit}</b><em>${u!=null?`usual ${WDS[wd]} ${csf(u,unit)}${dif!=null?` · ${dif>=0?'▲':'▼'} ${Math.abs(dif)}%`:''}`:'&nbsp;'}</em></div>`; }).join('')
+    +`<div class="kpi"><small>Materials a day</small><b>${kfmt(costDay)}</b><em>${sales?Math.round(100*costDay*nd/sales):0}% of sales · ₹ at the prices below</em></div>`;
+  const charts=CSM.filter(m=>m[6]).map(([k,lab,unit,col])=>{ const vals=D.map(x=>x.u[k]), av=vals.reduce((a,b)=>a+b,0)/vals.length; return `<div class="csch"><div class="cschh"><b>${lab}</b><span>${csf(av,unit)} ${unit} a day · dashed = average</span></div>${csBars(vals,D.map(x=>x.d),col,unit)}</div>`; }).join('');
+  const list=CSM.map(([k,lab,unit])=>{ const ad=tot[k]/nd, c=csCost(k,tot[k])/nd; const pc=sales?100*c*nd/sales:0; return `<tr><td><b>${lab}</b></td><td class="r">${csf(ad,unit)} ${unit}</td><td class="r">${kfmt(c)}</td><td class="r">${pc<1?pc.toFixed(1):Math.round(pc)}% · ${kfmt(c)}</td></tr>`; }).join('');
+  const chk=[['Chicken',['ch']],['Beef',['beef']],['Fish & seafood',['kf','fish']]].map(([cat,ks])=>{ const used=ks.reduce((a,k)=>a+csCost(k,tot[k]),0), b=sp[cat==='Beef'?'Beef & mutton':cat]||0; if(!used) return '';
+    const g=b?Math.round(100*(b-used)/used):null; return `<tr><td><b>${cat}</b></td><td class="r">${kfmt(used)}</td><td class="r">${b?kfmt(b):'—'}</td><td class="r">${g!=null?`${g>=0?'+':''}${g}% · ${g>=0?'+':'−'}${kfmt(Math.abs(b-used))}`:'—'}</td></tr>`; }).join('');
+  const top=k=>{ const G={}; D.forEach(x=>Object.entries(x.u.by[k]).forEach(([g,v])=>G[g]=(G[g]||0)+v)); const T=Object.entries(G).sort((a,b)=>b[1]-a[1]).slice(0,5), s=tot[k]||1;
+    return T.map(([g,v])=>({n:tcase(g),v,t:Math.round(100*v/s)+'%',c:'#999'})); };
+  const prices=CSP.map(([k,lab,u,m,src])=>{ const p=csp(k); return `<tr><td>${lab}</td><td class="r"><b>₹${p.v}</b>/${u}</td><td class="r">₹${m}</td><td class="m">${p.src==='market'?esc(src):'your price · market '+esc(src)}${csOld(k)&&csOld(k)!==p.v?` · Menu profit uses ₹${csOld(k)}`:''}</td></tr>`; }).join('');
+  return `<div class="card wide" data-ck2="consume"><h2>🥩 Raw material used per day <span class="n">dishes sold × weights</span></h2>
+    <div class="chips">${[7,28,56].map(n=>`<button type="button" class="chip ${CSN===n?'on':''}" data-csn="${n}">${n} days</button>`).join('')}<button type="button" class="chip" data-csedit="1">✎ Weights & prices</button></div>
+    <div class="kpis">${tiles}</div><div class="csgrid">${charts}</div>
+    <h3 class="sph">Daily consumption list · ${nd} days</h3>
+    <div class="scroll"><table><tr><th>Material</th><th class="r">A day</th><th class="r">₹ a day</th><th class="r">of sales</th></tr>${list}</table></div>
+    <h3 class="sph">Used vs bought (₹, ${nd} days)</h3>
+    <div class="scroll"><table><tr><th></th><th class="r">Used</th><th class="r">Bought</th><th class="r">Gap</th></tr>${chk}</table></div>
+    <p class="note">${spOK<nd?`Spends found for ${spOK} of ${nd} days. `:''}Plus = bought more than the dishes used (stock, waste or leak). Minus = used more than bought (old stock, or a weight or price set too high). Rice, flour, oil and eggs are bought in bulk or mixed bills, so they have no bought line. Beef spends include mutton.</p>
+    <details class="r3how"><summary>Prices used</summary><div class="scroll"><table><tr><th>Item</th><th class="r">Used</th><th class="r">Market</th><th>Source</th></tr>${prices}</table></div></details>
+    <details class="r3how"><summary>Which dishes use the most</summary><div class="csgrid">${CSM.filter(m=>m[6]).map(([k,lab])=>`<div><b>${lab}</b>${R3HB(top(k))}</div>`).join('')}</div></details>
+    <details class="r3how"><summary>How this is worked out</summary><p class="note">Each dish sold × its weight. Your figures (✓ in ✎): Full mandi rice ${csw('riceDine')*1000} g dining, ${csw('riceOther')*1000} g delivery and counter; chicken ${csw('birdKg')} kg per Full; beef ${csw('beefMandi')*1000} g per Full beef mandi, ${csw('beefDish')*1000} g per Full beef plate; king fish ${csw('kfMandi')} pieces per Full mandi, ${csw('kfPlate')} per plate, ${csw('kfMeals')} per meals. Half = ½, Qtr = ¼. Chicken curries count as 0.2 bird. The rest are my estimates until you change them.</p></details>
+    ${R3PIC('raw material')}</div>`; }
+function csSheet(){ const old=$('csSheet'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='csSheet';
+  box.innerHTML=`<div class="sheet"><h2>Weights & prices <button type="button" class="x" aria-label="close">✕</button></h2><p class="note">Weights are for a Full plate; Half = ½, Qtr = ¼. ✓ = your figure, the rest are my estimates.</p>
+    ${CSL.map(([k,lab,his])=>`<label class="csrow"><span>${his?'✓ ':''}${esc(lab)}</span><input type="number" step="0.01" min="0" inputmode="decimal" data-csk="${k}" value="${csw(k)}"></label>`).join('')}
+    <h3 class="sph">Prices (₹)</h3>${CSP.map(([k,lab,u,m])=>{ const p=csp(k); return `<label class="csrow"><span>${esc(lab)} per ${u} <small class="z">market ₹${m}</small></span><input type="number" step="1" min="0" inputmode="decimal" data-csp="${k}" value="${p.v}"></label>`; }).join('')}
+    <div class="mgsave"><button type="button" class="chip on" id="csOk">Save</button><button type="button" class="chip" id="csDef">Back to defaults</button></div></div>`;
+  document.body.appendChild(box); box.onclick=e=>{ if(e.target===box||e.target.closest('.x')) box.remove(); };
+  const save=async v=>{ CSW=v; render(); box.remove(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','consume'),Object.assign({},v||{},{at:tsNow()})); toastR3('Saved'); }catch(e){ alert('Could not save: '+(e.code||e)); } };
+  $('csOk').onclick=()=>{ const v={price:{}}; box.querySelectorAll('[data-csk]').forEach(i=>{ if(i.value!==''&&+i.value!==CSD[i.dataset.csk]) v[i.dataset.csk]=+i.value; });
+    box.querySelectorAll('[data-csp]').forEach(i=>{ const m=CSP.find(p=>p[0]===i.dataset.csp); if(i.value!==''&&+i.value!==m[3]) v.price[i.dataset.csp]=+i.value; }); save(v); };
+  $('csDef').onclick=()=>save({}); }
+
+/* ---- salaries + fixed vs variable costs ---- */
+let FVN=91; try{ FVN=+localStorage.getItem('hayat-fvn')||91; }catch(e){}
+const FV_FIX=new Set(['Salary & staff','Rent & bills']);
+function fvCard(){ const L=okDays().filter(d=>d<=DAY&&d<bizToday()).slice(-FVN); if(L.length<14) return ''; const st=rgReady(L);
+  const ok=L.filter(d=>spDayLines(d)); if(ok.length<Math.min(14,L.length*.8)) return `<div class="card wide"><h2>💼 Salaries · fixed vs variable costs</h2><p class="note">${st.need?'Loading '+st.need+' days of spends…':'Not enough days with spends.'}</p></div>`;
+  const oh=(()=>{ try{ return ohLines().reduce((a,x)=>a+(+x.v||0),0); }catch(e){ return 0; } })(), ohDay=oh*12/365;
+  const W={}, M={}; let sal=0, fix=0, vr=0, sales=0;
+  ok.forEach(d=>{ const ls=spDayLines(d), s=nrev(d); sales+=s; const dt=new Date(d+'T12:00:00'), mon=new Date(dt); mon.setDate(dt.getDate()-((dt.getDay()+6)%7)); const wk=ymd(mon), mk=d.slice(0,7);
+    const w=W[wk]=W[wk]||{k:wk,s:0,sal:0,fx:0,v:0,n:0}, m=M[mk]=M[mk]||{k:mk,s:0,sal:0,fx:0,v:0,n:0}; w.s+=s; m.s+=s; w.n++; m.n++;
+    ls.forEach(l=>{ const a=l.amount; if(l.c==='Salary & staff'){ sal+=a; w.sal+=a; m.sal+=a; } if(FV_FIX.has(l.c)){ fix+=a; w.fx+=a; m.fx+=a; } else { vr+=a; w.v+=a; m.v+=a; } }); });
+  const nd=ok.length, fixDay=fix/nd+ohDay, vPct=sales?vr/sales:0, be=vPct<1?fixDay/(1-vPct):0, avgS=sales/nd, above=ok.filter(d=>nrev(d)>=be).length;
+  const WK=Object.values(W).filter(w=>w.n>=5).slice(-13), MK=Object.values(M);
+  const salW=WK.length?WK.reduce((a,w)=>a+w.sal,0)/WK.length:0, salM=sal/nd*30.4;
+  /* cost curve: sales per day on x, cost per day on y */
+  const Wd=330,H=180,P=40, xmax=Math.max(be*1.4,...WK.map(w=>w.s/w.n))*1.05||1, cost=x=>fixDay+vPct*x, ymax=Math.max(xmax,cost(xmax))*1.02, X=x=>P+(Wd-P-22)*x/xmax, Y=y=>H-18-(H-26)*y/ymax;
+  let g=''; for(let i=0;i<=4;i++){ const v=ymax*i/4; g+=`<line x1="${P}" x2="${Wd-6}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#eee"/><text x="${P-3}" y="${(Y(v)+3).toFixed(1)}" font-size="9" fill="#888" text-anchor="end">${kfmt(v)}</text>`; }
+  for(let i=1;i<=4;i++){ const v=xmax*i/4; g+=`<text x="${X(v).toFixed(1)}" y="${H-5}" font-size="9" fill="#888" text-anchor="${i===4?'end':'middle'}">${kfmt(v)}</text>`; }
+  g+=`<rect x="${P}" y="${Y(fixDay).toFixed(1)}" width="${(Wd-6-P)}" height="${(Y(0)-Y(fixDay)).toFixed(1)}" fill="#2f6fb0" opacity=".10"/>`;
+  g+=`<line x1="${X(0)}" y1="${Y(fixDay).toFixed(1)}" x2="${X(xmax)}" y2="${Y(fixDay).toFixed(1)}" stroke="#2f6fb0" stroke-dasharray="4 3"/>`;
+  g+=`<line x1="${X(0)}" y1="${Y(cost(0)).toFixed(1)}" x2="${X(xmax)}" y2="${Y(cost(xmax)).toFixed(1)}" stroke="#c0392b" stroke-width="2"/>`;
+  g+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(xmax)}" y2="${Y(xmax).toFixed(1)}" stroke="#2e8b57" stroke-width="2"/>`;
+  WK.forEach(w=>{ const x=w.s/w.n, y=fixDay+w.v/w.n; g+=`<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="3" fill="#c0392b" opacity=".55"><title>week of ${w.k} · sales ${kfmt(x)}/day · costs ${kfmt(y)}/day</title></circle>`; });
+  if(be>0&&be<xmax) g+=`<circle cx="${X(be).toFixed(1)}" cy="${Y(be).toFixed(1)}" r="5" fill="#fff" stroke="#111" stroke-width="2"/><text x="${(X(be)+7).toFixed(1)}" y="${(Y(be)+14).toFixed(1)}" font-size="10" fill="#111">break-even ${kfmt(be)}</text>`;
+  const curve=`<svg viewBox="0 0 ${Wd} ${H}" class="fvsvg" role="img" aria-label="cost curve">${g}</svg>`;
+  const pc=(a,b)=>b?Math.round(100*a/b)+'% · '+kfmt(a):kfmt(a);
+  const wkBars=R3HB(WK.map(w=>({n:w.k.slice(8)+'/'+w.k.slice(5,7),v:w.sal,c:'#2f6fb0',t:kfmt(w.sal)})));
+  const mRows=MK.map(m=>`<tr><td>${esc(m.k)}${m.n<25?` <small class="z">${m.n} days</small>`:''}</td><td class="r">${kfmt(m.s)}</td><td class="r">${pc(m.sal,m.s)}</td><td class="r">${pc(m.fx,m.s)}</td><td class="r">${pc(m.v,m.s)}</td><td class="r"><b>${(v=>v<0?'−'+kfmt(-v):kfmt(v))(m.s-m.fx-m.v-ohDay*m.n)}</b></td></tr>`).join('');
+  return `<div class="card wide" data-ck2="fv"><h2>💼 Salaries · fixed vs variable costs <span class="n">${nd} days of spends</span></h2>
+    <div class="chips">${[56,91,182].map(n=>`<button type="button" class="chip ${FVN===n?'on':''}" data-fvn="${n}">${n} days</button>`).join('')}</div>
+    <div class="kpis"><div class="kpi"><small>Salaries a month</small><b>${kfmt(salM)}</b><em>${pc(sal,sales)} of sales</em></div><div class="kpi"><small>Salaries a week</small><b>${kfmt(salW)}</b><em>avg of ${WK.length} full weeks</em></div>
+      <div class="kpi"><small>Fixed a day</small><b>${kfmt(fixDay)}</b><em>salary, rent, bills${oh?' + '+kfmt(oh)+'/month outside':''}</em></div><div class="kpi"><small>Variable</small><b>${Math.round(vPct*100)}% · ${kfmt(vr/nd)}/day</b><em>of every ₹ sold</em></div>
+      <div class="kpi"><small>Break-even sales</small><b>${kfmt(be)} a day</b><em>avg day ${kfmt(avgS)} · ${above} of ${nd} days above</em></div></div>
+    <h3 class="sph">Cost curve · sales a day vs costs a day</h3>${curve}
+    <p class="note">Green = sales. Red line = costs (fixed + variable share). Blue band = fixed costs. Dots = real weeks. Right of the white dot you make money.</p>
+    <h3 class="sph">Salaries by week</h3>${wkBars}
+    <h3 class="sph">By month</h3><div class="scroll"><table><tr><th>Month</th><th class="r">Sales</th><th class="r">Salary</th><th class="r">Fixed</th><th class="r">Variable</th><th class="r">Left</th></tr>${mRows}</table></div>
+    <details class="r3how"><summary>How this is worked out</summary><p class="note">From spends in VMENU and the cashier page. Fixed = "Salary & staff" and "Rent & bills" lines${oh?', plus '+kfmt(oh)+' a month you set as paid outside the app':''}. Variable = everything else (chicken, fish, gas, vegetables…). Salaries are paid in lumps, so weeks swing; the month line is steadier. Left = sales − fixed − variable${oh?' − outside costs':''}.</p></details>
+    ${R3PIC('costs')}</div>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest('[data-csn],[data-csedit],[data-fvn]'); if(!t) return;
+  if(t.dataset.csn){ CSN=+t.dataset.csn; try{ localStorage.setItem('hayat-csn',CSN); }catch(x){} render(); }
+  else if(t.dataset.csedit) csSheet();
+  else if(t.dataset.fvn){ FVN=+t.dataset.fvn; try{ localStorage.setItem('hayat-fvn',FVN); }catch(x){} render(); } });
 
 let unsub=null;
 /* ALERTS (in the app): a banner + sound for every NEW bill and every VOID / edit, live day only.
@@ -7777,7 +8475,7 @@ let H2I=null; function h2iLoad(){ if(window.htmlToImage) return Promise.resolve(
 /* v369: the picture shows the chart and its numbers, not the controls. Chip rows, tick boxes, drop-downs, date boxes and
    buttons are left out; what they are set to is written as one line under the title (picCaption). Data rows that happen to be
    buttons (big bills, trending, dish groups, top box rows) stay. */
-const PIC_OUT='.ckmore,.ckm,.copt>summary,.cardpic,.sh,.x,.chips,.ovs,.cmpchips,.trsel,.rtsw,.tbmot,.nctog,.trall,.chip,.tab,select,input,textarea,label,h2 button,h2 a,.moreg>summary .x';
+const PIC_OUT='.r3pic,.r3how,.ckmore,.ckm,.copt>summary,.cardpic,.sh,.x,.chips,.ovs,.cmpchips,.trsel,.rtsw,.tbmot,.nctog,.trall,.chip,.tab,select,input,textarea,label,h2 button,h2 a,.moreg>summary .x';
 const PIC_KEEP='.bigbi,.trrow,.dgmr,[data-drill],[data-day],[data-bfk]';
 function picKeep(n){ if(!n||n.nodeType!==1||!n.matches) return true; if(n.matches(PIC_KEEP)) return true; return !n.matches(PIC_OUT); }
 function picTitle(h2){ const c=h2.cloneNode(true); c.querySelectorAll('button,a,.sh,.x,select,input,label').forEach(x=>x.remove()); return (c.textContent||'').replace(/\s+/g,' ').trim()||'Hayat'; }
@@ -7945,6 +8643,12 @@ async function go(){
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','insta_cfg'),d=>{ INSTA_CFG=Object.assign({},d.exists()?d.data():{}); render(); setTimeout(()=>instaPull(false),3000); },()=>{});
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','insta'),d=>{ INSTA=d.exists()?d.data():null; render(); },()=>{});
   setTimeout(function labBg(){ try{ if(Object.keys(INDEX).length>=45){ labRun(); render(); } }catch(e){} setTimeout(labBg,15*60e3); },5000);   /* the replay is heavy: run it once in the background, then every 15 min */
+  ctx.fs.onSnapshot(ctx.fs.collection(ctx.db,'cashbook'),q=>{ CBK={}; q.docs.forEach(d=>{ CBK[d.id]=d.data(); }); if(TAB==='cash'||TAB==='sales') render(); },()=>{});   /* v450 */
+  ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','cashbook'),d=>{ if(d.exists()&&d.data().card) CBCFG.card=d.data().card; },()=>{});
+  ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','dish_watch'),d=>{ if(d.exists()&&Array.isArray(d.data().l)){ WL=d.data().l; lsS('hayat-wl',WL); if(TAB==='items') render(); } },()=>{});
+  ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','owner_prefs'),d=>{ const c=d.exists()&&d.data().cmp; if(c&&c!==CMPSEL){ CMPSEL=c; OV.avg=true; lsS('hayat-cmpsel',CMPSEL); render(); } },()=>{});
+  ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','consume'),d=>{ CSW=d.exists()?d.data():null; render(); },()=>{});   /* v452 */
+  ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','dish_book'),d=>{ dbSet(d.exists()?d.data():null); render(); },()=>{});   /* v451 */
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','dish_merge'),d=>{ dmSet(d.exists()?d.data():null); if(TAB==='items') render(); },()=>{});   /* v426 */
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','costing'),d=>{ FCO=d.exists()?d.data():null; for(const k in FXM) delete FXM[k]; render(); },()=>{});
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','crowd_health'),d=>{ const was=CROWDH&&CROWDH.at; CROWDH=d.exists()?d.data():null; if(CROWDH&&CROWDH.at!==was) CMP2.at=0; if(TAB==='comp'||TAB==='around') render(); },()=>{});

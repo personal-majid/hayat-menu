@@ -37,11 +37,57 @@ localStorage keys: `hayat-itab` (sub-tab), `hayat-rg` (range + from/to), `hayat-
 - 302 raw dish names before merging.
 - 156 days in `vm_meta/days` (13 Jul to 15 Dec 2026).
 
+## What v450 changed (16 Dec 2026, round 2)
+Full notes in CLAUDE.md `## v450`. In short: dish finder + tracking + unusual dishes, hour heat map, sales vs spends vs materials, cash book, spends finder, cancellations & unusual activity, WhatsApp summary, dish-group heat, new cashier page `cash.html`.
+
+New docs/collections: `settings/dish_watch`, `settings/owner_prefs` (cmp), `settings/cashbook` (card in/out), `cashbook/{day}`, `cashbook_img/{day}`, `cash_exp/{day}`. Rules for the last three are in firestore.rules but not deployed by this session.
+
+### Ledger check (cashier photos 10 to 15 Dec)
+- Every page adds up, expense columns match their totals, and yesterday's figures carry forward correctly.
+- Page sales and expenses equal VMENU revenue and paid-out exactly on all 6 days.
+- 15 Dec: page says change −5,381 and difference 1,815; real change is −53,811, so the day is short ₹46,615. Cash fell ₹44,440 more than expected. Needs an answer from the cashier (bank deposit? owner withdrawal?).
+- Other days within ±₹1,617.
+
+### Security note
+Unauthenticated REST writes to Firestore succeeded (the 6 cashbook docs were written without sign-in). The deployed rules look open, unlike firestore.rules in the repo. Deploying the repo rules would close it, but check every page still works first.
+
+### Plan: writing expenses / vendors / items into VMENU (NOT done, waits for Majid's yes)
+1. Find the tables: run `probe.bat` (vmenu_probe.py, SHOW TABLES + columns) on the shop PC; also look for a day open/close or shift-close table (none is synced today).
+2. Tables touched: `svr_inv_purchase_item_parent` (head: date, supplier, total, by) and `svr_inv_purchase_item_details` (lines, `purid` → head id); `act_paymentorrecipt` (the paid-out voucher: date, ledger/account, amount, mode); new vendor → `svr_supplerparent` (+ its `acid` ledger in `act_ledger_parent`); new item → `svr_inv_store_items_child`.
+3. IDs: never compute ids in the app. The shop-PC service inserts one batch in a transaction and lets MySQL allocate (AUTO_INCREMENT), or uses MAX(id)+1 under `SELECT … FOR UPDATE` only if a column has no auto-increment. Store the ids it created next to the app record.
+4. Queue: the cashier's entries stay in `cash_exp`; the owner taps Approve; approved lines go to a `vm_outbox/{id}` doc (status queued → written / failed, with the VMENU ids). Idempotency key = app line id, so a retry never doubles.
+5. Write user: a separate MySQL user with INSERT on those tables only (the sync user stays SELECT-only, see setup_readonly_user.sql).
+6. Backup + rollback: `mysqldump` of the touched tables before each batch; rollback deletes exactly the stored ids (details first, then head).
+7. Dry run: restore last night's dump into a copy database, point the writer at it, write a week of test lines, open VMENU on the copy and check reports and the day close look normal. Only then switch to the live database.
+8. Majid's steps: yes to the plan, run the probe on the shop PC, and create the write user.
+
+### Other answers for Majid
+- Day close amount: VMENU's day open/close balance is not synced today; the probe in step 1 will show if VMENU keeps one. Meanwhile the cashier enters it on cash.html.
+- Reading WhatsApp photos automatically needs the WhatsApp Business API (a Meta business account, his step). cash.html does it the other way round: the cashier enters figures and photo, sees short/extra, then shares to WhatsApp.
+- Gemini: the worker already has a /ai route; Majid sets `GEMINI_KEY` (free key from aistudio.google.com) with `npx wrangler secret put GEMINI_KEY` in cloudflare/traffic.
+- Google / Instagram trends: no free API for local Instagram trends; Around and Google & Instagram pages already exist. Options: Google Trends via the worker (unofficial), Instagram Graph API with his business account.
+
+## What v451 changed (16 Dec 2026, round 3)
+- Dish book: `settings/dish_book` (map item→group, cat group→category, ok list). One group per item; auto-assign via `dbGroup`/`dbCat`; edit in Dishes → Groups & costs. 388 items → 240 groups over 90 days. Open questions to Majid: King fish mandi in Fish (current) or Mandi; Beef alfaham mandi in Mandi; Porotta and Chapati separate groups in Breads.
+- prepCard (steady vs unpredictable dishes + prep guide), trendCard projections, hourMap look-back, sumCard graphical WhatsApp picture, cxCard cancellations (28 days to 16 Dec: 36 bills ₹27.6K vanished, 15 of them printed; 26 re-billed).
+- cash.html: VMENU item list, quantity/unit/₹ per unit, vendor; history explains the chain (15 Dec page says ₹1,815 diff, chain says ₹46,615 short; ask the cashier).
+- VMENU purchase pattern: one dummy supplier, heads as items, qty 1. Proposal: sync publishes VMENU item/supplier masters to a `vm_master` doc (needs shop PC deploy), then the cashier page offers the exact list.
+- Tests: t-r3.mjs (dish book, prep), t-pic.mjs (picture share), t-flow updated for the accordion.
+
+## What v452 changed (16 Dec 2026)
+- Grouping per Majid: King fish mandi → Mandi, Porotta + Chapati one group. Raw material used per day (`consumeCard`, `settings/consume`), salaries + fixed vs variable cost curve (`fvCard`). Weights still guessed: beef in non-mandi plates, king fish pieces per plate, Half/Qtr as ½/¼.
+
+## What v453 changed (16 Dec 2026)
+- Weights for all main materials (his ✓ vs my estimates), market prices with sources (CLAUDE.md v453), daily consumption list with ₹ and % of sales. Finding: chicken bought ₹2.5L vs ₹3.7L used at ₹240/kg in 28 days, i.e. he pays about ₹165/kg or weights are high.
+
 ## Open items
 1. Material costs: most are still recipe estimates. Majid can type real costs in Dishes → Merge & costs; Menu profit gets better as he does.
 2. No merge groups saved yet. Suggested groups show on the Merge page; one tap saves them.
 3. Miya Miya place id may point at another branch (from v424, unconfirmed).
 4. Live service view not re-tested with an open day in this release (harness used past days and today so far).
+5. v450: cash.html rules not deployed; the 15 Dec short needs an answer; VMENU write plan waits for Majid's yes.
+7. v451: VMENU writes and vm_master sync still not done; dish book not yet saved by Majid.
+6. v450 tests: t-r2.mjs (finder, track, spends, risk, pin) and t-cash.mjs (cashier page) in the harness folder.
 
 ## How to test
 Quick check in the repo itself (added by the cloud master setup, see tools/CLOUD.txt): `node tools/harness/smoke.js --wide` (live data, read only, screenshots).
