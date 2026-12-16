@@ -952,7 +952,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v452';
+const BOARD='v453';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -8242,20 +8242,45 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
    Majid 16 Dec: "full Mandi has 650 grams in dining and around 900 grams in delivery and counter, chickens in mandi alfaham consumes around 1.1 kg,
    Beef Mandi full consumes around 300", "calculate consumption of king fish pieces daily", "beef consumption every day",
    "monthly weekly avg salaries and fixed and variable consumption curve". Weights live in settings/consume; Half = ½ and Qtr = ¼ of Full. */
-const CSD={riceDine:.65,riceOther:.9,birdKg:1.1,beefMandi:.3,beefDish:.5,kfMandi:4,kfPlate:1,kfMeals:1};
-const CSL=[['riceDine','Mandi rice, kg per Full plate · dining',1],['riceOther','Mandi rice, kg per Full plate · delivery & counter',1],['birdKg','Chicken, kg per Full alfaham / mandi (1 bird)',1],
-  ['beefMandi','Beef, kg per Full beef mandi',1],['beefDish','Beef, kg per Full plate of beef fry / roast / curry',0],['kfMandi','King fish pieces per Full king fish mandi',0],['kfPlate','King fish pieces per King fish plate',0],['kfMeals','King fish pieces per King fish meals',0]];
-let CSW=null;   /* his saved weights; null = defaults */
+const CSD={riceDine:.65,riceOther:.9,birdKg:1.1,beefMandi:.3,beefDish:.35,kfMandi:4,kfPlate:1,kfMeals:1,
+  riceBiri:.18,riceMeals:.2,riceFried:.15,kfPieceKg:.1,fishPlate:.25,prawnPlate:.2,flourPorotta:.08,flourChapati:.04,oilFry:.05,oilOther:.015,paneerDish:.2,eggDish:1};
+/* [key, label, 1 = Majid's own figure (16 Dec), 0 = my estimate] */
+const CSL=[['riceDine','Mandi rice, kg per Full · dining',1],['riceOther','Mandi rice, kg per Full · delivery & counter',1],['birdKg','Chicken, kg per Full alfaham / mandi / 8 pc broast',1],
+  ['beefMandi','Beef, kg per Full beef mandi',1],['beefDish','Beef, kg per Full beef fry / roast / curry',1],['kfMandi','King fish pieces per Full king fish mandi',1],['kfPlate','King fish pieces per King fish plate',1],['kfMeals','King fish pieces per King fish meals',1],
+  ['kfPieceKg','King fish, kg per piece',0],['riceBiri','Rice, kg per biriyani',0],['riceMeals','Rice, kg per meals',0],['riceFried','Rice, kg per Full fried rice',0],
+  ['fishPlate','Other fish, kg per Full fish plate (aila, pomfret…)',0],['prawnPlate','Prawns / squid, kg per Full plate',0],['flourPorotta','Maida, kg per porotta',0],['flourChapati','Atta, kg per chapati',0],
+  ['oilFry','Oil, L per Full fried plate (broast, 65, fry)',0],['oilOther','Oil, L per Full other plate',0],['paneerDish','Paneer, kg per Full paneer dish',0],['eggDish','Eggs per egg dish (omelette, egg rice)',0]];
+/* market prices, Kerala, checked 16 Dec 2026 (see CLAUDE.md v453 for sources) */
+const CSP=[['chicken','Chicken (dressed)','kg',240,'Kerala meat list, 14 Dec 2026'],['beef','Beef','kg',300,'Kerala Kaumudi 3 Dec / Onmanorama 12 Dec 2026'],['kingfish','King fish (neymeen)','kg',800,'Kerala Kaumudi, Jul 2026 (no Dec figure found)'],
+  ['fish','Other fish (avg)','kg',600,'pomfret ₹690, aila ₹360 · Dec / Jul 2026'],['prawn','Prawns','kg',400,'Kerala meat list, 14 Dec 2026'],['rice','Mandi rice (basmati)','kg',130,'estimate · Kerala Kaumudi says basmati up ₹50+'],
+  ['flour','Maida / atta','kg',45,'estimate, no source found'],['oil','Oil','L',170,'estimate, no source found'],['egg','Egg','pc',8,'Kerala Kaumudi, 15 Nov 2026'],['paneer','Paneer','kg',400,'estimate, no source found']];
+let CSW=null;   /* settings/consume: weights + price{} */
 const csw=k=>{ const v=CSW&&CSW[k]; return (v!=null&&v!==''&&+v>=0)?+v:CSD[k]; };
-function csUse(n,q,dine){ const u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(), z=sizeOf(u), s=z.s||1, o={ch:0,rice:0,beef:0,kf:0};
+const csOldP={chicken:'chicken',beef:'beef',kingfish:'fish',rice:'rice',oil:'oil'};
+const csOld=k=>{ const o=csOldP[k], f=o&&FCO&&FCO.price&&+FCO.price[o]; return f>0?f:0; };   /* the Menu profit page's own saved price */
+function csp(k){ const v=CSW&&CSW.price&&+CSW.price[k]; if(v>0) return {v,src:'yours'}; const m=CSP.find(p=>p[0]===k); return {v:m[3],src:'market'}; }
+const SEA_OTHER=/AILA|POMFRET|HAMMOOR|MANDAL|CHEMBALLY|VATTA|MATHI|AYALA|SARDINE|FISH/, PRAWN_RE=/PRAWN|CHEMMEEN|KUNTHAL|KOONTHAL|SQUID|CRAB/;
+function csUse(n,q,dine){ const u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(), z=sizeOf(u), s=z.s||1, o={ch:0,rice:0,beef:0,kf:0,fish:0,flour:0,oil:0,egg:0,paneer:0};
   const b=chickenOf(u); if(b>0) o.ch=b*csw('birdKg')*q;
-  const mandi=/MANDI|KABSA|MAJBOOS/.test(u)&&!/\bONLY\b/.test(u);
+  const mandi=/MANDI|KABSA|MAJBOOS/.test(u)&&!/\bONLY\b/.test(u), kf=/KING ?FISH|NEYMEEN|SEER/.test(u);
   if(mandi) o.rice=(dine?csw('riceDine'):csw('riceOther'))*s*q;
+  else if(/BIRIYANI|BIRYANI/.test(u)) o.rice=csw('riceBiri')*q;
+  else if(/MEALS/.test(u)) o.rice=csw('riceMeals')*q;
+  else if(/FRIED RICE|GHEE RICE/.test(u)) o.rice=csw('riceFried')*s*q;
   if(/BEEF/.test(u)) o.beef=(mandi?csw('beefMandi'):csw('beefDish'))*s*q;
-  if(/KING ?FISH|NEYMEEN|SEER/.test(u)) o.kf=(mandi?csw('kfMandi')*s:/MEALS/.test(u)?csw('kfMeals'):csw('kfPlate')*(z.s||1))*q;
+  if(kf) o.kf=(mandi?csw('kfMandi')*s:/MEALS/.test(u)?csw('kfMeals'):csw('kfPlate')*s)*q;
+  else if(PRAWN_RE.test(u)) o.fish=csw('prawnPlate')*s*q;
+  else if(SEA_OTHER.test(u)&&!/MEALS/.test(u)) o.fish=csw('fishPlate')*s*q;
+  if(/POROTTA|PAROTTA|PARATHA/.test(u)) o.flour=csw('flourPorotta')*q; else if(/CHAPATI|CHAPPATHI|CHAPATHI|ROTTI|ROTI/.test(u)) o.flour=csw('flourChapati')*q;
+  if(/BROAST|\b65\b|FRY|FRIES|CRISPY|LOLLIPOP|POPS|STRIPS/.test(u)&&!/FRIED RICE/.test(u)) o.oil=csw('oilFry')*s*q; else if(b>0||o.beef||o.kf||o.fish||o.paneer) o.oil=csw('oilOther')*s*q;
+  if(/PANEER/.test(u)) o.paneer=csw('paneerDish')*s*q;
+  if(/OMELETTE/.test(u)) o.egg=(/DOUBLE/.test(u)?2:1)*csw('eggDish')*q; else if(/\bEGG\b/.test(u)) o.egg=csw('eggDish')*q;
   return o; }
-const CSM=[['ch','Chicken','kg','#d9822b','Chicken'],['rice','Mandi rice','kg','#8a6d3b',null],['beef','Beef','kg','#a23b3b','Beef & mutton'],['kf','King fish','pcs','#2f6fb0','Fish & seafood']];
-function csDay(d){ const x=dlDay(d); if(!x) return null; const o={ch:0,rice:0,beef:0,kf:0,by:{ch:{},rice:{},beef:{},kf:{}}};
+/* [key, label, unit, colour, spend category, price key, chart?] */
+const CSM=[['ch','Chicken','kg','#d9822b','Chicken','chicken',1],['rice','Rice','kg','#8a6d3b',null,'rice',1],['beef','Beef','kg','#a23b3b','Beef & mutton','beef',1],['kf','King fish','pcs','#2f6fb0','Fish & seafood','kingfish',1],
+  ['fish','Other fish & prawns','kg','#4a90a4','Fish & seafood','fish',0],['flour','Maida & atta','kg','#b39b6b',null,'flour',0],['oil','Oil','L','#c9a227',null,'oil',0],['egg','Eggs','pcs','#e0b84a',null,'egg',0],['paneer','Paneer','kg','#9b8',null,'paneer',0]];
+const csCost=(k,v)=>{ const m=CSM.find(x=>x[0]===k); if(k==='kf') return v*csw('kfPieceKg')*csp('kingfish').v; if(k==='fish') return v*csp('fish').v; return v*csp(m[5]).v; };
+function csDay(d){ const x=dlDay(d); if(!x) return null; const o={by:{}}; CSM.forEach(([k])=>{ o[k]=0; o.by[k]={}; });
   x.B.forEach(b=>{ const dine=b.seg==='DL'||b.seg==='DD'; b.it.forEach(([n,q])=>{ const u=csUse(n,q,dine); CSM.forEach(([k])=>{ if(u[k]>0){ o[k]+=u[k]; const g=dbGroup(n); o.by[k][g]=(o.by[k][g]||0)+u[k]; } }); }); });
   return o; }
 let CSN=28; try{ CSN=+localStorage.getItem('hayat-csn')||28; }catch(e){}
@@ -8268,35 +8293,41 @@ function csBars(vals,days,col,unit){ const W=320,H=74,n=vals.length,mx=Math.max(
   return `<svg viewBox="0 0 ${W} ${H}" class="cssvg" preserveAspectRatio="none" role="img">${o}</svg>`; }
 function consumeCard(){ const L=okDays().filter(d=>d<=DAY).slice(-CSN); if(L.length<3) return ''; const st=rgReady(L);
   const D=L.map(d=>({d,u:csDay(d)})).filter(x=>x.u); if(D.length<3) return `<div class="card wide"><h2>🥩 Raw material used per day</h2><p class="note">${st.need?'Loading the bills…':'Not enough days.'}</p></div>`;
-  const last=D[D.length-1], wd=new Date(last.d+'T12:00:00').getDay(), same=D.filter(x=>x.d!==last.d&&new Date(x.d+'T12:00:00').getDay()===wd);
-  const sp={}; CSM.forEach(m=>sp[m[0]]=0); let spOK=0; D.forEach(x=>{ const ls=spDayLines(x.d); if(!ls) return; spOK++; ls.forEach(l=>CSM.forEach(m=>{ if(m[4]&&l.c===m[4]) sp[m[0]]+=l.amount; })); });
-  const tiles=CSM.map(([k,lab,unit])=>{ const v=last.u[k], u=same.length?same.reduce((a,x)=>a+x.u[k],0)/same.length:null, dif=u?Math.round(100*(v-u)/u):null;
-    return `<div class="kpi"><small>${lab}${last.d===DAY?'':' · '+last.d.slice(8)+'/'+last.d.slice(5,7)}</small><b>${csf(v,unit)} ${unit}</b><em>${u!=null?`usual ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][wd]} ${csf(u,unit)}${dif!=null?` · ${dif>=0?'▲':'▼'} ${Math.abs(dif)}%`:''}`:'&nbsp;'}</em></div>`; }).join('');
-  const charts=CSM.map(([k,lab,unit,col])=>{ const vals=D.map(x=>x.u[k]), av=vals.reduce((a,b)=>a+b,0)/vals.length; return `<div class="csch"><div class="cschh"><b>${lab}</b><span>${csf(av,unit)} ${unit} a day · dashed = average</span></div>${csBars(vals,D.map(x=>x.d),col,unit)}</div>`; }).join('');
-  const tot={}; CSM.forEach(m=>tot[m[0]]=D.reduce((a,x)=>a+x.u[m[0]],0));
-  const pr=k=>{ try{ return matPrice(k==='ch'?'chicken':k); }catch(e){ return 0; } };
-  const rows=CSM.map(([k,lab,unit])=>{ const used=tot[k], ad=used/D.length, b=sp[k]; let chk='—';
-    if(b>0&&used>0&&unit==='kg'){ const p=pr(k), bkg=p?b/p:0, gap=bkg?Math.round(100*(bkg-used)/used):null; chk=`${kfmt(b)} → ${Math.round(bkg)} kg at ₹${p}/kg${gap!=null?` · ${gap>=0?'+':''}${gap}% · ${gap>=0?'+':'−'}${kfmt(Math.abs(bkg-used)*p)}`:''}`; }
-    else if(b>0&&unit==='pcs'&&used>0) chk=`all fish ${kfmt(b)} · ₹${Math.round(b/used)} per king fish piece if only king fish`;
-    return `<tr><td><b>${lab}</b></td><td class="r">${csf(ad,unit)} ${unit}</td><td class="r">${csf(used,unit)} ${unit}</td><td class="m">${chk}</td></tr>`; }).join('');
+  const last=D[D.length-1], wd=new Date(last.d+'T12:00:00').getDay(), same=D.filter(x=>x.d!==last.d&&new Date(x.d+'T12:00:00').getDay()===wd), WDS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const sp={}; let spOK=0; D.forEach(x=>{ const ls=spDayLines(x.d); if(!ls) return; spOK++; ls.forEach(l=>{ sp[l.c]=(sp[l.c]||0)+l.amount; }); });
+  const tot={}; CSM.forEach(m=>tot[m[0]]=D.reduce((a,x)=>a+x.u[m[0]],0)); const nd=D.length, sales=D.reduce((a,x)=>a+nrev(x.d),0);
+  const costDay=CSM.reduce((a,[k])=>a+csCost(k,tot[k]),0)/nd;
+  const tiles=CSM.filter(m=>m[6]).map(([k,lab,unit])=>{ const v=last.u[k], u=same.length?same.reduce((a,x)=>a+x.u[k],0)/same.length:null, dif=u?Math.round(100*(v-u)/u):null;
+    return `<div class="kpi"><small>${lab} · ${last.d.slice(8)}/${last.d.slice(5,7)}</small><b>${csf(v,unit)} ${unit}</b><em>${u!=null?`usual ${WDS[wd]} ${csf(u,unit)}${dif!=null?` · ${dif>=0?'▲':'▼'} ${Math.abs(dif)}%`:''}`:'&nbsp;'}</em></div>`; }).join('')
+    +`<div class="kpi"><small>Materials a day</small><b>${kfmt(costDay)}</b><em>${sales?Math.round(100*costDay*nd/sales):0}% of sales · ₹ at the prices below</em></div>`;
+  const charts=CSM.filter(m=>m[6]).map(([k,lab,unit,col])=>{ const vals=D.map(x=>x.u[k]), av=vals.reduce((a,b)=>a+b,0)/vals.length; return `<div class="csch"><div class="cschh"><b>${lab}</b><span>${csf(av,unit)} ${unit} a day · dashed = average</span></div>${csBars(vals,D.map(x=>x.d),col,unit)}</div>`; }).join('');
+  const list=CSM.map(([k,lab,unit])=>{ const ad=tot[k]/nd, c=csCost(k,tot[k])/nd; const pc=sales?100*c*nd/sales:0; return `<tr><td><b>${lab}</b></td><td class="r">${csf(ad,unit)} ${unit}</td><td class="r">${kfmt(c)}</td><td class="r">${pc<1?pc.toFixed(1):Math.round(pc)}% · ${kfmt(c)}</td></tr>`; }).join('');
+  const chk=[['Chicken',['ch']],['Beef',['beef']],['Fish & seafood',['kf','fish']]].map(([cat,ks])=>{ const used=ks.reduce((a,k)=>a+csCost(k,tot[k]),0), b=sp[cat==='Beef'?'Beef & mutton':cat]||0; if(!used) return '';
+    const g=b?Math.round(100*(b-used)/used):null; return `<tr><td><b>${cat}</b></td><td class="r">${kfmt(used)}</td><td class="r">${b?kfmt(b):'—'}</td><td class="r">${g!=null?`${g>=0?'+':''}${g}% · ${g>=0?'+':'−'}${kfmt(Math.abs(b-used))}`:'—'}</td></tr>`; }).join('');
   const top=k=>{ const G={}; D.forEach(x=>Object.entries(x.u.by[k]).forEach(([g,v])=>G[g]=(G[g]||0)+v)); const T=Object.entries(G).sort((a,b)=>b[1]-a[1]).slice(0,5), s=tot[k]||1;
-    return T.map(([g,v])=>({n:tcase(g),v,t:Math.round(100*v/s)+'%'})); };
-  return `<div class="card wide" data-ck2="consume"><h2>🥩 Raw material used per day <span class="n">from dishes sold × your weights</span></h2>
-    <div class="chips">${[7,28,56].map(n=>`<button type="button" class="chip ${CSN===n?'on':''}" data-csn="${n}">${n} days</button>`).join('')}<button type="button" class="chip" data-csedit="1">✎ Weights per dish</button></div>
+    return T.map(([g,v])=>({n:tcase(g),v,t:Math.round(100*v/s)+'%',c:'#999'})); };
+  const prices=CSP.map(([k,lab,u,m,src])=>{ const p=csp(k); return `<tr><td>${lab}</td><td class="r"><b>₹${p.v}</b>/${u}</td><td class="r">₹${m}</td><td class="m">${p.src==='market'?esc(src):'your price · market '+esc(src)}${csOld(k)&&csOld(k)!==p.v?` · Menu profit uses ₹${csOld(k)}`:''}</td></tr>`; }).join('');
+  return `<div class="card wide" data-ck2="consume"><h2>🥩 Raw material used per day <span class="n">dishes sold × weights</span></h2>
+    <div class="chips">${[7,28,56].map(n=>`<button type="button" class="chip ${CSN===n?'on':''}" data-csn="${n}">${n} days</button>`).join('')}<button type="button" class="chip" data-csedit="1">✎ Weights & prices</button></div>
     <div class="kpis">${tiles}</div><div class="csgrid">${charts}</div>
-    <h3 class="sph">Used vs bought · ${D.length} days</h3>
-    <div class="scroll"><table><tr><th>Material</th><th class="r">A day</th><th class="r">Used</th><th>Bought in spends (₹ → kg at your price)</th></tr>${rows}</table></div>
-    <p class="note">${spOK<D.length?`Spends found for ${spOK} of ${D.length} days. `:''}Plus % = bought more than the dishes used (stock, waste or leak); minus = used more than bought (stock from before, or a weight set too high). Rice is bought in bulk, so it has no bought line.</p>
-    <details class="r3how"><summary>Which dishes use the most</summary><div class="csgrid">${CSM.map(([k,lab])=>`<div><b>${lab}</b>${R3HB(top(k).map(r=>Object.assign(r,{c:'#999'})))}</div>`).join('')}</div></details>
-    <details class="r3how"><summary>How this is worked out</summary><p class="note">Each dish sold × its weight. Your figures: Full mandi rice ${csw('riceDine')*1000} g dining, ${csw('riceOther')*1000} g delivery and counter; chicken ${csw('birdKg')} kg per Full alfaham or mandi; beef ${csw('beefMandi')*1000} g per Full beef mandi. Half = ½ and Qtr = ¼ of Full. Broast 8 pcs = 1 bird, 4 pcs = ½. Change any weight with ✎.</p></details>
+    <h3 class="sph">Daily consumption list · ${nd} days</h3>
+    <div class="scroll"><table><tr><th>Material</th><th class="r">A day</th><th class="r">₹ a day</th><th class="r">of sales</th></tr>${list}</table></div>
+    <h3 class="sph">Used vs bought (₹, ${nd} days)</h3>
+    <div class="scroll"><table><tr><th></th><th class="r">Used</th><th class="r">Bought</th><th class="r">Gap</th></tr>${chk}</table></div>
+    <p class="note">${spOK<nd?`Spends found for ${spOK} of ${nd} days. `:''}Plus = bought more than the dishes used (stock, waste or leak). Minus = used more than bought (old stock, or a weight or price set too high). Rice, flour, oil and eggs are bought in bulk or mixed bills, so they have no bought line. Beef spends include mutton.</p>
+    <details class="r3how"><summary>Prices used</summary><div class="scroll"><table><tr><th>Item</th><th class="r">Used</th><th class="r">Market</th><th>Source</th></tr>${prices}</table></div></details>
+    <details class="r3how"><summary>Which dishes use the most</summary><div class="csgrid">${CSM.filter(m=>m[6]).map(([k,lab])=>`<div><b>${lab}</b>${R3HB(top(k))}</div>`).join('')}</div></details>
+    <details class="r3how"><summary>How this is worked out</summary><p class="note">Each dish sold × its weight. Your figures (✓ in ✎): Full mandi rice ${csw('riceDine')*1000} g dining, ${csw('riceOther')*1000} g delivery and counter; chicken ${csw('birdKg')} kg per Full; beef ${csw('beefMandi')*1000} g per Full beef mandi, ${csw('beefDish')*1000} g per Full beef plate; king fish ${csw('kfMandi')} pieces per Full mandi, ${csw('kfPlate')} per plate, ${csw('kfMeals')} per meals. Half = ½, Qtr = ¼. Chicken curries count as 0.2 bird. The rest are my estimates until you change them.</p></details>
     ${R3PIC('raw material')}</div>`; }
 function csSheet(){ const old=$('csSheet'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='csSheet';
-  box.innerHTML=`<div class="sheet"><h2>Weights per dish <button type="button" class="x" aria-label="close">✕</button></h2><p class="note">Full plate. Half = ½, Qtr = ¼. Lines marked ✓ are your own figures; the others are my guess until you set them.</p>
+  box.innerHTML=`<div class="sheet"><h2>Weights & prices <button type="button" class="x" aria-label="close">✕</button></h2><p class="note">Weights are for a Full plate; Half = ½, Qtr = ¼. ✓ = your figure, the rest are my estimates.</p>
     ${CSL.map(([k,lab,his])=>`<label class="csrow"><span>${his?'✓ ':''}${esc(lab)}</span><input type="number" step="0.01" min="0" inputmode="decimal" data-csk="${k}" value="${csw(k)}"></label>`).join('')}
+    <h3 class="sph">Prices (₹)</h3>${CSP.map(([k,lab,u,m])=>{ const p=csp(k); return `<label class="csrow"><span>${esc(lab)} per ${u} <small class="z">market ₹${m}</small></span><input type="number" step="1" min="0" inputmode="decimal" data-csp="${k}" value="${p.v}"></label>`; }).join('')}
     <div class="mgsave"><button type="button" class="chip on" id="csOk">Save</button><button type="button" class="chip" id="csDef">Back to defaults</button></div></div>`;
   document.body.appendChild(box); box.onclick=e=>{ if(e.target===box||e.target.closest('.x')) box.remove(); };
-  const save=async v=>{ CSW=v; render(); box.remove(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','consume'),Object.assign({},v||{},{at:tsNow()})); toastR3('Weights saved'); }catch(e){ alert('Could not save: '+(e.code||e)); } };
-  $('csOk').onclick=()=>{ const v={}; box.querySelectorAll('[data-csk]').forEach(i=>{ if(i.value!=='') v[i.dataset.csk]=+i.value; }); save(v); };
+  const save=async v=>{ CSW=v; render(); box.remove(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','consume'),Object.assign({},v||{},{at:tsNow()})); toastR3('Saved'); }catch(e){ alert('Could not save: '+(e.code||e)); } };
+  $('csOk').onclick=()=>{ const v={price:{}}; box.querySelectorAll('[data-csk]').forEach(i=>{ if(i.value!==''&&+i.value!==CSD[i.dataset.csk]) v[i.dataset.csk]=+i.value; });
+    box.querySelectorAll('[data-csp]').forEach(i=>{ const m=CSP.find(p=>p[0]===i.dataset.csp); if(i.value!==''&&+i.value!==m[3]) v.price[i.dataset.csp]=+i.value; }); save(v); };
   $('csDef').onclick=()=>save({}); }
 
 /* ---- salaries + fixed vs variable costs ---- */

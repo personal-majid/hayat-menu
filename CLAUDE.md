@@ -1822,6 +1822,11 @@ What that means, and what to say if it comes up:
 - Worker talk(): a piece with no words or only Whisper's silence guesses (Thank you / Thanks for watching / you / bye / ...) is not stored (minutes still counted). Phones page "very quiet" hint now under 40.
 - v449 (worker only): Whisper result in any language other than en/ml/hi/bn/ur is read again with language 'ml' (Malayalam came back as Korean "Ariyo, Ariyo"). Real vivo test 16 Dec 4:01-4:02 am after the v448 mic fix: 4 lines in 40 s of talk, loudness ~200 (was 18-115). Live starts at the phone's NEXT check-in (up to ~2 min after Start).
 
+## v453 — All main raw materials, market prices, Majid's weight answers (16 Dec)
+- His answers: king fish 4 pcs per Full mandi, 1 per plate, 1 per meals; beef 350 g per Full beef fry/roast/curry; Half/Qtr = ½/¼; 650/900 g = rice. Marked ✓ in the ✎ sheet (`CSL` third field = 1).
+- `csUse` now covers chicken, rice (mandi his; biriyani 0.18, meals 0.2, fried rice 0.15 my estimates), beef, king fish pcs, other fish & prawns, maida/atta, oil, eggs, paneer. Daily consumption list with ₹ a day and % of sales; used vs bought in ₹ (chicken, beef, fish).
+- Prices `CSP` (market defaults, editable in ✎, saved as `settings/consume.price`): chicken ₹240 (todaypricerates Kerala meat list, 14 Dec 2026), beef ₹300 (Kerala Kaumudi 3 Dec 2026 ₹290; Onmanorama 12 Dec 2026 Malabar ₹300), king fish ₹800 (Kerala Kaumudi Jul 2026 ₹750–800), other fish ₹600 (pomfret ₹690, aila ₹360), prawns ₹400, rice ₹130, egg ₹8 (Kerala Kaumudi 15 Nov 2026); maida ₹45, oil ₹170/L, paneer ₹400 are estimates with no source. Menu profit keeps its own `settings/costing.price` (his: beef ₹440, chicken ₹220, fish ₹850); the price table shows both.
+
 ## v452 — Raw material used per day, salaries, fixed vs variable cost curve; grouping answers (16 Dec)
 Block `/* ===== v452 R3b` before `let unsub=null;`; CSS `/* ===== v452 R3b ===== */`.
 - Majid's grouping answers: Mandi rule now before Fish (King fish mandi → Mandi; plain King fish stays Fish); Beef alfaham mandi in Mandi; POROTTA, WHEAT POROTTA, CHAPATI → one group "POROTTA & CHAPATI" (in `dbBase`). Alfaham rule also catches any ALFAHAM/SHAWAYA dish without rice.

@@ -77,6 +77,9 @@ Unauthenticated REST writes to Firestore succeeded (the 6 cashbook docs were wri
 ## What v452 changed (16 Dec 2026)
 - Grouping per Majid: King fish mandi → Mandi, Porotta + Chapati one group. Raw material used per day (`consumeCard`, `settings/consume`), salaries + fixed vs variable cost curve (`fvCard`). Weights still guessed: beef in non-mandi plates, king fish pieces per plate, Half/Qtr as ½/¼.
 
+## What v453 changed (16 Dec 2026)
+- Weights for all main materials (his ✓ vs my estimates), market prices with sources (CLAUDE.md v453), daily consumption list with ₹ and % of sales. Finding: chicken bought ₹2.5L vs ₹3.7L used at ₹240/kg in 28 days, i.e. he pays about ₹165/kg or weights are high.
+
 ## Open items
 1. Material costs: most are still recipe estimates. Majid can type real costs in Dishes → Merge & costs; Menu profit gets better as he does.
 2. No merge groups saved yet. Suggested groups show on the Merge page; one tap saves them.

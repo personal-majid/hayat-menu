@@ -1,6 +1,6 @@
 /* Hayat menu — offline cache.
    Bump CACHE below whenever you upload changes, so tablets pick them up. */
-const CACHE = "hayat-v452";
+const CACHE = "hayat-v453";
 const CORE = [
   "./","./index.html","./app.css","./premium.css","./config.js","./menu-data.js","./lang.js",
   "./assets/icons.js","./assets/qr.js","./assets/html-to-image.js","./shop.js","./call.js",
