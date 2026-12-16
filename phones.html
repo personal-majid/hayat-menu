@@ -333,9 +333,11 @@ function pgRemote(){
      <button data-cmd="ping|" class="pri">Ping now</button>
      <button data-cmd="info|">Device info</button>
      <button data-cmd="files|">Browse files</button>
-     <button data-cmd="redump|">Re-send last 3 days of calls/SMS</button>
+     <button data-cmd="redump|">Re-send last 3 days of calls</button>
      <button data-cmd="update|">⬆ Update the app${b.vn?' (now '+esc(b.vn)+')':''}</button></div>
-   ${b.updMsg?`<div class="sub">Last update: ${esc(b.updMsg)}</div>`:''}${b.inst===false?'<div class="sub warn">Updates: on the phone tick “Install its own updates” once.</div>':''}
+   ${b.updMsg?`<div class="sub">Last update: ${esc(b.updMsg)}</div>`:''}
+   <div class="chips" style="margin-top:10px"><button class="dng" data-unin="${d.id}">${ST.unin===d.id?'⚠ Tap again: remove Hayat Phones from '+esc(d.name):'🗑 Remove the app from this phone'}</button></div>
+   <div class="sub">Turns off “Block uninstall” and asks Android to uninstall. With remote control on it taps OK by itself; otherwise someone at the phone taps OK.</div>${b.inst===false?'<div class="sub warn">Updates: on the phone tick “Install its own updates” once.</div>':''}
    <p class="sub">A phone checks in and runs these about every 1–2 minutes (sooner when a call or message just happened). Files you pull and this list are kept 7 days; screen pictures only 10 minutes. Nothing streams: a picture is taken only when you tap 📸 or after an action you send.</p></details></div>`;
   // file browser from the latest "files" result
   const fr=(ST.rcmds||[]).find(c=>c.cmd==='files'&&c.result); let fo=null; try{ fo=fr?JSON.parse(fr.result):null; }catch(e){}
@@ -507,6 +509,8 @@ async function click1(b,D){
     if(D.golisten){ ST.tab='talk'; localStorage.setItem('hayat-phones-tab','talk'); ST.lv={dev:D.golisten,until:0,rows:{}}; draw(); scrollTo(0,0); await lvLoad(); return; }
     if(D.unlock){ const W=(ST.shot&&ST.shot.w)||1080, H=(ST.shot&&ST.shot.h)||2400; await robotDo('key','wake'); await robotDo('swipe',[W>>1,Math.round(H*.85),W>>1,Math.round(H*.3),350].join(',')); toast('Waking the phone and swiping up…'); return; }
     if(D.cmd&&/^open\|/.test(D.cmd)) ST.asheet=false;
+    if(D.unin){ if(ST.unin!==D.unin){ ST.unin=D.unin; draw(); setTimeout(()=>{ if(ST.unin===D.unin){ ST.unin=null; draw(); } },8000); return; }
+      ST.unin=null; ST.rlive=Date.now(); await api('/owner/cmd',{id:D.unin,cmd:'uninstall',arg:''}); toast('Sent: the phone removes the app at its next check-in'); await remoteLoad(); return; }
     if(D.cmd){ const [cmd,arg]=D.cmd.split('|'); ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd,arg:arg||''}); await remoteLoad(); return; }
     if(D.files!==undefined){ ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'files',arg:D.files}); await remoteLoad(); return; }
     if(D.get){ ST.rlive=Date.now(); await api('/owner/cmd',{id:ST.rsel||ST.devs[0].id,cmd:'get',arg:D.get}); await remoteLoad(); return; }

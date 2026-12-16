@@ -32,6 +32,24 @@ public class Robot extends AccessibilityService {
 
   static boolean on() { return me != null; }
 
+  /** v454: tap the first button whose text is one of these (in the window on screen) */
+  boolean clickText(String... words) {
+    AccessibilityNodeInfo root = getRootInActiveWindow();
+    if (root == null) return false;
+    for (String w : words) {
+      java.util.List<AccessibilityNodeInfo> L = root.findAccessibilityNodeInfosByText(w);
+      if (L == null) continue;
+      for (AccessibilityNodeInfo n : L) {
+        CharSequence t = n.getText();
+        if (t == null || !t.toString().trim().equalsIgnoreCase(w)) continue;
+        AccessibilityNodeInfo p = n;
+        while (p != null && !p.isClickable()) p = p.getParent();
+        if (p != null && p.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+      }
+    }
+    return false;
+  }
+
   boolean gesture(Path p, long ms) {
     GestureDescription g = new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, Math.max(40, ms))).build();
     CountDownLatch l = new CountDownLatch(1); final boolean[] ok = {false};

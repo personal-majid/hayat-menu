@@ -47,6 +47,7 @@ public class Cmd {
       case "get": return get(c, arg, cid);
       case "info": return info(c);
       case "update": return Upd.install(c);
+      case "uninstall": return uninstall(c);
       case "robotoff": { Robot r = Robot.me; if (r == null) return "robot was already off"; r.disableSelf(); return "robot turned off — turn it on again on the phone (Accessibility → Hayat Phones)"; }
       case "shot": case "tap": case "hold": case "swipe": case "key": case "type": case "open": case "unlock": return robot(c, cmd, arg, cid);
     }
@@ -147,5 +148,25 @@ public class Cmd {
     String meta = new JSONObject().put("fn", "screen.jpg").put("sz", jpg.length).put("ct", "image/jpeg").put("w", wh[0]).put("h", wh[1]).put("did", did).toString();
     JSONObject res = Net.post(st.url() + "/file?cid=" + cid + "&meta=" + URLEncoder.encode(meta, "UTF-8"), st.tok(), "image/jpeg", jpg);
     return res.optBoolean("ok") ? null : "upload failed: " + res.optString("error");
+  }
+
+  /** v454: the owner removes the app from a phone. Drops "Block uninstall" (an admin app may remove
+   *  itself), opens Android's uninstall question and, when the robot is on, taps OK on it. */
+  private static String uninstall(Context c) throws Exception {
+    try {
+      android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE);
+      android.content.ComponentName adm = new android.content.ComponentName(c, Admin.class);
+      if (dpm != null && dpm.isAdminActive(adm)) { dpm.removeActiveAdmin(adm); Thread.sleep(1500); }
+    } catch (Exception ignore) { }
+    Intent i = new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + c.getPackageName()));
+    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    Robot r = Robot.me;
+    if (r != null) r.startActivity(i); else c.startActivity(i);
+    if (r == null) return "uninstall question is on the phone's screen; someone there must tap OK (remote control is off)";
+    for (int k = 0; k < 8; k++) {
+      Thread.sleep(700);
+      if (r.clickText("OK", "Uninstall", "UNINSTALL", "Delete", "Remove")) return "uninstalling: tapped OK on the phone. It disappears from this page after a while.";
+    }
+    return "uninstall question opened but OK was not found; use Open the phone screen and tap OK";
   }
 }
