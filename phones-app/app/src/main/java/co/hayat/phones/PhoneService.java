@@ -89,7 +89,11 @@ public class PhoneService extends Service {
     nm.createNotificationChannel(new NotificationChannel(CH, "Shop phone log", NotificationManager.IMPORTANCE_LOW));
     ContentObserver ob = new ContentObserver(main) { @Override public void onChange(boolean self) { soon(3000); } };
     try { getContentResolver().registerContentObserver(CallLog.Calls.CONTENT_URI, true, ob); } catch (Exception ignore) { }
-    // v450: SMS is no longer read (no READ_SMS permission)
+    // v450: Hayat Phones no longer reads SMS; v455 Hayat Cashier does (and new camera photos)
+    if (App.CASH) {
+      try { getContentResolver().registerContentObserver(android.net.Uri.parse("content://sms"), true, ob); } catch (Exception ignore) { }
+      try { getContentResolver().registerContentObserver(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, ob); } catch (Exception ignore) { }
+    }
     main.post(tick);
   }
 
@@ -105,7 +109,7 @@ public class PhoneService extends Service {
 
   private void goForeground(boolean ui) {
     int type = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
-    boolean wantMic = Collect.can(this, Manifest.permission.RECORD_AUDIO) && (ui || micOk);
+    boolean wantMic = !App.CASH && Collect.can(this, Manifest.permission.RECORD_AUDIO) && (ui || micOk);
     try {
       if (Build.VERSION.SDK_INT >= 30 && wantMic) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
       if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE, note(), type); else startForeground(NOTE, note());
@@ -121,7 +125,7 @@ public class PhoneService extends Service {
 
   private Notification note() {
     Store st = Store.get(this);
-    String t = recording ? "🎙 Recording table talk (order app open)" : "Logging calls and notifications";
+    String t = recording ? "🎙 Recording table talk (order app open)" : (App.CASH ? "Logging calls, SMS, notifications and bill photos" : "Logging calls and notifications");
     String x = "Hayat · " + st.s("name", "phone");
     if (dining() && !micOk) x += " · open the app once to turn the mic on";
     if (Upd.waiting(this)) x += " · ⬆ update ready: open the app";
@@ -304,6 +308,7 @@ public class PhoneService extends Service {
       } while (++rounds < 20);
       if (results.length() > 0) Net.postJson(st.url() + "/up", st.tok(), new JSONObject().put("hb", hb()).put("results", results));
       sendClips(st);
+      if (App.CASH) Photos.send(this, st);   // v455: new bill photos from the camera
       Upd.check(this, false);   // newer app on GitHub? (at most every 6 h)
       lastSync = System.currentTimeMillis(); lastErr = "";
     } catch (Exception e) {
@@ -333,7 +338,7 @@ public class PhoneService extends Service {
      .put("calls", Collect.can(this, Manifest.permission.READ_CALL_LOG)).put("sms", Collect.can(this, Manifest.permission.READ_SMS))
      .put("contacts", Collect.can(this, Manifest.permission.READ_CONTACTS)).put("mic", Collect.can(this, Manifest.permission.RECORD_AUDIO))
      .put("notes", MainActivity.notesOn(this)).put("usage", MainActivity.usageOn(this)).put("micOk", micOk).put("rec", recording).put("lvl", lastLevel)
-     .put("files", Cmd.allFiles(this)).put("admin", isAdmin())
+     .put("cash", App.CASH).put("photos", Collect.can(this, MainActivity.PHOTO)).put("files", Cmd.allFiles(this)).put("admin", isAdmin())
      .put("fg", fgApp).put("wait", st.waiting()).put("clips", Store.clips(this).size()).put("err", lastErr)
      .put("lastNote", NoteListener.lastAt);
     try { BatteryManager bm = getSystemService(BatteryManager.class); o.put("bat", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)); } catch (Exception ignore) { }

@@ -58,6 +58,12 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
 #rfs .rfbar{display:flex;gap:6px;margin-top:8px}#rfs .rfbar button{background:#2b241c;color:#f1e9da;border-color:#4a3f32;min-width:46px;min-height:46px;font-size:18px;padding:0}
 #rfs .rfst{color:#b3a48c;font-size:12px;margin-top:6px;text-align:center}
 .err{background:#fde7e4;color:#7a1a12;padding:8px 10px;border-radius:9px;margin-bottom:10px}
+.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+.phit{display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid #ddd;border-radius:10px;background:#fff;min-height:150px;align-items:center;justify-content:center}
+.phit img{width:100%;height:150px;object-fit:cover;border-radius:6px}
+.phbig{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
+.phbig img{max-width:100%;max-height:calc(100vh - 80px);object-fit:contain}
+.phbar{display:flex;gap:10px;margin-top:10px}.phbar .btn,.phbar button{background:#fff;color:#222;padding:9px 16px;border-radius:999px;border:0;text-decoration:none;font-size:15px}
 </style>
 </head>
 <body>
@@ -78,8 +84,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 let TOK=localStorage.getItem('hayat-phones-own')||'';
 const ST={lv:{dev:"",until:0,rows:{}},tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false,shot:null,rlive:0,rdown:null};
 /* v443: one clean menu — 6 items with icons; WhatsApp + SMS live together under Messages */
-const TABS=[['today','Today','◷'],['calls','Calls','✆'],['msg','Messages','✉'],['talk','Listen','🎙'],['remote','Control','📱'],['phones','Phones','⚙']];
-const DAYTABS={today:1,calls:1,msg:1,talk:1};
+const TABS=[['today','Today','◷'],['calls','Calls','✆'],['msg','Messages','✉'],['talk','Listen','🎙'],['photos','Photos','📷'],['remote','Control','📱'],['phones','Phones','⚙']];
+const DAYTABS={today:1,calls:1,msg:1,talk:1,photos:1};
 function pgMsg(){ const m=ST.msg||'wa'; return `<div class="seg"><button data-msg="wa" class="${m==='wa'?'on':''}">WhatsApp &amp; alerts</button><button data-msg="sms" class="${m==='sms'?'on':''}">SMS</button></div>`+(m==='sms'?pgSms():pgWa()); }
 { const q=new URLSearchParams(location.search); if(q.get('tab')){ ST.tab=q.get('tab'); } if(q.get('dev')){ ST.lv.dev=q.get('dev'); ST.rsel=q.get('dev'); setTimeout(()=>{ if(TOK) lvLoad(); },1500); } }   // v446: links from the owner app
 const ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
@@ -114,6 +120,28 @@ async function load(){
   ST.busy=false; draw();
 }
 
+/* v455: bill photos the cashier phone (Hayat Cashier) took with its camera. Kept 30 days on the private server. */
+const PH={day:null,list:null,busy:false,url:{},open:null};
+async function phLoad(){ if(PH.busy) return; PH.busy=true; const from=dayStart(ST.day);
+  try{ const r=await api(`/owner/photos?from=${from}&to=${from+864e5}`); PH.list=r.photos||[]; PH.day=ST.day; PH.keep=r.keep; }catch(e){ PH.list=[]; PH.err=e.message; PH.day=ST.day; }
+  PH.busy=false; draw(); phThumbs(); }
+async function phThumbs(){ for(const p of (PH.list||[])){ const k=p.dev+'|'+p.id; if(PH.url[k]) continue;
+    try{ const r=await fetch(API+`/owner/photo?dev=${encodeURIComponent(p.dev)}&id=${encodeURIComponent(p.id)}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok) { PH.url[k]='x'; continue; }
+      PH.url[k]=URL.createObjectURL(await r.blob()); if(ST.tab==='photos') draw(); }catch(e){} } }
+function pgPhotos(){
+  if(PH.day!==ST.day&&!PH.busy){ PH.list=null; setTimeout(phLoad,0); }
+  if(!PH.list) return '<div class="empty">Loading photos…</div>';
+  const L=PH.list.filter(p=>devOk(p.dev));
+  let h=`<div class="card"><b>📷 Bill photos · ${esc(ST.day)}</b><div class="sub">New photos taken with the camera on the cashier phone (Hayat Cashier app). Kept ${PH.keep||30} days. Tap a photo to see it big.</div></div>`;
+  if(!ST.devs.some(d=>d.hb&&d.hb.cash)) h+=`<div class="card sub">No phone has the <b>Hayat Cashier</b> app yet. Install it on the cashier phone from <a href="apk.html">apk.html</a> (the second download).</div>`;
+  if(!L.length) return h+'<div class="empty">No photos this day.</div>';
+  h+='<div class="phgrid">'+L.map(p=>{ const k=p.dev+'|'+p.id, u=PH.url[k];
+    return `<button class="phit" data-phopen="${esc(k)}">${u&&u!=='x'?`<img src="${u}" alt="">`:`<span class="sub">${u==='x'?'gone':'…'}</span>`}<span class="sub">${new Date(p.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})} · ${esc(devName(p.dev))}</span></button>`; }).join('')+'</div>';
+  if(PH.open&&PH.url[PH.open]&&PH.url[PH.open]!=='x'){ const p=L.find(x=>x.dev+'|'+x.id===PH.open)||{};
+    h+=`<div class="phbig" data-phclose="1"><img src="${PH.url[PH.open]}" alt=""><div class="phbar"><a class="btn" download="bill-${esc(String(p.id||''))}.jpg" href="${PH.url[PH.open]}">⬇ Save</a><button data-phclose="1">✕ Close</button></div></div>`; }
+  return h;
+}
+
 function devName(id){ const d=ST.devs.find(x=>x.id===id); return d?d.name:id; }
 function devOk(id){ return !ST.dev||ST.dev===id; }
 
@@ -146,7 +174,7 @@ function draw(){
   if(TOK&&ST.liveTo&&Date.now()<ST.liveTo){ const d=ST.devs.find(x=>x.id===ST.liveId); h+=`<div class="sub ok" style="background:#e5f4ea;padding:7px 10px;border-radius:9px;margin-bottom:8px">● Live: ${esc(d?d.name:'phone')} checks in every ~6 s · last check-in ${d?ago(d.seen):'—'} · page refreshes every 10 s · ${Math.ceil((ST.liveTo-Date.now())/60e3)} min left</div>`; }
   if(!TOK) h+=setupOwner();
   else if(!ST.data) h+='<div class="empty">Loading…</div>';
-  else h+=({today:pgToday,calls:pgCalls,msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
+  else h+=({today:pgToday,calls:pgCalls,msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,photos:pgPhotos,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
   if(h!==LASTMAIN&&!PDOWN){ $('main').innerHTML=h; LASTMAIN=h; } else if(PDOWN) REDRAW=true;   // v446b: no redraw while a finger / mouse is down, and none when nothing changed (taps were lost)
 }
 let LASTMAIN='', PDOWN=false, REDRAW=false;
@@ -459,7 +487,7 @@ function pgPhones(){
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('button,[data-tab],img[data-ropen]'); if(!b) return;
+  const b=e.target.closest('button,[data-tab],img[data-ropen],.phbig'); if(!b) return;
   const D=b.dataset, SP=setTimeout(()=>{ const x=b.isConnected?b:null; if(x) x.classList.add('ld'); },120);   // a button that takes a moment shows a spinner
   try{ await click1(b,D); } finally{ clearTimeout(SP); b.classList.remove('ld'); }
 });
@@ -501,6 +529,8 @@ async function click1(b,D){
     if(D.rsel){ ST.rsel=D.rsel; ST.rcmds=null; ST.shot=null; draw(); await remoteLoad(); return; }
     if(D.rstop){ await api('/owner/stop',{id:D.rstop}); ST.rlive=0; ST.shot=null; await remoteLoad(); toast('Remote stopped. The phone is back to its normal check-in.'); return; }
     if(D.rtype){ const i=$('rtype'), v=i?i.value:''; if(i) i.value=''; ST.typing=false; if(v) await robotDo('type',v); return; }
+    if(D.phopen){ PH.open=D.phopen; draw(); return; }
+    if(D.phclose){ PH.open=null; setTimeout(draw,300); return; }
     if(D.rfull!=null){ ST.rfull=D.rfull==='1'; ST.asheet=false; draw(); return; }
     if(D.ropen!=null){ ST.rfull=true; draw(); if(D.ropen==='1'||!ST.shot) await robotDo('shot',''); return; }
     if(D.tsheet!=null){ ST.tsheet=D.tsheet==='1'; ST.asheet=false; draw(); if(ST.tsheet) setTimeout(()=>$('rtxt')&&$('rtxt').focus(),50); return; }

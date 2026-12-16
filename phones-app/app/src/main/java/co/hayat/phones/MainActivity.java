@@ -123,7 +123,7 @@ public class MainActivity extends Activity {
     if (f instanceof EditText && box.getChildCount() > 0) return;
     box.removeAllViews();
     Store st = Store.get(this);
-    text("Hayat Phones", 26, true, INK);
+    text(App.NAME, 26, true, INK);
     text("App version " + Upd.mineName(this), 12, false, MUTE);
     if (Upd.waiting(this)) {
       text("⬆ A new version is ready (" + st.s("upd_name", "") + ")." + (st.s("upd_notes", "").length() > 0 ? "\n" + st.s("upd_notes", "") : "")
@@ -157,9 +157,14 @@ public class MainActivity extends Activity {
     text("Android must allow these (once):", 16, true, INK);
     row("Call log (who called, missed calls)", has(Manifest.permission.READ_CALL_LOG), "Allow", v -> ask(Manifest.permission.READ_CALL_LOG));
     row("Contacts (is the number saved?)", has(Manifest.permission.READ_CONTACTS), "Allow", v -> ask(Manifest.permission.READ_CONTACTS));
+    if (App.CASH) {   // v455 Hayat Cashier
+      row("SMS (bank and UPI messages)", has(Manifest.permission.READ_SMS), "Allow", v -> { if (tries.getOrDefault("sms1", 0) == 0) { tries.put("sms1", 1); ask(Manifest.permission.READ_SMS); } else guideSms(); });
+      row("Photos (bill pictures from the camera)", has(PHOTO), "Allow", v -> ask(PHOTO));
+    }
     if (Build.VERSION.SDK_INT >= 33) row("Show its own notification", has(Manifest.permission.POST_NOTIFICATIONS), "Allow", v -> ask(Manifest.permission.POST_NOTIFICATIONS));
     row("Read notifications (WhatsApp orders)", notesOn(this), "How", v -> guideNotes());
     row("Keep running (battery)", batteryOk(), "Open", v -> open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true));
+    if (!App.CASH) {
     row("All files access (owner can fetch files)", Cmd.allFiles(this), "Open", v -> {
       try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); }
       catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (Exception e2) { ask(Manifest.permission.READ_EXTERNAL_STORAGE); } } });
@@ -174,10 +179,13 @@ public class MainActivity extends Activity {
       try { getSystemService(android.app.admin.DevicePolicyManager.class).removeActiveAdmin(new ComponentName(this, Admin.class)); } catch (Exception e) { }
       draw();
     }); off.setTextColor(MUTE); }
+    }
     row("Install its own updates (owner pushes updates)", Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls(), "Allow", v -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true));
+    if (!App.CASH) {
     row("Remote control (robot: owner sees the screen, taps)", Robot.on(), "How", v -> guideRobot());
     row("Microphone (table talk + live listening)", has(Manifest.permission.RECORD_AUDIO), "Allow", v -> ask(Manifest.permission.RECORD_AUDIO));
-    if (dining) {
+    }
+    if (dining && !App.CASH) {
       row("App usage (know when the order app is open)", usageOn(this), "Open", v -> open(Settings.ACTION_USAGE_ACCESS_SETTINGS, false));
     }
     text("If \"Allow\" does nothing, or Android says \"denied access to SMS\" or \"Restricted setting\": App info → ⋮ (top right) → Allow restricted settings, then come back and tap Allow again.", 13, false, BAD);
@@ -223,28 +231,28 @@ public class MainActivity extends Activity {
     row("Battery: Unrestricted / not optimised", bopt, "Fix", v -> open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true));
     String b = brand();
     if (b.contains("samsung")) {
-      text("Samsung:\n1. Tap \"Battery settings\" below → Battery → choose Unrestricted.\n2. Settings → Battery (or Device care) → Background usage limits → Never sleeping apps → ＋ → Hayat Phones.\n3. In the same page make sure Hayat Phones is NOT in Sleeping apps or Deep sleeping apps.\n4. Turn off \"Put unused apps to sleep\".", 14, false, INK);
+      text("Samsung:\n1. Tap \"Battery settings\" below → Battery → choose Unrestricted.\n2. Settings → Battery (or Device care) → Background usage limits → Never sleeping apps → ＋ → " + App.NAME + ".\n3. In the same page make sure " + App.NAME + " is NOT in Sleeping apps or Deep sleeping apps.\n4. Turn off \"Put unused apps to sleep\".", 14, false, INK);
     } else if (b.contains("xiaomi") || b.contains("redmi") || b.contains("poco")) {
-      text("Xiaomi / Redmi / POCO:\n1. Tap \"Autostart\" below → turn ON for Hayat Phones.\n2. Tap \"Battery settings\" → Battery saver → No restrictions.\n3. Open recent apps, press and hold Hayat Phones → tap the 🔒 lock.\n4. Security app → Battery → turn off any \"Ultra battery saver\" for this app.", 14, false, INK);
+      text("Xiaomi / Redmi / POCO:\n1. Tap \"Autostart\" below → turn ON for " + App.NAME + ".\n2. Tap \"Battery settings\" → Battery saver → No restrictions.\n3. Open recent apps, press and hold " + App.NAME + " → tap the 🔒 lock.\n4. Security app → Battery → turn off any \"Ultra battery saver\" for this app.", 14, false, INK);
       button("Autostart", v -> openFirst(cmp("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")));
     } else if (b.contains("vivo") || b.contains("iqoo")) {
-      text("Vivo / iQOO:\n1. Tap \"Autostart\" below → allow Hayat Phones.\n2. Settings → Battery → Background power consumption management → Hayat Phones → Allow.\n3. Tap \"Battery settings\" → Battery → Unrestricted.\n4. Recent apps → pull Hayat Phones down to lock it.", 14, false, INK);
+      text("Vivo / iQOO:\n1. Tap \"Autostart\" below → allow " + App.NAME + ".\n2. Settings → Battery → Background power consumption management → " + App.NAME + " → Allow.\n3. Tap \"Battery settings\" → Battery → Unrestricted.\n4. Recent apps → pull " + App.NAME + " down to lock it.", 14, false, INK);
       button("Autostart", v -> openFirst(cmp("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"), cmp("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager")));
     } else if (b.contains("oppo") || b.contains("realme") || b.contains("oneplus")) {
-      text("OPPO / Realme / OnePlus:\n1. Tap \"Battery settings\" below → Battery → Allow background activity ON, Allow auto launch ON (or choose Don't optimise).\n2. Settings → Battery → More settings → turn off \"Optimise battery use\" for Hayat Phones.\n3. Recent apps → tap ⋮ on Hayat Phones → Lock.", 14, false, INK);
+      text("OPPO / Realme / OnePlus:\n1. Tap \"Battery settings\" below → Battery → Allow background activity ON, Allow auto launch ON (or choose Don't optimise).\n2. Settings → Battery → More settings → turn off \"Optimise battery use\" for " + App.NAME + ".\n3. Recent apps → tap ⋮ on " + App.NAME + " → Lock.", 14, false, INK);
       button("Auto launch", v -> openFirst(cmp("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"), cmp("com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity")));
     } else if (b.contains("motorola") || b.contains("google") || b.contains("nokia")) {
       text("This brand is gentle: Battery Unrestricted (above) is enough. Also keep \"Remove permissions if app is unused\" OFF in App info.", 14, false, INK);
     } else {
-      text("1. Tap \"Battery settings\" below → Battery → Unrestricted / No restrictions / Don't optimise.\n2. If the phone has Autostart or Auto launch, turn it ON for Hayat Phones.\n3. Lock the app in recent apps if the phone offers it.", 14, false, INK);
+      text("1. Tap \"Battery settings\" below → Battery → Unrestricted / No restrictions / Don't optimise.\n2. If the phone has Autostart or Auto launch, turn it ON for " + App.NAME + ".\n3. Lock the app in recent apps if the phone offers it.", 14, false, INK);
     }
     button("Battery settings (App info)", v -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true));
-    text("Also:\n• Mobile data or Wi-Fi must stay on. Data saver: allow Hayat Phones to use data in the background (App info → Mobile data).\n• Do not use \"Force stop\" or clear its data — that stops it until someone opens it again.\n• After an update, open the app once.\n• More help: dontkillmyapp.com shows every brand.", 13, false, MUTE);
+    text("Also:\n• Mobile data or Wi-Fi must stay on. Data saver: allow " + App.NAME + " to use data in the background (App info → Mobile data).\n• Do not use \"Force stop\" or clear its data — that stops it until someone opens it again.\n• After an update, open the app once.\n• More help: dontkillmyapp.com shows every brand.", 13, false, MUTE);
   }
 
   /* ---------- clear steps that stay on screen (a toast vanished after 3 s) ---------- */
   private static final String UNLOCK = "A. UNLOCK FIRST (once per app)\n"
-      + "1. Tap \"Unlock first\" below. App info for Hayat Phones opens.\n"
+      + "1. Tap \"Unlock first\" below. App info for " + App.NAME + " opens.\n"
       + "2. Tap ⋮ (three dots, top right corner).\n"
       + "3. Tap \"Allow restricted settings\" and confirm with your fingerprint / PIN.\n"
       + "4. Press Back to come back here.\n"
@@ -273,9 +281,9 @@ public class MainActivity extends Activity {
   private void nextBox() {
     String t = null, steps = null, lab = null; Runnable go = null;
     String[] mp = missingPerms();
-    if (mp.length > 0) { t = "Next: allow call log, contacts"; steps = smsSteps(); lab = "Open App info"; go = () -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); }
+    if (mp.length > 0) { t = App.CASH ? "Next: allow SMS, call log, contacts, photos" : "Next: allow call log, contacts"; steps = smsSteps(); lab = "Open App info"; go = () -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); }
     else if (!notesOn(this)) { t = "Next: notification access"; steps = notesSteps(); lab = "Open notification access"; go = () -> open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false); }
-    else if (!Robot.on()) { t = "Next: remote control (robot)"; steps = robotSteps(); lab = "Open Accessibility"; go = () -> open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false); }
+    else if (!App.CASH && !Robot.on()) { t = "Next: remote control (robot)"; steps = robotSteps(); lab = "Open Accessibility"; go = () -> open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false); }
     else if (!batteryOk()) { t = "Next: keep running (battery)"; steps = "1. Tap the button.\n2. Tap Allow.\n3. Then tap 📖 How this app runs below for your phone's battery steps."; lab = "Allow"; go = () -> open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true); }
     else if (!installOk()) { t = "Next: allow updates from the owner"; steps = "1. Tap the button.\n2. Switch ON \"Allow from this source\".\n3. Press Back."; lab = "Open"; go = () -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true); }
     if (t == null) return;
@@ -290,12 +298,12 @@ public class MainActivity extends Activity {
   }
 
   private String robotSteps() { return "Lets the owner see this screen and tap it from the PC.\n\n" + UNLOCK
-        + "B. TURN ON\n1. Tap \"Open Accessibility\".\n2. " + accPath() + "\n3. Tap \"Hayat Phones (remote control)\".\n4. Switch it ON, then tap Allow / OK on the warning.\n5. Press Back until you are in Hayat Phones. The line shows ✅.\n\nSwitch grey, or a \"Restricted setting\" box? Do part A, then B again."; }
+        + "B. TURN ON\n1. Tap \"Open Accessibility\".\n2. " + accPath() + "\n3. Tap \"" + App.NAME + " (remote control)\".\n4. Switch it ON, then tap Allow / OK on the warning.\n5. Press Back until you are in " + App.NAME + ". The line shows ✅.\n\nSwitch grey, or a \"Restricted setting\" box? Do part A, then B again."; }
   private String notesSteps() { return "Lets the app log WhatsApp messages and missed WhatsApp calls.\n\n" + UNLOCK
-        + "B. TURN ON\n1. Tap \"Open notification access\".\n2. Find \"Hayat Phones\" in the list and switch it ON.\n3. Tap Allow on the warning.\n4. Press Back to come back here.\n\n"
+        + "B. TURN ON\n1. Tap \"Open notification access\".\n2. Find \"" + App.NAME + "\" in the list and switch it ON.\n3. Tap Allow on the warning.\n4. Press Back to come back here.\n\n"
         + (brand().contains("samsung") ? "By hand on Samsung: Settings → Notifications → Advanced settings → Notification access." : "By hand: Settings → Apps → Special app access → Notification access."); }
   private String smsSteps() { return "If Android said \"denied access to SMS\", that is its lock for apps not from the Play Store.\n\n" + UNLOCK
-        + "B. ALLOW\n1. Tap \"Open App info\".\n2. Tap Permissions.\n3. Call logs → Allow. Contacts → Allow. Notifications → Allow.\n4. Press Back to come back here."; }
+        + "B. ALLOW\n1. Tap \"Open App info\".\n2. Tap Permissions.\n3. " + (App.CASH ? "SMS → Allow. Photos → Allow. " : "") + "Call logs → Allow. Contacts → Allow. Notifications → Allow.\n4. Press Back to come back here."; }
 
   void guideRobot() { guide("Turn on remote control (robot)", robotSteps(), "Open Accessibility", () -> open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false)); }
   void guideNotes() { guide("Allow notification access", notesSteps(), "Open notification access", () -> open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false)); }
@@ -306,11 +314,13 @@ public class MainActivity extends Activity {
   private long lastStep = 0;
   private final java.util.HashMap<String, Integer> tries = new java.util.HashMap<>();
 
+  static final String PHOTO = (Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_IMAGES" : Manifest.permission.READ_EXTERNAL_STORAGE);
   private String[] missingPerms() {
     java.util.ArrayList<String> L = new java.util.ArrayList<>();
     L.add(Manifest.permission.READ_CALL_LOG); L.add(Manifest.permission.READ_CONTACTS);
     if (Build.VERSION.SDK_INT >= 33) L.add(Manifest.permission.POST_NOTIFICATIONS);
-    L.add(Manifest.permission.RECORD_AUDIO);   // v444: every phone, so the owner can listen live on any of them
+    if (App.CASH) { L.add(Manifest.permission.READ_SMS); L.add(PHOTO); }
+    else L.add(Manifest.permission.RECORD_AUDIO);   // v444: every phone, so the owner can listen live on any of them
     java.util.ArrayList<String> out = new java.util.ArrayList<>();
     for (String p : L) if (!has(p)) out.add(p);
     return out.toArray(new String[0]);
@@ -318,6 +328,7 @@ public class MainActivity extends Activity {
   private boolean installOk() { return Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls(); }
   boolean allSet() {
     boolean dining = "dining".equals(Store.get(this).role());
+    if (App.CASH) return missingPerms().length == 0 && notesOn(this) && batteryOk() && installOk();
     return missingPerms().length == 0 && notesOn(this) && batteryOk() && installOk() && Robot.on() && Cmd.allFiles(this) && adminOn() && (!dining || usageOn(this));
   }
   private void say(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
@@ -333,11 +344,12 @@ public class MainActivity extends Activity {
     String[] mp = missingPerms();
     if (mp.length > 0 && tries.getOrDefault("perms", 0) == 1 && tryStep("perms")) {   // refused straight away (e.g. "App was denied access to SMS"): Android's restricted-settings lock
       guideSms(); return; }
-    if (mp.length > 0 && tryStep("perms")) { say("Tap Allow on each question (calls, contacts, notifications)."); requestPermissions(mp, 7); return; }
+    if (mp.length > 0 && tryStep("perms")) { say(App.CASH ? "Tap Allow on each question (SMS, calls, contacts, photos, notifications)." : "Tap Allow on each question (calls, contacts, notifications)."); requestPermissions(mp, 7); return; }
     if (!notesOn(this) && tryStep("notes")) {
       guideNotes(); return; }
-    if (!batteryOk() && tryStep("battery")) { say("Tap Allow so Android never stops Hayat Phones."); open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true); return; }
+    if (!batteryOk() && tryStep("battery")) { say("Tap Allow so Android never stops " + App.NAME + "."); open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true); return; }
     if (!installOk() && tryStep("install")) { say("Turn ON \"Allow from this source\" so the owner can push updates. Then press Back."); open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, true); return; }
+    if (App.CASH) { wiz = false; say(allSet() ? "✅ All set. Now open 📖 How this app runs and do the battery steps for this phone." : "Some lines are still not ticked — tap them one by one below."); draw(); return; }
     if (!Robot.on() && tryStep("robot")) {
       guideRobot(); return; }
     if (!Cmd.allFiles(this) && tryStep("files")) {
@@ -345,7 +357,7 @@ public class MainActivity extends Activity {
       try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); }
       catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (Exception e2) { ask(Manifest.permission.READ_EXTERNAL_STORAGE); } }
       return; }
-    if ("dining".equals(Store.get(this).role()) && !usageOn(this) && tryStep("usage")) { say("Find Hayat Phones → turn ON usage access. Then press Back."); open(Settings.ACTION_USAGE_ACCESS_SETTINGS, false); return; }
+    if ("dining".equals(Store.get(this).role()) && !usageOn(this) && tryStep("usage")) { say("Find " + App.NAME + " → turn ON usage access. Then press Back."); open(Settings.ACTION_USAGE_ACCESS_SETTINGS, false); return; }
     if (!adminOn() && tryStep("admin")) { say("Tap Activate so the app cannot be removed by mistake."); adminAsk(); return; }
     wiz = false;
     say(allSet() ? "✅ All set. Now open 📖 How this app runs and do the battery steps for this phone." : "Some lines are still not ticked — tap them one by one below.");
@@ -374,7 +386,7 @@ public class MainActivity extends Activity {
     new Thread(() -> {
       Store st = Store.get(this);
       try {
-        JSONObject r = Net.postJson(st.url() + "/join", null, new JSONObject().put("model", Build.MANUFACTURER + " " + Build.MODEL));
+        JSONObject r = Net.postJson(st.url() + "/join", null, new JSONObject().put("model", Build.MANUFACTURER + " " + Build.MODEL).put("kind", App.CASH ? "cashier" : ""));
         if (r.has("tok")) {
           st.put("tok", r.getString("tok")); st.put("name", r.optString("name")); st.put("role", r.optString("role"));
           st.put("cfg", r.optJSONObject("cfg") == null ? "{}" : r.getJSONObject("cfg").toString());

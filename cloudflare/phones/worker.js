@@ -12,6 +12,7 @@ const WHISPER = '@cf/openai/whisper-large-v3-turbo', M2M = '@cf/meta/m2m100-1.2b
 const PROMPT = 'Hayat Fish and Mandi restaurant, Kerala. Waiter and customer talk in Malayalam, English, Hindi or Manipuri. Mandi, alfaham, broast, porotta, kuzhimandi, king fish, juice, lime, bill, parcel.';
 const DAY_MIN = 240;            // most minutes of talk turned to text a day (Workers AI free limit)
 const AUDIO_TTL = 7 * 86400;
+const PHOTO_TTL = 30 * 86400;   // v455: bill photos from the cashier phone, seconds
 const AUD_DAY = 600;               // v442: most audio clips saved a day (all phones together; the free plan allows 1,000 KV writes a day)
 function inWinAt(win, at) {        // "12:30-14:30,19:30-21:30" in India time
   const d = new Date(at + 5.5 * 3600e3), m = d.getUTCHours() * 60 + d.getUTCMinutes();
@@ -37,6 +38,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS sms_at ON sms(at)`,
   `CREATE TABLE IF NOT EXISTS notes(dev TEXT, nid TEXT, app TEXT, title TEXT, text TEXT, at INTEGER, PRIMARY KEY(dev,nid))`,
   `CREATE INDEX IF NOT EXISTS notes_at ON notes(at)`,
+  `CREATE TABLE IF NOT EXISTS photos(dev TEXT, id TEXT, at INTEGER, name TEXT, sz INTEGER, got INTEGER, PRIMARY KEY(dev,id))`,
   `CREATE TABLE IF NOT EXISTS talk(dev TEXT, id TEXT, at INTEGER, sec REAL, lang TEXT, text TEXT, audio INTEGER, app TEXT, PRIMARY KEY(dev,id))`,
   `CREATE INDEX IF NOT EXISTS talk_at ON talk(at)`,
   `CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)`,
@@ -107,7 +109,7 @@ export default {
       // v438: a phone joins by itself, no code (Majid, 15 Dec: "we shall never ask for code"; security later). The owner sets its job on the Phones page.
       if (p === '/join' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
-        const role = ['cashier', 'delivery', 'dining', 'other'].includes(b.role) ? b.role : 'other';
+        const role = ['cashier', 'delivery', 'dining', 'other'].includes(b.role) ? b.role : (b.kind === 'cashier' ? 'cashier' : 'other');   // v455: Hayat Cashier joins as the cashier phone
         const id = 'd' + rnd(4), tok = 'p_' + rnd(24), model = s(b.model, 60);
         const cfg = role === 'dining' ? { rec: 'off', app: '', keep: 0 } : { rec: 'off' };
         await db.prepare('INSERT INTO devices(id,tok,name,role,at,seen,hb,cfg) VALUES(?,?,?,?,?,?,?,?)').bind(id, tok, s(b.name, 40) || model || 'New phone', role, Date.now(), Date.now(), JSON.stringify({ model }), JSON.stringify(cfg)).run();
@@ -126,12 +128,21 @@ export default {
       }
 
       // ---------- a phone ----------
-      if (p === '/up' || p === '/talk' || p === '/cfg' || p === '/file') {
+      if (p === '/up' || p === '/talk' || p === '/cfg' || p === '/file' || p === '/photo') {
         const dev = await db.prepare('SELECT * FROM devices WHERE tok=?').bind(bearer(req)).first();
         if (!dev) return json(req, { error: 'This phone is not paired (or was removed). Pair it again.' }, 401);
         const cfg = JSON.parse(dev.cfg || '{}');
         if (p === '/cfg') return json(req, { cfg, name: dev.name, role: dev.role });
         if (p === '/up') return json(req, await up(env, db, dev, await req.json(), cfg));
+        if (p === '/photo') {   // v455 Hayat Cashier: a new camera photo (a bill), shrunk on the phone; kept 30 days
+          const id = s(url.searchParams.get('id'), 40), buf = await req.arrayBuffer();
+          if (!id || buf.byteLength < 500 || buf.byteLength > 6e6) return json(req, { ok: false, skip: 'size' });
+          const have = await db.prepare('SELECT id FROM photos WHERE dev=? AND id=?').bind(dev.id, id).first();
+          if (have) return json(req, { ok: true, skip: 'have' });
+          await env.AUD.put('ph/' + dev.id + '/' + id, buf, { expirationTtl: PHOTO_TTL });
+          await db.prepare('INSERT OR REPLACE INTO photos(dev,id,at,name,sz,got) VALUES(?,?,?,?,?,?)').bind(dev.id, id, i(url.searchParams.get('at')) || Date.now(), s(url.searchParams.get('name'), 120), buf.byteLength, Date.now()).run();
+          return json(req, { ok: true });
+        }
         if (p === '/file') {   // the phone uploads a fetched file for a command
           const cid = s(url.searchParams.get('cid'), 40), buf = await req.arrayBuffer();
           if (buf.byteLength > 24e6) return json(req, { error: 'too big (24 MB max)' }, 413);
@@ -226,6 +237,16 @@ export default {
           const dev = s(url.searchParams.get('id'), 20);
           const r = await db.prepare('SELECT cid,cmd,arg,at,state,result,blob,done FROM cmds WHERE dev=? ORDER BY at DESC LIMIT 60').bind(dev).all();
           return json(req, { cmds: r.results });
+        }
+        if (p === '/owner/photos') {   // v455: bill photos from the cashier phone
+          const from = i(url.searchParams.get('from')) || Date.now() - 7 * 86400e3, to = i(url.searchParams.get('to')) || Date.now() + 86400e3;
+          const r = await db.prepare('SELECT dev,id,at,name,sz,got FROM photos WHERE at>=? AND at<? AND got>? ORDER BY at DESC LIMIT 300').bind(from, to, Date.now() - PHOTO_TTL * 1000).all();
+          return json(req, { photos: r.results, keep: PHOTO_TTL / 86400 });
+        }
+        if (p === '/owner/photo') {
+          const a = await env.AUD.get('ph/' + s(url.searchParams.get('dev'), 20) + '/' + s(url.searchParams.get('id'), 40), 'arrayBuffer');
+          if (!a) return json(req, { error: 'gone (photos are kept 30 days)' }, 404);
+          return new Response(a, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400' } });
         }
         if (p === '/owner/file') {   // download a file a phone sent back for a command
           const a = await env.AUD.get('file/' + s(url.searchParams.get('cid'), 40), 'arrayBuffer');

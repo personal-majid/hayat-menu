@@ -37,19 +37,23 @@ jobs:
         working-directory: phones-app
         env:
           KS_PASS: ${{ secrets.PHONES_KS_PASS }}
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon assembleFullDebug assembleCashierDebug
       - name: Name it
         run: |
           mkdir -p out
-          cp phones-app/app/build/outputs/apk/debug/app-debug.apk out/hayat-phones.apk
+          cp phones-app/app/build/outputs/apk/full/debug/app-full-debug.apk out/hayat-phones.apk
+          cp phones-app/app/build/outputs/apk/cashier/debug/app-cashier-debug.apk out/hayat-cashier.apk
           C=$APP_CODE
           MSG=$(git log -1 --pretty=%s | cut -c1-140 | sed 's/"/\\"/g')
           printf '{"code":%s,"name":"1.%s","at":"%s","notes":"%s"}\n' "$C" "$C" "$(date -u +%FT%TZ)" "$MSG" > out/phones-version.json
+          cp out/phones-version.json out/cashier-version.json
           cat out/phones-version.json; ls -lh out
       - uses: actions/upload-artifact@v4
         with:
           name: hayat-phones-apk
-          path: out/hayat-phones.apk
+          path: |
+            out/hayat-phones.apk
+            out/hayat-cashier.apk
           retention-days: 90
       # a fixed download link for the shop phones (no GitHub login needed):
       # https://github.com/personal-majid/hayat-menu/releases/download/phones-latest/hayat-phones.apk
@@ -58,7 +62,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view phones-latest >/dev/null 2>&1 || gh release create phones-latest --prerelease --title "Hayat Phones (latest build)" --notes "Shop-phone logger. Install on the cashier, delivery and dining phones, then pair with a code from phones.html."
-          gh release upload phones-latest out/hayat-phones.apk out/phones-version.json --clobber
+          gh release upload phones-latest out/hayat-phones.apk out/phones-version.json out/hayat-cashier.apk out/cashier-version.json --clobber
       # v434: the same file on the website itself (personal-majid.github.io/hayat-menu/apk/), so a phone downloads it
       # from the Hayat site without GitHub; the app's update check reads apk/phones-version.json there.
       - name: Copy into the website
@@ -66,8 +70,8 @@ jobs:
           git config user.name "hayat-build"; git config user.email "hayat-build@users.noreply.github.com"
           for i in 1 2 3; do
             git fetch -q origin main && git reset -q --hard origin/main
-            mkdir -p apk && cp out/hayat-phones.apk out/phones-version.json apk/
-            git add apk/hayat-phones.apk apk/phones-version.json
+            mkdir -p apk && cp out/hayat-phones.apk out/phones-version.json out/hayat-cashier.apk out/cashier-version.json apk/
+            git add apk/hayat-phones.apk apk/phones-version.json apk/hayat-cashier.apk apk/cashier-version.json
             git diff --cached --quiet && exit 0
             git commit -q -m "apk: Hayat Phones 1.$APP_CODE"
             git push -q origin HEAD:main && exit 0

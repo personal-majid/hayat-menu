@@ -24,6 +24,16 @@ android {
     release { minifyEnabled false }
     debug { if (System.getenv("KS_FILE")) signingConfig signingConfigs.fixed }
   }
+  // v455: two apps from one code. "full" = Hayat Phones (calls, notifications, listening, remote control).
+  // "cashier" = Hayat Cashier: SMS, notifications, calls, contacts, bill photos; NO accessibility, mic or
+  // device admin, so Google Pay / bank apps on the cashier phone are never blocked (16 Dec: GPay refused to pay
+  // while Hayat Phones' remote control was switched on).
+  buildFeatures { buildConfig true }
+  flavorDimensions "app"
+  productFlavors {
+    full { dimension "app" }
+    cashier { dimension "app"; applicationId "co.hayat.cashier" }
+  }
   compileOptions {
     sourceCompatibility JavaVersion.VERSION_17
     targetCompatibility JavaVersion.VERSION_17

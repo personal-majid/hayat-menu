@@ -18,7 +18,7 @@ import java.net.URL;
 /** Is there a newer Hayat Phones? The GitHub build copies the APK and phones-version.json into the website (apk/). */
 public class Upd {
   public static final String BASE = "https://personal-majid.github.io/hayat-menu/apk/";
-  public static final String APK = BASE + "hayat-phones.apk";
+  public static final String APK = BASE + App.APK;
 
   public static long mine(Context c) {
     try { PackageInfo p = c.getPackageManager().getPackageInfo(c.getPackageName(), 0); return Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode; }
@@ -37,7 +37,7 @@ public class Upd {
     if (!force && System.currentTimeMillis() - st.l("upd_at", 0) < 6 * 3600000L) return;
     st.put("upd_at", System.currentTimeMillis());
     try {
-      HttpURLConnection h = (HttpURLConnection) new URL(BASE + "phones-version.json?t=" + System.currentTimeMillis()).openConnection();
+      HttpURLConnection h = (HttpURLConnection) new URL(BASE + App.VER + "?t=" + System.currentTimeMillis()).openConnection();
       h.setConnectTimeout(15000); h.setReadTimeout(20000); h.setInstanceFollowRedirects(true);
       int code = h.getResponseCode();
       if (code >= 300 && code < 400) {   // github.com -> objects.githubusercontent.com
