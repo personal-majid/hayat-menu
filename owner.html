@@ -242,7 +242,7 @@ body.period #dockTime{display:none}
 .trr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:var(--soft);margin:6px 0;border-left:4px solid var(--line2)} .trr small{display:block;color:var(--muted);font-size:12px} .trn{text-align:right} .trn b{font-size:18px;display:block} .trn i{font-style:normal;font-size:12px;color:var(--muted)}
 .trr.ok{border-left-color:#2E7D5B} .trr.mid{border-left-color:#C0882C} .trr.bad{border-left-color:#C2362C} .trr.bad .trn i{color:#C2362C;font-weight:700}
 .wxn{margin:6px 0 0} .wxn small{color:var(--muted)}
-.subnav{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0;scrollbar-width:none} .subnav::-webkit-scrollbar{display:none}
+.subnav{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0;scrollbar-width:none} .subnav::-webkit-scrollbar{display:none} .subnav .submore{color:var(--muted);font-style:italic}
 .subnav button{flex:0 0 auto;border:1px solid var(--line2);background:var(--card);color:var(--muted);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .subnav button.on{background:var(--pri);color:var(--onpri);border-color:transparent}
 body.period #dPrev,body.period #dNext{visibility:hidden}
@@ -953,7 +953,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v469';
+const BOARD='v470';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -7251,10 +7251,14 @@ function dgWire(){ if(TAB!=='dgrp') return;
     download('dish-groups-'+days[0]+'-to-'+days[days.length-1]+'.csv','﻿'+rows.map(r=>r.join(',')).join('\n')); }; }
 const TABFWD={trend:'dish',growth:'drivers'};
 const TSUB={buy:[['buy','Spends'],['cash','Cash & bank']],patterns:[['dgrp','Categories'],['dish','Dishes & trends'],['lab','Forecast lab'],['price','Price & trend'],['drivers','What moved sales'],['patterns','Patterns'],['cmp','Compare'],['cal','Calendar'],['traffic','Traffic'],['ai','Ask Gemini']]};
+const SUBPRIM={patterns:5}; let INSMORE=localStorage.getItem('hayat-insmore')==='1';
 const TGRP={}; Object.entries(TSUB).forEach(([g,L])=>L.forEach(t=>TGRP[t[0]]=g)); const TLAST={patterns:'dgrp'}; TGRP.similar='patterns';   /* v391: Similar days has no chip of its own - it opens from the Days like today card; Trends lives on Dishes & trends, Why we grew on What moved sales */   /* v373: Insights opens on Dish groups (the most-used Insights page) */
 const PG_N={around:['Around us','competitors busy now, Google searches, Instagram'],gbiz:['Google & Instagram','where Hayat stands in Google searches, reviews, and the jobs that move it up'],ai:['Ask Gemini','send your numbers to Gemini for a second opinion'],drivers:['What moved sales','each event in ₹ a day, channel lines, the story by period · then why we grew'],dish:['Dishes & trends','every dish by lunch / evening, channel and price · then trends over time'],traffic:['Traffic','road trip times and speed, day by day'],floor:['Live','what is happening now'],sales:['Sales','money by hour, running total, bills'],buy:['Spends','money paid out'],cash:['Cash & bank','drawer and bank'],items:['Dishes','what sold, analyse any dish, channels, profit, big bills'],bills:['Bills','every bill'],patterns:['Insights · Patterns',''],similar:['Insights · Similar days','days that went like this one'],lab:['Insights · Forecast lab',''],growth:['Insights · Why we grew','week by week, what grew, what we did'],price:['Insights · Price & trend','the trend, what changed, and what a price change would do'],comp:['Insights · Competitors','how busy the places around us are, now and day by day'],cal:['Insights · Calendar','holidays, school breaks, festivals and what each did to sales'],trend:['Insights · Trends','what changed, compare anything over time, combo and price ideas'],dgrp:['Insights · Dish groups','every day, every dish group, and what each price change did'],cmp:['Insights · Compare','']};
 function pgHead(){ const n=PG_N[TAB]; if(!n) return ''; return `<div class="pghead"><b>${n[0]}</b><span>${esc(rpName(DAY))}${DAY===bizToday()&&!/today/i.test(rpName(DAY))?' · live':''}${n[1]?' · '+n[1]:''}</span>${TAB==='sales'||TAB==='floor'?`<a href="#" class="pgsim" data-tab="similar">🔍 Similar days</a>`:''}</div>`; }
-function subNav(){ const g=TGRP[TAB]; if(!g) return ''; if(TSUB[g].some(t=>t[0]===TAB)) TLAST[g]=TAB; return `<div class="subnav">${TSUB[g].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>`; }
+function subNav(){ const g=TGRP[TAB]; if(!g) return ''; const all=TSUB[g]; if(all.some(t=>t[0]===TAB)) TLAST[g]=TAB;
+  const prim=SUBPRIM[g]||all.length, curIdx=all.findIndex(t=>t[0]===TAB), open=INSMORE||curIdx>=prim, show=all.length>prim&&!open?all.slice(0,prim):all;
+  const more=all.length>prim?`<button type="button" class="submore" data-insmore>${open?'× less':'⋯ more'}</button>`:'';
+  return `<div class="subnav">${show.map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}${more}</div>`; }
 function dockH(){ const d=$('dock'); if(d) document.documentElement.style.setProperty('--dockh',d.offsetHeight+'px'); const b=$('dockMoreBtn'); if(b) b.setAttribute('aria-expanded',String(!$('dockSheet').hidden)); }
 function dock(){
   const d=$('dock'); if(!d) return;
@@ -7588,6 +7592,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   simWire(); lgCardWire(); ptWire(); labWire(); spWire(); simpleWire(); growWire(); instaWire(); psWire(); dgWire(); trWire(); pdWire(); calWire(); compWire(); gbWire(); document.body.classList.toggle('simple',VIEW==='simple');
   $$('[data-rpgo]').forEach(a=>a.onclick=e=>{ e.preventDefault(); openReplay(); });
   $$('[data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(b.closest('#dockTabs,#dockMore')){ if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); } Q=''; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
+  $$('[data-insmore]').forEach(b=>b.onclick=()=>{ INSMORE=!INSMORE; try{ localStorage.setItem('hayat-insmore',INSMORE?'1':'0'); }catch(e){} render(); });
   $$('[data-ptab]').forEach(b=>b.onclick=e=>{ if(e) e.preventDefault(); PTAB=b.dataset.ptab; Q=''; if(b.tagName==='A'||b.closest('#dockTabs')) window.scrollTo(0,0); render(); });
   $$('[data-per]').forEach(b=>b.onclick=()=>{ const p=b.dataset.per.split('|'); loadPeriod(p[0],p[1],p[2]); });
   const pg=$('pGo'); if(pg) pg.onclick=()=>loadPeriod($('pFrom').value,$('pTo').value,''); const pr=$('pRefresh'); if(pr) pr.onclick=()=>loadPeriod(PER.from,PER.to,PER.label,true); const pd=$('pDetail'); if(pd) pd.onclick=()=>loadDetail(); const pp=$('perPerson'); if(pp) pp.onchange=()=>{ PER.person=pp.value; render(); };
