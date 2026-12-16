@@ -686,7 +686,7 @@ def run_day(cfg, src, m, day: str, db, with_open: bool) -> dict:
     purchases = read_purchases(src, m, day, cfg.getint("vmenu", "day_start_hour", fallback=5)) if spend_due else dict(havep)
     payments = read_payments(src, m, day, cfg.getint("vmenu", "day_start_hour", fallback=5)) if spend_due else {k: v for k, v in havet.items() if not v.get("deleted")}
     drafts = read_drafts(src, m) if (spend_due and with_open) else None
-    balances = read_balances(src, m, day, cfg.getint("vmenu", "day_start_hour", fallback=5)) if spend_due else doc.get("balances")
+    balances = read_balances(src, m, day, cfg.getint("vmenu", "day_start_hour", fallback=5))   # every tick: cheap, keeps opening/closing live
     if spend_due:
         doc["spendAt"] = now
     if drafts is not None and drafts != doc.get("drafts", {}):

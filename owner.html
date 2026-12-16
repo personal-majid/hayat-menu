@@ -788,6 +788,7 @@ h3.dn,b.dn,.dn{color:#c0392b}h3.up,b.up,.up{color:#1baf7a}.ok{color:#1baf7a}
 .rsig{display:grid;gap:6px;margin:8px 0}.rsig>div{background:rgba(192,57,43,.07);border-left:3px solid #c0392b;padding:8px 10px;border-radius:8px;font-size:14px}
 .cmpact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px}.spk{vertical-align:middle}
 .tbcmp1{display:flex;gap:8px;align-items:center;list-style:none;cursor:pointer;font-size:13.5px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft2,var(--soft))} .tbcmp1::-webkit-details-marker{display:none} .tbcmp1 span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .tbcmp1 em{font-style:normal;font-weight:700} .tbcmp1 i{font-style:normal;color:var(--muted);font-size:12px} details.tbcmp[open] .tbcmp1 i{visibility:hidden} .tbcmp .tbcs{margin-top:6px} .tbcmp .tbc{padding:4px 8px} .tbcmp .tbc small{font-size:11px} .tbcmp .tbc b{font-size:14px}
+.tillcard .tillbig{font-size:22px;font-weight:800;margin:2px 0 4px} .tillcard .tillbig.dn{color:var(--bad)} .tillcard .tillbig.up{color:var(--good)} .tillcard table{width:100%} .tillcard td{padding:5px 8px} .tillcard td.r{text-align:right;font-variant-numeric:tabular-nums} .tillcard .up{color:var(--good);font-weight:700} .tillcard .dn{color:var(--bad);font-weight:700}
 </style>
 <style id="v283">
 /* v283 one colour code everywhere: Dine teal · CO purple · Delivery coral · Staff grey · unpaid amber · forecast blue · up green · down red */
@@ -952,7 +953,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v461';
+const BOARD='v462';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1096,7 +1097,7 @@ function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(
 function simpleMain(live){
   if(TAB==='days') return daysSimple();
   if(TAB==='items') return `<div class="pghead"><b>Dishes</b><span>${esc(rpName(DAY))}</span></div><div class="grid">${topDishes(15)}</div>`;
-  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div><div class="grid">${TAB==='buy'?daySpendCard(DOC,DAY):cashCard(DAY)}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
+  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div><div class="grid">${TAB==='buy'?(SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):cashCard(DAY)}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
   return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; loadPeriod(p[1],p[2],p[0]); });
@@ -3074,6 +3075,29 @@ function spMonthCards(day){ const one=m=>{ const S=mspGet(m), mn=new Date(m+'-15
   if(!A.n) return `<div class="card wide"><h2>Spends · ${A.mn}, item by item</h2><p class="note">No spends entered in ${A.mn}.</p></div>`;
   const cur=A.m===bizToday().slice(0,7), last=new Date(+A.m.slice(0,4),+A.m.slice(5,7),0).getDate(), to=cur?bizToday():A.m+'-'+String(last).padStart(2,'0');
   return pre+SAFE(buyUse,'buyUse')(A.S,A.m+'-01',to)+spendExplorer(A.S.spend).replace('Spend · whole period','Spends · '+A.mn+(cur?' so far':'')+', item by item'); }
+function tillCard(doc){
+  const b=doc&&doc.balances; if(!b||!(b.counters&&b.counters.length)) return '';
+  const day=b.day||{}, rev=Math.round(+(doc&&doc.revenue||0)), out=Math.round(+(doc&&doc.paidOut||0));
+  const anyOpen=(b.counters||[]).some(c=>c.status==='open'), closed=!!b.closed;
+  const t=(x)=>x?esc(String(x).slice(11,16)):'';
+  const diff=b.diff;
+  const line=(k,v,sub)=>`<tr><td>${k}</td><td class="r"><b>${v}</b></td><td class="m sub">${sub||''}</td></tr>`;
+  let rows=line('Opening float', rs(b.opening||0), 'start of the day'+(day.open?' · '+t(day.open):''));
+  if(closed){
+    rows+=line('＋ Sales collected', rs((b.cash||0)+(b.card||0)), `cash ${rs(b.cash||0)} · card ${rs(b.card||0)}`+((b.credit||0)?` · credit ${rs(b.credit)}`:''));
+    rows+=line('－ Paid out (expenses)', rs(out), (doc.paymentCount||0)+' entries');
+    rows+=line('VMENU expected in drawer', rs(b.expected||0), 'what the system says should be there');
+    rows+=line('Cashier counted at close', rs(b.counted||0), day.close?'closed '+t(day.close):'');
+  } else {
+    rows+=line('Sales so far today', rs(rev), 'settled bills');
+    rows+=line('Paid out so far', rs(out), (doc.paymentCount||0)+' entries');
+  }
+  const big=closed&&diff!=null
+    ? `<div class="tillbig ${diff<0?'dn':(diff>0?'up':'')}">${diff<0?'Short':diff>0?'Over':'Matches'} ${rs(Math.abs(diff))}</div><p class="sub">counted vs VMENU's expected · a short here is usually cash <b>taken out / banked</b>, not a loss — check it against the bank deposit</p>`
+    : (anyOpen?`<div class="tillbig">Till is open${day.open?' · since '+t(day.open):''}</div><p class="sub">opening float ${rs(b.opening||0)} · closing, cash, card and short/over appear after the till is closed</p>`:'');
+  const ctx=`<p class="sub">Day's sales <b>${rs(rev)}</b> · paid out (expenses) <b>${rs(out)}</b>${closed?` · till moved <b>${rs((b.counted||0)-(b.opening||0))}</b> over the day`:''}. The short/over above is VMENU's own (counted vs its expected) — a short is usually cash banked.</p>`;
+  return `<div class="card wide tillcard"><h2>Till &amp; cash position <span class="n">${esc(rpName(DAY))} · from VMENU${anyOpen?' · live':''}</span></h2>${big}<div class="scroll"><table>${rows}</table></div>${ctx}${(b.counters&&b.counters.length>1)?`<p class="sub">${b.counters.length} counters · ${b.closed} closed, ${b.open} open</p>`:''}</div>`;
+}
 function daySpendCard(doc,d){ const L=spRows(doc); const t={purchase:0,salary:0,expense:0}; L.forEach(x=>t[x.g]+=x.amount); const all=t.purchase+t.salary+t.expense;
   return `<div class="card wide expcard"><h2>Spends · ${esc(rpName(d))} <span class="n">${L.length} lines · ${rs(all)}</span></h2>
     <div class="expk">${['purchase','salary','expense'].map(k=>`<span><i style="background:${EXP_K[k][1]}"></i>${EXP_K[k][0]} <b>${rs(t[k])}</b></span>`).join('')}<span class="t">Total <b>${rs(all)}</b></span></div>
@@ -7377,7 +7401,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
      TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
-     TAB==='buy'?`<div class="grid">${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(DAY)}${drafts()}${payments()}</div>`:
+     TAB==='buy'?`<div class="grid">${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(DAY)}${drafts()}${payments()}</div>`:
      TAB==='patterns'?patterns():
      TAB==='lab'?SAFE(fcAccCard,'fcAccCard')()+lab():
      TAB==='similar'?`<div class="grid">${similar()}</div>`:
