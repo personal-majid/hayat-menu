@@ -24,7 +24,7 @@
 </style></head><body>
 <p class="sub"><a href="owner.html">‹ Owner app</a></p>
 <h1>🛠 Deploy service updates</h1>
-<p class="sub">New read-only additions to the shop-PC service: <b>daily opening / closing / cash / card / short balances</b>. Read-only — it cannot change the VMENU database. Open this page <b>on the shop PC</b> and follow the steps.</p>
+<p class="sub">New read-only additions to the shop-PC service: <b>day open / day close / month close balances</b> (opening, closing, cash, card, credit, short) and a <b>read-only database query tool</b> so the database can be analysed before we improve spends entry. <b>Read-only — it cannot change VMENU.</b> Open this page <b>on the shop PC</b> and follow the steps.</p>
 
 <div class="card">
 <h2>① Download the files</h2>
@@ -43,7 +43,14 @@
 </div>
 
 <div class="card">
-<h2>③ Apply and check</h2>
+<h2>③ Turn on the database query tool (one time)</h2>
+<p class="sub">Only needed for the query tool below — the balances work without it. Open <code>…\local-service\config.ini</code> in Notepad, paste these two lines at the end, Save:</p>
+<div class="mono" id="cfgblk">[remote]
+token = (type a password in ④ first)</div>
+</div>
+
+<div class="card">
+<h2>④ Apply and check</h2>
 <ol>
 <li>Double-click <code>local-service\daylog-now.bat</code>. It prints one line and closes (or just wait a minute — the task runs every minute).</li>
 <li>Double-click <code>local-service\daylog-status.bat</code> — it should say the task is <b>Ready</b> and “local vs Firebase” matches.</li>
@@ -52,13 +59,21 @@
 <p class="sub">Nothing to configure for balances. It only reads two VMENU tables (counter open/close and day open/close).</p>
 </div>
 
-<details class="card"><summary>Advanced · run a read-only database query (optional — you can ignore this)</summary>
-<p class="sub">For support only. Needs a one-time token set in <code>config.ini</code> under <code>[remote]</code> on the shop PC. Only SELECT/SHOW/DESCRIBE/EXPLAIN run; the login is read-only.</p>
-<p><input id="tok" placeholder="tool token (same as config.ini [remote] token)" style="max-width:420px"></p>
+<div class="card">
+<h2>⑤ Run a database query (read-only · for analysis)</h2>
+<p class="sub">Uses the token from steps ③/④. Only SELECT / SHOW / DESCRIBE / EXPLAIN run; the login is read-only, so nothing can change. Answers come back within a minute (the service checks every minute).</p>
+<p><input id="tok2" placeholder="tool password — type one, it saves here and fills the box in ③" style="max-width:460px"></p>
+<div class="chips" style="display:flex;gap:7px;flex-wrap:wrap;margin:6px 0">
+  <button class="g" data-q="SHOW TABLES">List tables</button>
+  <button class="g" data-q="SELECT table_name, table_rows, ROUND((data_length+index_length)/1048576,1) AS mb FROM information_schema.tables WHERE table_schema=DATABASE() ORDER BY data_length DESC LIMIT 40">Biggest tables</button>
+  <button class="g" data-q="SHOW COLUMNS FROM svr_inv_purchase_item_parent">Purchase header cols</button>
+  <button class="g" data-q="SHOW COLUMNS FROM svr_inv_purchase_item_details">Purchase line cols</button>
+  <button class="g" data-q="SELECT * FROM svr_counterstatusparent ORDER BY opentime DESC LIMIT 10">Last 10 day closes</button>
+</div>
 <textarea id="sql" placeholder="SELECT ... "></textarea>
 <p><button id="run">▶ Run</button> <span id="runst" class="sub"></span></p>
 <div id="out"></div>
-</details>
+</div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -119,9 +134,13 @@ async function fb(){ if(DB) return DB;
   const fs=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
   const a=app.getApps().length?app.getApp():app.initializeApp({apiKey:"AIzaSyA48aGGeEvg9lyVzeTX5fPIA21SrMZQPn8",authDomain:"h-menu.firebaseapp.com",projectId:"h-menu",storageBucket:"h-menu.firebasestorage.app"});
   DB={fs,db:fs.getFirestore(a)}; return DB; }
-$('tok').value=localStorage.getItem('hayat-dbq-token')||'';
+const tokEl=$('tok2'); tokEl.value=localStorage.getItem('hayat-dbq-token')||'';
+function cfgBlock(){ const el=$('cfgblk'); if(el) el.textContent='[remote]\ntoken = '+(tokEl.value.trim()||'(type a password in \u2464 first)'); }
+cfgBlock();
+tokEl.oninput=()=>{ localStorage.setItem('hayat-dbq-token',tokEl.value.trim()); cfgBlock(); };
+document.querySelectorAll('.chips button[data-q]').forEach(b=>b.onclick=()=>{ $('sql').value=b.dataset.q; });
 $('run').onclick=async()=>{
-  const sql=$('sql').value.trim(), tok=$('tok').value.trim(); if(!sql) return;
+  const sql=$('sql').value.trim(), tok=tokEl.value.trim(); if(!sql) return;
   if(!tok){ $('runst').innerHTML='<span class="bad">set the token first</span>'; return; }
   localStorage.setItem('hayat-dbq-token',tok);
   const {fs,db}=await fb(); const id='q'+Date.now().toString(36);
