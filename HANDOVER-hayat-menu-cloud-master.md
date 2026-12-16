@@ -74,6 +74,9 @@ Unauthenticated REST writes to Firestore succeeded (the 6 cashbook docs were wri
 - VMENU purchase pattern: one dummy supplier, heads as items, qty 1. Proposal: sync publishes VMENU item/supplier masters to a `vm_master` doc (needs shop PC deploy), then the cashier page offers the exact list.
 - Tests: t-r3.mjs (dish book, prep), t-pic.mjs (picture share), t-flow updated for the accordion.
 
+## What v452 changed (16 Dec 2026)
+- Grouping per Majid: King fish mandi → Mandi, Porotta + Chapati one group. Raw material used per day (`consumeCard`, `settings/consume`), salaries + fixed vs variable cost curve (`fvCard`). Weights still guessed: beef in non-mandi plates, king fish pieces per plate, Half/Qtr as ½/¼.
+
 ## Open items
 1. Material costs: most are still recipe estimates. Majid can type real costs in Dishes → Merge & costs; Menu profit gets better as he does.
 2. No merge groups saved yet. Suggested groups show on the Merge page; one tap saves them.
