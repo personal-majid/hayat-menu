@@ -594,7 +594,7 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 .shpdot{width:10px;height:10px;border-radius:50%;flex:none;background:#2e9d5b}.shpdot.q{background:#c0392b}.shpm{flex:1;min-width:0}.shpm small{opacity:.75;font-size:12px}.shpm .shps{display:block}.shpc{text-align:right;font-size:13px;line-height:1.35;flex:none;max-width:48%}
 [data-ck="newsCard"],[data-ck="trafficCard"],[data-ck="trfPage"],[data-ck="trfNextCard"],[data-ck="fxCard"],[data-ck="compPage"],[data-ck="calPage"],[data-ck="instaCard"],[data-ck="mvPage"],[data-ck="growthPage"]{--cx:var(--c-out)}
 [data-ck="alerts"],[data-ck="needsYou"],[data-ck="spMissCard"],[data-ck="spDupCard"],[data-ck="voids"]{--cx:var(--c-alert)}
-[data-ck="daySpendCard"],[data-ck="spMonthCards"],[data-ck="buyUse"],[data-ck="payments"],[data-ck="drafts"],[data-ck="cashCard"],[data-ck="balSheet"],[data-ck="spReco"]{--cx:var(--c-spend)}
+[data-ck="daySpendCard"],[data-ck="spMonthCards"],[data-ck="buyUse"],[data-ck="payments"],[data-ck="drafts"],[data-ck="cashCard"],[data-ck="balSheet"],[data-ck="spReco"],[data-ck="balFwd"]{--cx:var(--c-spend)}
 .card[data-ck]{border-left:3px solid var(--cx,var(--line))}
 .card[data-ck]>h2{color:color-mix(in srgb,var(--cx,var(--muted)) 78%,var(--text))}
 .lgcard{border-left:3px solid var(--c-floor)} .bigb{border-left:3px solid var(--c-sales);padding-left:8px;border-radius:4px}
@@ -953,7 +953,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v463';
+const BOARD='v464';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1097,7 +1097,7 @@ function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(
 function simpleMain(live){
   if(TAB==='days') return daysSimple();
   if(TAB==='items') return `<div class="pghead"><b>Dishes</b><span>${esc(rpName(DAY))}</span></div><div class="grid">${topDishes(15)}</div>`;
-  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div><div class="grid">${TAB==='buy'?(SAFE(spReco,'spReco')()+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+cashCard(DAY)}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
+  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div><div class="grid">${TAB==='buy'?(SAFE(spReco,'spReco')()+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(balFwd,'balFwd')()+cashCard(DAY)}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
   return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; loadPeriod(p[1],p[2],p[0]); });
@@ -6090,6 +6090,59 @@ function balSheet(from,to){
   </div>`;
 }
 
+
+function balFwd(){
+  if(!CASHHIST){ if(!CASHHIST_BUSY) setTimeout(loadCashHist,0); return ''; }
+  const known=[]; for(let i=0;i<50;i++){ const d=addDays(bizToday(),-i); const r=balDay(d); if(r&&r.total!=null) known.push(Object.assign({d},r)); }
+  if(known.length<6) return '';
+  known.reverse();
+  const last=known[known.length-1], B0=last.total, D0=last.d;
+  const exps=known.slice(-21).map(r=>r.spent).filter(v=>v>0).sort((a,b)=>a-b);
+  const trim=a=>{ if(a.length<4) return a.reduce((n,v)=>n+v,0)/(a.length||1); const c=Math.floor(a.length*0.1); const b=a.slice(c,a.length-c); return b.reduce((n,v)=>n+v,0)/b.length; };
+  const texp=exps.length?Math.round(trim(exps)):55000;
+  const gps=known.slice(-14).map(r=>r.gpay).filter(v=>v!=null).sort((a,b)=>a-b);
+  const gpayLvl=gps.length?gps[Math.floor(gps.length/2)]:60000;
+  const nets=[]; for(let i=1;i<known.length;i++){ const dn=known[i].total-known[i-1].total; if(Math.abs(dn)<150000) nets.push(dn); }
+  const mn=nets.length?nets.reduce((n,v)=>n+v,0)/nets.length:0;
+  const sd=nets.length>1?Math.sqrt(nets.reduce((n,v)=>n+(v-mn)*(v-mn),0)/(nets.length-1)):15000;
+  const fwd=[]; let T=B0;
+  for(let i=1;i<=14;i++){ const d=addDays(D0,i); let sales=0; try{ sales=(fcModel(d).plan||0)+(preFor(d).add||0); }catch(e){ sales=0; } const net=sales-texp; T+=net; fwd.push({d,sales:Math.round(sales),exp:texp,net:Math.round(net),total:Math.round(T),cash:Math.round(T-gpayLvl),band:Math.round(sd*Math.sqrt(i))}); }
+  const d7=fwd[6]||fwd[fwd.length-1], d14=fwd[13]||fwd[fwd.length-1];
+  const netDay=Math.round(mn);
+  // chart: last 10 known (solid) + 14 fwd (dashed) with band
+  const hist=known.slice(-10).map(r=>({x:r.d,v:r.total,f:false}));
+  const line=hist.concat(fwd.map(r=>({x:r.d,v:r.total,f:true,band:r.band})));
+  const W=320,H=96,PX=4,PT=8,PB=14;
+  const vals=line.map(p=>p.v).concat(fwd.map(r=>r.total+r.band)).concat(fwd.map(r=>r.total-r.band));
+  const lo=Math.min(...vals), hi=Math.max(...vals), rg=(hi-lo)||1;
+  const X=i=>PX+i*(W-2*PX)/(line.length-1), Y=v=>PT+(1-(v-lo)/rg)*(H-PT-PB);
+  const solid=line.filter(p=>!p.f), joinIdx=solid.length-1;
+  const sPath=line.map((p,i)=>i<=joinIdx?(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1):'').join(' ').trim();
+  const dPath=line.map((p,i)=>i>=joinIdx?(i===joinIdx?'M':'L')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1):'').join(' ').trim();
+  const bTop=fwd.map((r,i)=>(i?'L':'M')+X(joinIdx+1+i).toFixed(1)+' '+Y(r.total+r.band).toFixed(1)).join(' ');
+  const bBot=fwd.map((r,i)=>'L'+X(joinIdx+1+i).toFixed(1)+' '+Y(r.total-r.band).toFixed(1)).reverse().join(' ');
+  const band=`M${X(joinIdx).toFixed(1)} ${Y(B0).toFixed(1)} ${bTop} ${bBot} Z`;
+  const chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:104px;margin:6px 0 2px">
+    <path d="${band}" fill="var(--pri,#0a7)" opacity=".12"/>
+    <path d="${sPath}" fill="none" stroke="var(--pri,#0a7)" stroke-width="2"/>
+    <path d="${dPath}" fill="none" stroke="var(--pri,#0a7)" stroke-width="2" stroke-dasharray="4 3" opacity=".8"/>
+    <text x="2" y="10" font-size="9" fill="var(--muted)">Balance &mdash; solid = so far, dashed = forecast</text>
+    <text x="${(W-2)}" y="${Math.max(10,Y(d14.total)-3).toFixed(0)}" text-anchor="end" font-size="9" fill="var(--muted)">${rs(d14.total)}</text>
+  </svg>`;
+  return `<div class="card wide" data-ck="balFwd"><h2>&#128302; Balance forecast</h2>
+    <div class="note" style="margin:-2px 0 6px">What you&rsquo;ll be holding if sales run as forecast and you keep banking as little as now. From the ${dmy(D0)} close of ${rs(B0)}.</div>
+    <div class="kpis balk">
+      <div class="k"><small>In 7 days (${dmy(d7.d)})</small><b>${rs(d7.total)}</b><small>&plusmn;${rs(d7.band)}</small></div>
+      <div class="k"><small>In 14 days (${dmy(d14.d)})</small><b>${rs(d14.total)}</b><small>&plusmn;${rs(d14.band)}</small></div>
+      <div class="k"><small>Piling up</small><b style="color:${netDay<0?'var(--dn,#c33)':'var(--up,#2a7)'}">${(netDay>0?'+':'')+rs(netDay)}/day</b><small>sales &minus; spends</small></div>
+      <div class="k"><small>Usual spend</small><b>${rs(texp)}/day</b><small>last 21 days</small></div>
+    </div>
+    ${chart}
+    <div class="scroll"><table class="itw nostack"><thead><tr><th>Day</th><th class="r">Forecast sales</th><th class="r">Usual spend</th><th class="r">Net</th><th class="r">Balance</th><th class="r">of which cash</th></tr></thead><tbody>${fwd.map(r=>`<tr><td><b>${dmy(r.d)}</b></td><td class="r">${rs(r.sales)}</td><td class="r">${rs(r.exp)}</td><td class="r" style="color:${r.net<0?'var(--dn,#c33)':'var(--up,#2a7)'}">${(r.net>0?'+':'')+rs(r.net)}</td><td class="r"><b>${rs(r.total)}</b></td><td class="r">${rs(r.cash)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="note" style="margin-top:6px">GPay held stays around <b>${rs(gpayLvl)}</b> (it gets swept to the bank, so it moves in a band) &mdash; the growth piles up as <b>cash</b>. This assumes you don&rsquo;t bank cash; every ₹1 you deposit lowers the drawer by ₹1. Spends taken as the usual ${rs(texp)}/day.</div>
+  </div>`;
+}
+
 function spReco(){
   if(!CASHHIST){ if(!CASHHIST_BUSY) setTimeout(loadCashHist,0); return ''; }
   const ds=Object.keys(CASHHIST).sort();
@@ -6374,7 +6427,7 @@ function period(){
     const dayKeys=Object.keys(sp.byDay).sort().reverse();
     const dayCard=`<div class="card wide"><h2>Spend · day by day <span class="n">tap a day to open it</span></h2>${dayKeys.map(dk=>{ const L=sp.byDay[dk]; const t=L.reduce((n,x)=>n+x.v,0); return `<details class="dd"><summary><span>${dk}</span><small>${L.length} lines</small><b>${rs(t)}</b></summary><table><tr><th>Item</th><th class="m">Category</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate</th><th class="r">Total</th><th class="m">By</th></tr>${L.sort((a,b)=>b.v-a.v).map(x=>`<tr><td>${esc(x.n)}</td><td class="m">${esc(x.cat)}</td><td class="r">${x.q}</td><td>${esc(x.unit)}</td><td class="r">${rs(x.cost)}</td><td class="r"><b>${rs(x.v)}</b></td><td class="m">${esc(x.by)}</td></tr>`).join('')}</table></details>`; }).join('')||'<div class="note">No purchase lines in this span.</div>'}</div>`;
     body=SAFE(spReco,'spReco')()+SAFE(spMissCard,'spMissCard')(PER.from,PER.to)+expDaily(pay,P,sp)+SAFE(buyUse,'buyUse')(S,PER.from,PER.to)+spDupCard()+spendExplorer(sp)+salaryCard(pay,P,sp)+spCompare(sp)+(Object.keys(partyBy).length>1?mini('Expenses · by who was paid',partyBy):'');   /* discounts live on People */ }
-  else if(PTAB==='cash') body=SAFE(balSheet,'balSheet')(PER.from,PER.to)+cashPeriod();
+  else if(PTAB==='cash') body=SAFE(balSheet,'balSheet')(PER.from,PER.to)+SAFE(balFwd,'balFwd')()+cashPeriod();
   else body=mini('Voids · by person',voidBy)+voidCard;
   return bar+perAvg(S,prev)+k+tabs+`<div class="grid">${body}</div>`;
 }
@@ -7521,7 +7574,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='around'?aroundPage():
      TAB==='comp'?`<div class="grid">${SAFE(compPage,'compPage')()}</div>`:
      TAB==='gbiz'?`<div class="grid">${SAFE(gbPage,'gbPage')()}</div>`:
-     TAB==='cash'?`<div class="grid">${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(cbCard,'cbCard')(true)}${cashCard(DAY)}${payments()}</div>`:itemsPage())+
+     TAB==='cash'?`<div class="grid">${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${cashCard(DAY)}${payments()}</div>`:itemsPage())+
     (DOC?`<div class="note">Day log ${esc(DOC.updatedAt||'')} · ${DOC.count||0} records · shop PC sends changes every minute · app ${BOARD}</div>`:`<div class="note">No bills today yet · board ${BOARD}</div>`);
   document.documentElement.style.setProperty('--toph',(document.querySelector('.top')||{offsetHeight:52}).offsetHeight+'px');
   { const to=$('tmOpen'); if(to) to.onclick=e=>{ e.preventDefault(); TMR.open=!TMR.open; tmSave(); render(); }; const tdo=$('tdOpen'); if(tdo) tdo.onclick=e=>{ e.preventDefault(); TMR.topen=!TMR.topen; tmSave(); render(); }; $$('[data-tmf]').forEach(b=>b.onclick=()=>{ TMR.f=b.dataset.tmf; tmSave(); render(); }); $$('[data-tmn]').forEach(b=>b.onclick=()=>{ TMR.n=+b.dataset.tmn; tmSave(); render(); }); }
