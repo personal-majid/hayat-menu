@@ -86,7 +86,11 @@ public class PhoneService extends Service {
     HandlerThread t = new HandlerThread("hayat-sync"); t.start();
     work = new Handler(t.getLooper());
     NotificationManager nm = getSystemService(NotificationManager.class);
-    nm.createNotificationChannel(new NotificationChannel(CH, "Shop phone log", NotificationManager.IMPORTANCE_LOW));
+    // v456 dining phones: the lowest-priority channel (no sound, no status-bar icon, no app badge). Android still
+    // requires a foreground-service notification, but IMPORTANCE_MIN keeps it collapsed and off the status bar.
+    int imp = dining() ? NotificationManager.IMPORTANCE_MIN : NotificationManager.IMPORTANCE_LOW;
+    NotificationChannel ch = new NotificationChannel(CH, "Shop phone log", imp);
+    ch.setShowBadge(false); nm.createNotificationChannel(ch);
     ContentObserver ob = new ContentObserver(main) { @Override public void onChange(boolean self) { soon(3000); } };
     try { getContentResolver().registerContentObserver(CallLog.Calls.CONTENT_URI, true, ob); } catch (Exception ignore) { }
     // v450: Hayat Phones no longer reads SMS; v455 Hayat Cashier does (and new camera photos)
@@ -128,10 +132,12 @@ public class PhoneService extends Service {
     String t = recording ? "🎙 Recording table talk (order app open)" : (App.CASH ? "Logging calls, SMS, notifications and bill photos" : "Logging calls and notifications");
     String x = "Hayat · " + st.s("name", "phone");
     if (dining() && !micOk) x += " · open the app once to turn the mic on";
-    if (Upd.waiting(this)) x += " · ⬆ update ready: open the app";
+    if (!dining() && Upd.waiting(this)) x += " · ⬆ update ready: open the app";   // v456: no update prompt on dining phones
     PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-    return new Notification.Builder(this, CH).setContentTitle(t).setContentText(x)
-        .setSmallIcon(android.R.drawable.stat_sys_phone_call).setOngoing(true).setContentIntent(pi).build();
+    Notification.Builder nb = new Notification.Builder(this, CH).setContentTitle(t).setContentText(x)
+        .setSmallIcon(android.R.drawable.stat_sys_phone_call).setOngoing(true).setContentIntent(pi);
+    if (dining()) nb.setPriority(Notification.PRIORITY_MIN);   // v456: keep it off the status bar
+    return nb.build();
   }
 
   private void refreshNote() { try { getSystemService(NotificationManager.class).notify(NOTE, note()); } catch (Exception ignore) { } }

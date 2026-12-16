@@ -1866,3 +1866,9 @@ Majid's round 2 (thread "Owner page e2e review and rebuild"). Block `/* ===== v4
 - hayat-phones worker: table photos(dev,id,at,name,sz,got); /photo (device token) stores KV ph/<dev>/<id> for PHOTO_TTL 30 days (skips duplicates); /owner/photos?from&to (list), /owner/photo?dev&id (jpeg). phones.html tab 📷 Photos (day bar, grid, tap = full screen, ⬇ Save).
 - Build: assembleFullDebug + assembleCashierDebug; apk/hayat-cashier.apk + apk/cashier-version.json next to hayat-phones.apk (same version code); release phones-latest carries both. apk.html: gold "Hayat Cashier" download card with the GPay warning.
 - Not built yet: turning a bill photo into a spend (stock.html import) - next step once photos arrive.
+
+## v456 — dining phones: friendly screen, quiet notification, no update prompts
+- Majid, 16 Dec: dining area shows "Welcome to Hayat Restaurant" + menu + coming soon (not the technical log UI); no status-bar icon / badge; few updates.
+- PhoneService: dining() uses a lowest-priority notification channel (IMPORTANCE_MIN, setShowBadge(false), PRIORITY_MIN) so the ongoing foreground notice stays off the status bar and the app icon carries no badge (Android still requires one foreground-service notification). No "update ready" line on dining phones.
+- MainActivity.drawWelcome(): a paired dining phone shows "Welcome to Hayat Restaurant · Fish & Mandi", "🍽 View our menu" (opens the menu site), "More coming soon". Opening the app still turns the mic on (onResume → PhoneService.start). The owner reaches the technical setup by tapping the title 5 times (diningAdmin).
+- Remote "Open the phone screen" needs the robot (accessibility); dining and cashier phones do not have it, so use 🎙 Listen (audio + text) on them, not screen view.

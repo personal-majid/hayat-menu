@@ -117,6 +117,20 @@ public class MainActivity extends Activity {
     catch (Exception e) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
   }
 
+  private boolean diningAdmin = false;
+  private int titleTaps = 0;
+
+  /** v456: the dining-phone screen customers see. */
+  private void drawWelcome(Store st) {
+    TextView tt = text("Welcome to Hayat Restaurant", 26, true, INK);
+    tt.setGravity(Gravity.CENTER);
+    tt.setOnClickListener(v -> { if (++titleTaps >= 5) { diningAdmin = true; titleTaps = 0; draw(); } });
+    TextView sub = text("Fish & Mandi", 16, false, MUTE); sub.setGravity(Gravity.CENTER);
+    Button menu = button("🍽  View our menu", v -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://personal-majid.github.io/hayat-menu/"))); } catch (Exception e) { msg = e.getMessage(); } });
+    menu.setTextSize(19);
+    TextView soon = text("More coming soon", 16, true, MUTE); soon.setGravity(Gravity.CENTER); soon.setPadding(0, dp(24), 0, dp(6));
+  }
+
   private void draw() {
     // do not redraw while someone types the code
     View f = getCurrentFocus();
@@ -144,6 +158,11 @@ public class MainActivity extends Activity {
     }
 
     boolean dining = "dining".equals(st.role());
+    // v456: a dining phone shows a friendly restaurant screen, not the technical log UI. Opening the app
+    // still turns the mic on (onResume → PhoneService.start). The owner reaches the setup by tapping the
+    // welcome title five times.
+    if (dining && !diningAdmin) { drawWelcome(st); return; }
+
     text(st.s("name", "") + " · " + roleName(st.role()), 18, true, INK);
     String last = PhoneService.lastSync == 0 ? "not sent yet" : "last sent " + new SimpleDateFormat("h:mm a", Locale.US).format(new Date(PhoneService.lastSync));
     text("Log: " + PhoneService.state + " · " + last + " · " + st.waiting() + " waiting" + (dining ? " · " + Store.clips(this).size() + " talk pieces waiting" : ""), 14, false, MUTE);
