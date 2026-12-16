@@ -89,7 +89,7 @@ public class PhoneService extends Service {
     nm.createNotificationChannel(new NotificationChannel(CH, "Shop phone log", NotificationManager.IMPORTANCE_LOW));
     ContentObserver ob = new ContentObserver(main) { @Override public void onChange(boolean self) { soon(3000); } };
     try { getContentResolver().registerContentObserver(CallLog.Calls.CONTENT_URI, true, ob); } catch (Exception ignore) { }
-    try { getContentResolver().registerContentObserver(Uri.parse("content://sms"), true, ob); } catch (Exception ignore) { }
+    // v450: SMS is no longer read (no READ_SMS permission)
     main.post(tick);
   }
 
@@ -121,7 +121,7 @@ public class PhoneService extends Service {
 
   private Notification note() {
     Store st = Store.get(this);
-    String t = recording ? "🎙 Recording table talk (order app open)" : "Logging calls, SMS and notifications";
+    String t = recording ? "🎙 Recording table talk (order app open)" : "Logging calls and notifications";
     String x = "Hayat · " + st.s("name", "phone");
     if (dining() && !micOk) x += " · open the app once to turn the mic on";
     if (Upd.waiting(this)) x += " · ⬆ update ready: open the app";

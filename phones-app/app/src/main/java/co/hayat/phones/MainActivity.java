@@ -156,7 +156,6 @@ public class MainActivity extends Activity {
     nextBox();
     text("Android must allow these (once):", 16, true, INK);
     row("Call log (who called, missed calls)", has(Manifest.permission.READ_CALL_LOG), "Allow", v -> ask(Manifest.permission.READ_CALL_LOG));
-    row("SMS", has(Manifest.permission.READ_SMS), "Allow", v -> { if (tries.getOrDefault("sms1", 0) == 0) { tries.put("sms1", 1); ask(Manifest.permission.READ_SMS); } else guideSms(); });
     row("Contacts (is the number saved?)", has(Manifest.permission.READ_CONTACTS), "Allow", v -> ask(Manifest.permission.READ_CONTACTS));
     if (Build.VERSION.SDK_INT >= 33) row("Show its own notification", has(Manifest.permission.POST_NOTIFICATIONS), "Allow", v -> ask(Manifest.permission.POST_NOTIFICATIONS));
     row("Read notifications (WhatsApp orders)", notesOn(this), "How", v -> guideNotes());
@@ -274,7 +273,7 @@ public class MainActivity extends Activity {
   private void nextBox() {
     String t = null, steps = null, lab = null; Runnable go = null;
     String[] mp = missingPerms();
-    if (mp.length > 0) { t = "Next: allow SMS, call log, contacts"; steps = smsSteps(); lab = "Open App info"; go = () -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); }
+    if (mp.length > 0) { t = "Next: allow call log, contacts"; steps = smsSteps(); lab = "Open App info"; go = () -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); }
     else if (!notesOn(this)) { t = "Next: notification access"; steps = notesSteps(); lab = "Open notification access"; go = () -> open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false); }
     else if (!Robot.on()) { t = "Next: remote control (robot)"; steps = robotSteps(); lab = "Open Accessibility"; go = () -> open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false); }
     else if (!batteryOk()) { t = "Next: keep running (battery)"; steps = "1. Tap the button.\n2. Tap Allow.\n3. Then tap 📖 How this app runs below for your phone's battery steps."; lab = "Allow"; go = () -> open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true); }
@@ -296,11 +295,11 @@ public class MainActivity extends Activity {
         + "B. TURN ON\n1. Tap \"Open notification access\".\n2. Find \"Hayat Phones\" in the list and switch it ON.\n3. Tap Allow on the warning.\n4. Press Back to come back here.\n\n"
         + (brand().contains("samsung") ? "By hand on Samsung: Settings → Notifications → Advanced settings → Notification access." : "By hand: Settings → Apps → Special app access → Notification access."); }
   private String smsSteps() { return "If Android said \"denied access to SMS\", that is its lock for apps not from the Play Store.\n\n" + UNLOCK
-        + "B. ALLOW\n1. Tap \"Open App info\".\n2. Tap Permissions.\n3. SMS → Allow. Call logs → Allow. Contacts → Allow. Notifications → Allow.\n4. Press Back to come back here."; }
+        + "B. ALLOW\n1. Tap \"Open App info\".\n2. Tap Permissions.\n3. Call logs → Allow. Contacts → Allow. Notifications → Allow.\n4. Press Back to come back here."; }
 
   void guideRobot() { guide("Turn on remote control (robot)", robotSteps(), "Open Accessibility", () -> open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false)); }
   void guideNotes() { guide("Allow notification access", notesSteps(), "Open notification access", () -> open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false)); }
-  void guideSms() { guide("Allow SMS and call log", smsSteps(), "Open App info", () -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true)); }
+  void guideSms() { guide("Allow call log and contacts", smsSteps(), "Open App info", () -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true)); }
 
   /* ---------- set-up wizard: opens each setting Android needs, one after another ---------- */
   private boolean wiz = false;
@@ -309,7 +308,7 @@ public class MainActivity extends Activity {
 
   private String[] missingPerms() {
     java.util.ArrayList<String> L = new java.util.ArrayList<>();
-    L.add(Manifest.permission.READ_CALL_LOG); L.add(Manifest.permission.READ_SMS); L.add(Manifest.permission.READ_CONTACTS);
+    L.add(Manifest.permission.READ_CALL_LOG); L.add(Manifest.permission.READ_CONTACTS);
     if (Build.VERSION.SDK_INT >= 33) L.add(Manifest.permission.POST_NOTIFICATIONS);
     L.add(Manifest.permission.RECORD_AUDIO);   // v444: every phone, so the owner can listen live on any of them
     java.util.ArrayList<String> out = new java.util.ArrayList<>();
@@ -334,7 +333,7 @@ public class MainActivity extends Activity {
     String[] mp = missingPerms();
     if (mp.length > 0 && tries.getOrDefault("perms", 0) == 1 && tryStep("perms")) {   // refused straight away (e.g. "App was denied access to SMS"): Android's restricted-settings lock
       guideSms(); return; }
-    if (mp.length > 0 && tryStep("perms")) { say("Tap Allow on each question (calls, SMS, contacts, notifications)."); requestPermissions(mp, 7); return; }
+    if (mp.length > 0 && tryStep("perms")) { say("Tap Allow on each question (calls, contacts, notifications)."); requestPermissions(mp, 7); return; }
     if (!notesOn(this) && tryStep("notes")) {
       guideNotes(); return; }
     if (!batteryOk() && tryStep("battery")) { say("Tap Allow so Android never stops Hayat Phones."); open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true); return; }

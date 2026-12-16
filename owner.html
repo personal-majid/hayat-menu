@@ -901,7 +901,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v448';
+const BOARD='v450';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5277,7 +5277,7 @@ function shpCard(){ const tok=localStorage.getItem('hayat-phones-own');
   const never=new Set(); C.forEach((c,i)=>{ if(c.type!=='missed'&&c.type!=='rejected') return; const k=n10(c.num); if(!k) return;
     for(let j=i+1;j<C.length;j++){ const x=C[j]; if(n10(x.num)!==k) continue; if(x.type==='out'||(x.type==='in'&&x.dur>0)) return; } never.add(c); });
   const nv={}; never.forEach(c=>{ const k=n10(c.num); if(!nv[k]||nv[k].at<c.at) nv[k]=c; });   /* one per number: the last missed ring */
-  const P=['calls','sms','contacts','notes','files','admin'];
+  const P=['calls','contacts','notes','files','admin'];
   let tIn=0,tA=0,tM=0; const rows=SHP.devs.map(d=>{ const b=d.hb||{}, quiet=!d.seen||Date.now()-d.seen>15*60000, X=C.filter(c=>c.dev===d.id&&c.type!=='out'), a=X.filter(c=>c.type==='in'||c.type==='elsewhere').length, m=X.length-a, nb=Object.values(nv).filter(c=>c.dev===d.id).length;
       tIn+=X.length; tA+=a; tM+=m; const off=P.concat(d.role==='dining'?['mic','usage']:[]).filter(k=>b[k]===false||b[k]==null).length;
       return `<a class="shprow" href="phones.html"><span class="shpdot ${quiet?'q':'on'}"></span><span class="shpm"><b>${esc(d.name)}</b> <small>${SHP_ROLE[d.role]||esc(d.role||'')}</small>

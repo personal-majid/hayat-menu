@@ -1821,3 +1821,9 @@ What that means, and what to say if it comes up:
 - Hayat Phones: AudioSource.MIC + AutomaticGainControl when available; voiced = louder than 3x the room's learnt hum (floor), min 40 live / 120 otherwise; live sends every 8-s piece with 2+ voiced frames, rush recording keeps 30-s pieces with ~2 s of speech; boost() raises each piece to ~70% full scale (max x12) before sending.
 - Worker talk(): a piece with no words or only Whisper's silence guesses (Thank you / Thanks for watching / you / bye / ...) is not stored (minutes still counted). Phones page "very quiet" hint now under 40.
 - v449 (worker only): Whisper result in any language other than en/ml/hi/bn/ur is read again with language 'ml' (Malayalam came back as Korean "Ariyo, Ariyo"). Real vivo test 16 Dec 4:01-4:02 am after the v448 mic fix: 4 lines in 40 s of talk, loudness ~200 (was 18-115). Live starts at the phone's NEXT check-in (up to ~2 min after Start).
+
+## v450 — no SMS in Hayat Phones (Google Pay)
+- Majid, 16 Dec: Google Pay was blocked on the vivo (YONO still worked); the cashier needs GPay; he suspects SMS and asked to keep notifications and drop SMS, pushed without a reinstall.
+- Hayat Phones: READ_SMS removed from the manifest (an update that drops a permission takes it away on the phone), no SMS row / wizard step / content observer; Collect.sms() returns 0 without the permission; notification text "Logging calls and notifications". Pushed as an app update (cmd update), not a reinstall.
+- phones.html health ticks and owner Shop phones card no longer list SMS as missing. Old SMS rows stay on the server (Messages → SMS).
+- Other things GPay may object to, not changed: remote control (Accessibility), Play Protect off, device admin, developer options. Never hide them from GPay.
