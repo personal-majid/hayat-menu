@@ -462,7 +462,7 @@ function pgPhones(){
       <div class="sub">${esc(b.model||'')} ${b.android?'· Android '+esc(b.android):''} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.bat!=null?' · battery '+b.bat+'%':''}${b.wait?` · ${b.wait} waiting to send`:''}</div>
       <div style="margin:6px 0">${tick(b.calls,'calls')}${tick(b.contacts,'contacts')}${tick(b.notes,'notifications')}${d.role==='dining'?tick(b.mic,'mic')+tick(b.usage,'app usage')+tick(b.micOk,'mic running'):''}${tick(b.files,'all files')}${tick(b.admin,'uninstall blocked')}</div>
       ${b.err?`<div class="sub bad">⚠ ${esc(b.err)}</div>`:''}
-      ${old?'<div class="sub bad">Not heard from for a while: phone off, no internet, or the battery saver stopped the app. Open Hayat Phones on it.</div>':''}`;
+      ${old?'<div class="sub bad">Not heard from for a while: phone off, no internet, or the battery saver stopped the app. Open the Hayat app on it (tap its icon), and set its battery to Unrestricted.</div>':''}`;
     if(d.role==='dining'){
       const apps=(b.apps||[]).slice().sort((p,q)=>p.n.localeCompare(q.n));
       const keep=c.keep&&c.keep>Date.now();

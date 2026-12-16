@@ -12,28 +12,38 @@ ol{padding-left:20px}li{margin:8px 0}.card{background:#fffaf0;border:1px solid #
 code{background:#efe6d3;padding:1px 5px;border-radius:5px}
 #qr img{width:200px;height:200px;background:#fff;padding:8px;border-radius:10px}
 </style></head><body><main>
-<h1>📲 Hayat Phones</h1>
-<div class="sub">The shop-phone app (Android) for order-taking (delivery orders) and dining phones. The owner picks which on the 📞 Phones page.</div>
-<a class="big" id="dl" href="apk/hayat-phones.apk" download="hayat-phones.apk" type="application/vnd.android.package-archive">⬇ Download the app</a>
+<h1>📲 Install the Hayat app</h1>
+<div class="sub">Pick the one that matches the phone. They look similar once open, so choose carefully here.</div>
+
+<div class="card" style="border:2px solid #8a6d1a">
+<b style="font-size:17px">💰 Cashier / payment phone → Hayat Cashier</b>
+<div class="sub" style="text-align:left;margin:6px 0">Reads SMS, bank &amp; UPI notifications, call logs, contacts, and photos of bills. <b>No microphone, no remote control</b> — so <b>Google Pay and bank apps keep working</b>. Use this on any phone that takes payments.</div>
+<a class="big" id="dl" href="apk/hayat-cashier.apk" download="hayat-cashier.apk" type="application/vnd.android.package-archive" style="background:#8a6d1a">⬇ Download Hayat Cashier</a>
+</div>
+
+<div class="card">
+<b style="font-size:17px">🍽 Dining or order-taking phone → Hayat Phones</b>
+<div class="sub" style="text-align:left;margin:6px 0">Everything above <b>plus</b> table-talk microphone and remote screen help. <b>Do NOT install this on a phone that makes payments</b> — Google Pay blocks payments while its remote control is on.</div>
+<a class="big" href="apk/hayat-phones.apk" download="hayat-phones.apk" type="application/vnd.android.package-archive">⬇ Download Hayat Phones</a>
+</div>
 <div class="v" id="ver">Android 8 or newer</div>
-<div class="card" style="border-color:#c9a227"><b>💰 Cashier phone: use Hayat Cashier instead</b>
-<div class="sub" style="text-align:left;margin:6px 0">Reads SMS, notifications, calls, contacts and new camera photos (bills). No remote control, no microphone, no "Block uninstall" — so Google Pay and bank apps keep working on that phone.</div>
-<a class="big" href="apk/hayat-cashier.apk" download="hayat-cashier.apk" type="application/vnd.android.package-archive" style="background:#8a6d1a">⬇ Download Hayat Cashier</a>
-<div class="sub" style="text-align:left">Never install Hayat Phones on the cashier phone, and never turn on its remote control there: Google Pay blocks payments while it is on.</div></div>
+
 <div class="card"><b>Install</b><ol>
-<li>Tap <b>Download the app</b>. If Chrome warns about the file, tap <b>Download anyway</b>.</li>
-<li>Tap the download (or Files → Downloads → <code>hayat-phones.apk</code>) → <b>Install</b>. If Android asks, allow <b>Install unknown apps</b> for Chrome, press Back, then Install again.</li>
-<li><b>“App blocked to protect your device”?</b> In India Google Play Protect blocks apps installed from a browser or file manager when they read SMS, notifications or use accessibility — Hayat Phones does all three. Install it from the owner's PC over a USB cable instead (offline installs are allowed): ask Majid / see INSTALL-PHONE on the PC.</li>
-<li>Already have an older Hayat Phones that will not update? In the app tap <b>Allow uninstall again</b>, remove it, then install this one.</li></ol></div>
+<li>Tap the download button for your phone above. If Chrome warns, tap <b>Download anyway</b>.</li>
+<li>Open the downloaded file (or Files → Downloads) → <b>Install</b>. If Android asks, allow <b>Install unknown apps</b> for Chrome, press Back, then Install again.</li>
+<li><b>“App blocked to protect your device” / Play Protect?</b> Play Store → your picture → <b>Play Protect</b> → ⚙ → turn <b>Scan apps</b> off for a minute, install, then turn it back on.</li>
+<li><b>Replacing an old app?</b> Uninstall the old one first (hold its icon → Uninstall). If Uninstall is greyed out, open the app → <b>Allow uninstall again</b>, then uninstall.</li>
+</ol></div>
 <div class="card"><b>Set up</b><ol>
-<li>Open Hayat Phones. No code: it connects by itself and shows up on the owner's <b>📞 Phones → Phones &amp; setup</b> page within a minute. The owner taps what it is for there.</li>
-<li>The app opens each setting it needs, one after another, and says what to tap. Allow it and press <b>Back</b> to go to the next.</li>
+<li>Open the app. No code — it connects by itself and shows on the owner's <b>📞 Phones → Phones &amp; setup</b> page within a minute, where you tap what it is for.</li>
+<li>Allow each thing it asks for (Hayat Cashier: SMS, calls, contacts, notifications, photos). Press <b>Back</b> after each.</li>
 <li>Android 13+: if a screen is grey or says “Restricted setting”: App info → <b>⋮</b> (top right) → <b>Allow restricted settings</b> → Back.</li>
-<li>At the end tap <b>📖 How this app runs</b> and do the battery steps for that phone.</li></ol></div>
+<li><b>Set battery to Unrestricted</b> (App info → Battery) so Android never stops it — otherwise it goes quiet and the owner page shows stale info.</li>
+</ol></div>
 <div class="card"><b>On a computer?</b> Scan this with the phone:<div id="qr"></div></div>
 <script src="assets/qr.js"></script>
 <script>
-(function(){ var u=document.getElementById('dl').href;
+(function(){
   try{ document.getElementById('qr').innerHTML='<img alt="QR" src="'+window.qrSvg(location.href.split('?')[0],200)+'">'; }catch(e){}
   fetch('apk/phones-version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     document.getElementById('ver').textContent='Version '+j.name+' · built '+new Date(j.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' · Android 8 or newer';
