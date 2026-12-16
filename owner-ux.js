@@ -145,7 +145,7 @@
       c.classList.toggle('uxhid', L.hide.indexOf(k) >= 0);
     });
     /* v377: on Sales, Sales by hour → Running total → Sales trend is FIXED (Majid). No saved arrangement or auto order may change it. */
-    var FIX = { hourly: -30, runLine: -20, chRun: -20, noticeCard: -18, bigBills: -17, trendNow: -15, stCard: -10, hourMap: -9, svsCard: -8, cbCard: -7, dgMini: -6, discounts: 10, likeCard: 11, dayMatrix: 12, breakdown: 13, closures: 14, waiters: 15, upsell: 16, voids: 17, riskCard: 18 };   /* v450 (Majid, 16 Dec): What to notice up, every graph before the number tables */   /* v426: big bills right under the running total */   /* v379: Trending leads Sales (Majid OK'd the mock, 1 Dec) */
+    var FIX = { hourly: -30, runLine: -20, chRun: -20, noticeCard: -18, bigBills: -17, trendNow: -15, stCard: -10, hourMap: -9, trendCard: -8, svsCard: -7, cbCard: -6, dgMini: -5, sumCard: 9, discounts: 10, likeCard: 11, dayMatrix: 12, breakdown: 13, closures: 14, waiters: 15, upsell: 16, voids: 17, cxCard: 16, riskCard: 18 };   /* v450 (Majid, 16 Dec): What to notice up, every graph before the number tables */   /* v426: big bills right under the running total */   /* v379: Trending leads Sales (Majid OK'd the mock, 1 Dec) */
     if(/(^|\/)sales$/.test(page)) list.forEach(function(c){ if(FIX[c.__uxk] != null){ c.style.order = String(FIX[c.__uxk]); c.classList.remove('uxmoved'); } });
     /* v396 (Majid, 3 Dec): on Live, Next customer leads and Demand ahead follows the last-order boxes - no arrangement moves them */
     var FIXL = { alerts: -50, nextCust: -40 };

@@ -44,8 +44,9 @@ label.f{display:grid;gap:3px;font-size:13px;color:var(--muted);font-weight:600}
 .pm{display:flex;gap:6px} .pm button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px;font:700 15px "Jost",sans-serif;color:var(--ink);cursor:pointer}
 .pm button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .el{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.hd{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:6px 0} .hd summary{display:flex;justify-content:space-between;cursor:pointer;font-weight:600} .hd.bad summary b{color:#a5281b} .hd.ok summary b{color:#1f7a3a} .hd .ln{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:2px 0} .hd .ln.t{border-top:1px solid var(--line);margin-top:3px;padding-top:5px} .hd .btn{margin-top:6px} .units button{padding:7px 12px} .catpick summary{cursor:pointer;margin:6px 0;font-size:14px} .catpick[open] summary{margin-bottom:6px} .unitp{margin:4px 0}
 .el small{display:block;color:var(--muted);font-size:12.5px} .el .x{border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
-.tot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px} .tot div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--muted)} .tot b{display:block;font-size:19px;color:var(--ink)}
+.tot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px} .tot div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--muted)} .tot b{display:block;font-size:19px;color:var(--ink)} .tot b{white-space:nowrap;font-size:clamp(14px,4.6vw,22px)}
 table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:left} th{font-size:12px;color:var(--muted);font-weight:600} .r{text-align:right}
 .dn{color:var(--bad);font-weight:700} .up{color:var(--good);font-weight:700}
 .bar{height:8px;border-radius:4px;background:var(--accent)}
@@ -71,7 +72,7 @@ const typing=()=>{ const a=document.activeElement; return a&&(a.tagName==='INPUT
 /* expense groups, same words as the owner page's spends finder */
 const CATS=[['🐔','Chicken'],['🐟','Fish'],['🥛','Dairy'],['🥩','Meat'],['🥬','Vegetables'],['🍚','Rice & grocery'],['🍞','Bakery'],['🥤','Drinks'],['🔥','Gas & fuel'],['🧽','Cleaning & packing'],['👥','Salary & staff'],['🛵','Transport'],['🔧','Repairs'],['💡','Bills & rent'],['📦','Other']];
 
-let CTX=null, TAB='close', DAY=bizDay(Date.now()-3600e3*2), CB={}, IDX={}, CFG={card:'in'}, EXP={}, PHOTO=null, DRAFT={}, EF={cat:'',mode:'cash',vendor:'',n:'',amt:''}, VMD={};
+let CTX=null, TAB='close', DAY=bizDay(Date.now()-3600e3*2), CB={}, IDX={}, CFG={card:'in'}, EXP={}, PHOTO=null, DRAFT={}, EF={cat:'',mode:'cash',vendor:'',n:'',amt:'',vm:'',q:'',unit:'kg'}, VMD={}, VB=null;
 try{ DRAFT=JSON.parse(localStorage.getItem('hayat-cashdraft')||'{}'); }catch(e){ DRAFT={}; }
 const saveDraft=()=>{ try{ localStorage.setItem('hayat-cashdraft',JSON.stringify(DRAFT)); }catch(e){} };
 
@@ -113,8 +114,23 @@ function closeTab(){ const f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), A=aud
     <label class="f">Expenses cash<input inputmode="decimal" data-f="ecash" value="${v('ecash')}"></label><label class="f">Expenses GPay<input inputmode="decimal" data-f="egpay" value="${v('egpay')}"></label>
     <label class="f">Difference on page<input inputmode="decimal" data-f="cdiff" value="${v('cdiff')}"></label></div></details>`; }
 
+/* ---------- VMENU's own purchase list (v451): same item heads as VMENU, so a line here can become a VMENU line later ---------- */
+const UNITS=['kg','L','nos','bag','box','can','tray'];
+const VCAT=[['Chicken',/CHICKEN/],['Fish',/FISH|PRAWN|SEA/],['Meat',/BEEF|MUTTON/],['Dairy',/MILK|BUTTER|CREAM|CURD|GHEE|PANEER|CHEESE|EGG/],['Vegetables',/VEGETABLE|ONION|TOMATO|GARLIC|GINGER|FRUIT|COCONUT\b|CHILLY|LEMON|POTATO/],
+  ['Bakery',/KUBOOS|BAKE|BREAD|BUN/],['Drinks',/SOFTDRINK|WATER CAN|ICE CUBE|JUICE|PULP/],['Gas & fuel',/GAS\b|PETROL|DIESEL|CHARCOL|CHARCOAL|WOOD/],['Cleaning & packing',/CLEAN|DISH WASH|SPRAY|ROLL|PACK|CROCKER/],
+  ['Salary & staff',/SALARY|ADVANCE|STAFF/],['Transport',/AUTO|BIKE/],['Repairs',/REPAIR|ELECTRICIAN|PLUMBER/],['Bills & rent',/RENT|ELECTRICITY|LIGHT|RECHARGE|WATER TEST|REGISTRATION|WASTE|SWIPE/],['Rice & grocery',/RICE|OIL|MASALA|POWDER|SAUCE|STORE|TRADERS|GROCERY|SUGAR|TEA PACK|KITCHEN/]];
+const vcat=n=>{ for(const [c,r] of VCAT) if(r.test(n)) return c; return 'Other'; };
+async function loadVB(){ if(VB&&VB.busy) return; try{ const c=JSON.parse(localStorage.getItem('hayat-vbook')||'null'); if(c&&c.day===bizDay()){ VB=c; return; } if(c) VB=c; }catch(e){}
+  VB=Object.assign({},VB||{items:{}},{busy:true}); const fs=CTX.fs, it={};
+  for(let k=1;k<=21;k++){ const d=addD(bizDay(),-k); try{ const x=await fs.getDoc(fs.doc(CTX.db,'vm_daylog',d)); const P=(x.exists()&&x.data().purchases)||{};
+    Object.values(P).forEach(p=>(p.items||[]).forEach(i=>{ const n=String(i.n||'').trim(); if(!n) return; const o=it[n]=it[n]||{id:i.id,unit:i.unit,n:0,v:0,last:d}; o.n++; o.v+=+i.cost||0; if(d>o.last) o.last=d; })); }catch(e){} }
+  VB={day:bizDay(),items:it}; try{ localStorage.setItem('hayat-vbook',JSON.stringify(VB)); }catch(e){} if(!typing()) render(); }
+const vbList=()=>VB&&VB.items?Object.entries(VB.items).sort((a,b)=>b[1].n-a[1].n).map(([n])=>n):[];
+/* what one unit cost last time, from lines entered here */
+function lastPrice(vm,unit){ let best=null; Object.entries(EXP).forEach(([d,x])=>Object.values(x.lines||{}).forEach(l=>{ if(l.vm===vm&&l.unit===unit&&+l.q>0&&+l.amt>0&&(!best||d>best.d)) best={d,p:l.amt/l.q,v:l.vendor}; })); return best; }
+
 /* ---------- expenses ---------- */
-function vendors(){ const s={}; Object.values(EXP).forEach(x=>Object.values(x.lines||{}).forEach(l=>{ if(l.vendor) s[l.vendor]=(s[l.vendor]||0)+1; })); return Object.keys(s).sort((a,b)=>s[b]-s[a]).slice(0,40); }
+function vendors(){ const s={}; Object.values(EXP).forEach(x=>Object.values(x.lines||{}).forEach(l=>{ if(l.vendor) s[l.vendor]=(s[l.vendor]||0)+3; })); vbList().filter(n=>/TRADERS|STORE|SUPPLIER|K-P|BAKE & PACK|CHICKEN$/.test(n)).forEach(n=>{ s[n]=(s[n]||0)+1; }); return Object.keys(s).sort((a,b)=>s[b]-s[a]).slice(0,60); }
 function expTab(){ const ex=EXP[DAY]||{}, L=Object.entries(ex.lines||{}).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
   const ec=L.filter(([,l])=>l.mode==='cash').reduce((a,[,l])=>a+(+l.amt||0),0), eg=L.reduce((a,[,l])=>a+(+l.amt||0),0)-ec, vm=(IDX[DAY]||{}).paidOut;
   const vl=(VMD[DAY]||[]);
@@ -122,29 +138,44 @@ function expTab(){ const ex=EXP[DAY]||{}, L=Object.entries(ex.lines||{}).sort((a
   const mo=DAY.slice(0,7), G={}; Object.entries(EXP).filter(([d])=>d.startsWith(mo)).forEach(([,x])=>Object.values(x.lines||{}).forEach(l=>{ G[l.cat||'Other']=(G[l.cat||'Other']||0)+(+l.amt||0); }));
   const GM=Object.entries(G).sort((a,b)=>b[1]-a[1]), gmax=GM.length?GM[0][1]:1;
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Add expense · ${esc(nice(DAY))}</h2><input type="date" id="day" value="${DAY}" max="${bizDay()}" style="width:auto"></div>
-    <div class="cats">${CATS.map(([i,c])=>`<button data-cat="${esc(c)}" class="${EF.cat===c?'on':''}">${i} ${esc(c)}</button>`).join('')}</div>
-    <div class="g2"><label class="f">Amount ₹<input inputmode="decimal" id="eamt" value="${esc(EF.amt)}" placeholder="0"></label>
-      <label class="f">Vendor / paid to<input id="even" list="vlist" value="${esc(EF.vendor)}" placeholder="e.g. Barath Traders" autocomplete="off"></label></div>
+    <label class="f">Item, as in VMENU<input id="evm" list="vmlist" value="${esc(EF.vm)}" placeholder="${VB&&VB.busy&&!vbList().length?'loading VMENU list…':'e.g. FROZEN CHICKEN, MILK, GAS'}" autocomplete="off"></label>
+    <datalist id="vmlist">${vbList().map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+    ${EF.vm&&VB&&VB.items&&!VB.items[EF.vm.trim().toUpperCase()]&&vbList().length?`<p class="note">New item: not in VMENU's list yet. It is kept here; add it in VMENU too.</p>`:''}
+    <details class="catpick"${EF.cat?'':' open'}><summary>Group: <b>${esc(EF.cat||'pick one, or choose the VMENU item above')}</b></summary><div class="cats">${CATS.map(([i,c])=>`<button data-cat="${esc(c)}" class="${EF.cat===c?'on':''}">${i} ${esc(c)}</button>`).join('')}</div></details>
+    <div class="g2"><label class="f">Quantity<input inputmode="decimal" id="eq" value="${esc(EF.q)}" placeholder="e.g. 15"></label>
+      <label class="f">Amount ₹<input inputmode="decimal" id="eamt" value="${esc(EF.amt)}" placeholder="0"></label></div>
+    <div class="cats units">${UNITS.map(u=>`<button data-unit="${u}" class="${EF.unit===u?'on':''}">${u}</button>`).join('')}</div>
+    ${(()=>{ const q=num(EF.q), a=num(EF.amt), lp=EF.vm?lastPrice(EF.vm.trim().toUpperCase(),EF.unit):null; if(!(q>0)&&!lp) return ''; const p=q>0&&a>0?a/q:null;
+      return `<p class="note unitp">${p!=null?`<b>${rs(p)} per ${EF.unit}</b>`:''}${lp?`${p!=null?' · ':''}last time ${rs(lp.p)} per ${EF.unit}${lp.v?' from '+esc(lp.v):''} (${esc(nice(lp.d))})${p!=null&&Math.abs(p-lp.p)>=lp.p*.1?` <b class="${p>lp.p?'dn':'up'}">${p>lp.p?'▲':'▼'} ${Math.round(100*Math.abs(p-lp.p)/lp.p)}%</b>`:''}`:''}</p>`; })()}
+    <label class="f">Vendor / paid to<input id="even" list="vlist" value="${esc(EF.vendor)}" placeholder="who you paid, e.g. K-P Chicken" autocomplete="off"></label>
     <datalist id="vlist">${vendors().map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
-    <label class="f">What (optional)<input id="enm" value="${esc(EF.n)}" placeholder="e.g. milk 20 L, 15 kg chicken" style="font-weight:500"></label>
+    <label class="f">Note (optional)<input id="enm" value="${esc(EF.n)}" placeholder="anything else" style="font-weight:500"></label>
     <div class="pm"><button data-pm="cash" class="${EF.mode==='cash'?'on':''}">💵 Cash</button><button data-pm="gpay" class="${EF.mode!=='cash'?'on':''}">📱 GPay</button></div>
     <button class="btn pri" id="eadd" style="font-size:17px;padding:14px">＋ Add expense</button></div>
   <div class="card"><h2>Today's expenses</h2>
     <div class="tot"><div>Cash<b>${rs(ec)}</b></div><div>GPay<b>${rs(eg)}</b></div><div>VMENU<b>${vm==null?'—':rs(vm)}</b></div></div>
     ${vm!=null&&L.length?`<p class="note ${Math.abs(ec+eg-vm)>100?'dn':'up'}">${Math.abs(ec+eg-vm)<=100?'✓ Same as VMENU':(ec+eg>vm?'VMENU is missing '+rs(ec+eg-vm)+' — enter it in VMENU too':'VMENU has '+rs(vm-ec-eg)+' more than here')}</p>`:''}
-    ${L.map(([id,l])=>`<div class="el"><span>${esc(l.cat||'Other')} · <b>${esc(l.vendor||'')}</b><small>${esc(l.n||'')}${l.n?' · ':''}${l.mode==='cash'?'cash':'GPay'} · ${esc(l.by||'')}</small></span><b>${rs(l.amt)}</b><button class="x" data-del="${esc(id)}" title="remove">✕</button></div>`).join('')||'<p class="note">Nothing yet. Tap a group, type the amount, Add.</p>'}
-    ${vl.length?`<details><summary>VMENU lines this day (${vl.length})</summary><table>${vl.map(x=>`<tr><td>${esc(x.n)}</td><td class="r">${rs(x.a)}</td></tr>`).join('')}</table></details>`:''}
+    ${L.map(([id,l])=>`<div class="el"><span>${esc(l.vm||l.cat||'Other')} · <b>${esc(l.vendor||'')}</b><small>${+l.q>0?`${l.q} ${esc(l.unit||'')} · ${rs(l.amt/l.q)}/${esc(l.unit||'')} · `:''}${esc(l.n||'')}${l.n?' · ':''}${l.mode==='cash'?'cash':'GPay'} · ${esc(l.by||'')}</small></span><b>${rs(l.amt)}</b><button class="x" data-del="${esc(id)}" title="remove">✕</button></div>`).join('')||'<p class="note">Nothing yet. Tap a group, type the amount, Add.</p>'}
+    ${vl.length||L.some(([,l])=>l.vm)?(()=>{ const M={}; vl.forEach(x=>{ const o=M[x.n]=M[x.n]||[0,0]; o[1]+=x.a; }); L.forEach(([,l])=>{ const k=l.vm||'(no VMENU item)'; const o=M[k]=M[k]||[0,0]; o[0]+=+l.amt||0; });
+      return `<details${L.length?' open':''}><summary>Item by item: here vs VMENU</summary><table><tr><th>Item</th><th class="r">Here</th><th class="r">VMENU</th></tr>${Object.entries(M).sort((a,b)=>Math.max(b[1][0],b[1][1])-Math.max(a[1][0],a[1][1])).map(([n,[a,b]])=>`<tr><td>${esc(n)}</td><td class="r">${a?rs(a):'—'}</td><td class="r ${a&&b&&Math.abs(a-b)>50?'dn':''}">${b?rs(b):'—'}</td></tr>`).join('')}</table></details>`; })():''}
   </div>
   ${GM.length?`<div class="card"><h2>This month by group</h2><table>${GM.map(([g,a])=>`<tr><td>${esc(g)}</td><td style="width:45%"><div class="bar" style="width:${Math.max(3,a/gmax*100).toFixed(0)}%"></div></td><td class="r">${rs(a)}</td></tr>`).join('')}</table></div>`:''}`; }
 
 /* ---------- history ---------- */
 function histTab(){ const ds=Object.keys(CB).filter(d=>CB[d]&&CB[d].cash!=null).sort().reverse().slice(0,45);
-  let wk=0, mo=0, all=0; const today=bizDay();
-  const rows=ds.map(d=>{ const A=audit(d,CB[d]); if(A.diff!=null){ all+=A.diff; if(d>=addD(today,-6)) wk+=A.diff; if(d.slice(0,7)===today.slice(0,7)) mo+=A.diff; }
-    return `<tr data-go="${d}"><td>${esc(nice(d))}</td><td class="r">${A.real==null?'—':rs(A.real)}</td><td class="r ${A.diff==null?'':Math.abs(A.diff)<=100?'up':'dn'}">${A.diff==null?'—':Math.abs(A.diff)<=100?'✓':rs(A.diff)}</td></tr>`; }).join('');
-  return `<div class="card"><h2>Difference · real minus should-have</h2><div class="tot"><div>7 days<b class="${wk<-100?'dn':''}">${rs(wk)}</b></div><div>This month<b class="${mo<-100?'dn':''}">${rs(mo)}</b></div><div>Since start<b class="${all<-100?'dn':''}">${rs(all)}</b></div></div>
-    <table><tr><th>Day</th><th class="r">Cash + GPay</th><th class="r">Difference</th></tr>${rows||'<tr><td colspan="3">No days saved yet.</td></tr>'}</table>
-    <p class="note">Tap a day to open it. Within ₹100 counts as matching.</p></div>`; }
+  let wk=0, mo=0, all=0; const today=bizDay(), first=ds[ds.length-1];
+  const rows=ds.map(d=>{ const f=CB[d], A=audit(d,f); if(A.diff!=null){ all+=A.diff; if(d>=addD(today,-6)) wk+=A.diff; if(d.slice(0,7)===today.slice(0,7)) mo+=A.diff; }
+    const pg=f.cdiff!=null?+f.cdiff:null, odd=pg!=null&&A.diff!=null&&Math.abs(pg-A.diff)>1000;
+    return `<details class="hd ${cls(A.diff)}"><summary><span>${esc(nice(d))}</span><b>${A.diff==null?'—':Math.abs(A.diff)<=100?'✓ matches':(A.diff<0?'short ':'extra ')+rs(Math.abs(A.diff))}</b></summary>
+      <div class="ln"><span>Closing the day before</span><b>${A.open==null?'—':rs(A.open)}</b></div><div class="ln"><span>+ Sales in VMENU</span><b>${A.sales==null?'—':rs(A.sales)}</b></div>
+      <div class="ln"><span>− Paid out in VMENU</span><b>${A.spend==null?'—':rs(A.spend)}</b></div><div class="ln t"><span>= Should have</span><b>${A.exp==null?'—':rs(A.exp)}</b></div>
+      <div class="ln"><span>Counted (cash ${rs(num(f.cash))} + GPay ${rs(num(f.gpay))})</span><b>${A.real==null?'—':rs(A.real)}</b></div>
+      ${odd?`<p class="note dn">The cashier's page wrote a difference of ${rs(pg)}${f.cchg!=null?` (change in balance ${rs(f.cchg)})`:''}, but the counted money is ${rs(Math.abs(A.diff))} ${A.diff<0?'below':'above'} what it should be. Ask the cashier about this day.</p>`:''}
+      ${f.src==='photo'?'<p class="note">Typed from the cashier\'s photo.</p>':''}<button class="btn" data-go="${d}">Open this day</button></details>`; }).join('');
+  return `<div class="card"><h2>Is the money all there?</h2>
+    <p class="note">Each day: <b>closing the day before + sales − paid out = what should be in cash + GPay</b>. Then we compare with what the cashier counted. <b>Short</b> = less money than there should be. Within ₹100 counts as matching.</p>
+    <div class="tot"><div>Last 7 days<b class="${wk<-100?'dn':''}">${rs(wk)}</b></div><div>This month<b class="${mo<-100?'dn':''}">${rs(mo)}</b></div><div>Since ${first?esc(nice(first)):'start'}<b class="${all<-100?'dn':''}">${rs(all)}</b></div></div>
+    <p class="note">These add up each day's short or extra. A minus total means money is missing overall.</p>${rows||'<p class="note">No days saved yet.</p>'}</div>`; }
 
 function render(){ const s=window.scrollY;
   $('app').innerHTML=`<nav class="tabs">${[['close','Close the day'],['exp','Expenses'],['hist','History']].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${TAB===k}">${t}</button>`).join('')}</nav>`+(TAB==='close'?closeTab():TAB==='exp'?expTab():histTab());
@@ -186,19 +217,20 @@ async function loadDay(d){ const fs=CTX.fs, db=CTX.db;
   if(!typing()) render(); }
 
 document.addEventListener('click',async e=>{ const b=e.target.closest('button,[data-go]'); if(!b) return; const D=b.dataset;
-  if(D.tab){ TAB=D.tab; render(); }
+  if(D.tab){ TAB=D.tab; if(TAB==='exp') loadVB(); render(); }
   else if(D.go){ DAY=D.go; TAB='close'; loadDay(DAY); render(); }
   else if(D.cat){ EF.cat=EF.cat===D.cat?'':D.cat; render(); }
   else if(D.pm){ EF.mode=D.pm; render(); }
+  else if(D.unit){ EF.unit=D.unit; render(); }
   else if(D.del){ if(!confirm('Remove this expense?')) return; const fs=CTX.fs; try{ await fs.updateDoc(fs.doc(CTX.db,'cash_exp',DAY),{['lines.'+D.del]:fs.deleteField()}); }catch(err){ toast('Could not remove'); } }
-  else if(b.id==='eadd'){ const amt=num(EF.amt); if(!amt||amt<=0){ toast('Type the amount'); return; } if(!EF.cat){ toast('Tap a group first'); return; }
+  else if(b.id==='eadd'){ const amt=num(EF.amt); if(!amt||amt<=0){ toast('Type the amount'); return; } if(!EF.cat&&EF.vm) EF.cat=vcat(EF.vm.trim().toUpperCase()); if(!EF.cat){ toast('Tap a group or pick the VMENU item'); return; }
     const id='e'+Date.now().toString(36), fs=CTX.fs; b.disabled=true;
-    try{ await fs.setDoc(fs.doc(CTX.db,'cash_exp',DAY),{day:DAY,lines:{[id]:{cat:EF.cat,vendor:EF.vendor.trim(),n:EF.n.trim(),amt,mode:EF.mode,by:CTX.name||CTX.role,at:Date.now()}}},{merge:true});
-      toast('Added '+rs(amt)+' · '+EF.cat); EF.amt=''; EF.n=''; render(); }catch(err){ toast('Could not save — check the signal'); b.disabled=false; } }
+    try{ await fs.setDoc(fs.doc(CTX.db,'cash_exp',DAY),{day:DAY,lines:{[id]:Object.assign({cat:EF.cat,vendor:EF.vendor.trim(),n:EF.n.trim(),amt,mode:EF.mode,by:CTX.name||CTX.role,at:Date.now()},EF.vm.trim()?{vm:EF.vm.trim().toUpperCase(),vmId:VB&&VB.items&&VB.items[EF.vm.trim().toUpperCase()]?VB.items[EF.vm.trim().toUpperCase()].id:null}:{},num(EF.q)>0?{q:num(EF.q),unit:EF.unit}:{})}},{merge:true});
+      toast('Added '+rs(amt)+' · '+(EF.vm||EF.cat)); EF.amt=''; EF.n=''; EF.q=''; EF.vm=''; render(); }catch(err){ toast('Could not save — check the signal'); b.disabled=false; } }
 });
 document.addEventListener('input',e=>{ const t=e.target;
   if(t.dataset.f){ (DRAFT[DAY]=DRAFT[DAY]||{})[t.dataset.f]=t.value; saveDraft(); const p=document.activeElement, k=t.dataset.f, pos=t.selectionStart; render(); const n=document.querySelector(`[data-f="${k}"]`); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } }
-  else if(t.id==='eamt') EF.amt=t.value; else if(t.id==='even') EF.vendor=t.value; else if(t.id==='enm') EF.n=t.value; });
+  else if(t.id==='eq'||t.id==='eamt'){ EF[t.id==='eq'?'q':'amt']=t.value; const pos=t.selectionStart, id=t.id; render(); const n=$(id); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } } else if(t.id==='evm'){ EF.vm=t.value; const k=t.value.trim().toUpperCase(); if(VB&&VB.items&&VB.items[k]){ EF.cat=vcat(k); if(/KG/i.test(VB.items[k].unit||'')) EF.unit='kg'; render(); const n=$('eq'); if(n) n.focus(); } } else if(t.id==='even') EF.vendor=t.value; else if(t.id==='enm') EF.n=t.value; });
 document.addEventListener('change',async e=>{ const t=e.target;
   if(t.id==='day'&&t.value){ DAY=t.value; loadDay(DAY); render(); }
   else if(t.id==='ph'){ const f=t.files&&t.files[0]; t.value=''; if(!f) return; try{ PHOTO=await shrink(f); render(); toast('Photo ready · Save keeps it'); }catch(err){ toast('Could not read that photo'); } } });

@@ -67,12 +67,20 @@ Unauthenticated REST writes to Firestore succeeded (the 6 cashbook docs were wri
 - Gemini: the worker already has a /ai route; Majid sets `GEMINI_KEY` (free key from aistudio.google.com) with `npx wrangler secret put GEMINI_KEY` in cloudflare/traffic.
 - Google / Instagram trends: no free API for local Instagram trends; Around and Google & Instagram pages already exist. Options: Google Trends via the worker (unofficial), Instagram Graph API with his business account.
 
+## What v451 changed (16 Dec 2026, round 3)
+- Dish book: `settings/dish_book` (map item→group, cat group→category, ok list). One group per item; auto-assign via `dbGroup`/`dbCat`; edit in Dishes → Groups & costs. 388 items → 240 groups over 90 days. Open questions to Majid: King fish mandi in Fish (current) or Mandi; Beef alfaham mandi in Mandi; Porotta and Chapati separate groups in Breads.
+- prepCard (steady vs unpredictable dishes + prep guide), trendCard projections, hourMap look-back, sumCard graphical WhatsApp picture, cxCard cancellations (28 days to 16 Dec: 36 bills ₹27.6K vanished, 15 of them printed; 26 re-billed).
+- cash.html: VMENU item list, quantity/unit/₹ per unit, vendor; history explains the chain (15 Dec page says ₹1,815 diff, chain says ₹46,615 short; ask the cashier).
+- VMENU purchase pattern: one dummy supplier, heads as items, qty 1. Proposal: sync publishes VMENU item/supplier masters to a `vm_master` doc (needs shop PC deploy), then the cashier page offers the exact list.
+- Tests: t-r3.mjs (dish book, prep), t-pic.mjs (picture share), t-flow updated for the accordion.
+
 ## Open items
 1. Material costs: most are still recipe estimates. Majid can type real costs in Dishes → Merge & costs; Menu profit gets better as he does.
 2. No merge groups saved yet. Suggested groups show on the Merge page; one tap saves them.
 3. Miya Miya place id may point at another branch (from v424, unconfirmed).
 4. Live service view not re-tested with an open day in this release (harness used past days and today so far).
 5. v450: cash.html rules not deployed; the 15 Dec short needs an answer; VMENU write plan waits for Majid's yes.
+7. v451: VMENU writes and vm_master sync still not done; dish book not yet saved by Majid.
 6. v450 tests: t-r2.mjs (finder, track, spends, risk, pin) and t-cash.mjs (cashier page) in the harness folder.
 
 ## How to test
