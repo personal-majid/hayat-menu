@@ -16,5 +16,6 @@
     serverTimestamp:()=>new Date().toISOString(), arrayUnion:(...v)=>v, arrayRemove:(...v)=>v, increment:n=>n
   };
   const ctx={fs,db:{},user:{uid:'test'},role:'office',crewId:'test',name:'Test'};
-  window.HayatAuth={start:()=>Promise.resolve(ctx),form:()=>Promise.resolve(),signOut:()=>Promise.resolve(),ctx};
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  window.HayatAuth={start:()=>Promise.resolve(ctx),form:()=>Promise.resolve(),signOut:()=>Promise.resolve(),esc,ctx};
 })();
