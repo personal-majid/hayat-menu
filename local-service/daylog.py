@@ -870,9 +870,7 @@ def run_commands(cfg, src, db):
     Never writes to VMENU. Guarded by a shared token kept in config.ini [remote]."""
     if db is None:
         return
-    token = (cfg.get("remote", "token", fallback="") or "").strip()
-    if not token:
-        return
+    token = (cfg.get("remote", "token", fallback="") or "").strip()   # blank = no password needed
     now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     try:
         docs = list(db.collection("svc_cmd").limit(25).stream(timeout=20))
@@ -884,8 +882,8 @@ def run_commands(cfg, src, db):
         if c.get("status") != "new":
             continue
         try:
-            if str(c.get("token") or "") != token:
-                body = {"id": d.id, "ok": False, "error": "wrong token", "at": now}
+            if token and str(c.get("token") or "") != token:   # only checked when a token is configured
+                body = {"id": d.id, "ok": False, "error": "wrong token (remove the token in config.ini to use no password)", "at": now}
             else:
                 cols, rows, note = src.query_readonly(c.get("sql"), cap=c.get("limit") or 500, timeout_s=15)
                 body = {"id": d.id, "ok": True, "cols": cols, "rows": rows, "rowCount": len(rows),
@@ -941,16 +939,16 @@ def main(argv):
         if a.cmd == "tick":
             before = load_local(today_business(start_hour)).get("spendAt")
             print(run_day(cfg, src, m, today_business(start_hour), db, True))
+            try:
+                run_commands(cfg, src, db)            # read-only DB query tool - every tick
+            except Exception as e:
+                LOG.warning("remote commands failed: %s", e)
             if load_local(today_business(start_hour)).get("spendAt") != before:
                 # spends were just read: an entry moved off an earlier day must leave that day too
                 t = dt.datetime.strptime(today_business(start_hour), "%Y-%m-%d").date()
                 for day in drift(src, (t - dt.timedelta(days=3)).strftime("%Y-%m-%d"), (t - dt.timedelta(days=1)).strftime("%Y-%m-%d")):
                     LOG.warning("spends moved: rebuilding %s", day)
                     print(run_day(cfg, src, m, day, db, False))
-            try:
-                run_commands(cfg, src, db)            # read-only remote queries (owner app DB tool)
-            except Exception as e:
-                LOG.warning("remote commands failed: %s", e)
         elif a.cmd == "day":
             day = a.arg or today_business(start_hour)
             print(run_day(cfg, src, m, day, db, day == today_business(start_hour)))

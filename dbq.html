@@ -43,10 +43,10 @@
 </div>
 
 <div class="card">
-<h2>③ Turn on the database query tool (one time)</h2>
-<p class="sub">Only needed for the query tool below — the balances work without it. Open <code>…\local-service\config.ini</code> in Notepad, paste these two lines at the end, Save:</p>
+<h2>③ (Optional) set a password for the query tool</h2>
+<p class="sub"><b>You can skip this.</b> The query tool works with <b>no password</b>. This is <u>not</u> your database login — that is read automatically from <code>config.ini</code> and never typed here. Only set a password if you want to limit who can run queries: paste these two lines at the end of <code>config.ini</code>, Save.</p>
 <div class="mono" id="cfgblk">[remote]
-token = (type a password in ④ first)</div>
+token = (optional — leave empty for no password)</div>
 </div>
 
 <div class="card">
@@ -61,8 +61,8 @@ token = (type a password in ④ first)</div>
 
 <div class="card">
 <h2>⑤ Run a database query (read-only · for analysis)</h2>
-<p class="sub">Uses the token from steps ③/④. Only SELECT / SHOW / DESCRIBE / EXPLAIN run; the login is read-only, so nothing can change. Answers come back within a minute (the service checks every minute).</p>
-<p><input id="tok2" placeholder="tool password — type one, it saves here and fills the box in ③" style="max-width:460px"></p>
+<p class="sub">Only SELECT / SHOW / DESCRIBE / EXPLAIN run; the login is read-only, so nothing can change. Answers come back within a minute (the service checks every minute). <b>No password needed</b> unless you set one in step ③.</p>
+<p><input id="tok2" placeholder="password (only if you set one in step ③ — otherwise leave blank)" style="max-width:460px"></p>
 <div class="chips" style="display:flex;gap:7px;flex-wrap:wrap;margin:6px 0">
   <button class="g" data-q="SHOW TABLES">List tables</button>
   <button class="g" data-q="SELECT table_name, table_rows, ROUND((data_length+index_length)/1048576,1) AS mb FROM information_schema.tables WHERE table_schema=DATABASE() ORDER BY data_length DESC LIMIT 40">Biggest tables</button>
@@ -141,7 +141,6 @@ tokEl.oninput=()=>{ localStorage.setItem('hayat-dbq-token',tokEl.value.trim()); 
 document.querySelectorAll('.chips button[data-q]').forEach(b=>b.onclick=()=>{ $('sql').value=b.dataset.q; });
 $('run').onclick=async()=>{
   const sql=$('sql').value.trim(), tok=tokEl.value.trim(); if(!sql) return;
-  if(!tok){ $('runst').innerHTML='<span class="bad">set the token first</span>'; return; }
   localStorage.setItem('hayat-dbq-token',tok);
   const {fs,db}=await fb(); const id='q'+Date.now().toString(36);
   $('out').innerHTML=''; $('runst').textContent='sent — waiting for the shop PC…';
