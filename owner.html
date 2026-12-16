@@ -953,7 +953,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v464';
+const BOARD='v465';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -8046,10 +8046,11 @@ function gemQ(){ const L=spfRange(); const C={}; L.forEach(d=>(spDayLines(d)||[]
   return `I run a Kerala restaurant (mandi, alfaham, fish, Malappuram). Purchases ${rgLabel(L)}, total per item:\n${top}\n\nTypical Malappuram market prices this month for chicken, beef, fish, eggs, milk, onion, oil, rice? Where am I likely overpaying, and what should I buy cheaper or in bulk? Short pointers.`; }
 
 /* ---- cash book: the cashier's daily page (cash + GPay balances) checked against VMENU sales and spends ---- */
-function cbSorted(){ return Object.keys(CBK).filter(d=>CBK[d]&&(CBK[d].cash!=null||CBK[d].gpay!=null)).sort(); }
-function cbRow(d){ const E=CBK[d]; if(!E) return null; const S=cbSorted(), i=S.indexOf(d), pd=i>0?S[i-1]:null, P=pd?CBK[pd]:null;
+function cbGet(d){ if(CBK[d]&&(CBK[d].cash!=null||CBK[d].gpay!=null)) return CBK[d]; const h=CASHHIST&&CASHHIST[d]; if(h&&(h.cash!=null||h.gpay!=null)) return {cash:+h.cash,gpay:+h.gpay,csales:+h.sales||null,cexp:+h.expenses||null,note:h.note||'',src:'book'}; return null; }
+function cbSorted(){ const ks={}; Object.keys(CBK).forEach(d=>{ if(CBK[d]&&(CBK[d].cash!=null||CBK[d].gpay!=null)) ks[d]=1; }); if(CASHHIST) Object.keys(CASHHIST).forEach(d=>{ const h=CASHHIST[d]; if(h&&(h.cash!=null||h.gpay!=null)) ks[d]=1; }); return Object.keys(ks).sort(); }
+function cbRow(d){ const E=cbGet(d); if(!E) return null; const S=cbSorted(), i=S.indexOf(d), pd=i>0?S[i-1]:null, P=pd?cbGet(pd):null;
   const close=(+E.cash||0)+(+E.gpay||0), prevClose=P?(+P.cash||0)+(+P.gpay||0):null, pageOpen=E.ycash!=null?(+E.ycash||0)+(+E.ygpay||0):null, open=pageOpen!=null?pageOpen:prevClose;
-  const x=INDEX[d]||{}, sales=(d===DAY&&typeof DOC!=='undefined'&&DOC&&DOC.revenue!=null)?+DOC.revenue:x.revPC!=null?x.revPC:x.rev!=null?x.rev:nrev(d),   /* VMENU's own day revenue, the figure the cashier's page uses */  spend=x.paidOut!=null?x.paidOut:(x.purchases||0), card=+E.card||0, cardOut=CBCFG.card==='out';
+  const x=INDEX[d]||{}, sales=(d===DAY&&typeof DOC!=='undefined'&&DOC&&DOC.revenue!=null)?+DOC.revenue:x.revPC!=null?x.revPC:x.rev!=null?x.rev:nrev(d),   /* VMENU's own day revenue, the figure the cashier's page uses */  spend=(x.paidOut!=null&&x.paidOut>0)?x.paidOut:(E.cexp!=null?+E.cexp:(x.paidOut!=null?x.paidOut:(x.purchases||0))), card=+E.card||0, cardOut=CBCFG.card==='out';
   const exp=open==null?null:open+sales-spend-(cardOut?card:0), diff=exp==null?null:close-exp, alt=exp==null?null:close-(open+sales-spend-(cardOut?0:card));
   const flags=[]; if(pageOpen!=null&&prevClose!=null&&Math.abs(pageOpen-prevClose)>1) flags.push(`opening on the page ${rs(pageOpen)} ≠ last closing ${rs(prevClose)}`);
   if(E.csales!=null&&Math.abs(E.csales-sales)>1) flags.push(`page sales ${rs(E.csales)} vs VMENU ${rs(sales)}`);
@@ -8068,7 +8069,7 @@ function cbForm(d){ const E=CBK[d]||{}, f=(k,l,ph)=>`<label>${l}<input type="num
     <div class="cbbtn"><button type="button" class="chip on" data-cbsave="${d}">Save</button><span id="cbMsg" class="note"></span></div></details>`; }
 function cbSave(d){ const E=Object.assign({},CBK[d]||{},{day:d}); $$('[data-cbf]').forEach(i=>{ const v=i.value.trim(); E[i.dataset.cbf]=v===''?null:+v; }); E.at=Date.now(); E.by=(window.__OWNUX&&__OWNUX.who&&__OWNUX.who())||'owner'; E.src=E.src||'owner';
   CBK[d]=E; render(); try{ FB.fs.setDoc(FB.fs.doc(FB.db,'cashbook',d),E,{merge:true}).catch(e=>alert('Could not save: '+(e.code||e))); }catch(e){} }
-function cbCard(full){ if(full) setTimeout(()=>cbImg(DAY),0); const S=cbSorted(), R=S.map(cbRow), T=cbTotals(R), me=cbRow(DAY), last=R.slice(-14).reverse();
+function cbCard(full){ if(full) setTimeout(()=>cbImg(DAY),0); if(!CASHHIST&&!CASHHIST_BUSY) setTimeout(loadCashHist,0); const S=cbSorted(), R=S.map(cbRow), T=cbTotals(R), me=cbRow(DAY), last=R.slice(-14).reverse();
   const head=me?`<div class="cbtop ${dcls(me.diff)}"><span>${esc(rpName(DAY))}</span><b>${dtxt(me.diff)}</b><small>counted ${rs(me.close)} · should be ${me.exp==null?'—':rs(me.exp)}</small></div>`:`<div class="cbtop"><span>${esc(rpName(DAY))}</span><b>not entered yet</b><small>the cashier enters it on the cashier page · <a href="./cash.html" target="_blank">open cash.html</a></small></div>`;
   const tot=`<div class="cbtot"><span>This week <b class="${dcls(T.w)}">${dtxt(T.w)}</b><small>${T.wn} days</small></span><span>This month <b class="${dcls(T.m)}">${dtxt(T.m)}</b><small>${T.mn} days</small></span><span>Since start <b class="${dcls(T.a)}">${dtxt(T.a)}</b><small>${T.an} days · short ${rs(-T.short)} · over ${rs(T.over)}</small></span></div>`;
   if(!full) return `<div class="card wide cbcard"><h2>📒 Cash book <span class="n">cash + GPay vs VMENU</span></h2>${head}${tot}<p class="note"><a href="#" data-tab="cash">Open the cash book ›</a></p></div>`;
