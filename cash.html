@@ -167,7 +167,7 @@ function lastPrice(vm,unit){ let best=null; Object.entries(EXP).forEach(([d,x])=
 function vendorList(){ const m={};
   Object.values(VENDORS).forEach(v=>{ if(v&&v.name){ const k=v.name.trim().toUpperCase(); (m[k]=m[k]||{name:v.name.trim(),mode:v.mode||null,cat:v.cat||null,n:0}).n+=6; if(v.mode)m[k].mode=v.mode; if(v.cat)m[k].cat=v.cat; } });
   Object.values(EXP).forEach(x=>Object.values(x.lines||{}).forEach(l=>{ if(l.vendor){ const k=l.vendor.trim().toUpperCase(), o=(m[k]=m[k]||{name:l.vendor.trim(),mode:null,cat:null,n:0}); o.n+=3; if(!o.mode&&l.mode)o.mode=l.mode; if(!o.cat&&l.cat)o.cat=l.cat; } }));
-  vbList().filter(n=>/TRADERS|STORE|SUPPLIER|K-P|BAKE & PACK|CHICKEN$|VEGETABLE/.test(n)).forEach(n=>{ const k=n.trim().toUpperCase(); if(!m[k]) m[k]={name:n,mode:null,cat:vcat(n),n:1}; });
+  vbList().forEach(n=>{ const k=n.trim().toUpperCase(); if(!m[k]) m[k]={name:n,mode:null,cat:vcat(n),n:1}; else if(!m[k].cat) m[k].cat=vcat(n); });
   return Object.values(m).sort((a,b)=>b.n-a.n); }
 function vendorInfo(name){ if(!name) return null; const k=name.trim().toUpperCase(); return vendorList().find(v=>v.name.toUpperCase()===k)||null; }
 function vendorMode(name){ const v=vendorInfo(name); return v&&v.mode||null; }
