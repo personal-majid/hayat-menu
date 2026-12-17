@@ -2019,3 +2019,6 @@ Majid's round 2 (thread "Owner page e2e review and rebuild"). Block `/* ===== v4
 
 ## v485
 - site3d: cheerful cartoon Yemeni nomad riding the camel on the Mandi wall; video re-rendered.
+
+## v486
+- site3d gallery: round 4. Red pillar redone in 3 white cartoon options (full height, eye-level panel, chai-master art); white cartoon second options for Choorum Meenum and Mandi; video pillar shot updated.
