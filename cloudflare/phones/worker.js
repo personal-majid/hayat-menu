@@ -299,16 +299,17 @@ export default {
         }
         if (p === '/owner/pay') {   // v491: "money received" from BOTH bank SMS and GPay/PhonePe/Paytm notifications, deduped
           const from = i(url.searchParams.get('from')), to = i(url.searchParams.get('to')) || Date.now() + 864e5;
+          const all = url.searchParams.get('dir') === 'all';   // v497: ?dir=all also returns money OUT (for the owner-app pop-ups); default stays IN-only so payCard's bill-matching is unchanged
           const [sms, notes] = await Promise.all([
             db.prepare('SELECT dev,sid,num,name,at,body FROM sms WHERE at>=? AND at<? ORDER BY at DESC LIMIT 2000').bind(from, to).all(),
             db.prepare('SELECT dev,nid,app,title,text,at FROM notes WHERE at>=? AND at<? ORDER BY at DESC LIMIT 2000').bind(from, to).all(),
           ]);
           const raw = [];
-          for (const m of sms.results) { const pi = payInfo(m.body); if (pi && pi.dir === 'in') raw.push({ ...pi, at: m.at, dev: m.dev, num: m.num, name: m.name, body: m.body, src: 'sms' }); }
-          for (const n of notes.results) { if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' · ' + (n.text || '')); if (pi && pi.dir === 'in') raw.push({ ...pi, at: n.at, dev: n.dev, body: ((n.title || '') + ' · ' + (n.text || '')).slice(0, 300), src: 'app', app: n.app }); }
+          for (const m of sms.results) { const pi = payInfo(m.body); if (pi && (pi.dir === 'in' || (all && pi.dir === 'out'))) raw.push({ ...pi, at: m.at, dev: m.dev, num: m.num, name: m.name, body: m.body, src: 'sms' }); }
+          for (const n of notes.results) { if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' · ' + (n.text || '')); if (pi && (pi.dir === 'in' || (all && pi.dir === 'out'))) raw.push({ ...pi, at: n.at, dev: n.dev, body: ((n.title || '') + ' · ' + (n.text || '')).slice(0, 300), src: 'app', app: n.app }); }
           raw.sort((a, b) => b.at - a.at);
           const pays = [];   // one payment per (amount, ~3 min): a bank SMS and the app's notification are the same money
-          for (const r of raw) { const d = pays.find(p => Math.abs(p.amt - r.amt) < 0.5 && Math.abs(p.at - r.at) < 3 * 60e3); if (d) { if (!d.upi && r.upi) d.upi = r.upi; if (!d.vpa && r.vpa) d.vpa = r.vpa; if (!d.from && r.from) d.from = r.from; if (d.src !== r.src) d.src = 'both'; continue; } pays.push(r); }
+          for (const r of raw) { const d = pays.find(p => p.dir === r.dir && Math.abs(p.amt - r.amt) < 0.5 && Math.abs(p.at - r.at) < 3 * 60e3); if (d) { if (!d.upi && r.upi) d.upi = r.upi; if (!d.vpa && r.vpa) d.vpa = r.vpa; if (!d.from && r.from) d.from = r.from; if (d.src !== r.src) d.src = 'both'; continue; } pays.push(r); }
           return json(req, { pays });
         }
         if (p === '/owner/unsaved') {   // v457: customer mobile numbers NOT in contacts (so WhatsApp-status offers never reach them)
