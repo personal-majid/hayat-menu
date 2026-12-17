@@ -1993,3 +1993,6 @@ Majid's round 2 (thread "Owner page e2e review and rebuild"). Block `/* ===== v4
 
 ## v480
 - Kiosk before/after images stacked (before on top) so they read on a phone; files renamed k1/k2/k3-*-v.jpg.
+
+## v481
+- 'Come sing at Hayat' standing open-mic invite (Malayalam + English, no date/time, Malappuram/Perinthalmanna voice), shown as an easel at the entrance. Gallery s1–s3 in site3d.html. Source: /mnt/project-files/hayat-design-poster/scripts/sing.py, singcomp.py.
