@@ -767,6 +767,16 @@ body:has(#tblv) .sheetwrap{z-index:115}
 .cssvg{width:100%;height:74px;display:block}.fvsvg{width:100%;max-width:640px;height:auto;display:block;margin:4px 0}
 .csrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:14px}.csrow input{width:84px;font-size:16px;padding:6px;text-align:right}
 /* ===== v450 OWNER R2 ===== */
+.sddc .sddn{margin:8px 0 4px}.sddk{display:flex;gap:14px;font-size:12px;color:var(--mute,#777);margin:2px 0 6px;flex-wrap:wrap}.sddk i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.sddk i.s,.sddb i.s{background:var(--c-spend,#9a6b3f)}.sddk i.v,.sddb i.v{background:var(--s1,#2a8a80);opacity:.35}
+.sddr{border-top:1px solid var(--line)}.sddr.wk{background:color-mix(in srgb,var(--line) 25%,transparent)}
+.sddr>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;grid-template-areas:"a b" "c c";gap:2px 10px;padding:8px 4px}.sddr>summary::-webkit-details-marker{display:none}
+.sdd1{grid-area:a;display:flex;flex-direction:column;min-width:0}.sdd1 small{font-size:12px}.sdd2{grid-area:b;text-align:right;display:flex;flex-direction:column}.sdd2 small{font-size:11px;color:var(--mute,#777)}
+.sddb{grid-area:c;position:relative;height:10px}.sddb i{position:absolute;left:0;height:4px;border-radius:2px}.sddb i.s{top:0}.sddb i.v{top:6px}
+.sdd1 small.up{color:var(--up,#2a7)}.sdd1 small.dn{color:var(--dn,#c33)}.sdd1 small.unp{color:#b7791f}.sdd1 small.n{color:var(--mute,#777)}
+.sddin{padding:0 4px 10px}.sddh{font-weight:600;font-size:13px;margin:4px 0}.sddgo{margin-top:6px;font-size:13px}
+@media(min-width:900px){.sddr>summary{grid-template-columns:minmax(220px,1.3fr) 130px 1fr;grid-template-areas:"a b c";align-items:center}}
+
 .cxb{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.cxb h3{font-size:14px;margin:0 0 6px}.cxb h3 .n{font-weight:400;color:var(--mute,#777);font-size:12px}.cxb small.spx{display:block}
 .gema{background:var(--soft,#f1efe8);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin-top:6px}
 @media (max-width:640px){.hmap{font-size:9.5px;border-spacing:1px}.hmap td,.hmap th{min-width:20px;padding:3px 1px}}
@@ -959,7 +969,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v494';
+const BOARD='v495';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1103,7 +1113,7 @@ function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(
 function simpleMain(live){
   if(TAB==='days') return daysSimple();
   if(TAB==='items') return `<div class="pghead"><b>Dishes</b><span>${esc(rpName(DAY))}</span></div><div class="grid">${topDishes(15)}</div>`;
-  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div><div class="grid">${TAB==='buy'?(SAFE(spReco,'spReco')()+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(balFwd,'balFwd')()+cashCard(DAY)}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
+  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div><div class="grid">${TAB==='buy'?(SAFE(sddCard,'sddCard')(DAY)+SAFE(spReco,'spReco')()+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(balFwd,'balFwd')()+cashCard(DAY)}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
   return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; loadPeriod(p[1],p[2],p[0]); });
@@ -6219,13 +6229,63 @@ function spReco(){
   const miss2=miss.filter(m=>!m.enteredOn);
   if(!miss2.length&&!carry.length) return '';
   const missTot=miss2.reduce((n,r)=>n+r.gap,0);
-  return `<div class="card wide" data-ck="spReco"><h2>&#9888; Spends: paper vs app</h2>
-    <div class="note" style="margin:-2px 0 6px">The cashier&rsquo;s paper book vs what is entered in VMENU.${miss2.length?` <b>${miss2.length} day${miss2.length>1?'s':''}</b> of spends never reached the app &mdash; <b>${rs(missTot)}</b> in all.`:''}</div>
-    ${miss2.length?`<div class="scroll"><table class="itw nostack"><thead><tr><th>Day missing in app</th><th class="r">Paper says</th><th class="r">In app</th><th class="r">Not entered</th></tr></thead><tbody>${miss2.map(r=>`<tr><td><b>${dmy(r.d)}</b></td><td class="r">${rs(r.pe)}</td><td class="r">${r.app?rs(r.app):'&mdash;'}</td><td class="r" style="color:var(--dn,#c33)"><b>${rs(r.gap)}</b></td></tr>`).join('')}</tbody></table></div>`:''}
+  return `<div class="card wide" data-ck="spReco"><h2>&#9888; Days the paper book has spends but VMENU does not</h2>
+    <div class="note" style="margin:-2px 0 6px">The cashier writes every day&rsquo;s spends in a paper day-close book. These dates are in that book but were never typed into VMENU.${miss2.length?` <b>${miss2.length} day${miss2.length>1?'s':''}</b> of spends never reached the app &mdash; <b>${rs(missTot)}</b> in all.`:''}</div>
+    ${miss2.length?`<div class="scroll"><table class="nostack sprec"><thead><tr><th>Day</th><th class="r">Paper says</th><th class="r">In app</th><th class="r">Not entered</th></tr></thead><tbody>${miss2.map(r=>`<tr><td><b>${new Date(r.d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</b></td><td class="r">${rs(r.pe)}</td><td class="r">${r.app?rs(r.app):'&mdash;'}</td><td class="r" style="color:var(--dn,#c33)"><b>${rs(r.gap)}</b></td></tr>`).join('')}</tbody></table></div>`:''}
     ${carry.length?`<div class="note" style="margin-top:6px"><b>Entered a day late:</b> ${carry.map(c=>`${dmy(c.d)} holds ${rs(c.app)}${c.from?` &mdash; its own ${rs(c.pe)} <b>plus ${dmy(c.from)}&rsquo;s ${rs(c.extra)}</b>`:` (~${rs(c.extra)} over paper)`}`).join('; ')}.</div>`:''}
     <div class="note" style="margin-top:6px">Paper is the real spend for these days. Enter them into VMENU (Spends &rarr; add from photo), or the app&rsquo;s spend charts and profit under-count them.</div>
   </div>`;
 }
+
+
+/* ===== v495 — Spends · day by day (Majid: "no date, nothing... no day wise breakup anywhere") =====
+   One row per date, newest first: sales, what was spent (VMENU · cashier page · paper book), a bar, a plain status.
+   Tap a date = that day's lines (VMENU bill lines + what the cashier typed), loaded only when opened. */
+let SDD={n:31,open:{},docs:{}};
+function sddDays(end,n){ const out=[]; for(let i=0;i<n;i++){ const d=addDays(end,-i); out.push(d); } return out; }
+function sddRow(d){ const today=d===bizToday(), x=INDEX[d]||{};
+  const rev=today&&DOC?(+DOC.revenue||0):(+x.rev||0), vm=today&&DOC?(+DOC.paidOut||0):(+x.paidOut||0);
+  const pp=CASHHIST&&CASHHIST[d]?(+CASHHIST[d].expenses||0):0, cx=(SPX.by&&SPX.by[d]&&SPX.by[d].cx)||0;
+  const spent=Math.max(vm,cx,pp), tol=v=>Math.max(500,v*0.03);
+  let st,cls;
+  if(today&&!vm&&!cx){ st='today · usually entered at night'; cls='n'; }
+  else if(!rev&&!spent){ st='no sales, no spends'; cls='n'; }
+  else if(vm&&pp&&vm>pp*1.6){ st='VMENU '+rs(vm)+' holds another day too · paper '+rs(pp); cls='unp'; }
+  else if(vm&&(!pp||Math.abs(vm-pp)<=tol(pp))){ st='✓ in VMENU'+(pp?' · same as paper':''); cls='up'; }
+  else if(vm&&pp){ st='VMENU '+rs(vm)+' · paper '+rs(pp)+' · differ by '+rs(Math.abs(vm-pp)); cls='unp'; }
+  else if(!vm&&cx){ st='⚠ only on the cashier page · not in VMENU'; cls='dn'; }
+  else if(!vm&&pp&&(()=>{ const nx=addDays(d,1), nv=+((INDEX[nx]||{}).paidOut||0), np=CASHHIST&&CASHHIST[nx]?(+CASHHIST[nx].expenses||0):0; return np&&nv>np*1.6&&Math.abs(nv-np-pp)<=tol(pp); })()){ st='entered in VMENU on the next day instead'; cls='unp'; }
+  else if(!vm&&pp){ st='⚠ only on paper · not in VMENU'; cls='dn'; }
+  else { st='⚠ nothing entered anywhere'; cls='dn'; }
+  return {d,rev,vm,pp,cx,spent,st,cls,today}; }
+function sddCard(end){ end=end||DAY; const from=addDays(end,-(SDD.n-1));
+  if(!CASHHIST&&!CASHHIST_BUSY) setTimeout(loadCashHist,0);
+  setTimeout(()=>spxLoad(from,end),0);
+  const R=sddDays(end,SDD.n).map(sddRow), mx=Math.max(1,...R.map(r=>Math.max(r.spent,r.rev)));
+  const done=R.filter(r=>!r.today&&r.spent>0), tot=done.reduce((n,r)=>n+r.spent,0), sal=done.reduce((n,r)=>n+r.rev,0), bad=R.filter(r=>r.cls==='dn');
+  const dn=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+  const rows=R.map(r=>{ const o=!!SDD.open[r.d], wk=[0,6].includes(new Date(r.d+'T12:00:00').getDay());
+    return `<details class="sddr${wk?' wk':''}" data-sdd="${r.d}"${o?' open':''}><summary>
+      <span class="sdd1"><b>${esc(dn(r.d))}</b><small class="${r.cls}">${esc(r.st)}</small></span>
+      <span class="sdd2"><b>${r.spent?rs(r.spent):'—'}</b><small>sales ${r.rev?rs(r.rev):'—'}</small></span>
+      <span class="sddb"><i class="s" style="width:${(100*r.spent/mx).toFixed(1)}%"></i><i class="v" style="width:${(100*r.rev/mx).toFixed(1)}%"></i></span></summary>
+      <div class="sddin">${o?sddBody(r):''}</div></details>`; }).join('');
+  return `<div class="card wide sddc" data-ck="sddCard"><h2>💸 Spends · day by day <span class="n">${esc(dn(from))} – ${esc(dn(end))}</span></h2>
+    <div class="hdk"><div><small>Spent (${done.length} days)</small><b>${rs(tot)}</b><em>${done.length?rs(tot/done.length)+' a day':''}</em></div><div><small>Sales same days</small><b>${rs(sal)}</b><em>${sal?Math.round(100*tot/sal)+'% spent':''}</em></div><div><small>Days not in VMENU</small><b class="${bad.length?'dn':''}">${bad.length}</b><em>${bad.slice(0,4).map(r=>+r.d.slice(8)).join(', ')}</em></div></div>
+    <div class="chips sddn">${[7,14,31,62].map(n=>`<button type="button" class="chip${SDD.n===n?' on':''}" data-sddn="${n}">${n} days</button>`).join('')}</div>
+    <div class="sddk"><span><i class="s"></i>spent</span><span><i class="v"></i>sales</span><span>tap a date for its lines</span></div>
+    <div class="sddl">${rows}</div>
+    <p class="note">Spent = the biggest of: VMENU, the cashier's Day close page, the paper day-close book. Profit uses the same figure.</p></div>`; }
+function sddBody(r){ const doc=r.today?DOC:SDD.docs[r.d];
+  if(doc===undefined){ SDD.docs[r.d]=null; loadDay(r.d).then(x=>{ SDD.docs[r.d]=x||{}; render(); }); return '<div class="note">Loading the day…</div>'; }
+  if(doc===null) return '<div class="note">Loading the day…</div>';
+  const L=spRows(doc), t=L.reduce((n,x)=>n+x.amount,0);
+  return `${L.length?`<div class="sddh">In VMENU · ${L.length} line${L.length>1?'s':''} · ${rs(t)}</div>${spTable(L)}`:'<div class="note">Nothing in VMENU for this day.</div>'}
+    ${r.pp?`<div class="note">Paper day-close book: ${rs(r.pp)} spent${CASHHIST[r.d].note?' · '+esc(CASHHIST[r.d].note):''}.</div>`:''}
+    ${cxBlock(r.d,t)}<div class="sddgo"><a href="#" data-day="${r.d}">open this whole day →</a></div>`; }
+document.addEventListener('toggle',e=>{ const el=e.target; if(!el||!el.matches||!el.matches('details.sddr')) return; const d=el.dataset.sdd;
+  if(el.open){ SDD.open[d]=1; const r=sddRow(d), b=el.querySelector('.sddin'); if(b) b.innerHTML=sddBody(r); } else delete SDD.open[d]; },true);
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-sddn]'); if(!b) return; SDD.n=+b.dataset.sddn; renderNow?renderNow():render(); });
 
 function closeDelta(a,b){ return b-a<0?'var(--dn,#c33)':'var(--up,#2a7)'; }
 function dmy(d){ const p=d.split('-'); return p[2]+'/'+p[1]; }
@@ -7337,7 +7397,7 @@ function dock(){
   const sec=SIM_?(MODE==='period'?[['people','People'],['voids','❌ Cancellations']]:[['patterns','Insights'],['bills','Bills']]):MODE==='period'?[['money','💸 Spends'],['people','People'],['voids','❌ Cancellations']]:[['buy','💸 Spends'],['bills','Bills'],['voids','❌ Cancellations']];
   const cur=MODE==='period'?(PTAB==='cash'?'money':PTAB):(TGRP[TAB]||TAB), attr=MODE==='period'?'data-ptab':'data-tab', inSec=sec.find(t=>t[0]===cur);
   $('dockTabs').innerHTML=prim.map(t=>t[0]==='@live'?`<button class="dtab" data-golive="1" title="today, live">${svg(t[2])}<span>${t[1]}</span></button>`:`<button class="dtab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${svg(t[2])}<span>${t[1]}</span></button>`).join('')+(SIM_?`<button class="dtab" data-full="sales" title="every chart and number">${svg('patterns')}<span>Analysis</span></button><button id="dockMoreBtn" hidden></button>`:`<button class="dtab${inSec?' on':''}" id="dockMoreBtn" aria-expanded="${!$('dockSheet').hidden}">${svg('more')}<span>${inSec?inSec[1].replace('💸 ',''):'More'}</span></button>`);
-  $('dockMore').innerHTML=(MODE==='period'?'':`<button class="tab rpgo" id="rpOpen">▶ Replay</button>`)+sec.map(t=>`<button class="tab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${t[1]}</button>`).join('')+`<a class="tab" href="captain.html" target="_blank" rel="noopener" title="tables, KOT, bills, UPI, cleaning · staff & tables in Admin">🧑‍🍳 Captain app ↗</a><button class="tab simv" data-simple="1">◧ Simple view</button>${CLASSIC?'<button class="tab" data-classic="0" title="Back to the current card order">✦ Current card order</button>':'<button class="tab" data-classic="1" title="Live and Sales with the cards in the order used before 30 Nov">◧ Old card order (before 30 Nov)</button>'}<a class="tab" href="site3d.html" title="3D scan of the frontage + wall poster designs (chef platter, boat banner, shelf mural)">🧊 3D site view</a><a class="tab" href="phones.html" title="shop phones: missed calls, who was never called back, WhatsApp, SMS, table talk">📞 Phones</a><a class="tab" href="apk.html" title="download the Android apps: Hayat Cashier (payment phones) or Hayat Phones (dining / order phones)">📲 Phone apps ⬇</a><button class="tab" data-tgset="1" title="a Telegram message for every new bill, add-on and void">📨 Telegram alerts</button><a class="tab" href="apk/hayat-service-update.zip" download title="the two shop-PC service files to replace in local-service (read-only: daily balances)">⬇ Service files (zip)</a><a class="tab" href="dbq.html" title="download the service files, step-by-step setup, and a read-only database query tool">🛠 Service setup + DB query</a><button class="tab" data-ownout="1" title="forget the sign-in on this browser">⎋ Sign out here</button><span class="tab ver" title="app version">App ${BOARD}</span>`;
+  $('dockMore').innerHTML=(MODE==='period'?'':`<button class="tab rpgo" id="rpOpen">▶ Replay</button>`)+sec.map(t=>`<button class="tab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${t[1]}</button>`).join('')+`<a class="tab" href="captain.html" target="_blank" rel="noopener" title="tables, KOT, bills, UPI, cleaning · staff & tables in Admin">🧑‍🍳 Captain app ↗</a><button class="tab simv" data-simple="1">◧ Simple view</button>${CLASSIC?'<button class="tab" data-classic="0" title="Back to the current card order">✦ Current card order</button>':'<button class="tab" data-classic="1" title="Live and Sales with the cards in the order used before 30 Nov">◧ Old card order (before 30 Nov)</button>'}<a class="tab" href="site3d.html" title="3D scan of the frontage + wall poster designs (chef platter, boat banner, shelf mural)">🧊 3D site view</a><a class="tab" href="phones.html" title="shop phones: missed calls, who was never called back, WhatsApp, SMS, table talk">📞 Phones</a><a class="tab" href="apk.html" title="download the Android apps: Hayat Cashier (payment phones) or Hayat Phones (dining / order phones)">📲 Phone apps ⬇</a><button class="tab" data-tgset="1" title="a Telegram message for every new bill, add-on and void">📨 Telegram alerts</button><a class="tab" href="dbq.html" title="download the shop-PC service files (zip) and the 3 steps to copy them">⬇ Shop PC service files</a><button class="tab" data-ownout="1" title="forget the sign-in on this browser">⎋ Sign out here</button><span class="tab ver" title="app version">App ${BOARD}</span>`;
   const sh=$('dockSheet'); $('dockMoreBtn').onclick=()=>{ sh.hidden=!sh.hidden; dockH(); };
   $$('#dockTabs [data-tab],#dockMore [data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); Q=''; sh.hidden=true; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
   $$('#dockTabs [data-ptab],#dockMore [data-ptab]').forEach(b=>b.onclick=()=>{ PTAB=b.dataset.ptab; Q=''; sh.hidden=true; render(); });
@@ -7628,7 +7688,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='voids'?`<div class="grid">${SAFE(cxCard,'cxCard')()}${SAFE(riskCard,'riskCard')()}</div>`:
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
-     TAB==='buy'?`<div class="grid">${SAFE(spReco,'spReco')()}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(DAY)}${drafts()}${payments()}</div>`:
+     TAB==='buy'?`<div class="grid">${SAFE(sddCard,'sddCard')(DAY)}${SAFE(spReco,'spReco')()}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(DAY)}${drafts()}${payments()}</div>`:
      TAB==='patterns'?patterns():
      TAB==='lab'?SAFE(fcAccCard,'fcAccCard')()+lab():
      TAB==='similar'?`<div class="grid">${similar()}</div>`:
