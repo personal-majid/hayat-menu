@@ -1,4 +1,4 @@
-plugins { id "com.android.application" }
+plugins { id "com.android.application"; id "com.google.gms.google-services" }
 
 android {
   namespace "co.hayat.phones"
@@ -40,4 +40,9 @@ android {
   }
 }
 
-dependencies { }
+dependencies {
+  // v512: FCM only (silent data-only push to wake a sleeping phone). firebase-messaging pulls in
+  // firebase-common, which auto-initialises FirebaseApp from google-services.json at startup.
+  implementation platform("com.google.firebase:firebase-bom:33.5.1")
+  implementation "com.google.firebase:firebase-messaging"
+}

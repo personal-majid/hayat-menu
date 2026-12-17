@@ -168,7 +168,7 @@ export default {
         if (fp) {
           const ex = await db.prepare('SELECT * FROM devices WHERE fp=? ORDER BY COALESCE(del,0) ASC, seen DESC LIMIT 1').bind(fp).first();
           if (ex) {
-            const hb = { ...JSON.parse(ex.hb || '{}'), model }; if (num) hb.num = num;
+            const hb = { ...JSON.parse(ex.hb || '{}'), model }; if (num) hb.num = num; if (b.fcm) hb.fcm = s(b.fcm, 300);
             await db.prepare('UPDATE devices SET del=0, seen=?, hb=? WHERE id=?').bind(Date.now(), JSON.stringify(hb), ex.id).run();
             return json(req, { tok: ex.tok, id: ex.id, name: ex.name, role: ex.role, cfg: JSON.parse(ex.cfg || '{}') });
           }
@@ -176,7 +176,7 @@ export default {
         const id = 'd' + rnd(4), tok = 'p_' + rnd(24);
         const name = s(b.name, 40) || (model ? model + (fp ? ' #' + fp.slice(-4) : '') : 'New phone');   // tag same-model phones apart
         const cfg = role === 'dining' ? { rec: 'off', app: '', keep: 0 } : { rec: 'off' };
-        const hb0 = { model }; if (num) hb0.num = num;
+        const hb0 = { model }; if (num) hb0.num = num; if (b.fcm) hb0.fcm = s(b.fcm, 300);   // v512: store the push token at join
         await db.prepare('INSERT INTO devices(id,tok,name,role,at,seen,hb,cfg,fp,del) VALUES(?,?,?,?,?,?,?,?,?,0)').bind(id, tok, name, role, Date.now(), Date.now(), JSON.stringify(hb0), JSON.stringify(cfg), fp).run();
         return json(req, { tok, id, name, role, cfg });
       }

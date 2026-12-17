@@ -77,6 +77,12 @@
       <meta-data android:name="android.accessibilityservice" android:resource="@xml/robot"/>
     </service>
 
+    <!-- v512: FCM silent wake. Data-only pushes arrive here even in Doze; onMessageReceived
+         starts the service so the phone checks in within seconds. Nothing is shown to the user. -->
+    <service android:name=".Wake" android:exported="false">
+      <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter>
+    </service>
+
     <receiver android:name=".InstallReceiver" android:exported="false"/>
 
     <receiver android:name=".BootReceiver" android:exported="true">

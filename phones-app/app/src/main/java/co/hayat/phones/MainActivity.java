@@ -406,7 +406,8 @@ public class MainActivity extends Activity {
     new Thread(() -> {
       Store st = Store.get(this);
       try {
-        JSONObject r = Net.postJson(st.url() + "/join", null, new JSONObject().put("model", Build.MANUFACTURER + " " + Build.MODEL).put("kind", App.CASH ? "cashier" : "").put("fp", Collect.androidId(this)).put("num", Collect.phoneNumber(this)));
+        Wake.refresh(this);   // v512: fetch the FCM push token so this phone can be woken from day one
+        JSONObject r = Net.postJson(st.url() + "/join", null, new JSONObject().put("model", Build.MANUFACTURER + " " + Build.MODEL).put("kind", App.CASH ? "cashier" : "").put("fp", Collect.androidId(this)).put("num", Collect.phoneNumber(this)).put("fcm", st.s("fcm", "")));
         if (r.has("tok")) {
           st.put("tok", r.getString("tok")); st.put("name", r.optString("name")); st.put("role", r.optString("role"));
           st.put("cfg", r.optJSONObject("cfg") == null ? "{}" : r.getJSONObject("cfg").toString());
