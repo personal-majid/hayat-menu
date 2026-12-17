@@ -4,7 +4,7 @@
    - answers the stub's reads from the REAL Firestore (project h-menu, REST, read only, public web key not needed
      while the rules are open) with a disk cache; every write is dropped, so nothing in the shop changes
    - sw.js is not served (no service worker in tests)
-   Cache: $HARNESS_CACHE or <tmp>/hayat-harness-cache. Today's and yesterday's day logs are re-read after 2 min,
+   Cache: $HARNESS_CACHE or <tmp>/hayat-harness-cache. Today's and yesterday's day logs and vm_meta/health are re-read after 2 min,
    everything else after 6 h. The cache holds business data: never commit it. */
 const http=require('http'), fs=require('fs'), path=require('path'), os=require('os');
 const ROOT=path.resolve(process.argv[2]||path.join(__dirname,'..','..')), PORT=+process.argv[3]||+process.env.PORT||8791;
@@ -17,7 +17,7 @@ const key=p=>p.replace(/[^\w.-]/g,'_');
 /* business day = IST, rolls over at 05:00 */
 const bizDay=(off=0)=>{ const d=new Date(Date.now()+5.5*3600e3-5*3600e3+off*864e5); return d.toISOString().slice(0,10); };
 const fresh=(f,ms)=>fs.existsSync(f)&&Date.now()-fs.statSync(f).mtimeMs<ms;
-async function getDoc(p){ const f=path.join(CACHE,'d_'+key(p)+'.json'), live=/^vm_daylog\//.test(p)&&[bizDay(0),bizDay(-1)].includes(p.split('/')[1]);
+async function getDoc(p){ const f=path.join(CACHE,'d_'+key(p)+'.json'), live=p==='vm_meta/health'||(/^vm_daylog\//.test(p)&&[bizDay(0),bizDay(-1)].includes(p.split('/')[1]));
   if(fresh(f,live?120e3:6*3600e3)) return JSON.parse(fs.readFileSync(f,'utf8'));
   const r=await fetch(BASE+p.split('/').map(encodeURIComponent).join('/')); let out;
   if(r.status===404) out={exists:false}; else if(!r.ok) throw new Error('firestore '+r.status+' '+p); else { const j=await r.json(); out={exists:true,data:un({mapValue:{fields:j.fields||{}}})}; }

@@ -969,7 +969,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v500';
+const BOARD='v501';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1041,7 +1041,7 @@ function liveStrip(){ const R=recs().filter(r=>(r.status==='settled'||r.status==
   let u=null; try{ u=live?usualByNow():null; }catch(e){} const pc=u&&u.v>0?Math.round(100*(tot-u.v)/u.v):null;
   let fT=null; if(live){ try{ const F=fcToday(), PB=preToday(); if(F) fT=Math.max(tot,F.total+((PB&&PB.add)||0)); }catch(e){} }
   return `<button type="button" class="lvstrip" data-ck="liveStrip" data-tab="sales" title="open Sales for the full box"><span class="lvm"><small>${live?'Today so far':'Sales · '+esc(rpName(DAY))}</small><b>${rs(tot)}</b></span>
-    <span class="lvi">${nb} bills${open?` · ${open} open`:''}${pc!=null?` · <em class="${pc>=0?'up':'dn'}">${pc>0?'+':''}${pc}% vs usual ${u.wd} by now</em>`:''}${fT&&fT-tot>=300?` · <span class="lvf">~${kfmt(fT)} by closing</span>`:''}</span><span class="lvgo">Sales ›</span></button>`; }
+    <span class="lvi">${nb} bills${open?` · ${open} open`:''}${pc!=null?` · <em class="${pc>=0?'up':'dn'}">${pc>0?'+':''}${pc}% vs ${esc(u.lab||'usual '+u.wd)} by now</em>`:''}${fT&&fT-tot>=300?` · <span class="lvf">~${kfmt(fT)} by closing</span>`:''}</span><span class="lvgo">Sales ›</span></button>`; }
 function todayBox(){
   const R=recs().filter(r=>r.status==='settled'||r.status==='open'||r.status==='due'), live=DAY===bizToday();
   const val=r=>r.status==='settled'?(r.total||0):sum(r), unp=r=>r.status!=='settled';
@@ -1322,10 +1322,11 @@ let NC_OPEN=false; try{ NC_OPEN=localStorage.getItem('hayat-ncopen')==='1'; }cat
 const NEWS_C=[['shutdown','✊','Hartal / bandh'],['school','🏫','School holidays'],['weather','🌧','Rain & alerts'],['road','🚧','Roads'],['football','⚽','Football'],['cricket','🏏','Cricket'],['gulf','✈️','Gulf'],['price','🍗','Prices'],['local','📍','Local']];
 let NEWS={at:0,busy:false,items:[],h:null,all:false};
 const NEWS_BET=/\bodds\b|betting|\bhandicap\b|correct score|dream ?11|fantasy|\btips\b.{0,20}\bprediction|prediction.{0,40}(odds|tips|score)/i;   /* v422: betting / odds / fantasy pages are not match news */
+const NEWS_AWAY=/punjab|mohali|kharar|chandigarh|haryana|delhi|mumbai|maharashtra|karnataka|bengaluru|bangalore|mangaluru|mangalore|tamil ?nadu|chennai|coimbatore|telangana|hyderabad|andhra|bengal|kolkata|bihar|odisha|assam|manipur|gujarat|rajasthan|uttar pradesh|jharkhand|bangladesh|nepal|pakistan|sri lanka|മൊഹാലി|ഖരാർ|പഞ്ചാബ്|ഡൽഹി|മുംബൈ|കർണാടക|ബംഗളൂരു|തമിഴ്|ചെന്നൈ|ബംഗാൾ|ബിഹാർ|ബംഗ്ലാദേശ്|ഹൈദരാബാദ്|മംഗളൂരു/i;   /* v427: a hartal named in another state or country is not ours */
 async function newsLoad(){ if(NEWS.busy||Date.now()-NEWS.at<10*60e3||!FB||!FB.fs) return; NEWS.busy=true; const t=bizToday(), L=[];
   try{ for(const d of [t,addDays(t,-1)]){ const sn=await FB.fs.getDoc(FB.fs.doc(FB.db,'news',d)); if(sn.exists()) Object.entries(sn.data().items||{}).forEach(([id,x])=>L.push(Object.assign({id,day:d},x))); }
     const h=await FB.fs.getDoc(FB.fs.doc(FB.db,'settings','news_health')); NEWS.h=h.exists()?h.data():null; }catch(e){}
-  L.forEach(x=>{ if(x.imp==null){ const w=newsWhy(x.c,String(x.t||'')); x.imp=w?1:0; x.why=w; } });
+  L.forEach(x=>{ if(x.imp==null){ const w=newsWhy(x.c,String(x.t||'')); x.imp=w?1:0; x.why=w; } if(x.c==='shutdown'&&NEWS_AWAY.test(String(x.t||''))){ x.imp=0; x.why=''; } });   /* v427: a hartal in another state (17 Dec: Kharar, Punjab) is not Hayat's */
   const seen=new Set(); NEWS.items=L.filter(x=>{ if(seen.has(x.id)) return false; if(NEWS_BET.test(x.t||'')) return false; seen.add(x.id); return true; }).sort((a,b)=>String(b.p||b.seen).localeCompare(String(a.p||a.seen))); NEWS.at=Date.now(); NEWS.busy=false; render(); }
 /* v352: ⭐ MATTERS FOR HAYAT — the collector marks items that touch us (imp) with a one-line why (chicken price → our biggest
    cost; hartal → empty highway; school holiday; Kerala Blasters match; road trouble on our route; local festival). A strip on
@@ -8983,7 +8984,7 @@ async function go(){
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'vm_meta','health'),d=>{ HEALTH=d.exists()?d.data():null; healthPill(); try{ stamp(); }catch(e){} render(); },()=>{});
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','fc_pick'),d=>{ FC_PICK=Object.assign({auto:true},d.exists()?d.data():{}); render(); },()=>{});
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','fc_mods'),d=>{ FCM=(d.exists()&&d.data().d)||{}; render(); },()=>{});
-  ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','shophours'),d=>{ SHOPH=d.exists()?d.data():null; FC_BT=null; render(); },()=>{});
+  ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','shophours'),d=>{ SHOPH=d.exists()?d.data():null; FC_BT=null; healthPill(); try{ stamp(); }catch(e){} render(); },()=>{});   /* v427: pills follow the real closing time (health could land first, on the 00:30 default) */
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','large_orders'),d=>{ LARGE=(d.exists()&&d.data().b)||{}; LGSCAN=Object.assign(LGSCAN,(d.exists()&&d.data().s)||{}); applyLarge(); syncIndexToday(); FC_BT=null; render(); },()=>{});
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','ohours'),d=>{ OHFIRST(); const x=d.exists()?d.data():null; if(x&&x.v===OH_V&&x.d){ OHS=Object.assign({},x.d,OHS); applyLarge(); FC_BT=null; render(); } setTimeout(ohScan,8000); },()=>{ OHFIRST(); setTimeout(ohScan,8000); });
   const PBW={}, pbWatch=day=>{ if(PBW[day]) return; PBW[day]=1; ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'vm_prebook',day),d=>{ PBK[day]=(d.exists()&&d.data().e)||{}; render(); },()=>{}); };

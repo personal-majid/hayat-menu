@@ -22,7 +22,7 @@ const PORT=8800+Math.floor(Math.random()*150), URL0=`http://localhost:${PORT}/ow
   const b=await chromium.launch({executablePath:exe,args:['--no-sandbox']});
   let bad=0; const widths=arg('wide')?[390,1440]:[390];
   for(const W of widths){
-    const p=await (await b.newContext({viewport:{width:W,height:860},hasTouch:W<700})).newPage(); const er=[];
+    const p=await (await b.newContext({timezoneId:'Asia/Kolkata',viewport:{width:W,height:860},hasTouch:W<700})).newPage(); const er=[];
     p.on('pageerror',e=>er.push(e.message));
     await p.goto(URL0); await p.waitForTimeout(14000);
     const day=arg('day');

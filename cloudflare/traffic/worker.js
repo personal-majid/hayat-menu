@@ -260,7 +260,7 @@ const hid = s => { let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s
 /* v352: does it matter for Hayat, and why (shown on the app's "⭐ Matters for Hayat") */
 export function why(c, t){ const T = t.toLowerCase();
   if(c === 'price'){ if(/chicken|broiler|poultry|കോഴി/.test(T)) return 'Chicken is our biggest cost — a rise hits every mandi and alfaham plate'; if(/lpg|cylinder|gas/.test(T)) return 'Gas cost for the kitchen'; if(/fish|mathi|seer|ayala/.test(T)) return 'Fish dishes cost (king fish, fry)'; if(/\brice\b|basmati/.test(T)) return 'Mandi rice cost'; if(/onion|tomato|vegetable/.test(T)) return 'Vegetable cost'; if(/biryani|sadya|catering|food/.test(T)) return 'Food prices around us — customers compare'; if(/petrol|diesel|fuel/.test(T)) return 'Delivery and transport cost'; return ''; }
-  if(c === 'shutdown') return 'A hartal / bandh can close the highway and empty the restaurant';
+  if(c === 'shutdown') return AWAY.test(t) ? '' : 'A hartal / bandh can close the highway and empty the restaurant';
   if(c === 'school') return 'School holidays bring families out (Onam break ran +21%)';
   if(c === 'weather') return /red|orange|heavy/.test(T) && /malappuram|districts|kerala/.test(T) && !/thiruvananthapuram|kochi|ernakulam/.test(T) ? 'Heavy-rain alert — fewer travellers on the road, more parcels' : '';
   if(c === 'road') return 'Road trouble on our route — fewer stops, late deliveries';
@@ -268,6 +268,8 @@ export function why(c, t){ const T = t.toLowerCase();
   if(c === 'gulf') return 'Gulf news moves Malappuram family spending';
   if(c === 'local') return /festival|nercha|uroos|pooram|fest\b|expo|exhibition|wedding|marriage/.test(T) ? 'Local event — crowds nearby' : /accident|road|traffic|closed|block/.test(T) ? 'Local road trouble' : '';
   return ''; }
+/* v427: a hartal named in another state or country is not Hayat's (17 Dec: a Kharar, Punjab hartal was starred) - same list as owner.html NEWS_AWAY */
+const AWAY = /punjab|mohali|kharar|chandigarh|haryana|delhi|mumbai|maharashtra|karnataka|bengaluru|bangalore|mangaluru|mangalore|tamil ?nadu|chennai|coimbatore|telangana|hyderabad|andhra|bengal|kolkata|bihar|odisha|assam|manipur|gujarat|rajasthan|uttar pradesh|jharkhand|bangladesh|nepal|pakistan|sri lanka|മൊഹാലി|ഖരാർ|പഞ്ചാബ്|ഡൽഹി|മുംബൈ|കർണാടക|ബംഗളൂരു|തമിഴ്|ചെന്നൈ|ബംഗാൾ|ബിഹാർ|ബംഗ്ലാദേശ്|ഹൈദരാബാദ്|മംഗളൂരു/i;
 export async function news(fs, now){ const { day } = slotOf(now), have = ((await fs.get('news/' + day)) || {}).items || {}, add = {}, seen = now.toISOString(); let n = 0, err = 0, gNo = 0, bing = 0; const why0 = [];
   for(const [q0, q] of NEWS_Q){ const ml = /[\u0D00-\u0D7F]/.test(q), u = 'https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' when:2d') + (ml ? '&hl=ml&gl=IN&ceid=IN:ml' : '&hl=en-IN&gl=IN&ceid=IN:en');
     const ub = 'https://www.bing.com/news/search?format=rss&q=' + encodeURIComponent(q) + (ml ? '&setlang=ml&cc=IN' : '&setlang=en-IN&cc=IN');
