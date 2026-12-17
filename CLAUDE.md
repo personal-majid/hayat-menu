@@ -2166,3 +2166,7 @@ Majid, 17 Dec (the APK three of the six).
 - Shared-folder note: owner.html + sw.js were another session's uncommitted v506 (WhatsApp Status/owner) — left untouched; committed only worker.js, phones-app/*, phones.html.
 - v507: laptops / big screens (>= 900 px) show the same ledger as ONE table (.btab, table.balt2: Date · Yesterday's balance · + Sales · − Spent · = Should have · Counted at closing (cash · GPay) · Short / over · Note); phones keep the day cards (.bgrid). Majid, 18 Dec.
 - v508: KPI 'Balance moved' renamed 'Money in hand grew' (first count -> last count, both dates shown). Sales − spent now counts CLOSED days only, so the boxes add up; a line under them says it: 'Sales − spent +₹50,866 + over ₹2,331 = money in hand +₹53,197 · closed days 01/12 – 16/12'. (Before, today's open day was in Sales − spent but not in the balance, so they didn't match.)
+
+## v509 — Google profile links (Around + Insights → Google & Insta)
+- gbLinksCard(): Reply to reviews, Performance this month, Edit profile (google.com/search …#mpd=~<loc>/editprofile/info), Business Profile Manager, Hayat on Maps, review link for customers, Google support emails (Gmail search). GB_LOC 8011079074330531994 / GB_FID 6866265905315816486. The profile is owned by Zaman's Google account (not hayatfishandmandi).
+- Checked 18 Dec: posting works again (Google replied 7 Dec), Irumbuzhi profile permanently closed, Chinese restaurant category live, Google had rewritten the WhatsApp chat link to http:// — https saved, pending review.
