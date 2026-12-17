@@ -956,7 +956,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v471';
+const BOARD='v472';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -6431,7 +6431,7 @@ function period(){
     const dayCard=`<div class="card wide"><h2>Spend · day by day <span class="n">tap a day to open it</span></h2>${dayKeys.map(dk=>{ const L=sp.byDay[dk]; const t=L.reduce((n,x)=>n+x.v,0); return `<details class="dd"><summary><span>${dk}</span><small>${L.length} lines</small><b>${rs(t)}</b></summary><table><tr><th>Item</th><th class="m">Category</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate</th><th class="r">Total</th><th class="m">By</th></tr>${L.sort((a,b)=>b.v-a.v).map(x=>`<tr><td>${esc(x.n)}</td><td class="m">${esc(x.cat)}</td><td class="r">${x.q}</td><td>${esc(x.unit)}</td><td class="r">${rs(x.cost)}</td><td class="r"><b>${rs(x.v)}</b></td><td class="m">${esc(x.by)}</td></tr>`).join('')}</table></details>`; }).join('')||'<div class="note">No purchase lines in this span.</div>'}</div>`;
     body=SAFE(spReco,'spReco')()+SAFE(spMissCard,'spMissCard')(PER.from,PER.to)+expDaily(pay,P,sp)+SAFE(buyUse,'buyUse')(S,PER.from,PER.to)+spDupCard()+spendExplorer(sp)+salaryCard(pay,P,sp)+spCompare(sp)+(Object.keys(partyBy).length>1?mini('Expenses · by who was paid',partyBy):'');   /* discounts live on People */ }
   else if(PTAB==='cash') body=SAFE(balSheet,'balSheet')(PER.from,PER.to)+SAFE(balFwd,'balFwd')()+cashPeriod();
-  else body=mini('Cancellations · by person',voidBy)+voidCard;
+  else body=SAFE(cxCard,'cxCard')({from:PER.from,to:PER.to,label:PER.label});
   return bar+perAvg(S,prev)+k+tabs+`<div class="grid">${body}</div>`;
 }
 /* ---- analysis: which hours and which days run slow, against their own normal ---- */
@@ -8402,7 +8402,7 @@ function cxData(L){ const R={days:{},by:{},rs:{},hr:Array(24).fill(0),it:{},flag
         else if(mn!=null&&mn>=30&&v>=150){ b.late++; R.flags.push({k:'late',d,by,v,t:`${tcase(nm)} removed ${mn} min after the order (food likely made)`,key:r.key}); }
         if(/OTHER|NO REASON/i.test(rs0)&&v>=300) R.flags.push({k:'vague',d,by,v,t:`${tcase(nm)} ${rs(v)} with reason "${rs0.toLowerCase()}"`,key:r.key}); }); }); });
   R.sales=Object.values(R.days).reduce((a,x)=>a+x.sale,0); return R; }
-function cxCard(){ const L=okDays().filter(d=>d<=DAY).slice(-CXN); if(!L.includes(DAY)&&DAY===bizToday()) L.push(DAY); if(L.length<3) return ''; const st=rgReady(L);
+function cxCard(RNG){ const period=!!(RNG&&RNG.from); const L=period?okDays().filter(d=>d>=RNG.from&&d<=RNG.to):(function(){ const a=okDays().filter(d=>d<=DAY).slice(-CXN); if(!a.includes(DAY)&&DAY===bizToday()) a.push(DAY); return a; })(); if(L.length<(period?1:3)) return ''; const st=rgReady(L);
   if(st.need) return `<div class="card wide"><h2>❌ Cancellations & removals</h2><p class="note">Loading ${st.need} days of bills…</p></div>`;
   const C=cxData(L), td=C.days[DAY]||{n:0,v:0,sale:0}, past=L.filter(d=>d!==DAY&&C.days[d]), uv=past.length?past.reduce((a,d)=>a+C.days[d].v,0)/past.length:0, rate=C.sales?100*C.v/C.sales:0;
   const vg=C.gone.filter(g=>!g.into&&!g.twin), vgv=vg.reduce((a,g)=>a+g.v,0), mg=C.gone.filter(g=>g.into), tw=C.gone.filter(g=>!g.into&&g.twin), twv=tw.reduce((a,g)=>a+g.v,0);
@@ -8415,9 +8415,9 @@ function cxCard(){ const L=okDays().filter(d=>d<=DAY).slice(-CXN); if(!L.include
   const RS=Object.entries(C.rs).sort((a,b)=>b[1].v-a[1].v), IT=Object.entries(C.it).sort((a,b)=>b[1].v-a[1].v).slice(0,8);
   const tile=(l,v,s,t)=>`<div class="r3t ${t||''}"><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`, chip=(n,t)=>`<button type="button" class="chip${CXN===n?' on':''}" data-cxn="${n}">${t}</button>`;
   const fl=C.flags.sort((a,b)=>b.v-a.v).slice(0,10), FK={after:'💳',late:'⏱',vague:'❓'};
-  return `<div class="card wide cxc"><h2>❌ Cancellations & removals <span class="n">last ${L.length} days · priced at the bill price</span></h2>
-    <div class="chips"><span class="n">Look back:</span>${chip(7,'7 days')}${chip(28,'28 days')}${chip(56,'8 weeks')}</div>
-    <div class="r3ts">${tile(rpName(DAY),rs(td.v),`${td.n} lines · ${td.sale?(100*td.v/td.sale).toFixed(1):0}% of sales · usual ${kfmt(uv)}`,td.v>uv*1.8&&td.v>500?'bad':'')}${tile(`${L.length} days`,rs(C.v),`${C.n} lines · ${rate.toFixed(1)}% of sales`)}
+  return `<div class="card wide cxc"><h2>❌ Cancellations & removals <span class="n">${period?esc(RNG.label||L.length+' days'):'last '+L.length+' days'} · priced at the bill price</span></h2>
+    ${period?'':`<div class="chips"><span class="n">Look back:</span>${chip(7,'7 days')}${chip(28,'28 days')}${chip(56,'8 weeks')}</div>`}
+    <div class="r3ts">${period?'':tile(rpName(DAY),rs(td.v),`${td.n} lines · ${td.sale?(100*td.v/td.sale).toFixed(1):0}% of sales · usual ${kfmt(uv)}`,td.v>uv*1.8&&td.v>500?'bad':'')}${tile(`${L.length} days`,rs(C.v),`${C.n} lines · ${rate.toFixed(1)}% of sales`)}
       ${tile('Bills that vanished',rs(vgv),`${vg.length} bills gone from VMENU · ${vg.filter(g=>g.printed).length} had the bill printed`,vg.length?'bad':'')}${tile('Gone, then re-billed',rs(twv),`${tw.length} bills · the same dishes were billed again within 45 min`)}${tile('Joined to another bill',String(mg.length),'moved into another bill (normal)')}</div>
     <h3 style="margin:10px 0 2px">₹ removed each day</h3>${bars}
     ${vg.length?`<h3 style="margin:10px 0 4px">🚩 Bills that vanished (no other bill took their order)</h3><div class="scroll"><table class="dlt nostack"><tr><th>When · bill</th><th class="r">₹</th></tr>${vg.slice(-15).reverse().map(g=>`<tr class="rowlink" data-drill="${esc(g.key)}"><td><b>${dshort(g.d)} ${esc(String(g.at||'').slice(11,16))}</b> · ${esc(g.kind)} ${esc(g.table||'')}<br><small class="dlsub">${g.printed?'bill printed':'not printed'}${g.waiter?' · '+esc(g.waiter):''} · ${esc(g.its)}</small></td><td class="r"><b>${rs(g.v)}</b></td></tr>`).join('')}</table></div>`:''}
