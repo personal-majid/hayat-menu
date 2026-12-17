@@ -863,6 +863,41 @@ def wipe(cfg) -> int:
     return 0
 
 
+def refresh_balances(cfg, src, m, day: str, db) -> bool:
+    """Catch a till close that landed after the day stopped being 'today'.
+    The tick only re-reads today; a counter closed late (or after the 05:00
+    rollover) stayed 'open' on the past day for good (16 Dec 2026). While a
+    past day still shows an open counter (or no balance at all), re-read just
+    its balances - at most every 10 minutes - and push only that field.
+    READ ONLY on VMENU."""
+    doc = load_local(day)
+    bal = doc.get("balances") or {}
+    if not doc.get("records") and not bal:
+        return False                                   # no day here (shop shut / before VMENU)
+    if bal and not bal.get("counters"):
+        return False                                   # no till opened that day
+    if bal and not bal.get("open") and bal.get("counted") is not None:
+        return False                                   # already closed: nothing to do
+    last = doc.get("balAt")
+    if last and (dt.datetime.now() - dt.datetime.strptime(last, "%Y-%m-%d %H:%M:%S")).total_seconds() < 600:
+        return False
+    now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    fresh = read_balances(src, m, day, cfg.getint("vmenu", "day_start_hour", fallback=5))
+    doc["balAt"] = now
+    changed = fresh is not None and fresh.get("ver") != bal.get("ver")
+    if changed:
+        doc["balances"] = fresh
+    save_local(doc)
+    if changed and db is not None:
+        db.collection("vm_daylog").document(day).set({"balances": fresh}, merge=True, timeout=30)
+        db.collection("vm_meta").document("days").set({"days": {day: {"bal": {
+            "opening": fresh.get("opening"), "expected": fresh.get("expected"), "counted": fresh.get("counted"),
+            "cash": fresh.get("cash"), "card": fresh.get("card"), "credit": fresh.get("credit"),
+            "diff": fresh.get("diff"), "dayStatus": (fresh.get("day") or {}).get("status")}}}}, merge=True, timeout=30)
+        LOG.info("balances %s re-read: %s open, counted %s, diff %s", day, fresh.get("open"), fresh.get("counted"), fresh.get("diff"))
+    return changed
+
+
 def run_commands(cfg, src, db):
     """Read-only remote queries from the owner app (the "ping from anywhere" tool).
     A query is dropped into Firestore svc_cmd/{id} = {sql, token, limit, status:'new'};
@@ -943,6 +978,12 @@ def main(argv):
                 run_commands(cfg, src, db)            # read-only DB query tool - every tick
             except Exception as e:
                 LOG.warning("remote commands failed: %s", e)
+            try:                                      # a till closed after its day rolled over
+                t0 = dt.datetime.strptime(today_business(start_hour), "%Y-%m-%d").date()
+                for k in (1, 2):
+                    refresh_balances(cfg, src, m, (t0 - dt.timedelta(days=k)).strftime("%Y-%m-%d"), db)
+            except Exception as e:
+                LOG.warning("past-day balances failed: %s", e)
             if load_local(today_business(start_hour)).get("spendAt") != before:
                 # spends were just read: an entry moved off an earlier day must leave that day too
                 t = dt.datetime.strptime(today_business(start_hour), "%Y-%m-%d").date()
