@@ -2179,3 +2179,16 @@ Majid, 17 Dec (the APK three of the six).
 - **Phone info**: pulled richer per-phone detail live (shortId #id, app Phones/Cashier, role, Android, battery, battery-unrestricted, fp, last seen). Phone NUMBER is "(not available)" — the app only reads num if a phone-state permission already exists (none granted). The two SM-A075F: #486c2caf = Hayat **Phones** app (role cashier, Android 16, 14% batt); #7df807d7 = Hayat **Cashier** app. A fuller phone-info UI / number capture (READ_PHONE_NUMBERS) is a later polish.
 - Worker deployed (a7f3be5c); `/owner/callback?from&to` + `/owner/contacts` verified live (29 episodes/14 days, 7 not called back). APK builds on push. Committed worker.js, phones.html, phones-app/Cmd.java only (owner.html/sw.js are another session's).
 - This turn also: updated all 4 phones (queued `update` + updateall) and pinged all 4 — all 4 pings/updates sat "queued" (phones asleep, see WAKE above); they apply when each wakes.
+
+## v510 — top 10 fixes from the UI audit (in today's layout, no redesign)
+- Majid, 18 Dec: "lets not redesign everything, just need to see whats missing" → audit page https://claude.ai/artifact/BdqR9Bt7a1kgNsSYn9QQWi (private), then "ok go ahead" on its top 10.
+- Top box: under the heading .tbdef "Dine + CO + Delivery bills made, paid and unpaid · staff food out · VMENU's own day total ₹X counts paid bills incl. staff food". Day closing line says "vs the morning forecast". Till card says "VMENU's day total (paid bills, incl. staff food)".
+- One month projection: moProj(mo) = finished days nrev (catering in) + today max(so far, fcModel plan) + fcModel plan for the rest. Every day · trend's month tile and Sales trend's month box (All sales, current month) both use it ("same as Sales trend"); Every day's last-month comparison is nrev too.
+- todayLab after closing (afterClose) = "Today · how it ended", the final number, no range.
+- Steady or unpredictable: "sold on N of 28 days" (was "0 sold on <days with none>").
+- Food cost tile "Food cost · estimate", "≈" and "only N% of sales from your own dish costs" when under 80%.
+- Lunch labels: What to notice "Lunch / Evening, all channels"; Today in one picture "Dine lunch / Dine dinner".
+- Bills list: "N bills listed · ₹X (incl. n staff food / cancelled) · customer sales ₹Y in M bills (as in the top box)".
+- Missing spend days: spMissData marks a day VMENU holds on the next day as kind 'late' (sddRow rule), not missing; the day Spends page no longer shows spReco (its paper-only days are rows of Spends · day by day); "Days not in VMENU" lists every date.
+- dsKey(k) = dish key → dish-sheet family; Unusual dishes (.vrow), Unsteady rows and Top dishes this week rows carry data-trend (tap = dish sheet).
+- Tested on the harness (real data, after closing): Live / Sales / Dishes / Spends / Bills at 390 + 1440, 0 card / page errors, no overflow; month ₹19.8L on both cards, how it ended ₹60,749 = top box, dish row opens King Fish sheet. Not seen during open hours.
