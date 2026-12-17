@@ -798,6 +798,13 @@ h3.dn,b.dn,.dn{color:#c0392b}h3.up,b.up,.up{color:#1baf7a}.ok{color:#1baf7a}
 .spcat i{position:absolute;left:0;bottom:0;height:3px;background:#eb6834}.spcat small{grid-column:1/-1;color:var(--muted);font-size:12px}.spcat.on{border-color:#eb6834;background:rgba(235,104,52,.07)}.spact{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 /* v502: Balance sheet - own layout (it borrowed the dish table's phone rule, which hid the date column) */
 .kpis.balk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.kpis.balk .k{display:grid;gap:2px;min-width:0;padding:8px 10px;border-radius:10px;background:var(--bg)}.kpis.balk .k b{font-size:18px;line-height:1.15;overflow-wrap:anywhere}.kpis.balk .k small{font-size:11px;color:var(--muted);line-height:1.3}
+.bhow{font-size:13px;line-height:1.45;margin:-2px 0 6px}.bsh{color:var(--dn,#c33)}.bov{color:var(--up,#2a7)}.bok{color:var(--up,#2a7)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.bday{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--card,#fff)}.bday.bopen{border-style:dashed}.bday.bbig{border-color:var(--dn,#c33)}
+.bday .bh{display:flex;align-items:baseline;gap:6px;margin-bottom:4px}.bday .bh small{margin-left:auto;font-size:10.5px;color:var(--muted)}
+.bday .bl{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:2px 0}.bday .bl b{font-weight:600;white-space:nowrap}.bday .bl small{display:block;font-size:10.5px;color:var(--muted)}
+.bday .bl.bshould{border-top:1px solid var(--line);margin-top:3px;padding-top:4px}.bday .bl.bshould b{font-weight:700}
+.bday .bl.bcount b{font-weight:700}.bday .bres{text-align:right;font-size:15px;margin-top:4px}.bday .bwhy{font-size:11.5px;color:var(--muted);margin-top:4px}
 table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,table.balt td{padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}table.balt th{font-size:11px;color:var(--muted);text-transform:uppercase}table.balt .bcg{display:none;font-size:10.5px;color:var(--muted);font-weight:400}
 @media(max-width:640px){.kpis.balk{grid-template-columns:repeat(2,minmax(0,1fr))}table.balt .m{display:none}table.balt .bcg{display:block}table.balt th,table.balt td{padding:6px 4px;font-size:12.5px}}
 .cbsrc{font-size:10px;padding:0 5px;border-radius:6px;background:var(--line);color:var(--ink2,inherit);margin-left:3px}
@@ -974,7 +981,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v505';
+const BOARD='v506';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -6172,84 +6179,85 @@ async function loadCashHist(){ if(CASHHIST||CASHHIST_BUSY||!FB) return; CASHHIST
   CASHHIST_BUSY=false; renderNow&&renderNow(); }
 function monthStart(d){ return d.slice(0,8)+'01'; }
 function balDay(d){
-  const b=CASHHIST&&CASHHIST[d];
-  if(b) return {cash:+b.cash||0,gpay:+b.gpay||0,total:+b.total||0,sales:+b.sales||0,spent:+b.expenses||0,off:(b.discrepancy==null?null:+b.discrepancy),card:b.card||'',note:b.note||'',src:'book',open:false};
-  let bal=null,rev=0,out=0;
-  if(d===bizToday()&&DOC&&DOC.balances){ bal=DOC.balances; rev=+DOC.revenue||0; out=+DOC.paidOut||0; }
-  else if(INDEX[d]&&INDEX[d].bal){ bal=INDEX[d].bal; rev=+INDEX[d].rev||0; out=+INDEX[d].paidOut||0; }
-  if(bal){
-    if(bal.counted!=null) return {cash:+bal.cash||0,gpay:+bal.card||0,total:(bal.counted!=null?+bal.counted:((+bal.cash||0)+(+bal.card||0))),sales:rev,spent:out,off:(bal.diff!=null?+bal.diff:null),exp:(bal.expected!=null?+bal.expected:null),src:'till',open:false};
-    if(bal.opening!=null) return {cash:null,gpay:null,total:null,opening:+bal.opening,sales:rev,spent:out,off:null,src:'till',open:true};
-  }
-  const t=TILLHIST&&TILLHIST.d&&TILLHIST.d[d];   /* v500: every till close VMENU ever kept (service writes vm_meta/tillhist) */
-  if(t){ const x=INDEX[d]||{}; rev=+x.rev||0; out=+x.paidOut||0;
-    if(t.close&&!t.open) return {cash:+t.cash||0,gpay:+t.card||0,total:+t.counted||0,sales:rev,spent:out,off:(t.diff!=null?+t.diff:null),exp:+t.expected||0,src:'till',open:false};
-    return {cash:null,gpay:null,total:null,opening:+t.opening||0,sales:rev,spent:out,off:null,src:'till',open:true}; }
+  /* v506: one day of the cash book. sales = VMENU's own day sales (the cashier's figure), spent = paper book, else VMENU paid out.
+     Counted = the cashier's count at closing (cash + GPay). The "should have" is worked out in balSheet from YESTERDAY's count. */
+  const b=CASHHIST&&CASHHIST[d], x=INDEX[d]||{};
+  const live=(d===bizToday()&&typeof DOC!=='undefined'&&DOC);
+  const vSales=live&&DOC.revenue!=null?+DOC.revenue:(x.revPC!=null?+x.revPC:(x.rev!=null?+x.rev:null));
+  const vOut=live&&DOC.paidOut!=null?+DOC.paidOut:(x.paidOut!=null?+x.paidOut:null);
+  if(b) return {cash:+b.cash||0,gpay:+b.gpay||0,total:+b.total||0,sales:+b.sales||0,spent:+b.expenses||0,bookOff:(b.discrepancy==null?null:+b.discrepancy),card:b.card||'',note:b.note||'',src:'book',open:false};
+  let bal=null;
+  if(live&&DOC.balances) bal=DOC.balances; else if(x.bal) bal=x.bal;
+  const t=TILLHIST&&TILLHIST.d&&TILLHIST.d[d];
+  if(bal&&bal.counted!=null) return {cash:+bal.cash||0,gpay:+bal.card||0,total:+bal.counted,sales:vSales,spent:vOut,opening:(bal.opening!=null?+bal.opening:null),src:'till',open:false};
+  if(t&&t.close&&!t.open) return {cash:+t.cash||0,gpay:+t.card||0,total:+t.counted||0,sales:vSales,spent:vOut,opening:(t.opening!=null?+t.opening:null),src:'till',open:false};
+  if((bal&&bal.opening!=null)||(t&&t.opening!=null)) return {cash:null,gpay:null,total:null,opening:+((bal&&bal.opening!=null)?bal.opening:t.opening),sales:vSales,spent:vOut,src:'till',open:true};
+  if(vSales!=null&&(vSales>0||vOut>0)) return {cash:null,gpay:null,total:null,sales:vSales,spent:vOut,src:'none',open:d===bizToday()};
   return null;
 }
+/* the chain: should have = yesterday's count + sales - spent ; short / over = counted - should have (the cashier's own book works this way) */
+function balChain(from,to){
+  const out=[]; let d=from, guard=0, prev=balDay(addDays(from,-1));
+  while(d<=to&&guard++<800){
+    const r=balDay(d);
+    if(r){
+      const y = prev&&prev.total!=null ? prev.total : (r.opening!=null?r.opening:null);
+      const ySrc = prev&&prev.total!=null ? 'count' : (r.opening!=null?'till':'');
+      const noSpend = !(r.spent>0);
+      const should = (y!=null&&r.sales!=null) ? y+(r.sales||0)-(r.spent||0) : null;
+      const diff = (should!=null&&r.total!=null) ? r.total-should : null;
+      out.push(Object.assign({d,y,ySrc,should,diff,noSpend},r));
+    }
+    prev=r; d=addDays(d,1);
+  }
+  return out;
+}
+function balMoney(v){ return v==null?'&mdash;':rs(Math.round(v)); }
+function balDiffTxt(v,big){ if(v==null) return '<span class="n">&mdash;</span>'; const a=Math.abs(Math.round(v));
+  if(a<100) return '<b class="bok">&#10003; matches</b>'+(a?` <small class="n">(${v>0?'+':'−'}${rs(a)})</small>`:'');
+  return `<b class="${v<0?'bsh':'bov'}">${v<0?'Short':'Over'} ${rs(a)}</b>`; }
 function balSheet(from,to,fixed){
   if(!fixed&&MODE!=='period'){ if(BALR==='30') from=addDays(to,-29); else if(BALR==='90') from=addDays(to,-89); else if(BALR==='all') from=(TILLHIST&&TILLHIST.first)||'2026-07-01'; }
   if(!CASHHIST){ if(!CASHHIST_BUSY) setTimeout(loadCashHist,0); return `<div class="card wide" data-ck="balSheet"><h2>&#128188; Balance sheet</h2><div class="note">Loading the cash book&hellip;</div></div>`; }
-  const days=[]; let d=from, guard=0; while(d<=to&&guard++<800){ days.push(d); d=addDays(d,1); }
-  const rows=days.map(dd=>{ const r=balDay(dd); return r?Object.assign({d:dd},r):null; }).filter(Boolean);
-  if(!rows.length) return `<div class="card wide" data-ck="balSheet"><h2>&#128188; Balance sheet</h2><div class="note">No cash-balance data for this range. The cashier book covers 30&nbsp;Oct&ndash;15&nbsp;Dec&nbsp;2026; later days come from the till close once the shop PC has synced.</div></div>`;
-  const prior=balDay(addDays(rows[0].d,-1));
-  const openBal = prior&&prior.total!=null ? prior.total : (rows[0].total!=null?rows[0].total:(rows[0].opening||0));
-  const last=rows[rows.length-1];
-  const lastClosed=[...rows].reverse().find(r=>r.total!=null)||last;
-  const totSales=rows.reduce((n,r)=>n+(r.sales||0),0);
-  const totSpent=rows.reduce((n,r)=>n+(r.spent||0),0);
-  const bookRows=rows.filter(r=>r.src==='book');
-  const totOff=bookRows.reduce((n,r)=>n+(r.off||0),0);
-  const bigOff=bookRows.filter(r=>Math.abs(r.off||0)>=3000).sort((a,b)=>Math.abs(b.off)-Math.abs(a.off));
-  const slips=rows.filter(r=>r.total!=null&&r.cash!=null&&(r.cash+r.gpay)!==r.total);
-  // chart (total balance line)
-  const pts=rows.filter(r=>r.total!=null);
-  let chart='';
-  if(pts.length>1){
-    const W=320,H=88,PX=4,PT=6,PB=14, vals=pts.map(r=>r.total);
-    const mn=Math.min(...vals), mx=Math.max(...vals), rg=(mx-mn)||1;
-    const x=i=>PX+i*(W-2*PX)/(pts.length-1), y=v=>PT+(1-(v-mn)/rg)*(H-PT-PB);
-    const line=pts.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(r.total).toFixed(1)).join(' ');
-    const cl=pts.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y((r.cash!=null?r.cash:r.total)).toFixed(1)).join(' ');
-    chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:96px;margin:6px 0 2px">
-      <path d="${cl}" fill="none" stroke="var(--c-spend,#b07a2e)" stroke-width="1" opacity=".5" stroke-dasharray="3 2"/>
-      <path d="${line}" fill="none" stroke="var(--pri,#0a7)" stroke-width="2"/>
-      <text x="${(W-2).toFixed(0)}" y="${(y(pts[pts.length-1].total)-3).toFixed(0)}" text-anchor="end" font-size="9" fill="var(--muted)">${rs(pts[pts.length-1].total)}</text>
-      <text x="2" y="10" font-size="9" fill="var(--muted)">Total balance (cash dashed)</text>
-    </svg>`;
-  }
-  const row=r=>{
-    const pv=balDay(addDays(r.d,-1)), chg = r.total!=null&&pv&&pv.total!=null ? r.total-pv.total : null;
-    const off = r.off;
-    return `<tr${r.src==='till'?' style="background:var(--wash,#faf7f0)"':''}>`+
-      `<td class="bdt"><b>${new Date(r.d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</b>${r.d.slice(0,4)!==String(new Date().getFullYear())?' '+r.d.slice(0,4):''}${r.note?' <span title="'+esc(r.note)+'">&#9888;</span>':''}${r.open?'<small>till open · started with '+rs(r.opening||0)+'</small>':''}</td>`+
-      `<td class="r">${r.sales?rs(r.sales):'&mdash;'}</td>`+
-      `<td class="r">${r.spent?rs(r.spent):'&mdash;'}</td>`+
-      `<td class="r m">${r.cash!=null?rs(r.cash):'&mdash;'}</td>`+
-      `<td class="r m">${r.gpay!=null?rs(r.gpay):'&mdash;'}</td>`+
-      `<td class="r"><b>${r.total!=null?rs(r.total):(r.open?'<span class="n">open</span>':'&mdash;')}</b>${r.cash!=null?`<small class="bcg">cash ${kfmt(r.cash)} · GPay ${kfmt(r.gpay)}</small>`:''}${chg!=null?`<small class="bcg" style="color:${chg<0?'var(--dn,#c33)':'var(--up,#2a7)'}">${chg>0?'+'+rs(chg):rs(chg)} vs the day before</small>`:''}${r.src==='till'?'<small class="bcg">from the till close</small>':''}</td>`+
-      `<td class="r m" style="color:${chg==null?'var(--muted)':chg<0?'var(--dn,#c33)':'var(--up,#2a7)'}">${chg==null?'':(chg>0?'+':'')+rs(chg)}</td>`+
-      `<td class="r m" style="color:${off==null?'var(--muted)':Math.abs(off)>=3000?'var(--dn,#c33)':'var(--muted)'}">${off==null?'&mdash;':rs(off)}</td></tr>`;
+  const rows=balChain(from,to);
+  if(!rows.length) return `<div class="card wide" data-ck="balSheet"><h2>&#128188; Balance sheet</h2><div class="note">No cash book for these days yet. The cashier's paper book covers 30&nbsp;Oct&ndash;15&nbsp;Dec&nbsp;2026; later days come from the till close the cashier types into VMENU at night.</div></div>`;
+  const closed=rows.filter(r=>r.total!=null), last=rows[rows.length-1], lastC=closed[closed.length-1];
+  const first=rows[0], startBal=first.y;
+  const tS=rows.reduce((n,r)=>n+(r.sales||0),0), tE=rows.reduce((n,r)=>n+(r.spent||0),0);
+  const dd=closed.filter(r=>r.diff!=null), tD=dd.reduce((n,r)=>n+r.diff,0);
+  const dayName=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})+(d.slice(0,4)!==String(new Date().getFullYear())?' '+d.slice(0,4):'');
+  const line=(lab,v,cls,sub)=>`<div class="bl ${cls||''}"><span>${lab}${sub?`<small>${sub}</small>`:''}</span><b>${v}</b></div>`;
+  const card=r=>{
+    const big = r.diff!=null&&Math.abs(r.diff)>=20000;
+    const bookSays = r.src==='book'&&r.bookOff!=null&&r.diff!=null&&Math.abs(Math.abs(r.bookOff)-Math.abs(r.diff))>=100;   /* the paper book writes the difference without a sign */
+    const src = r.src==='book'?'cashier&rsquo;s paper book':r.src==='till'?'VMENU till close':'VMENU';
+    return `<div class="bday${r.open?' bopen':''}${big?' bbig':''}">
+      <div class="bh"><b>${dayName(r.d)}</b>${r.note?` <span title="${esc(r.note)}">&#9888;</span>`:''}<small>${src}</small></div>
+      ${line('Yesterday&rsquo;s balance',balMoney(r.y),'',r.ySrc==='till'?'from VMENU&rsquo;s opening':'')}
+      ${line('+ Sales',r.sales!=null?rs(r.sales):'&mdash;','bplus')}
+      ${line('&minus; Spent',r.noSpend?'<span class="bsh">&#8377;0</span>':rs(r.spent),'bminus',r.noSpend&&!r.open?'no spends entered for this day':'')}
+      ${line(r.open?'= Should have now':'= Should have',balMoney(r.should),'bshould')}
+      ${r.open?line('Counted','<span class="n">till not closed yet</span>','bcount'):line('Counted at closing',balMoney(r.total),'bcount',r.cash!=null?`cash ${rs(r.cash)} &middot; GPay ${rs(r.gpay)}`:'')}
+      ${r.open?'':`<div class="bres">${balDiffTxt(r.diff)}</div>`}
+      ${big?`<div class="bwhy">Big gap &mdash; was money taken to the bank${r.diff>0?' (or brought back)':''}? Ask the cashier.</div>`:''}
+      ${bookSays?`<div class="bwhy">The cashier&rsquo;s own book wrote a difference of only ${rs(Math.abs(r.bookOff))} for this day.</div>`:''}
+      ${r.noSpend&&!r.open?`<div class="bwhy">Spends missing, so &ldquo;should have&rdquo; is too high.</div>`:''}
+    </div>`;
   };
-  const predict = last.open&&last.opening!=null ? last.opening+(last.sales||0)-(last.spent||0) : null;
+  const chips=fixed||MODE==='period'?'':`<div class="chips" style="margin:4px 0 8px">${[['month','This month'],['30','Last 30 days'],['90','3 months'],['all','Everything']].map(c=>`<button type="button" class="chip${BALR===c[0]?' on':''}" data-balr="${c[0]}">${c[1]}</button>`).join('')}</div>`;
   return `<div class="card wide" data-ck="balSheet"><h2>&#128188; Balance sheet</h2>
-    <div class="note" style="margin:-2px 0 6px">What the shop is holding, day by day &mdash; cash &amp; GPay. Paper book 30&nbsp;Oct&ndash;15&nbsp;Dec; every other day comes from the till close the cashier types into VMENU at night.</div>
-    <div class="chips" style="margin:4px 0 8px">${[['month','This month'],['30','Last 30 days'],['90','3 months'],['all','Everything']].map(c=>`<button type="button" class="chip${BALR===c[0]?' on':''}" data-balr="${c[0]}">${c[1]}</button>`).join('')}</div>
+    <div class="bhow">Each day: <b>yesterday&rsquo;s balance + sales &minus; spent = should have</b>. The cashier counts cash&nbsp;+&nbsp;GPay at closing; the difference is <b class="bsh">short</b> or <b class="bov">over</b>.</div>
+    ${chips}
     <div class="kpis balk">
-      <div class="k"><small>Balance now</small><b>${rs(lastClosed.total)}</b><small>${lastClosed.cash!=null?'Cash '+rs(lastClosed.cash)+' &middot; GPay '+rs(lastClosed.gpay):''} &middot; ${dmy(lastClosed.d)}</small></div>
-      <div class="k"><small>Change this range</small><b style="color:${closeDelta(openBal,lastClosed.total)}">${(lastClosed.total-openBal>0?'+':'')+rs(lastClosed.total-openBal)}</b><small>from ${rs(openBal)}</small></div>
-      <div class="k"><small>Sales</small><b>${rs(totSales)}</b><small>${rows.length} days</small></div>
-      <div class="k"><small>Paid out</small><b>${rs(totSpent)}</b><small>net ${rs(totSales-totSpent)}</small></div>
+      <div class="k"><small>Balance now</small><b>${lastC?rs(lastC.total):'&mdash;'}</b><small>${lastC?(lastC.cash!=null?'cash '+rs(lastC.cash)+' &middot; GPay '+rs(lastC.gpay)+' &middot; ':'')+'counted '+dmy(lastC.d):''}</small></div>
+      <div class="k"><small>Sales &minus; spent</small><b>${(tS-tE>=0?'+':'')+rs(tS-tE)}</b><small>sales ${rs(tS)} &middot; spent ${rs(tE)}</small></div>
+      <div class="k"><small>Short / over</small><b class="${tD<-100?'bsh':tD>100?'bov':''}">${dd.length?(tD>=0?'+':'')+rs(Math.round(tD)):'&mdash;'}</b><small>${dd.length} days checked</small></div>
+      <div class="k"><small>Balance moved</small><b>${lastC&&startBal!=null?((lastC.total-startBal>=0?'+':'')+rs(lastC.total-startBal)):'&mdash;'}</b><small>${startBal!=null?'from '+rs(startBal)+' on '+dmy(addDays(first.d,-1)):''}</small></div>
     </div>
-    ${chart}
-    <div class="scroll"><table class="balt baltab nostack"><thead><tr><th class="bdt">Date</th><th class="r">Sales</th><th class="r">Spent</th><th class="r m">Cash</th><th class="r m">GPay</th><th class="r">Balance</th><th class="r m">Change</th><th class="r m" title="short (−) or over (+): paper book days = the cashier's own difference; till days = counted minus what VMENU expected">Short / over</th></tr></thead><tbody>${[...rows].reverse().map(row).join('')}</tbody></table></div>
-    ${predict!=null?`<div class="note" style="margin-top:6px">Today is still open &mdash; expected close &asymp; <b>${rs(predict)}</b> (${rs(last.opening)} + sales ${rs(last.sales||0)} &minus; paid out ${rs(last.spent||0)}).</div>`:''}
-    <div class="note" style="margin-top:6px">Checks: book days reconcile to <b>${rs(totOff)}</b> unexplained over ${bookRows.length} days (~${rs(Math.round(totOff/(bookRows.length||1)))}/day).${bigOff.length?' Biggest: '+bigOff.slice(0,3).map(r=>dmy(r.d)+' '+rs(r.off)).join(', ')+'.':''}${slips.length?' <span style="color:var(--dn,#c33)">Handwriting slip (cash+GPay &ne; total): '+slips.map(r=>dmy(r.d)).join(', ')+'.</span>':''}</div>
+    <div class="bgrid">${[...rows].reverse().map(card).join('')}</div>
+    <div class="note" style="margin-top:8px">Sales = VMENU&rsquo;s day sales (all bills, the same figure the cashier writes). Spent = the paper book, else what was entered in VMENU. VMENU&rsquo;s own &ldquo;expected&rdquo; figure is not used: it never matches the cashier&rsquo;s book.</div>
   </div>`;
 }
-
-
 function balFwd(){
   if(!CASHHIST){ if(!CASHHIST_BUSY) setTimeout(loadCashHist,0); return ''; }
   const known=[]; for(let i=0;i<50;i++){ const d=addDays(bizToday(),-i); const r=balDay(d); if(r&&r.total!=null) known.push(Object.assign({d},r)); }
