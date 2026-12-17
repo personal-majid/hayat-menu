@@ -30,7 +30,7 @@
 <h2>① Download the files</h2>
 <p class="sub">A small zip with the two service files that changed, plus a readme.</p>
 <p><button class="big" id="dl">⬇ Download service files (zip)</button> <span id="dlst" class="sub"></span></p>
-<p class="sub">Inside: <code>daylog.py</code>, <code>vmenu_sync.py</code>, <code>config.example.ini</code> (reference only), <code>READ-ME-UPDATE.txt</code>.</p>
+<p class="sub">Inside: <code>daylog.py</code>, <code>vmenu_sync.py</code>, <code>probe_spend.py</code> + <code>probe-spend.bat</code> (watch one VMENU spend), <code>config.example.ini</code> (reference only), <code>READ-ME-UPDATE.txt</code>.</p>
 </div>
 
 <div class="card">
@@ -78,7 +78,7 @@ token = (optional — leave empty for no password)</div>
 <script>
 const $=id=>document.getElementById(id);
 const RAW='https://raw.githubusercontent.com/personal-majid/hayat-menu/main/local-service/';
-const FILES=['daylog.py','vmenu_sync.py','config.example.ini'];
+const FILES=['daylog.py','vmenu_sync.py','probe_spend.py','probe-spend.bat','config.example.ini'];
 
 // ---- tiny STORE-method zip (no library) ----
 function crc32(buf){let crc=0xFFFFFFFF;for(let i=0;i<buf.length;i++){crc^=buf[i];for(let k=0;k<8;k++)crc=crc&1?(crc>>>1)^0xEDB88320:crc>>>1;}return (crc^0xFFFFFFFF)>>>0;}
@@ -93,23 +93,30 @@ function zip(files){const enc=new TextEncoder();const u16=n=>[n&255,(n>>8)&255],
  const end=new Uint8Array([].concat([80,75,5,6],u16(0),u16(0),u16(central.length/2),u16(central.length/2),u32(clen),u32(off),u16(0)));
  return new Blob([...parts,...central,end],{type:'application/zip'});}
 
-const README=`HAYAT SERVICE UPDATE - daily opening/closing balances (read-only)
+const README=`HAYAT SERVICE UPDATE - read-only (VMENU is never written to)
 
-WHAT CHANGED
-  daylog.py, vmenu_sync.py - the service now also reads the counter and day
-  open/close rows from VMENU and sends the opening balance, closing balance,
-  cash, card, credit and short/over to Firebase, shown on the owner Cash tab.
-  Everything is READ ONLY. The VMENU database is never written to.
+WHAT IS INSIDE
+  daylog.py, vmenu_sync.py  the service: bills, spends, till balances every
+                            minute; re-reads yesterday's till close if it was
+                            closed after midnight; answers the owner app's
+                            read-only questions about the database.
+  probe_spend.py,           NEW. Watches ONE spend being saved in VMENU and
+  probe-spend.bat           lists every table and row VMENU writes. Needed
+                            before the app can write spends into VMENU.
+  config.example.ini        reference only.
 
 INSTALL
-  1. Copy daylog.py and vmenu_sync.py into ...\\hayat-menu\\local-service\\,
-     replacing the old files.
-  2. Do NOT touch your config.ini - your DB login stays as it is.
-     (config.example.ini here is only a reference.)
-  3. Double-click local-service\\daylog-now.bat to apply now (or wait 1 minute).
-  4. Double-click local-service\\daylog-status.bat to check it is healthy.
+  1. Copy daylog.py, vmenu_sync.py, probe_spend.py and probe-spend.bat into
+     ...\\hayat-menu\\local-service\\ , replacing the old files.
+  2. Do NOT touch config.ini. Same database login, nothing new.
+  3. Double-click daylog-now.bat, then daylog-status.bat.
 
-That's all. The balances show on the owner app under Cash & bank.
+WATCH ONE SPEND (when the cashier is about to enter spends in VMENU)
+  1. Double-click probe-spend.bat. Wait for "Picture taken" (about a minute).
+  2. In VMENU, save ONE spend the normal way. Best: the missing 1 Dec spends
+     under the date 1 Dec, at a quiet moment with no bills being made.
+  3. Back in the black window, press Enter. It saves probe_spend.txt and sends
+     a copy for checking. If you closed the window: probe-spend.bat after
 `;
 
 $('dl').onclick=async()=>{
