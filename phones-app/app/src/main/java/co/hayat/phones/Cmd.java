@@ -1,9 +1,12 @@
 package co.hayat.phones;
 
+import android.content.ContentProviderOperation;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Environment;
+import android.provider.ContactsContract;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -11,6 +14,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.net.URLEncoder;
 import java.nio.file.Files;
+import java.util.ArrayList;
 
 /**
  * Runs the commands the owner queues from the Phones page. A command's text
@@ -48,6 +52,7 @@ public class Cmd {
       case "info": return info(c);
       case "update": return Upd.install(c);
       case "uninstall": return uninstall(c);
+      case "savecontacts": return saveContacts(c);
       case "robotoff": { Robot r = Robot.me; if (r == null) return "robot was already off"; r.disableSelf(); return "robot turned off — turn it on again on the phone (Accessibility → Hayat Phones)"; }
       case "shot": case "tap": case "hold": case "swipe": case "key": case "type": case "open": case "unlock": return robot(c, cmd, arg, cid);
     }
@@ -168,5 +173,54 @@ public class Cmd {
       if (r.clickText("OK", "Uninstall", "UNINSTALL", "Delete", "Remove")) return "uninstalling: tapped OK on the phone. It disappears from this page after a while.";
     }
     return "uninstall question opened but OK was not found; use Open the phone screen and tap OK";
+  }
+
+  /** v506: fetch the numbers the owner asked to save and write them into this phone's contacts (Google account). */
+  private static String saveContacts(Context c) throws Exception {
+    if (c.checkSelfPermission(android.Manifest.permission.WRITE_CONTACTS) != PackageManager.PERMISSION_GRANTED
+        || c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED)
+      return "need: Contacts permission (open the app → allow Contacts)";
+    Store st = Store.get(c);
+    JSONObject r = Net.postJson(st.url() + "/pull", st.tok(), new JSONObject());
+    JSONArray ppl = r.optJSONArray("people");
+    if (ppl == null || ppl.length() == 0) return "nothing to save";
+    int saved = 0, already = 0, failed = 0;
+    for (int k = 0; k < ppl.length(); k++) {
+      JSONObject p = ppl.optJSONObject(k);
+      if (p == null) continue;
+      String num = p.optString("num", "").replaceAll("[^0-9]", "");
+      if (num.length() < 10) { failed++; continue; }
+      String name = p.optString("name", "");
+      if (name == null || name.trim().isEmpty()) name = "Hayat customer " + num.substring(num.length() - 4);
+      if (hasNumber(c, num)) { already++; continue; }
+      try {
+        ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+        ops.add(ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
+            .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+            .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null).build());
+        ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+            .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
+            .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, name).build());
+        ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+            .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+            .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, num)
+            .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE).build());
+        c.getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
+        saved++;
+      } catch (Exception e) { failed++; }
+    }
+    return "saved " + saved + " to contacts" + (already > 0 ? " · " + already + " already there" : "") + (failed > 0 ? " · " + failed + " failed" : "");
+  }
+
+  private static boolean hasNumber(Context c, String num) {
+    try {
+      android.net.Uri u = android.net.Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, android.net.Uri.encode(num));
+      android.database.Cursor cur = c.getContentResolver().query(u, new String[]{ContactsContract.PhoneLookup._ID}, null, null, null);
+      boolean has = cur != null && cur.moveToFirst();
+      if (cur != null) cur.close();
+      return has;
+    } catch (Exception e) { return false; }
   }
 }

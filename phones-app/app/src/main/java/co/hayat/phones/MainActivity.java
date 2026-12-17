@@ -337,6 +337,7 @@ public class MainActivity extends Activity {
   private String[] missingPerms() {
     java.util.ArrayList<String> L = new java.util.ArrayList<>();
     L.add(Manifest.permission.READ_CALL_LOG); L.add(Manifest.permission.READ_CONTACTS);
+    L.add(Manifest.permission.WRITE_CONTACTS);   // v506: so the owner can save unsaved customers into this phone's contacts
     if (Build.VERSION.SDK_INT >= 33) L.add(Manifest.permission.POST_NOTIFICATIONS);
     if (App.CASH) { L.add(Manifest.permission.READ_SMS); L.add(PHOTO); }
     else L.add(Manifest.permission.RECORD_AUDIO);   // v444: every phone, so the owner can listen live on any of them

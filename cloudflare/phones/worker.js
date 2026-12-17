@@ -169,6 +169,11 @@ export default {
           await db.prepare('UPDATE cmds SET state=?, blob=?, result=?, done=? WHERE cid=? AND dev=?').bind('done', 1, s(url.searchParams.get('meta'), 400), Date.now(), cid, dev.id).run();
           return json(req, { ok: true });
         }
+        if (p === '/pull') {   // v506: the phone fetches the list of contacts the owner asked it to save, then clears it
+          const list = await kvGet(db, 'savelist:' + dev.id, []);
+          await kvSet(db, 'savelist:' + dev.id, []);
+          return json(req, { people: list });
+        }
         return json(req, await talk(env, req, url, dev, cfg));
       }
 
@@ -336,6 +341,42 @@ export default {
           for (const c of C) { const k = n10(c.num); if (k.length < 6) continue; const e = map[k] || (map[k] = { c: 0, miss: 0, first: Infinity, last: 0, saved: 0 }); e.c++; if (c.type === 'missed' || c.type === 'rejected') e.miss++; e.first = Math.min(e.first, c.at); e.last = Math.max(e.last, c.at); if (c.saved) e.saved = 1; }
           const out = {}; for (const [k, e] of Object.entries(map)) if (e.c >= 2) out[k] = e;   // only repeats
           return json(req, { callers: out, days });
+        }
+        if (p === '/owner/callback') {   // v506: did we call the customer back, and how long did it take?
+          const days = Math.max(1, Math.min(60, i(url.searchParams.get('days')) || 7)), from = Date.now() - days * 864e5;
+          const C = (await db.prepare('SELECT num,name,saved,type,at,dev FROM calls WHERE at>=? ORDER BY at').bind(from).all()).results;
+          const devs = {}; (await db.prepare('SELECT id,name FROM devices').all()).results.forEach(d => devs[d.id] = d.name);
+          const by = {};
+          for (const c of C) { const k = n10(c.num); if (k.length < 6) continue; (by[k] = by[k] || []).push(c); }
+          const eps = [];
+          for (const [k, L] of Object.entries(by)) {
+            let open = null;
+            for (const c of L) {
+              const answered = c.type === 'out' || ((c.type === 'in' || c.type === 'elsewhere') && c.dur > 0);
+              const miss = c.type === 'missed' || c.type === 'rejected';
+              if (miss) { if (!open) open = { num: c.num, name: '', at: c.at, rings: 0, dev: c.dev }; open.rings++; if (c.saved && c.name && !open.name) open.name = c.name; }
+              else if (answered && open) { open.backAt = c.at; open.gap = c.at - open.at; open.by = c.type === 'out' ? 'called back' : 'they called again, answered'; open.saved = c.saved ? 1 : 0; eps.push(open); open = null; }
+            }
+            if (open) { open.gap = null; eps.push(open); }   // missed, never returned in this window
+          }
+          eps.sort((a, b) => b.at - a.at);
+          const back = eps.filter(e => e.gap != null), gaps = back.map(e => e.gap).sort((a, b) => a - b);
+          const median = gaps.length ? gaps[Math.floor((gaps.length - 1) / 2)] : 0;
+          const notBack = eps.filter(e => e.gap == null);
+          return json(req, { days, episodes: eps.length, returned: back.length, notBack: notBack.length, medianMs: median, slow: back.filter(e => e.gap > 30 * 60e3).length,
+            list: eps.slice(0, 120).map(e => ({ num: e.num, name: e.name || '', at: e.at, rings: e.rings, gap: e.gap, by: e.by || '', dev: devs[e.dev] || e.dev })) });
+        }
+        if (p === '/owner/savecontacts') {   // v506: owner asks a phone to save these numbers into its contacts (Google account) so WhatsApp-status offers reach them
+          const id = s(b.id, 20), people = Array.isArray(b.people) ? b.people.slice(0, 500).map(x => ({ num: n10(x.num), name: s(x.name, 60) })).filter(x => /^[6-9]\d{9}$/.test(x.num)) : [];
+          if (!id || !people.length) return json(req, { error: 'Pick a phone and at least one number.' }, 400);
+          const have = await db.prepare('SELECT id FROM devices WHERE id=? AND COALESCE(del,0)=0').bind(id).first();
+          if (!have) return json(req, { error: 'That phone is not connected.' }, 404);
+          const prev = await kvGet(db, 'savelist:' + id, []), seen = new Set(prev.map(x => x.num));
+          people.forEach(x => { if (!seen.has(x.num)) { prev.push(x); seen.add(x.num); } });
+          await kvSet(db, 'savelist:' + id, prev);
+          await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'savecontacts', '', Date.now(), 'queued').run();
+          await kvSet(db, 'fast:' + id, Date.now() + 5 * 60e3);
+          return json(req, { queued: people.length, total: prev.length });
         }
         if (p === '/owner/owners') { const r = await db.prepare('SELECT name,at FROM owners').all(); return json(req, { owners: r.results }); }
       }

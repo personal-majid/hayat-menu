@@ -48,6 +48,7 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
 .daymark{position:sticky;top:112px;z-index:3;background:var(--bg);color:var(--mute);font-size:12px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;padding:7px 2px 4px;margin:0 -2px;border-bottom:1px solid var(--line)}
 @media (max-width:700px){.daymark{top:104px}}
 .feedend{text-align:center;padding:12px 0}.feedend button{min-width:160px}
+.saverow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .fid{font-variant-numeric:tabular-nums;color:var(--mute);font-size:11px}
 .rmcard{opacity:.85}.rmcard .card{border-style:dashed}
 .big4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.big4 button{min-height:48px;border-radius:12px}.lvon{background:#e5f4ea;border-radius:12px;padding:10px;margin:6px 0}@media (prefers-color-scheme:dark){.lvon{background:#1e3324}}
@@ -249,8 +250,13 @@ function unsavedCard(){
   if(UNS===null){ setTimeout(()=>{ if(UNS===null) unsavedLoad(); },0); return `<div class="card"><h2>📇 Customers not saved</h2><div class="empty">Checking…</div></div>`; }
   if(!UNS.length) return `<div class="card"><h2>📇 Customers not saved</h2><div class="empty">Everyone who called is in the contacts 👍</div></div>`;
   const top=UNS.slice(0,ST.unsAll?400:20);
+  const old=UNS.filter(u=>Date.now()-u.first>=2*864e5);
+  const phs=ST.devs.filter(d=>!d.del); if(!ST.savePhone&&phs.length){ const pref=phs.find(d=>d.role==='cashier')||phs.find(d=>d.role!=='dining')||phs[0]; ST.savePhone=pref.id; }
+  const pick=phs.length?`<select data-savesel style="min-height:30px;max-width:150px">${phs.map(d=>`<option value="${d.id}"${d.id===ST.savePhone?' selected':''}>${esc(d.name)}</option>`).join('')}</select>`:'';
   return `<div class="card"><h2>📇 Customers not in contacts (${UNS.length})</h2>
-   <p class="sub">Mobiles that called or messaged in the last 90 days and are saved on <b>no</b> shop phone. Save them so WhatsApp-status offers reach them. <button data-vcf="1" class="pri" style="min-height:30px">⬇ Save all as contacts (.vcf)</button></p>
+   <p class="sub">Mobiles that called or messaged in the last 90 days and are saved on <b>no</b> shop phone. Save them so WhatsApp-status offers reach them.</p>
+   <div class="saverow">${phs.length?`<button data-savephone="old" class="pri" style="min-height:30px"${old.length?'':' disabled'}>📲 Save ${old.length} onto ${pick?'':'the phone'}</button> ${pick} <span class="sub">(seen 2+ days, still not saved)</span>`:''}
+     <button data-vcf="1" style="min-height:30px">⬇ Or download .vcf</button></div>
    ${top.map(u=>`<div class="row"><div class="t">${ago(u.last)}</div><div class="m"><span class="num"><a href="tel:+91${esc(u.num)}">${esc(u.num)}</a></span> <span class="tag warn">not saved</span>
      <div class="sub">${u.calls?u.calls+' call'+(u.calls>1?'s':''):''}${u.miss?' · '+u.miss+' missed':''}${u.sms?(u.calls?' · ':'')+u.sms+' SMS':''}</div></div>
      <div class="r"><a href="https://wa.me/91${esc(u.num)}" target="_blank" style="color:var(--wa);text-decoration:none">WhatsApp ›</a></div></div>`).join('')}
@@ -260,6 +266,7 @@ function pgToday(){
   const C=ST.data.calls.filter(c=>devOk(c.dev)), ins=C.filter(c=>c.type!=='out');
   const ans=ins.filter(c=>c.type==='in'||c.type==='elsewhere').length, miss=ins.filter(c=>c.type==='missed').length, rej=ins.filter(c=>c.type==='rejected').length;
   const cb=callbacks(ST.data.calls.filter(c=>devOk(c.dev))), never=cb.filter(o=>!o.back), late=cb.filter(o=>o.back&&o.back.at-o.c.at>15*60e3);
+  const backs=cb.filter(o=>o.back), gaps=backs.map(o=>o.back.at-o.c.at).sort((a,b)=>a-b), medg=gaps.length?gaps[Math.floor((gaps.length-1)/2)]:0;
   const pct=ins.length?Math.round((miss+rej)*100/ins.length):0;
   const wa=ST.data.notes.filter(n=>/whatsapp/.test(n.app)&&devOk(n.dev)), waCall=wa.filter(n=>/missed (voice|video) call/i.test(n.text+' '+n.title));
   // by hour, 11 am to 1 am
@@ -271,6 +278,7 @@ function pgToday(){
     <div class="k ok"><b>${ans}</b><span>answered</span></div>
     <div class="k ${miss+rej?'bad':''}"><b>${miss+rej}</b><span>not picked (${pct}%)${rej?` · ${rej} cut`:''}</span></div>
     <div class="k ${never.length?'bad':'ok'}"><b>${never.length}</b><span>never called back</span></div>
+    <div class="k"><b>${backs.length?'~'+Math.round(medg/60000)+' min':'—'}</b><span>typical call-back time${late.length?` · <span class="bad">${late.length} slow</span>`:''}</span></div>
     <div class="k"><b>${wa.length}</b><span>WhatsApp alerts${waCall.length?` · <span class="bad">${waCall.length} missed WA calls</span>`:''}</span></div></div>
     <div class="bars">${H.map(b=>`<div title="${b.h}:00 · ${b.a} answered · ${b.m} not picked"><i style="height:${b.a/mx*84}px"></i><i class="ms" style="height:${b.m/mx*84}px"></i></div>`).join('')}</div>
     <div class="hx">${H.map(b=>`<span>${b.h%12||12}</span>`).join('')}</div><div class="sub">green = answered, red = not picked, by hour</div></div>`;
@@ -610,6 +618,11 @@ async function click1(b,D){
     if(D.tab){ ST.tab=D.tab; localStorage.setItem('hayat-phones-tab',D.tab); ST.hist=null; draw(); if(D.tab==='remote'){ if(!ST.rsel&&ST.devs[0]) ST.rsel=ST.devs[0].id; remoteLoad(); } return; }
     if(D.more){ feedMore(D.more); return; }
     if(D.vcf){ unsavedVcf(); toast('Saved a contacts file — open it on the phone to add them to Google Contacts'); return; }
+    if(D.savephone){ const id=ST.savePhone||(ST.devs[0]&&ST.devs[0].id); if(!id){ toast('No phone connected'); return; }
+      const people=(UNS||[]).filter(u=>Date.now()-u.first>=2*864e5).map(u=>({num:u.num}));
+      if(!people.length){ toast('Nothing to save (none are 2+ days old)'); return; }
+      const d=ST.devs.find(x=>x.id===id);
+      const r=await api('/owner/savecontacts',{id,people}); toast('Sent '+(r.queued||people.length)+' to '+(d?d.name:'the phone')+' — saved within a minute. Reopen the phone app if it is asleep.'); return; }
     if(D.unsall){ ST.unsAll=true; draw(); return; }
     if(D.d){ const t=Date.parse(ST.day+'T12:00:00Z')+(+D.d)*864e5; ST.day=new Date(t).toISOString().slice(0,10); load(); return; }
     if(b.id==='reload'){ load(); return; }
@@ -681,6 +694,7 @@ document.addEventListener('change',async e=>{
   if(t.id==='dPick'&&t.value){ ST.day=t.value; load(); }
   else if(t.id==='devSel'){ ST.dev=t.value; draw(); }
   else if(t.dataset.app){ try{ await api('/owner/set',{id:t.dataset.app,app:t.value}); load(); }catch(err){ ST.err=err.message; draw(); } }
+  else if(t.dataset.savesel!==undefined){ ST.savePhone=t.value; draw(); }
 });
 document.addEventListener('focusin',e=>{ if(e.target.matches('input,textarea')) ST.typing=true; });
 document.addEventListener('focusout',()=>{ ST.typing=false; });
