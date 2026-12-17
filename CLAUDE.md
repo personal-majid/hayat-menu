@@ -1990,3 +1990,6 @@ Majid's round 2 (thread "Owner page e2e review and rebuild"). Block `/* ===== v4
 ## v479 — kiosk wall artwork mock-ups in 3D site view gallery
 - Majid's own 5 artworks composited on 3 kiosk walls (IMG_5188/5189/5190): crew line drawing as cream line art on the black wall by the juice counter + framed pouring-hands; chai pourer framed on the Juicy Hut black panel; saree tea + chai-stall framed either side of the no-smoking notice on the corner kiosk. Windows, glass, signs, counter kept clear; light Hayat palette tint, small Hayat logo badge.
 - Gallery entries k0–k3 at top of POSTERS in site3d.html (images in site3d/). Source script: /mnt/project-files/hayat-design-poster/scripts/kiosk.py.
+
+## v480
+- Kiosk before/after images stacked (before on top) so they read on a phone; files renamed k1/k2/k3-*-v.jpg.
