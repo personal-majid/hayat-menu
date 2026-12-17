@@ -2013,3 +2013,6 @@ Majid's round 2 (thread "Owner page e2e review and rebuild"). Block `/* ===== v4
   - Long road wall: kids food characters (2 styles). Short compound wall: Choorum Meenum. Red pillar: chai art piece floor to roof. Black board: King Fish Mandi.
   - Brand rule: green Pacifico "Hayat" and the cleaned round logo everywhere; logo only where there is room.
 - Print files (5 cm bleed) live outside the repo in the project files folder hayat-design-poster/round3/.
+
+## v484
+- site3d: Mandi wall gets a minimal gold camel, date palm, crescent and lantern; walkthrough video re-rendered.
