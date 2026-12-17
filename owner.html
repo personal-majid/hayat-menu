@@ -969,7 +969,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v498';
+const BOARD='v499';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -8781,7 +8781,7 @@ function alVmSpend(doc){ if(!doc||DAY!==bizToday()) return; const day=DAY, P=doc
   if(bills.length||pays.length) alBeep('bill'); }
 async function alPayPoll(){ const tok=localStorage.getItem('hayat-phones-own'); if(!tok||document.hidden) return; const day=bizToday();
   const from=Date.parse(day+'T05:00:00+05:30');
-  try{ const r=await fetch(SHP_API+`/owner/pay?from=${from}&to=${from+864e5}`,{headers:{authorization:'Bearer '+tok}}), j=await r.json(); if(!j||!j.pays) return;
+  try{ const r=await fetch(SHP_API+`/owner/pay?from=${from}&to=${from+864e5}&dir=all`,{headers:{authorization:'Bearer '+tok}}), j=await r.json(); if(!j||!j.pays) return;
     const id=x=>(x.dir||'in')+'|'+Math.round(x.amt)+'|'+Math.round(x.at/60000);
     if(ALM.payDay!==day||!ALM.pay){ ALM.pay=new Set(j.pays.map(id)); ALM.payDay=day; return; }
     const neu=j.pays.filter(x=>!ALM.pay.has(id(x))); neu.forEach(x=>ALM.pay.add(id(x))); if(!ALERT_ON||!neu.length) return;
