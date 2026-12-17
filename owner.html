@@ -243,7 +243,7 @@ body.period #dockTime{display:none}
 .trr.ok{border-left-color:#2E7D5B} .trr.mid{border-left-color:#C0882C} .trr.bad{border-left-color:#C2362C} .trr.bad .trn i{color:#C2362C;font-weight:700}
 .wxn{margin:6px 0 0} .wxn small{color:var(--muted)}
 .subnav{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0;scrollbar-width:none} .subnav::-webkit-scrollbar{display:none} .subnav .submore{color:var(--muted);font-style:italic}
-.spgap{background:#fde8e4;border:1px solid #e3a99c;color:#8a2d1a;border-radius:9px;padding:8px 11px;margin:0 0 9px;font-size:13px;line-height:1.4} html[data-theme="dark"] .spgap{background:#3a211b;border-color:#6b3a2c;color:#f0b9a8} .spgap a{color:inherit;font-weight:600}
+.spgap{background:#fde8e4;border:1px solid #e3a99c;color:#8a2d1a;border-radius:9px;padding:8px 11px;margin:0 0 9px;font-size:13px;line-height:1.4} html[data-theme="dark"] .spgap{background:#3a211b;border-color:#6b3a2c;color:#f0b9a8} .spgap a{color:inherit;font-weight:600} .spgap.ok{background:#e6f4ea;border-color:#a8d5b5;color:#1e6b36} html[data-theme="dark"] .spgap.ok{background:#1c3524;border-color:#2f5a3c;color:#a8e0ba}
 .cxtree{display:flex;flex-direction:column;gap:5px;margin:2px 0 6px} .cxtree .cxp{border:1px solid var(--line);border-radius:9px;overflow:hidden} .cxtree .cxp.hi{border-color:#c0392b}
 .cxtree .cxp>summary{list-style:none;cursor:pointer;padding:9px 11px;display:flex;justify-content:space-between;align-items:baseline;gap:8px} .cxtree .cxp>summary::-webkit-details-marker{display:none} .cxtree .cxp>summary:before{content:'›';margin-right:6px;color:var(--muted)} .cxtree .cxp[open]>summary:before{content:'˅'} .cxtree .cxp.hi>summary b{color:#c0392b}
 .cxtree .cxpt{width:100%;font-size:13px} .cxtree .cxpt th{font-weight:600;color:var(--muted);text-align:left} .cxaf{color:#c0392b;font-weight:600;white-space:nowrap} .cxbf{color:var(--muted);white-space:nowrap}
@@ -957,7 +957,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v473';
+const BOARD='v474';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1543,10 +1543,17 @@ async function spxLoad(from,to){ const k=from+'|'+to; if(SPX.busy||(SPX.k===k&&D
   try{ const fs=FB.fs, q=await fs.getDocs(fs.query(fs.collection(FB.db,'stock_buys'),fs.where('day','>=',from),fs.where('day','<=',to))), by={};
     q.docs.forEach(d=>{ const x=d.data(), o=by[x.day]=by[x.day]||{vm:0,all:0,lines:[],n:0}; o.all+=+x.total||0; o.n++; if(x.vmMissing){ o.vm+=+x.total||0; (x.lines||[]).forEach(l=>o.lines.push(l)); } });
     SPX={k,at:Date.now(),by,busy:false}; render(); }catch(e){ SPX.busy=false; } }
-function spGap(from,to){ if(!from||!to) return null; const M=spMissData(from,to); const bad=M.none.length+M.low.length+M.dbl.length; if(!bad) return null;
-  let amt=0; (M.none.concat(M.low)).forEach(r=>{ const ap=(SPX.by||{})[r.d]; const paper=(typeof CASHHIST!=='undefined'&&CASHHIST&&CASHHIST[r.d])?CASHHIST[r.d].expenses:0; amt+=Math.max(ap?ap.all:0,paper||0); });
-  return {n:bad,amt,high:M.dbl.length>0}; }
-function spGapNote(from,to){ const g=spGap(from,to); if(!g) return ''; return `<div class="spgap">⚠ Spend isn\u2019t fully entered on <b>${g.n} day${g.n>1?'s':''}</b> in this range${g.amt?' (about '+rs(g.amt)+' missing)':''}, so the profit below is shown <b>too high</b>. <a href="#" data-tab="buy">fix the days →</a></div>`; }
+function spGap(from,to){ if(!from||!to) return null;
+  if(typeof loadCashHist==='function'&&typeof CASHHIST!=='undefined'&&!CASHHIST&&!CASHHIST_BUSY) loadCashHist();
+  if(!SPX.by||SPX.k!==(from+'|'+to)) spxLoad(from,to);
+  const M=spMissData(from,to), flagged=M.none.concat(M.low); if(!flagged.length&&!M.dbl.length) return null;
+  let amt=0, filled=0, open=0; flagged.forEach(r=>{ const ap=(SPX.by||{})[r.d], paper=(typeof CASHHIST!=='undefined'&&CASHHIST&&CASHHIST[r.d])?+CASHHIST[r.d].expenses||0:0, real=Math.max(ap?ap.all:0,paper), miss=Math.max(0,real-(+r.po||0)); if(miss>0){ amt+=miss; filled++; } else open++; });
+  return {n:flagged.length,amt,filled,open,high:M.dbl.length,list:flagged.map(r=>r.d)}; }
+function spGapNote(from,to){ const g=spGap(from,to); if(!g) return '';
+  const info=g.amt>0?`<div class="spgap ok">✓ ${rs(g.amt)} of spend from the cashier\u2019s book / photos is counted below (not in VMENU yet).</div>`:'';
+  const parts=[]; if(g.open>0) parts.push(`<b>${g.open} day${g.open>1?'s':''}</b> have no spend recorded anywhere — profit there is still too high`); if(g.high>0) parts.push(`${g.high} day${g.high>1?'s':''} may be double-entered`);
+  const warn=parts.length?`<div class="spgap">⚠ ${parts.join(' · ')}. <a href="#" data-tab="buy">fix the days →</a></div>`:'';
+  return info+warn; }
 function spMissData(from,to){ const t=bizToday(), D=[]; for(let d=from; d<=to&&d<t; d=addDays(d,1)) D.push(d);
   const sp=D.map(d=>+((INDEX[d]||{}).paidOut||0)).filter(v=>v>0).sort((a,b)=>a-b), med=sp.length?sp[Math.floor(sp.length/2)]:0;
   const rows=D.map((d,i)=>{ const x=INDEX[d]||{}, rev=+(x.rev||0), po=+(x.paidOut||0), prevZero=i>0&&!(+((INDEX[D[i-1]]||{}).paidOut||0))&&+((INDEX[D[i-1]]||{}).rev||0)>0;
@@ -6320,8 +6327,9 @@ function profitBlock(sales,estCost,sp,rng,estNoBulk){ const days=rng?calDays(rng
   const sal=A&&A.salary>0?{v:A.salary,src:'from spends'}:MX&&MX.sal.v>0?{v:MX.sal.v/MX.el*days,src:avg()}:{v:0,src:'none in spends yet'};
   const goods=A&&A.purchase>0?{v:A.purchase,src:bd?'goods bought (rice, oil, masala bills left out)':'goods bought'}:{v:bd?(estNoBulk!=null?estNoBulk:estCost):estCost,src:bd?'food cost estimate without rice & oil':'food cost estimate'};
   const run=A?A.running:(MX?MX.run/MX.el*days:0), gas=A?A.gas:(MX?MX.gas/MX.el*days:0), extra=ohLines().map(x=>[x.n,x.v*k]), bulk=bd*days;
-  const fixed=sal.v+run+gas+extra.reduce((a,x)=>a+x[1],0), food=goods.v+bulk, net=sales-food-fixed, gp=sales?food/sales:0, be=gp<1?fixed/days/(1-gp):0;
-  const L=[['Sales',sales,''],['− '+(A&&A.purchase>0?'Goods bought':'Food cost (estimate)'),-goods.v,goods.src]].concat(bulk>0?[['− Rice, oil, masala',-bulk,'your ₹'+Math.round(bd).toLocaleString('en-IN')+' a day × '+days]]:[]).concat([['− Salary',-sal.v,sal.src]]).concat(run>0?[['− Running costs',-run,A?'from spends':avg()]]:[]).concat(gas>0?[['− Gas (LPG)',-gas,A?'from spends':avg()]]:[]).concat(extra.map(x=>['− '+x[0],-x[1],'monthly × '+days+'/30']));
+  const gapG=rng?spGap(rng.from,rng.to):null, gap=gapG?gapG.amt:0;
+  const fixed=sal.v+run+gas+extra.reduce((a,x)=>a+x[1],0), food=goods.v+bulk, net=sales-food-fixed-gap, gp=sales?food/sales:0, be=gp<1?fixed/days/(1-gp):0;
+  const L=[['Sales',sales,''],['− '+(A&&A.purchase>0?'Goods bought':'Food cost (estimate)'),-goods.v,goods.src]].concat(gap>0?[['− Spend on paper, not yet in VMENU',-gap,(gapG.filled)+' day'+(gapG.filled>1?'s':'')+' · cashier book / photos']]:[]).concat(bulk>0?[['− Rice, oil, masala',-bulk,'your ₹'+Math.round(bd).toLocaleString('en-IN')+' a day × '+days]]:[]).concat([['− Salary',-sal.v,sal.src]]).concat(run>0?[['− Running costs',-run,A?'from spends':avg()]]:[]).concat(gas>0?[['− Gas (LPG)',-gas,A?'from spends':avg()]]:[]).concat(extra.map(x=>['− '+x[0],-x[1],'monthly × '+days+'/30']));
   return `${rng?spGapNote(rng.from,rng.to):''}<h3 class="ssh">Profit after fixed costs ${days>1?'· '+days+' days':'· today'} <span class="n"><a href="#" id="ohEdit">set monthly costs</a></span></h3>
     <div class="sstop"><div><small>Net profit</small><b class="${net<0?'dn':'up'}">${rs(net)}</b><em>${days>1?rs(net/days)+' a day':'after a day\'s share of fixed costs'}</em></div><div><small>Break-even sales</small><b>${be?rs(be):'—'}</b><em>a day · to cover fixed costs</em></div></div>
     <div class="scroll"><table class="prf nostack">${L.map(x=>`<tr><td>${esc(x[0])}${x[2]?`<small>${x[2]}</small>`:''}</td><td class="r"><b>${rs(Math.abs(x[1]))}</b></td></tr>`).join('')}<tr><td><b>= Net</b></td><td class="r"><b class="${net<0?'dn':''}">${rs(net)}</b></td></tr></table></div>
