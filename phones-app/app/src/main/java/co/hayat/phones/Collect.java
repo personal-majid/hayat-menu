@@ -18,6 +18,7 @@ import java.util.Map;
 public class Collect {
 
   private static final Map<String, String[]> NAMES = new HashMap<>();   // number -> [name, saved]
+  private static final int BACKFILL = 400;   // most rows a single check-in sends while filling old history
 
   static boolean can(Context c, String p) { return c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
 
@@ -69,13 +70,14 @@ public class Collect {
     }
   }
 
-  /** new calls since the last one sent; the first run reaches back 3 days */
+  /** new calls since the last one sent; the first run reaches back over the WHOLE call log,
+   *  paged BACKFILL rows per run so one check-in never sends a giant blob. */
   public static int calls(Context c) {
     if (!can(c, Manifest.permission.READ_CALL_LOG)) return 0;
     Store st = Store.get(c);
     long last = st.l("lastCall", -1);
     String where; String[] args;
-    if (last < 0) { where = CallLog.Calls.DATE + ">?"; args = new String[]{String.valueOf(System.currentTimeMillis() - 3 * 86400000L)}; }
+    if (last < 0) { where = null; args = null; }                       // first run: the whole call log
     else { where = CallLog.Calls._ID + ">?"; args = new String[]{String.valueOf(last)}; }
     int n = 0; long max = Math.max(last, 0);
     ContentResolver cr = c.getContentResolver();
@@ -83,6 +85,7 @@ public class Collect {
         new String[]{CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION, CallLog.Calls.PHONE_ACCOUNT_ID, CallLog.Calls.CACHED_NAME},
         where, args, CallLog.Calls._ID + " ASC")) {
       while (k != null && k.moveToNext()) {
+        if (n >= BACKFILL) break;                                      // the rest come on the next check-in
         long id = k.getLong(0); max = Math.max(max, id);
         String num = k.getString(1);
         String[] w = who(c, num);
@@ -97,18 +100,20 @@ public class Collect {
     return n;
   }
 
-  /** new SMS (inbox and sent) since the last one sent; first run = 3 days back */
+  /** new SMS (inbox and sent) since the last one sent; first run = the WHOLE inbox/sent,
+   *  paged BACKFILL rows per run. */
   public static int sms(Context c) {
     if (!can(c, Manifest.permission.READ_SMS)) return 0;
     Store st = Store.get(c);
     long last = st.l("lastSms", -1);
     String where; String[] args;
-    if (last < 0) { where = "date>?"; args = new String[]{String.valueOf(System.currentTimeMillis() - 3 * 86400000L)}; }
+    if (last < 0) { where = null; args = null; }                       // first run: the whole message store
     else { where = "_id>?"; args = new String[]{String.valueOf(last)}; }
     int n = 0; long max = Math.max(last, 0);
     try (Cursor k = c.getContentResolver().query(Uri.parse("content://sms"),
         new String[]{"_id", "address", "type", "date", "body"}, where, args, "_id ASC")) {
       while (k != null && k.moveToNext()) {
+        if (n >= BACKFILL) break;                                      // the rest come on the next check-in
         long id = k.getLong(0); max = Math.max(max, id);
         int t = k.getInt(2);
         if (t != 1 && t != 2) continue;   // 1 inbox, 2 sent; drafts / failed left out
