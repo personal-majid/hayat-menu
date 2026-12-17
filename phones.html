@@ -93,7 +93,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 let TOK=localStorage.getItem('hayat-phones-own')||'';
 const ST={lv:{dev:"",until:0,rows:{}},tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false,shot:null,rlive:0,rdown:null};
 /* v443: one clean menu — 6 items with icons; WhatsApp + SMS live together under Messages */
-const TABS=[['today','Today','◷'],['calls','Calls','✆'],['msg','Messages','✉'],['talk','Listen','🎙'],['photos','Photos','📷'],['remote','Control','📱'],['phones','Phones','⚙']];
+const TABS=[['today','Today','◷'],['calls','Calls','✆'],['missed','Missed','📵'],['contacts','Contacts','📇'],['msg','Messages','✉'],['talk','Listen','🎙'],['photos','Photos','📷'],['remote','Control','📱'],['phones','Phones','⚙']];
 const DAYTABS={today:1,msg:1,talk:1,photos:1};   /* v457: Calls + SMS are endless feeds, no date-pick */
 const FD={calls:{rows:[],next:null,done:false,busy:false,dev:undefined},sms:{rows:[],next:null,done:false,busy:false,dev:undefined}};
 function feedTab(){ return ST.tab==='calls'||(ST.tab==='msg'&&ST.msg==='sms'); }
@@ -203,7 +203,7 @@ function draw(){
   if(TOK&&ST.liveTo&&Date.now()<ST.liveTo){ const d=ST.devs.find(x=>x.id===ST.liveId); h+=`<div class="sub ok" style="background:#e5f4ea;padding:7px 10px;border-radius:9px;margin-bottom:8px">● Live: ${esc(d?d.name:'phone')} checks in every ~6 s · last check-in ${d?ago(d.seen):'—'} · page refreshes every 10 s · ${Math.ceil((ST.liveTo-Date.now())/60e3)} min left</div>`; }
   if(!TOK) h+=setupOwner();
   else if(!ST.data) h+='<div class="empty">Loading…</div>';
-  else h+=({today:pgToday,calls:()=>pgFeed('calls'),msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,photos:pgPhotos,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
+  else h+=({today:pgToday,calls:()=>pgFeed('calls'),missed:pgMissed,contacts:pgContacts,msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,photos:pgPhotos,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
   if(h!==LASTMAIN&&!PDOWN){ $('main').innerHTML=h; LASTMAIN=h; feedObserve(); } else if(PDOWN) REDRAW=true;   // v446b: no redraw while a finger / mouse is down, and none when nothing changed (taps were lost)
 }
 let LASTMAIN='', PDOWN=false, REDRAW=false;
@@ -261,6 +261,73 @@ function unsavedCard(){
      <div class="sub">${u.calls?u.calls+' call'+(u.calls>1?'s':''):''}${u.miss?' · '+u.miss+' missed':''}${u.sms?(u.calls?' · ':'')+u.sms+' SMS':''}</div></div>
      <div class="r"><a href="https://wa.me/91${esc(u.num)}" target="_blank" style="color:var(--wa);text-decoration:none">WhatsApp ›</a></div></div>`).join('')}
    ${UNS.length>top.length?`<div class="feedend"><button data-unsall="1">Show all ${UNS.length}</button></div>`:''}</div>`;
+}
+/* ===== v509: missed-call analysis (date range, all phones) ===== */
+const MC={from:0,to:0,data:null,busy:false,range:'14'};
+function mcRange(){ const now=Date.now(); let from,to=now;
+  if(MC.range==='14') from=now-14*864e5;
+  else if(MC.range==='30') from=now-30*864e5;
+  else if(MC.range==='month'){ const d=new Date(); from=new Date(d.getFullYear(),d.getMonth(),1).getTime(); }
+  else if(MC.range==='custom'){ from=MC.from||now-14*864e5; to=MC.to||now; }
+  else from=now-14*864e5;
+  return {from,to}; }
+async function mcLoad(){ MC.busy=true; const {from,to}=mcRange();
+  try{ MC.data=await api(`/owner/callback?from=${from}&to=${to}`); }catch(e){ MC.data={error:e.message}; }
+  MC.busy=false; if(ST.tab==='missed') draw(); }
+function dmins(ms){ const m=Math.round(ms/60000); if(m<60) return m+' min'; const h=Math.floor(m/60); return h+'h '+(m%60)+'m'; }
+function dinput(ms){ const d=new Date(ms||Date.now()); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function pgMissed(){
+  if(MC.data===null&&!MC.busy){ setTimeout(mcLoad,0); }
+  const chips=[['14','Last 2 weeks'],['30','Last 30 days'],['month','This month'],['custom','Pick dates']];
+  let h=`<div class="card"><h2>📵 Missed calls · every phone</h2>
+   <div class="seg" style="flex-wrap:wrap">${chips.map(c=>`<button data-mcr="${c[0]}" class="${MC.range===c[0]?'on':''}">${c[1]}</button>`).join('')}</div>`;
+  if(MC.range==='custom'){ const {from,to}=mcRange(); h+=`<div class="saverow" style="margin-top:8px">From <input type="date" data-mcf value="${dinput(from)}" style="min-height:30px"> to <input type="date" data-mct value="${dinput(to)}" style="min-height:30px"></div>`; }
+  h+=`</div>`;
+  if(MC.busy||MC.data===null) return h+`<div class="card"><div class="empty">Reading every phone's call history…</div></div>`;
+  if(MC.data.error) return h+`<div class="card"><div class="empty">${esc(MC.data.error)}</div></div>`;
+  const d=MC.data, L=d.list||[], never=L.filter(e=>e.gap==null), back=L.filter(e=>e.gap!=null);
+  h+=`<div class="card"><div class="kp">
+    <div class="k"><b>${d.episodes}</b><span>missed-call episodes</span></div>
+    <div class="k ok"><b>${d.returned}</b><span>called back</span></div>
+    <div class="k ${d.notBack?'bad':''}"><b>${d.notBack}</b><span>never called back</span></div>
+    <div class="k"><b>${back.length?dmins(d.medianMs):'—'}</b><span>typical call-back time${d.slow?` · <span class="bad">${d.slow} slow</span>`:''}</span></div>
+    <div class="k"><b>${Math.round((d.savedShare||0)*100)}%</b><span>were saved contacts</span></div></div>
+   <div class="sub">A missed/cut call with no later answered call to that number = not called back. One row per number.</div></div>`;
+  if((d.perPhone||[]).length>1) h+=`<div class="card"><h2>By phone</h2>${d.perPhone.map(p=>`<div class="row"><div class="m"><b>${esc(p.phone)}</b></div><div class="r">${p.episodes} missed · <span class="${p.notBack?'bad':'ok'}">${p.notBack} not called back</span></div></div>`).join('')}</div>`;
+  h+=`<div class="card"><h2>🔴 Never called back (${never.length})</h2><p class="sub">Call these people back.</p>
+    ${never.length?never.slice(0,200).map(e=>mcRow(e)).join(''):'<div class="empty">None 👍</div>'}</div>`;
+  if(back.length) h+=`<div class="card"><h2>✓ Called back (${back.length})</h2>${back.slice(0,200).map(e=>mcRow(e)).join('')}</div>`;
+  return h;
+}
+function mcRow(e){ const nm=e.name?`<span class="tag ${e.saved?'ok':''}">${esc(e.name)}</span>`:'<span class="tag warn">not saved</span>';
+  const when=tm(e.at)+' · '+ago(e.at); const rt=(typeof repeatTag==='function')?repeatTag(e.num):'';
+  const back=e.gap!=null?`<span class="ok">called back ${dmins(e.gap)} later</span>`:`<span class="bad">no call back</span>`;
+  return `<div class="row"><div class="m"><span class="num"><a href="tel:+91${esc(e.num)}">${esc(e.num)}</a></span> ${nm} ${rt}
+    <div class="sub">${when} · rang ${e.rings}× · ${esc(e.dev)} · ${back}</div></div>
+    <div class="r"><a href="https://wa.me/91${esc(e.num)}" target="_blank" style="color:var(--wa);text-decoration:none">WhatsApp ›</a></div></div>`; }
+
+/* ===== v509: contacts from all phones ===== */
+const CT={data:null,busy:false,q:''};
+async function ctLoad(){ CT.busy=true; try{ CT.data=await api('/owner/contacts'); }catch(e){ CT.data={error:e.message}; } CT.busy=false; if(ST.tab==='contacts') draw(); }
+function pgContacts(){
+  if(CT.data===null&&!CT.busy){ setTimeout(ctLoad,0); }
+  let h=`<div class="card"><h2>📇 Contacts · every phone</h2>
+   <p class="sub">The address books saved on the shop phones, merged by number. <b>Pull</b> asks every phone to upload its contacts (lands when each phone next checks in; needs the updated app).</p>
+   <div class="saverow"><button data-ctpull="1" class="pri" style="min-height:30px">📥 Pull contacts from all phones</button></div></div>`;
+  if(CT.busy||CT.data===null) return h+`<div class="card"><div class="empty">Loading contacts…</div></div>`;
+  if(CT.data.error) return h+`<div class="card"><div class="empty">${esc(CT.data.error)}</div></div>`;
+  const d=CT.data, per=d.perPhone||[];
+  if(per.length) h+=`<div class="card"><h2>By phone</h2>${per.map(p=>`<div class="row"><div class="m"><b>${esc(p.dev)}</b></div><div class="r">${p.n} contacts${p.at?` · ${ago(p.at)}`:''}</div></div>`).join('')}</div>`;
+  if(!d.total) return h+`<div class="card"><div class="empty">No contacts uploaded yet. Tap “Pull contacts from all phones”, then wait for the phones to check in.</div></div>`;
+  const q=(CT.q||'').toLowerCase();
+  let list=d.people||[]; if(q) list=list.filter(p=>(p.name||'').toLowerCase().includes(q)||p.num.includes(q));
+  h+=`<div class="card"><h2>${d.total} contacts</h2>
+   <input type="search" data-ctq value="${esc(CT.q||'')}" placeholder="Search name or number…" style="width:100%;min-height:34px;margin-bottom:8px">
+   ${list.slice(0,300).map(p=>`<div class="row"><div class="m"><b>${esc(p.name||'(no name)')}</b> <span class="num"><a href="tel:+91${esc(p.num)}">${esc(p.num)}</a></span>
+     <div class="sub">on ${p.phones.map(x=>esc(x)).join(', ')}</div></div>
+     <div class="r"><a href="https://wa.me/91${esc(p.num)}" target="_blank" style="color:var(--wa);text-decoration:none">WhatsApp ›</a></div></div>`).join('')}
+   ${list.length>300?`<div class="feedend sub">showing 300 of ${list.length}</div>`:''}</div>`;
+  return h;
 }
 function pgToday(){
   const C=ST.data.calls.filter(c=>devOk(c.dev)), ins=C.filter(c=>c.type!=='out');
@@ -624,6 +691,8 @@ async function click1(b,D){
       const d=ST.devs.find(x=>x.id===id);
       const r=await api('/owner/savecontacts',{id,people}); toast('Sent '+(r.queued||people.length)+' to '+(d?d.name:'the phone')+' — saved within a minute. Reopen the phone app if it is asleep.'); return; }
     if(D.unsall){ ST.unsAll=true; draw(); return; }
+    if(D.mcr){ MC.range=D.mcr; MC.data=null; draw(); if(D.mcr!=='custom') mcLoad(); return; }
+    if(D.ctpull){ const r=await api('/owner/pullcontacts',{}); toast('Asked '+(r.queued||0)+' phones to upload contacts — lands when they check in.'); return; }
     if(D.d){ const t=Date.parse(ST.day+'T12:00:00Z')+(+D.d)*864e5; ST.day=new Date(t).toISOString().slice(0,10); load(); return; }
     if(b.id==='reload'){ load(); return; }
     if(D.wa){ ST.wa=D.wa; draw(); return; }
@@ -695,7 +764,10 @@ document.addEventListener('change',async e=>{
   else if(t.id==='devSel'){ ST.dev=t.value; draw(); }
   else if(t.dataset.app){ try{ await api('/owner/set',{id:t.dataset.app,app:t.value}); load(); }catch(err){ ST.err=err.message; draw(); } }
   else if(t.dataset.savesel!==undefined){ ST.savePhone=t.value; draw(); }
+  else if(t.dataset.mcf!==undefined){ MC.from=Date.parse(t.value+'T00:00:00'); MC.data=null; draw(); mcLoad(); }
+  else if(t.dataset.mct!==undefined){ MC.to=Date.parse(t.value+'T23:59:59'); MC.data=null; draw(); mcLoad(); }
 });
+document.addEventListener('input',e=>{ if(e.target.dataset&&e.target.dataset.ctq!==undefined){ CT.q=e.target.value; const c=document.querySelector('[data-ctq]'); CT._f=c&&document.activeElement===c; draw(); const n=document.querySelector('[data-ctq]'); if(n&&CT._f){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } } });
 document.addEventListener('focusin',e=>{ if(e.target.matches('input,textarea')) ST.typing=true; });
 document.addEventListener('focusout',()=>{ ST.typing=false; });
 setInterval(()=>{ if(TOK&&ST.liveTo&&Date.now()<ST.liveTo&&document.visibilityState==='visible'&&!ST.typing&&!ST.busy){ load(); if(ST.tab==='remote') remoteLoad(); } },10000);

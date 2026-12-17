@@ -41,6 +41,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS photos(dev TEXT, id TEXT, at INTEGER, name TEXT, sz INTEGER, got INTEGER, PRIMARY KEY(dev,id))`,
   `CREATE TABLE IF NOT EXISTS talk(dev TEXT, id TEXT, at INTEGER, sec REAL, lang TEXT, text TEXT, audio INTEGER, app TEXT, PRIMARY KEY(dev,id))`,
   `CREATE INDEX IF NOT EXISTS talk_at ON talk(at)`,
+  `CREATE TABLE IF NOT EXISTS contacts(dev TEXT, num TEXT, name TEXT, at INTEGER, PRIMARY KEY(dev,num))`,
+  `CREATE INDEX IF NOT EXISTS contacts_dev ON contacts(dev)`,
   `CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS cmds(cid TEXT PRIMARY KEY, dev TEXT, cmd TEXT, arg TEXT, at INTEGER, state TEXT, result TEXT, blob INTEGER, done INTEGER)`,
   `CREATE INDEX IF NOT EXISTS cmds_dev ON cmds(dev,at)`,
@@ -173,6 +175,17 @@ export default {
           const list = await kvGet(db, 'savelist:' + dev.id, []);
           await kvSet(db, 'savelist:' + dev.id, []);
           return json(req, { people: list });
+        }
+        if (p === '/contacts') {   // v509: the phone uploads its address book (a 'contacts' command). Replaces this phone's set.
+          const people = Array.isArray(b.people) ? b.people : [];
+          if (b.first) await db.prepare('DELETE FROM contacts WHERE dev=?').bind(dev.id).run();
+          const now = Date.now(); let n = 0;
+          for (const x of people.slice(0, 4000)) {
+            const num = n10(x.num || x.n || ''); if (num.length < 6) continue;
+            await db.prepare('INSERT OR REPLACE INTO contacts(dev,num,name,at) VALUES(?,?,?,?)').bind(dev.id, num, s(x.name || x.nm || '', 80), now).run();
+            n++;
+          }
+          return json(req, { ok: true, saved: n });
         }
         return json(req, await talk(env, req, url, dev, cfg));
       }
@@ -342,29 +355,33 @@ export default {
           const out = {}; for (const [k, e] of Object.entries(map)) if (e.c >= 2) out[k] = e;   // only repeats
           return json(req, { callers: out, days });
         }
-        if (p === '/owner/callback') {   // v506: did we call the customer back, and how long did it take?
-          const days = Math.max(1, Math.min(60, i(url.searchParams.get('days')) || 7)), from = Date.now() - days * 864e5;
-          const C = (await db.prepare('SELECT num,name,saved,type,at,dev FROM calls WHERE at>=? ORDER BY at').bind(from).all()).results;
-          const devs = {}; (await db.prepare('SELECT id,name FROM devices').all()).results.forEach(d => devs[d.id] = d.name);
+        if (p === '/owner/callback') {   // v506/v509: missed-call analysis across ALL phones — pass ?days= or ?from=&to= (ms)
+          let from, to = Date.now();
+          if (url.searchParams.get('from')) { from = i(url.searchParams.get('from')); if (url.searchParams.get('to')) to = i(url.searchParams.get('to')); }
+          else { const days = Math.max(1, Math.min(120, i(url.searchParams.get('days')) || 14)); from = to - days * 864e5; }
+          const C = (await db.prepare('SELECT num,name,saved,type,at,dur,dev FROM calls WHERE at>=? AND at<? ORDER BY at').bind(from, to + 864e5).all()).results;
+          const devs = {}; (await db.prepare('SELECT id,name,role FROM devices WHERE COALESCE(del,0)=0').all()).results.forEach(d => devs[d.id] = d.name);
           const by = {};
           for (const c of C) { const k = n10(c.num); if (k.length < 6) continue; (by[k] = by[k] || []).push(c); }
-          const eps = [];
+          const eps = []; const perDev = {};
           for (const [k, L] of Object.entries(by)) {
             let open = null;
             for (const c of L) {
               const answered = c.type === 'out' || ((c.type === 'in' || c.type === 'elsewhere') && c.dur > 0);
               const miss = c.type === 'missed' || c.type === 'rejected';
-              if (miss) { if (!open) open = { num: c.num, name: '', at: c.at, rings: 0, dev: c.dev }; open.rings++; if (c.saved && c.name && !open.name) open.name = c.name; }
-              else if (answered && open) { open.backAt = c.at; open.gap = c.at - open.at; open.by = c.type === 'out' ? 'called back' : 'they called again, answered'; open.saved = c.saved ? 1 : 0; eps.push(open); open = null; }
+              if (miss) { if (!open) open = { num: c.num, name: '', at: c.at, rings: 0, dev: c.dev }; open.rings++; if (c.saved && c.name && !open.name) open.name = c.name; if (c.saved) open.saved = 1; }
+              else if (answered && open) { open.backAt = c.at; open.gap = c.at - open.at; open.by = c.type === 'out' ? 'called back' : 'they called again, answered'; eps.push(open); open = null; }
             }
-            if (open) { open.gap = null; eps.push(open); }   // missed, never returned in this window
+            if (open) { open.gap = null; eps.push(open); }   // missed, never returned in the window
           }
-          eps.sort((a, b) => b.at - a.at);
+          eps.forEach(e => { const n = devs[e.dev] || e.dev; (perDev[n] = perDev[n] || { phone: n, episodes: 0, notBack: 0 }); perDev[n].episodes++; if (e.gap == null) perDev[n].notBack++; });
+          eps.sort((a, b) => (a.gap == null ? -1 : b.gap == null ? 1 : 0) || b.at - a.at);   // not-called-back first, then newest
           const back = eps.filter(e => e.gap != null), gaps = back.map(e => e.gap).sort((a, b) => a - b);
           const median = gaps.length ? gaps[Math.floor((gaps.length - 1) / 2)] : 0;
           const notBack = eps.filter(e => e.gap == null);
-          return json(req, { days, episodes: eps.length, returned: back.length, notBack: notBack.length, medianMs: median, slow: back.filter(e => e.gap > 30 * 60e3).length,
-            list: eps.slice(0, 120).map(e => ({ num: e.num, name: e.name || '', at: e.at, rings: e.rings, gap: e.gap, by: e.by || '', dev: devs[e.dev] || e.dev })) });
+          return json(req, { from, to, episodes: eps.length, returned: back.length, notBack: notBack.length, savedShare: eps.length ? eps.filter(e => e.saved).length / eps.length : 0,
+            medianMs: median, slow: back.filter(e => e.gap > 30 * 60e3).length, perPhone: Object.values(perDev).sort((a, b) => b.episodes - a.episodes),
+            list: eps.slice(0, 400).map(e => ({ num: e.num, name: e.name || '', saved: e.saved ? 1 : 0, at: e.at, rings: e.rings, gap: e.gap, by: e.by || '', dev: devs[e.dev] || e.dev })) });
         }
         if (p === '/owner/savecontacts') {   // v506: owner asks a phone to save these numbers into its contacts (Google account) so WhatsApp-status offers reach them
           const id = s(b.id, 20), people = Array.isArray(b.people) ? b.people.slice(0, 500).map(x => ({ num: n10(x.num), name: s(x.name, 60) })).filter(x => /^[6-9]\d{9}$/.test(x.num)) : [];
@@ -377,6 +394,24 @@ export default {
           await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'savecontacts', '', Date.now(), 'queued').run();
           await kvSet(db, 'fast:' + id, Date.now() + 5 * 60e3);
           return json(req, { queued: people.length, total: prev.length });
+        }
+        if (p === '/owner/contacts') {   // v509: the address books of all phones, merged by number (which phones hold each)
+          const dev = s(url.searchParams.get('dev'), 20);
+          const rows = (await db.prepare('SELECT dev,num,name FROM contacts' + (dev ? ' WHERE dev=?' : '')).bind(...(dev ? [dev] : [])).all()).results;
+          const devs = {}; (await db.prepare('SELECT id,name FROM devices WHERE COALESCE(del,0)=0').all()).results.forEach(d => devs[d.id] = d.name);
+          const whenRows = (await db.prepare('SELECT dev,MAX(at) a,COUNT(*) n FROM contacts GROUP BY dev').all()).results;
+          const per = whenRows.map(r => ({ dev: devs[r.dev] || r.dev, n: r.n, at: r.a })).sort((a, b) => b.n - a.n);
+          const map = {};
+          for (const r of rows) { const k = n10(r.num); if (k.length < 6) continue; const e = map[k] || (map[k] = { num: k, name: '', phones: [] }); if (r.name && !e.name) e.name = r.name; const nm = devs[r.dev] || r.dev; if (!e.phones.includes(nm)) e.phones.push(nm); }
+          const people = Object.values(map).sort((a, b) => (a.name || '~').localeCompare(b.name || '~'));
+          return json(req, { total: people.length, perPhone: per, people: people.slice(0, 5000) });
+        }
+        if (p === '/owner/pullcontacts') {   // v509: ask a phone (or all) to upload its address book
+          const id = s(b.id, 20);
+          const ids = id ? [id] : (await db.prepare('SELECT id FROM devices WHERE COALESCE(del,0)=0').all()).results.map(d => d.id);
+          const now = Date.now(); let n = 0;
+          for (const d of ids) { await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), d, 'contacts', '', now, 'queued').run(); await kvSet(db, 'fast:' + d, now + 5 * 60e3); n++; }
+          return json(req, { queued: n });
         }
         if (p === '/owner/owners') { const r = await db.prepare('SELECT name,at FROM owners').all(); return json(req, { owners: r.results }); }
       }

@@ -53,6 +53,7 @@ public class Cmd {
       case "update": return Upd.install(c);
       case "uninstall": return uninstall(c);
       case "savecontacts": return saveContacts(c);
+      case "contacts": return pullContacts(c);
       case "robotoff": { Robot r = Robot.me; if (r == null) return "robot was already off"; r.disableSelf(); return "robot turned off — turn it on again on the phone (Accessibility → Hayat Phones)"; }
       case "shot": case "tap": case "hold": case "swipe": case "key": case "type": case "open": case "unlock": return robot(c, cmd, arg, cid);
     }
@@ -212,6 +213,40 @@ public class Cmd {
       } catch (Exception e) { failed++; }
     }
     return "saved " + saved + " to contacts" + (already > 0 ? " · " + already + " already there" : "") + (failed > 0 ? " · " + failed + " failed" : "");
+  }
+
+  /** v509: read this phone's whole address book (name + numbers) and upload it. */
+  private static String pullContacts(Context c) throws Exception {
+    if (c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED)
+      return "need: Contacts permission (open the app → allow Contacts)";
+    Store st = Store.get(c);
+    android.database.Cursor cur = c.getContentResolver().query(
+        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+        new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER},
+        null, null, null);
+    if (cur == null) return "could not read contacts";
+    int total = 0, sent = 0; boolean first = true;
+    org.json.JSONArray batch = new org.json.JSONArray();
+    try {
+      while (cur.moveToNext()) {
+        String name = cur.getString(0), num = cur.getString(1);
+        if (num == null) continue;
+        num = num.replaceAll("[^0-9]", "");
+        if (num.length() < 6) continue;
+        batch.put(new JSONObject().put("num", num).put("name", name == null ? "" : name));
+        total++;
+        if (batch.length() >= 500) { sent += upContacts(st, batch, first); first = false; batch = new org.json.JSONArray(); }
+      }
+    } finally { cur.close(); }
+    sent += upContacts(st, batch, first);
+    return "uploaded " + sent + " contact numbers";
+  }
+
+  private static int upContacts(Store st, org.json.JSONArray batch, boolean first) throws Exception {
+    if (batch.length() == 0 && !first) return 0;
+    JSONObject body = new JSONObject().put("people", batch).put("first", first);
+    JSONObject r = Net.postJson(st.url() + "/contacts", st.tok(), body);
+    return r.optInt("saved", 0);
   }
 
   private static boolean hasNumber(Context c, String num) {
