@@ -243,7 +243,8 @@ body.period #dockTime{display:none}
 .trr.ok{border-left-color:#2E7D5B} .trr.mid{border-left-color:#C0882C} .trr.bad{border-left-color:#C2362C} .trr.bad .trn i{color:#C2362C;font-weight:700}
 .wxn{margin:6px 0 0} .wxn small{color:var(--muted)}
 .subnav{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0;scrollbar-width:none} .subnav::-webkit-scrollbar{display:none} .subnav .submore{color:var(--muted);font-style:italic}
-.spgap{background:#fde8e4;border:1px solid #e3a99c;color:#8a2d1a;border-radius:9px;padding:8px 11px;margin:0 0 9px;font-size:13px;line-height:1.4} html[data-theme="dark"] .spgap{background:#3a211b;border-color:#6b3a2c;color:#f0b9a8} .spgap a{color:inherit;font-weight:600} .spgap.ok{background:#e6f4ea;border-color:#a8d5b5;color:#1e6b36} html[data-theme="dark"] .spgap.ok{background:#1c3524;border-color:#2f5a3c;color:#a8e0ba}
+.spgap{background:#fde8e4;border:1px solid #e3a99c;color:#8a2d1a;border-radius:9px;padding:8px 11px;margin:0 0 9px;font-size:13px;line-height:1.4} html[data-theme="dark"] .spgap{background:#3a211b;border-color:#6b3a2c;color:#f0b9a8} .stdot{cursor:pointer} .ptkey i.stpbk{background:#c0392b;border-radius:50%;width:9px;height:9px}
+.spgap a{color:inherit;font-weight:600} .spgap.ok{background:#e6f4ea;border-color:#a8d5b5;color:#1e6b36} html[data-theme="dark"] .spgap.ok{background:#1c3524;border-color:#2f5a3c;color:#a8e0ba}
 .cxtree{display:flex;flex-direction:column;gap:5px;margin:2px 0 6px} .cxtree .cxp{border:1px solid var(--line);border-radius:9px;overflow:hidden} .cxtree .cxp.hi{border-color:#c0392b}
 .cxtree .cxp>summary{list-style:none;cursor:pointer;padding:9px 11px;display:flex;justify-content:space-between;align-items:baseline;gap:8px} .cxtree .cxp>summary::-webkit-details-marker{display:none} .cxtree .cxp>summary:before{content:'›';margin-right:6px;color:var(--muted)} .cxtree .cxp[open]>summary:before{content:'˅'} .cxtree .cxp.hi>summary b{color:#c0392b}
 .cxtree .cxpt{width:100%;font-size:13px} .cxtree .cxpt th{font-weight:600;color:var(--muted);text-align:left} .cxaf{color:#c0392b;font-weight:600;white-space:nowrap} .cxbf{color:var(--muted);white-space:nowrap}
@@ -957,7 +958,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v474';
+const BOARD='v475';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -6796,7 +6797,7 @@ function stRange(){ const t=bizToday(), first=Object.keys(INDEX).filter(d=>nrev(
   return [back<a0?back:a0, endWk]; }
 function stLarge(d,s){ const doc=d===bizToday()?(DAY===d?DOC:null):CACHE[d]; if(!doc||!doc.records) return [];
   return Object.values(doc.records).filter(r=>isSale(r)&&isLarge(r,d)).filter(r=>{ const h=+String(r.createdAt||r.settledAt||'').slice(11,13), L=h>=5&&h<16;
-    return s==='all'||(s==='dine'&&r.kind==='dine')||(s==='dineL'&&r.kind==='dine'&&L)||(s==='dineE'&&r.kind==='dine'&&!L)||(s==='counter'&&r.kind==='counter')||(s==='delivery'&&r.kind==='delivery')||(s==='L'&&L)||(s==='E'&&!L); }).map(saleV); }
+    return s==='all'||(s==='dine'&&r.kind==='dine')||(s==='dineL'&&r.kind==='dine'&&L)||(s==='dineE'&&r.kind==='dine'&&!L)||(s==='counter'&&r.kind==='counter')||(s==='delivery'&&r.kind==='delivery')||(s==='L'&&L)||(s==='E'&&!L); }).map(r=>({v:saleV(r),kind:r.kind,key:r.key})); }
 function stShare(d,key){ if(key==='Tall') return 1; let a=0,t=0; for(let k=1;k<=6;k++){ const p=addDays(d,-7*k); if(p>=bizToday()) continue; const x=dgDay(p); if(!x) continue; a+=(x.b[key]||[0])[0]; t+=(x.b.Tall||[0])[0]; } return t?a/t:0; }
 function stCard(){ const [a,b]=stRange(), t=bizToday(), key=stKey(ST.s), col=(ST_S.find(x=>x[0]===ST.s)||ST_S[0])[3];
   const days=[]; for(let d=a; d<=b; d=addDays(d,1)) days.push(d);
@@ -6835,7 +6836,7 @@ function stCard(){ const [a,b]=stRange(), t=bizToday(), key=stKey(ST.s), col=(ST
       const pts=[lastR].concat(fi).map(i=>{ let s2=0,w=0; all.forEach(j=>{ const k=Math.exp(-(((j-i)/3)**2)/2); s2+=k*vv(j); w+=k; }); return [X(i),Y(s2/w)]; });
       pts[0]=sm[sm.length-1]; let q=`M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`; for(let k=1;k<pts.length;k++) q+=` L${pts[k][0].toFixed(1)},${pts[k][1].toFixed(1)}`;
       o+=`<path d="${q}" fill="none" stroke="${col}" stroke-width="${ph?2.5:3}" stroke-dasharray="7 6" stroke-linecap="round" class="sttrf"/>`; }
-    const lg=(i)=>stLarge(days[i],ST.s); ri.forEach((i,k)=>{ lg(i).sort((x,y)=>y-x).forEach((v,j)=>{ const c=v<8000?'#f2c14e':v<15000?'#e8862a':v<30000?'#c0392b':'#6d1a36'; o+=`<circle cx="${sm[k][0].toFixed(1)}" cy="${(sm[k][1]-12-j*11).toFixed(1)}" r="${(5+Math.min(v,50000)/50000*4).toFixed(1)}" fill="${c}" stroke="#fff" stroke-width="1.5"><title>${esc(rpName(days[i]))} · large order ${rs(v)}</title></circle>`; }); }); }
+    const lg=(i)=>stLarge(days[i],ST.s); ri.forEach((i,k)=>{ lg(i).sort((x,y)=>y.v-x.v).forEach((lo,j)=>{ const v=lo.v, c=v<8000?'#f2c14e':v<15000?'#e8862a':v<30000?'#c0392b':'#6d1a36'; o+=`<circle cx="${sm[k][0].toFixed(1)}" cy="${(sm[k][1]-12-j*11).toFixed(1)}" r="${(5+Math.min(v,50000)/50000*4).toFixed(1)}" fill="${c}" stroke="#fff" stroke-width="1.5" data-day="${days[i]}" class="stdot"><title>${esc(rpName(days[i]))} · ${esc(lo.kind||'large order')} ${rs(v)} · tap to check</title></circle>`; }); }); }
   const months=[...new Set(days.map(d=>d.slice(0,7)))], mrow=[];
   months.forEach(m=>{ const I=days.map((d,i)=>d.slice(0,7)===m?i:-1).filter(i=>i>=0), R=I.filter(i=>real[days[i]]!=null&&days[i]<t);
     const sumR=R.reduce((s,i)=>s+real[days[i]],0), so=I.filter(i=>days[i]<=t&&real[days[i]]!=null).reduce((s,i)=>s+real[days[i]],0);
@@ -6851,7 +6852,7 @@ function stCard(){ const [a,b]=stRange(), t=bizToday(), key=stKey(ST.s), col=(ST
   const box=mrow.map(r=>`<div><small>${new Date(r.m+'-01T12:00:00').toLocaleDateString('en-IN',{month:'long'})}${r.part?` · ${r.part} ${r.len} days`:''}${r.m===t.slice(0,7)?' · so far':''}</small><b>${rs(r.so)}</b><em>${r.avg!=null?rs(r.avg)+' a day · '+r.n+' days':''}</em>${r.proj!=null?`<em class="stpjt">→ ${r.part?'these days':'month'} ${rs(r.proj)} (forecast)</em>`:''}</div>`).join('');
   const sname=(ST_S.find(x=>x[0]===ST.s)||ST_S[0])[1];
   return `<div class="card wide stc">${head}<div class="stbox">${box}${cur&&cur.proj!=null&&prevSum?`<div><small>vs ${new Date(prevM+'-01T12:00:00').toLocaleDateString('en-IN',{month:'long'})}</small><b class="${cur.proj<prevSum?'dn':'up'}">${cur.proj>=prevSum?'+':'−'}${rs(Math.abs(cur.proj-prevSum)).replace('−','')}</b><em>${rs(prevSum)} whole month</em></div>`:''}</div>${svg}
-    <div class="ptkey"><span><i class="trdot" style="background:${col}"></i>${esc(sname)} · each day (tap = open)</span><span><i class="stk" style="background:${col}"></i>trend</span>${fut.length?'<span><i class="stk stpjk"></i>forecast</span><span><i class="stk stdash" style="border-color:'+col+'"></i>trend ahead</span>':''}<span><i class="stk stwkk"></i>Sat + Sun</span><span>large orders <i class="trdot" style="background:#f2c14e"></i>₹5–8K <i class="trdot" style="background:#e8862a"></i>8–15K <i class="trdot" style="background:#c0392b"></i>15–30K <i class="trdot" style="background:#6d1a36"></i>30K+</span>${ev.length?'<span>🎉 holiday · 🏷 offer · 🍽 new dish… (hover)</span>':''}</div></div>`; }
+    <div class="ptkey"><span><i class="trdot" style="background:${col}"></i>${esc(sname)} · each day (tap = open)</span><span><i class="stk" style="background:${col}"></i>trend</span><span><i class="stpbk"></i>big orders (pre-bookings) taken out — tap a dot to check</span>${fut.length?'<span><i class="stk stpjk"></i>forecast</span><span><i class="stk stdash" style="border-color:'+col+'"></i>trend ahead</span>':''}<span><i class="stk stwkk"></i>Sat + Sun</span><span>large orders <i class="trdot" style="background:#f2c14e"></i>₹5–8K <i class="trdot" style="background:#e8862a"></i>8–15K <i class="trdot" style="background:#c0392b"></i>15–30K <i class="trdot" style="background:#6d1a36"></i>30K+</span>${ev.length?'<span>🎉 holiday · 🏷 offer · 🍽 new dish… (hover)</span>':''}</div></div>`; }
 function stWire(){ $$('[data-st]').forEach(b=>b.onclick=()=>{ const [k,v]=b.dataset.st.split('|'); ST[k]=v; stSave(); render(); });
   const f=$('stFrom'), g=$('stTo'); if(f) f.onchange=()=>{ ST.from=f.value; stSave(); render(); }; if(g) g.onchange=()=>{ ST.to=g.value; stSave(); render(); }; }
 function pdCard(from,to){ const days=pdDays(from,to); if(!days.length) return '';
