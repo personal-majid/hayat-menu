@@ -958,7 +958,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v476';
+const BOARD='v477';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1000,8 +1000,8 @@ function prep(doc){ if(doc&&doc.records) Object.values(doc.records).forEach(r=>{
 
 /* BILLS & NEXT MINUTES: the forecast in bills, not only rupees.
    Avg bill to expect = blend of today's avg so far and the last 4 same weekdays (today counts more as its bills grow). */
-function abRef(day,todayAvg,n){ const w=new Date(day+'T12:00:00').getDay(); const D=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].bills>0&&nrev(d)>0&&new Date(d+'T12:00:00').getDay()===w).sort().slice(-4);
-  const hist=D.length?D.reduce((a,d)=>a+nrev(d),0)/D.reduce((a,d)=>a+INDEX[d].bills,0):null; if(hist==null) return todayAvg||null; if(!(todayAvg>0)) return hist; const k=n/(n+25); return k*todayAvg+(1-k)*hist; }
+function abRef(day,todayAvg,n){ const w=new Date(day+'T12:00:00').getDay(); const D=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].bills>0&&cnrev(d)>0&&new Date(d+'T12:00:00').getDay()===w).sort().slice(-4);
+  const hist=D.length?D.reduce((a,d)=>a+cnrev(d),0)/D.reduce((a,d)=>a+INDEX[d].bills,0):null; if(hist==null) return todayAvg||null; if(!(todayAvg>0)) return hist; const k=n/(n+25); return k*todayAvg+(1-k)*hist; }
 /* ---- v283 TOP BOX (Majid, 14 Oct 2026): one box with everything - total so far split Dine / CO / Delivery (staff food apart,
    NOT in sales: its ingredients are already in purchases), unpaid per type, bills, avg bill, and the forecast row. ---- */
 const KINDS=[['dine','Dine'],['counter','CO'],['delivery','Delivery']];
@@ -1040,15 +1040,15 @@ function todayBox(){
   const tot=rows.reduce((n,x)=>n+x.v,0), nb=rows.reduce((n,x)=>n+x.n,0), uT=rows.reduce((n,x)=>n+x.u,0), uN=rows.reduce((n,x)=>n+x.un,0), lT=rows.reduce((n,x)=>n+x.lu,0), lN=rows.reduce((n,x)=>n+x.ln,0), ab=nb?tot/nb:0, paid=tot-uT-lT;
   /* compare: usual same weekday by now (pre-bookings out on both sides), else yesterday by now */
   let cmp='', cmp2=''; if(live){ const U=usualByNow(), big=R.filter(r=>r.kind!=='staff'&&isLarge(r,DAY)).reduce((n,r)=>n+val(r),0);
-    { const me=tot-big, wd=rpWd(DAY), lastW=Object.keys(INDEX).filter(d=>d<DAY&&rpWd(d)===wd&&nrev(d)>0).sort().pop(), yd=addDays(DAY,-1), chip=(lab,v)=>{ if(!(v>0)) return ''; const p=Math.round(100*(me-v)/v); return `<span class="tbc ${p>=0?'up':'dn'}"><small>${lab}</small><b>${kfmt(v)}</b><em>${p>=0?'▲':'▼'} ${Math.abs(p)}%</em></span>`; };
+    { const me=tot-big, wd=rpWd(DAY), lastW=Object.keys(INDEX).filter(d=>d<DAY&&rpWd(d)===wd&&cnrev(d)>0).sort().pop(), yd=addDays(DAY,-1), chip=(lab,v)=>{ if(!(v>0)) return ''; const p=Math.round(100*(me-v)/v); return `<span class="tbc ${p>=0?'up':'dn'}"><small>${lab}</small><b>${kfmt(v)}</b><em>${p>=0?'▲':'▼'} ${Math.abs(p)}%</em></span>`; };
       cmp2=`<div class="tbcs">${chip('last '+wd+(lastW?' '+(+lastW.slice(8)):''),lastW?byNowDay(lastW):null)}${chip('avg of last '+(U?U.n:4)+' '+({Sun:'Sundays',Mon:'Mondays',Tue:'Tuesdays',Wed:'Wednesdays',Thu:'Thursdays',Fri:'Fridays',Sat:'Saturdays'}[wd]||wd),U&&U.v)}${chip('yesterday',byNowDay(yd))}</div>`; }
     if(U&&U.v>0){ const p=Math.round(100*((tot-big)-U.v)/U.v); cmp=`<span class="${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p)}% <small>vs ${esc(U.lab||('usual '+U.wd))} by now (${kfmt(U.v)})${big>0?` · pre-booking ${kfmt(big)} left out of this`:''}</small></span>`; }
     else if(YDOC&&YDOC.records){ const ys=dayStartMs(YDOC.day||addDays(DAY,-1)), cut=NOW-dayStartMs(DAY), yv=Object.values(YDOC.records).filter(r=>r.kind!=='staff'&&r.status==='settled'&&r.createdAt&&(T(r.createdAt).getTime()-ys)<=cut).reduce((n,r)=>n+(r.total||0),0);
       if(yv>0){ const p=Math.round(100*(tot-yv)/yv); cmp=`<span class="${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p)}% <small>vs yesterday by now (${kfmt(yv)})</small></span>`; } } }
   else { /* v310: a past day against its usual same weekday (last 4, pre-bookings out on both sides) — never yesterday */
-    const big=R.filter(r=>r.kind!=='staff'&&isLarge(r,DAY)).reduce((n,r)=>n+val(r),0), wd=rpWd(DAY), D=Object.keys(INDEX).filter(d=>d<DAY&&d<bizToday()&&nrev(d)>0&&rpWd(d)===wd).sort().slice(-4);
+    const big=R.filter(r=>r.kind!=='staff'&&isLarge(r,DAY)).reduce((n,r)=>n+val(r),0), wd=rpWd(DAY), D=Object.keys(INDEX).filter(d=>d<DAY&&d<bizToday()&&cnrev(d)>0&&rpWd(d)===wd).sort().slice(-4);
     let WP=null; try{ WP=weekdayAvg(DAY); }catch(e){} const pick=!!(WP&&WP.days&&WP.days.length), D2=pick?WP.days:D, lb=pick?WP.label:'usual '+wd;
-    if(D2.length>=(pick?1:2)){ const usual=WP&&WP.fc?WP.H.reduce((a,b)=>a+b,0):D2.reduce((n,d)=>n+nrev(d),0)/D2.length; if(usual>0){ const p=Math.round(100*((tot-big)-usual)/usual); cmp=`<span class="${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p)}% <small>vs ${esc(lb)} (${kfmt(usual)}${WP&&WP.fc?'':` · ${D2.length} day${D2.length===1?'':'s'}`})</small></span>`; } } }
+    if(D2.length>=(pick?1:2)){ const usual=WP&&WP.fc?WP.H.reduce((a,b)=>a+b,0):D2.reduce((n,d)=>n+cnrev(d),0)/D2.length; if(usual>0){ const p=Math.round(100*((tot-big)-usual)/usual); cmp=`<span class="${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p)}% <small>vs ${esc(lb)} (${kfmt(usual)}${WP&&WP.fc?'':` · ${D2.length} day${D2.length===1?'':'s'}`})</small></span>`; } } }
   const bar=tot?`<div class="tbbar">${rows.map(x=>x.v?`<i class="k-${x.k}" style="width:${(100*x.v/tot).toFixed(1)}%"></i>`:'').join('')}</div>`:'';
   const MO=(()=>{ try{ return tbMomentum(R); }catch(e){ return null; } })();
   const moRow=x=>{ const m=MO&&MO[x.k]; if(!m||!TBMO.open||!live) return ''; const t=m.u60<300?['st','● quiet hour']:m.r>=1.25?['acc','▲ speeding up']:m.r<=0.75?['dec','▼ slowing']:['st','● steady'], bn=m.ub>0?Math.round(100*(m.tb-m.ub)/m.ub):null;
@@ -1266,7 +1266,7 @@ function ncAt(day,v,soFar,close){ const M=ncRate(day); if(!M) return null; const
   const win={}; [5,10,15,30].forEach(w=>{ const o={n:0,v:0,c:{}}; NC_CH.forEach(([c])=>o.c[c]=0); for(let m=v;m<Math.min(end,v+w);m++) NC_CH.forEach(([c])=>{ const r=M.R[c][m]*k; o.c[c]+=r; o.n+=r; const a2=near2(c,m).amt; if(a2) o.v+=r*a2; }); win[w]=o; });
   return {med,q25,q75,P,ch,top,amt,dish,k,n5,seq,win,lo:near.length?near[Math.floor(near.length*0.25)]:null,hi:near.length?near[Math.floor(near.length*0.75)]:null}; }
 let NCB={k:'',r:null};
-function ncBack(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), T=all.slice(-14); if(T.length<7) return null; const key=T[T.length-1]+'|'+all.length; if(NCB.k===key) return NCB.r;
+function ncBack(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(), T=all.slice(-14); if(T.length<7) return null; const key=T[T.length-1]+'|'+all.length; if(NCB.k===key) return NCB.r;
   let n=0,hit=0,ch=0,am=0,amn=0; const cal={5:[0,0],10:[0,0],15:[0,0]}, bz={b:[0,0],q:[0,0]};
   T.forEach(d=>{ const x=dgDay(d); if(!x||!ncRate(d)) return; const B=x.bs.filter(b=>b[4]!=null&&b[4]>=0).sort((a,b)=>a[4]-b[4]); if(B.length<20) return; const first=B[0][4], last=B[B.length-1][4];
     for(let v=first+10; v<last; v+=10){ const so=B.filter(b=>b[4]<v).length, nx=B.find(b=>b[4]>=v); if(!nx) break; const p=ncAt(d,v,so,last+1); if(!p||p.med==null) continue; const w=nx[4]-v+1;
@@ -1283,9 +1283,9 @@ function ncTrack(v,p,bs){ let L={day:'',g:[]}; try{ L=JSON.parse(localStorage.ge
   const done=L.g.filter(g=>g.r&&g.r.w!=null), n=done.length;
   return {n,hit:n?done.filter(g=>Math.abs(g.med-g.r.w)<=5).length/n:null,ch:n?done.filter(g=>g.ch===g.r.ch).length/n:null,am:n?done.filter(g=>g.lo!=null&&g.r.a>=g.lo&&g.r.a<=g.hi).length/n:null,recent:done.slice(-4).reverse()}; }
 /* v363: the 14-day replay takes ~2 s the first time; it runs after the page is drawn, never inside a redraw */
-let NCBL=0; function ncBackLater(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), T=all.slice(-14); if(T.length<7) return null; if(NCB.k===T[T.length-1]+'|'+all.length) return NCB.r;
+let NCBL=0; function ncBackLater(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(), T=all.slice(-14); if(T.length<7) return null; if(NCB.k===T[T.length-1]+'|'+all.length) return NCB.r;
   if(!NCBL){ NCBL=1; (window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{ NCBL=0; try{ ncBack(); }catch(e){} render(); },{timeout:4000}); } return null; }
-function nextCust(){ if(DAY!==bizToday()||!DOC||afterClose()) return ''; const D=tmDow(DAY,6), all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort().slice(-14);
+function nextCust(){ if(DAY!==bizToday()||!DOC||afterClose()) return ''; const D=tmDow(DAY,6), all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort().slice(-14);
   const need=[...new Set(tmDow(DAY,NC_P.same).concat(ncDays(DAY,NC_P.all),all,...all.map(d=>tmDow(d,NC_P.same).concat(ncDays(d,NC_P.all)))))].filter(d=>CACHE[d]===undefined);
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide nccard"><h2>Next customer</h2><p class="note">Learning from ${need.length} past days… (once; kept on this device)</p></div>`; }
   const v=bizMin(NOW), cl=closeMin(DAY), x=dgDay(DAY)||{bs:[]}, so=x.bs.filter(b=>b[4]!=null&&b[4]<=v).length;
@@ -1408,7 +1408,7 @@ function mvOls(X,y){ const n=X.length, p=X[0].length, A=Array.from({length:p},()
   const inv=A.map(r=>Array.from(r.slice(p))), Xty=Array.from({length:p},(_,i)=>{ let s2=0; for(let r=0;r<n;r++) s2+=X[r][i]*y[r]; return s2; });
   const b=inv.map(r=>r.reduce((s2,v,j)=>s2+v*Xty[j],0)); let ss=0; for(let r=0;r<n;r++){ const f=X[r].reduce((s2,v,j)=>s2+v*b[j],0); ss+=(y[r]-f)**2; }
   const s2=ss/Math.max(1,n-p); return {b,se:inv.map((r,i)=>Math.sqrt(Math.max(0,s2*r[i])))}; }
-function mvPage(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), days=all.slice(-MV.w*7);
+function mvPage(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(), days=all.slice(-MV.w*7);
   if(days.length<28) return '<div class="card wide"><h2>What moved sales</h2><p class="note">Needs at least 4 weeks of finished days.</p></div>';
   const need=days.filter(d=>CACHE[d]===undefined);
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide"><h2>What moved sales</h2><p class="note">Loading ${need.length} days of bills… (once; kept on this device)</p></div>`; }
@@ -1509,7 +1509,7 @@ function aiData(days){ const L=[], f0=v=>Math.round(v||0);
   return L.join('\n'); }
 function aiMd(t){ const e=esc(String(t||'')); return e.split(/\n/).map(l=>{ let x=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
     if(/^#{1,4}\s/.test(l)) return '<h3>'+x.replace(/^#{1,4}\s/,'')+'</h3>'; if(/^\s*[-*]\s/.test(l)) return '<li>'+x.replace(/^\s*[-*]\s/,'')+'</li>'; if(/^\s*\d+[.)]\s/.test(l)) return '<p class="ain">'+x+'</p>'; return l.trim()?'<p>'+x+'</p>':''; }).join(''); }
-function aiPage(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), days=all.slice(-56), need=days.filter(d=>CACHE[d]===undefined);
+function aiPage(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(), days=all.slice(-56), need=days.filter(d=>CACHE[d]===undefined);
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide"><h2>Ask Gemini</h2><p class="note">Loading ${need.length} days of bills for the data pack… (once; kept on this device)</p></div>`; }
   const cfg=AIQ.cfg||{}, prompt=cfg.prompt||AI_PROMPT0, data=aiData(days);
   const last=AIQ.hist[0];
@@ -1522,7 +1522,7 @@ function aiPage(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>
     ${last?`<div class="aians"><p class="note">${esc(new Date(last.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} · ${esc(last.model||'')}${last.q?' · “'+esc(last.q)+'”':''}</p>${aiMd(last.text)}</div>`:''}
     ${AIQ.hist.length>1?`<details class="aid"><summary>Earlier answers (${AIQ.hist.length-1})</summary>${AIQ.hist.slice(1).map(h=>`<div class="aians"><p class="note">${esc(new Date(h.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}${h.q?' · “'+esc(h.q)+'”':''}</p>${aiMd(h.text)}</div>`).join('')}</details>`:''}
     <p class="note">Gemini is an outside AI from Google; check its numbers against the app before acting. Setup (once): in cloudflare/traffic run <code>npx wrangler secret put GEMINI_KEY</code> and paste a key from aistudio.google.com/apikey.</p></div>`; }
-async function aiAsk(){ if(AIQ.busy) return; const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), days=all.slice(-56), q=($('aiQ')||{}).value||'', P=(($('aiP')||{}).value||'').trim()||((AIQ.cfg||{}).prompt)||AI_PROMPT0;
+async function aiAsk(){ if(AIQ.busy) return; const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(), days=all.slice(-56), q=($('aiQ')||{}).value||'', P=(($('aiP')||{}).value||'').trim()||((AIQ.cfg||{}).prompt)||AI_PROMPT0;
   AIQ.busy=true; AIQ.err=''; render();
   try{ const r=await fetch(((AIQ.cfg||{}).url)||AI_URL0,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:P+(q.trim()?'\n\nTHE OWNER ALSO ASKS: '+q.trim():''),data:aiData(days)})});
     const j=await r.json().catch(()=>({error:'no answer ('+r.status+')'})); if(!r.ok||j.error) throw new Error(j.error||('error '+r.status));
@@ -1583,7 +1583,7 @@ function spmWire(){ const b=$('spmCopy'); if(b) b.onclick=async()=>{ try{ await 
 /* v399 (Majid, 4 Dec): the Why sheet has its own "Compare with" (last same weekday, last 2 / 4 / 8, days like this, previous day, last 7 days; '' = the charts' choice) */
 const whyDt=d=>(+d.slice(8))+' '+new Date(d+'T12:00:00').toLocaleDateString('en-IN',{month:'short'});
 let WHYC='', WHYTRY=0; try{ WHYC=localStorage.getItem('hayat-whyc')||''; }catch(e){}
-function whyDays(k){ const wd=rpWd(DAY), prior=Object.keys(INDEX).filter(d=>d<DAY&&d<bizToday()&&nrev(d)>0).sort(); let D=[], lab='';
+function whyDays(k){ const wd=rpWd(DAY), prior=Object.keys(INDEX).filter(d=>d<DAY&&d<bizToday()&&cnrev(d)>0).sort(); let D=[], lab='';
   if(k==='lastwd'){ D=tmDow(DAY,1); lab=D.length?'last '+wd+' ('+whyDt(D[0])+')':'last '+wd; }
   else if(k==='wd2'||k==='wd4'||k==='wd8'){ D=tmDow(DAY,+k.slice(2)); lab='last '+D.length+' '+wd; }
   else if(k==='sim'){ try{ const Rr=simDays(); D=(Rr.rows||[]).filter(r=>!r.special||!r.special.length).sort((a,b)=>b.match-a.match).slice(0,4).map(r=>r.d).filter(d=>INDEX[d]&&d<bizToday()).sort(); }catch(e){} lab=D.length+' days like this'; }
@@ -1656,7 +1656,7 @@ function whySheet(auto){ if(!auto) WHYTRY=0; const old=document.getElementById('
     try{ const Uq=trfUsual(); if(Uq){ const w=new Date(DAY+'T12:00:00').getDay(), mean=a=>a&&a.length?a.reduce((x,y)=>x+y,0)/a.length:null, src=live?(TRT.day===DAY?TRT.h:{}):((TRU.days||{})[DAY]||{}); let worst=null;
         Object.keys(src).forEach(k=>{ const vv=live?mean(src[k]):src[k], a=((TRU.uw||{})[w]||{})[k], u=a&&a.length>=3?mean(a):Uq[k]&&Uq[k].length>=3?mean(Uq[k]):null; if(vv==null||u==null) return; if(vv-u>=3&&vv>=1.4*u&&(!worst||vv-u>worst[1]-worst[2])) worst=[k,vv,u]; });
         ctx.push(worst?`🚗 Roads were heavier than usual around ${(+worst[0])%12||12} ${+worst[0]<12?'am':'pm'}: +${Math.round(worst[1])} min against a usual +${Math.round(worst[2])}.`:'🚗 Roads were about as usual.'); } }catch(e){}
-    try{ const all=Object.keys(INDEX).filter(x=>x<bizToday()&&nrev(x)>0).sort(), a7=all.slice(-7), p7=all.slice(-14,-7), m=L=>L.reduce((a,x)=>a+nrev(x),0)/Math.max(1,L.length); if(a7.length>=5&&p7.length>=5){ const g=m(a7)/m(p7)-1; ctx.push(`📈 Last 7 days ran ${g>=0?'+':''}${Math.round(g*100)}% against the 7 before — ${Math.abs(g)<0.05?'no general trend':g>0?'the whole week is up':'the whole week is down'}.`); } }catch(e){}
+    try{ const all=Object.keys(INDEX).filter(x=>x<bizToday()&&cnrev(x)>0).sort(), a7=all.slice(-7), p7=all.slice(-14,-7), m=L=>L.reduce((a,x)=>a+cnrev(x),0)/Math.max(1,L.length); if(a7.length>=5&&p7.length>=5){ const g=m(a7)/m(p7)-1; ctx.push(`📈 Last 7 days ran ${g>=0?'+':''}${Math.round(g*100)}% against the 7 before — ${Math.abs(g)<0.05?'no general trend':g>0?'the whole week is up':'the whole week is down'}.`); } }catch(e){}
     try{ if(live){ const n=(NEWS.items||[]).filter(x=>x.imp||x.ok)[0]; if(n&&n.t) ctx.push('⭐ Local news that may matter: '+esc(String(n.t).slice(0,110))); } }catch(e){}
     if(live&&v<600) ctx.push('⏳ Only lunch is in so far — an early lead or gap often narrows by the evening.');
     /* v399 pictures: the gap as steps (by time of day, by channel) and today against each compared day */
@@ -1685,8 +1685,8 @@ function whySheet(auto){ if(!auto) WHYTRY=0; const old=document.getElementById('
    the same minute (dgDay bills: customer bills made, pre-bookings out), last same weekday and yesterday. */
 /* v374: average bill, day by day (Majid: "in avg bill I need the historical avg line too"). Last 56 finished days from the
    day index (customer sales without pre-bookings ÷ bills), thin = each day, bold = 7-day average, dots = same weekday, today's dot. */
-function abHist(today){ const L=Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].bills>0&&nrev(d)>0).sort().slice(-56); if(L.length<7) return '';
-  const v=L.map(d=>nrev(d)/INDEX[d].bills), m7=v.map((_,i)=>{ const s=v.slice(Math.max(0,i-6),i+1); return s.reduce((a,b)=>a+b,0)/s.length; });
+function abHist(today){ const L=Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].bills>0&&cnrev(d)>0).sort().slice(-56); if(L.length<7) return '';
+  const v=L.map(d=>cnrev(d)/INDEX[d].bills), m7=v.map((_,i)=>{ const s=v.slice(Math.max(0,i-6),i+1); return s.reduce((a,b)=>a+b,0)/s.length; });
   const all=v.concat(today>0?[today]:[]), lo=Math.floor(Math.min(...all)/50)*50, hi=Math.ceil(Math.max(...all)/50)*50, W=640, H=170, pl=38, pb=18, n=L.length+(today>0?1:0);
   const x=i=>pl+(W-pl-8)*i/Math.max(1,n-1), y=a=>8+(H-pb-8)*(1-(a-lo)/Math.max(1,hi-lo)), dw=new Date(DAY+'T12:00:00').getDay();
   const tk=[lo,Math.round((lo+hi)/2/10)*10,hi], mo=L.map((d,i)=>[d,i]).filter(([d],i)=>i===0||d.slice(8)==='01');
@@ -1706,7 +1706,7 @@ function fcxSheet(kind){ const old=document.getElementById('drill'); if(old) old
   else { const {T,U,D,v}=W, wd=rpWd(DAY), pl={Sun:'Sundays',Mon:'Mondays',Tue:'Tuesdays',Wed:'Wednesdays',Thu:'Thursdays',Fri:'Fridays',Sat:'Saturdays'}[wd]||wd;
     const nm={dine:'Dine-in',counter:'CO',delivery:'Delivery'}, pc=(a,b)=>b>0?`<b class="${a>=b?'up':'dn'}">${a>=b?'+':''}${Math.round(100*(a/b-1))}%</b>`:'—';
     const at=(d,from,to)=>{ const x=dgDay(d); const o={v:0,n:0,c:{dine:[0,0],counter:[0,0],delivery:[0,0]},big:0}; if(!x) return o; x.bs.forEach(([ch,,val,,mn])=>{ if(mn==null||mn<from||mn>=to) return; const c=o.c[ch]?ch:'counter'; o.v+=val; o.n++; o.c[c][0]+=val; o.c[c][1]++; if(val>=1000) o.big++; }); return o; };
-    const lastW=Object.keys(INDEX).filter(d=>d<DAY&&rpWd(d)===wd&&nrev(d)>0).sort().pop(), yd=addDays(DAY,-1);
+    const lastW=Object.keys(INDEX).filter(d=>d<DAY&&rpWd(d)===wd&&cnrev(d)>0).sort().pop(), yd=addDays(DAY,-1);
     const ref=[[`avg of last ${D.length} ${pl}`,null],[lastW?`last ${wd} ${+lastW.slice(8)}`:'',lastW],['yesterday',INDEX[yd]?yd:null]].filter(x=>x[0]&&(x[1]!==undefined));
     const refAt=(from,to)=>ref.map(([l,d])=>{ if(d) return [l,at(d,from,to)]; const L=D.map(x=>at(x,from,to)), m=f=>L.reduce((a,o)=>a+f(o),0)/Math.max(1,L.length); return [l,{v:m(o=>o.v),n:m(o=>o.n),big:m(o=>o.big),c:{dine:[m(o=>o.c.dine[0]),m(o=>o.c.dine[1])],counter:[m(o=>o.c.counter[0]),m(o=>o.c.counter[1])],delivery:[m(o=>o.c.delivery[0]),m(o=>o.c.delivery[1])]}}]; });
     const me=at(DAY,0,v), R=refAt(0,v), r1=x=>Math.round(x*10)/10;
@@ -1717,12 +1717,12 @@ function fcxSheet(kind){ const old=document.getElementById('drill'); if(old) old
         ${R.map(([l,o])=>`<tr><td>${esc(l)}</td><td class="r">${r1(o.n)}</td><td class="r">${pc(me.n,o.n)}</td>${Object.keys(nm).map(c=>`<td class="r">${r1(o.c[c][1])}</td>`).join('')}</tr>`).join('')}</table></div>
         <p class="note">More bills = more customers. Bills over ₹1,000 so far: ${me.big} (usually ${r1(R[0][1].big)}).</p>`; }
     else if(kind==='avg'){ const ab=o=>o.n?o.v/o.n:0, cab=(o,c)=>o.c[c][1]?o.c[c][0]/o.c[c][1]:0;
-      const L7=Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].bills>0&&nrev(d)>0).sort().slice(-7);
+      const L7=Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].bills>0&&cnrev(d)>0).sort().slice(-7);
       html=`<p class="sub">Average customer bill so far: <b>${rs(ab(me))}</b> from ${me.n} bills.</p>${abHist(me.n?me.v/me.n:0)}
         <div class="scroll"><table><tr><th>By now</th><th class="r">Avg bill</th><th class="r">vs today</th>${Object.keys(nm).map(c=>`<th class="r">${nm[c]}</th>`).join('')}</tr>
         <tr><td><b>Today</b></td><td class="r"><b>${rs(ab(me))}</b></td><td></td>${Object.keys(nm).map(c=>`<td class="r">${cab(me,c)?rs(cab(me,c)):'—'}</td>`).join('')}</tr>
         ${R.map(([l,o])=>`<tr><td>${esc(l)}</td><td class="r">${rs(ab(o))}</td><td class="r">${pc(ab(me),ab(o))}</td>${Object.keys(nm).map(c=>`<td class="r">${cab(o,c)?rs(cab(o,c)):'—'}</td>`).join('')}</tr>`).join('')}</table></div>
-        <h3>Last 7 days</h3><div class="mini">${L7.map(d=>`<div class="mrow"><span>${esc(rpName(d))}</span><div class="b" style="width:${Math.min(100,100*(nrev(d)/INDEX[d].bills)/900).toFixed(0)}%"></div><span class="v">${rs(nrev(d)/INDEX[d].bills)}</span></div>`).join('')}</div>
+        <h3>Last 7 days</h3><div class="mini">${L7.map(d=>`<div class="mrow"><span>${esc(rpName(d))}</span><div class="b" style="width:${Math.min(100,100*(cnrev(d)/INDEX[d].bills)/900).toFixed(0)}%"></div><span class="v">${rs(cnrev(d)/INDEX[d].bills)}</span></div>`).join('')}</div>
         <p class="note">A bigger average usually means families / bigger tables; a smaller one means more single parcels and tea-time bills.</p>`; }
     else { let F=null; try{ F=fcToday(); }catch(e){} const {nowH:h,frac:f}=fcNow(), nx=F?(F.rest[h]||0)+(F.rest[h+1]||0)*f:0, R2=refAt(v,v+60), A=abRef(DAY,me.n?me.v/me.n:0,me.n)||1;
       let P=null; try{ P=ncAt(DAY,v,me.n,closeMin(DAY)); }catch(e){}
@@ -1800,7 +1800,7 @@ async function fcRecLoad(){ if(FCREC.busy||(FCREC.at&&Date.now()-FCREC.at<30*60e
   catch(e){ FCREC.busy=false; FCREC.at=Date.now(); } }
 function fcAcc(){ if(!FCREC.d){ fcRecLoad(); return null; } const k=Object.keys(INDEX).length+'|'+FCREC.at; if(FCA&&FCA.k===k) return FCA;
   const by={}, nx={}, plan=[], t=bizToday();
-  Object.values(FCREC.d).forEach(x=>{ const d=x.day; if(d>=t||!INDEX[d]) return; const real=nrev(d); if(!(real>0)) return; const H=INDEX[d].hours||[];
+  Object.values(FCREC.d).forEach(x=>{ const d=x.day; if(d>=t||!INDEX[d]) return; const real=cnrev(d); if(!(real>0)) return; const H=INDEX[d].hours||[];
     if(x.plan>0) plan.push({d,said:x.plan,real});
     Object.entries(x.at||{}).forEach(([hk,o])=>{ const h=+hk; if(!(o&&o.total>0)) return; const act=o.act!=null?o.act:H.slice(0,h).reduce((a,b)=>a+(b||0),0);
       (by[h]=by[h]||[]).push({d,said:o.total,real,act,ch:o.ch||null});
@@ -1818,9 +1818,9 @@ function fcAccHtml(){ const A=fcAcc(); if(!A) return `<p class="note">Loading wh
       let cov=null; if(P.length>=8){ const R=P.map(r=>r.rr); let ins=0; P.forEach((r,j)=>{ const O=R.filter((_,i)=>i!==j); if(r.rr>=qtl(O,0.1)&&r.rr<=qtl(O,0.9)) ins++; }); cov=ins/P.length; }
       const nx=A.nx[h]; return `<tr><td>${rpClock(h*60)}</td><td class="r">${L.length}</td><td class="r"><b>±${pc(m)}</b></td><td class="r ${Math.abs(b)>=0.03?(b>0?'up':'dn'):''}">${Math.abs(b)<0.03?'even':(b>0?'too high ':'too low ')+pc(Math.abs(b))}</td><td class="r">${cov==null?'—':pc(cov)}</td><td class="r">${nx&&nx.length>=3?'±'+pc(nx.reduce((a,x)=>a+x[0],0)/Math.max(1,nx.reduce((a,x)=>a+x[1],0))):'—'}</td></tr>`; }).join('');
   const pl=A.plan.length>=3?`<tr><td>Morning plan</td><td class="r">${A.plan.length}</td><td class="r"><b>±${pc(mean(A.plan.map(r=>Math.abs(r.said-r.real)/r.real)))}</b></td><td class="r">${(()=>{ const b=mean(A.plan.map(r=>(r.said-r.real)/r.real)); return Math.abs(b)<0.03?'even':(b>0?'too high ':'too low ')+pc(Math.abs(b)); })()}</td><td class="r">—</td><td class="r">—</td></tr>`:'';
-  const days=Object.values(FCREC.d).filter(x=>x.day<bizToday()&&INDEX[x.day]&&nrev(x.day)>0).sort((a,b)=>b.day.localeCompare(a.day)).slice(0,10);
+  const days=Object.values(FCREC.d).filter(x=>x.day<bizToday()&&INDEX[x.day]&&cnrev(x.day)>0).sort((a,b)=>b.day.localeCompare(a.day)).slice(0,10);
   const at=(x,h)=>x.at&&x.at[h]&&x.at[h].total>0?x.at[h].total:null, cl=(v,r)=>v==null?'—':`${kfmt(v)} <small class="${Math.abs(v/r-1)<=0.1?'up':'dn'}">${v>=r?'+':''}${Math.round(100*(v/r-1))}%</small>`;
-  const dl=days.map(x=>{ const r=nrev(x.day); return `<tr class="rowlink" data-day="${x.day}"><td>${esc(rpName(x.day))}</td><td class="r">${cl(x.m0?x.m0.t:(x.plan>0?x.plan:null),r)}</td><td class="r">${cl(at(x,9),r)}</td><td class="r">${cl(x.p17?x.p17.t:at(x,12),r)}</td><td class="r">${cl(at(x,14),r)}</td><td class="r"><b>${kfmt(r)}</b></td></tr>`; }).join('');
+  const dl=days.map(x=>{ const r=cnrev(x.day); return `<tr class="rowlink" data-day="${x.day}"><td>${esc(rpName(x.day))}</td><td class="r">${cl(x.m0?x.m0.t:(x.plan>0?x.plan:null),r)}</td><td class="r">${cl(at(x,9),r)}</td><td class="r">${cl(x.p17?x.p17.t:at(x,12),r)}</td><td class="r">${cl(at(x,14),r)}</td><td class="r"><b>${kfmt(r)}</b></td></tr>`; }).join('');
   const chd=Object.values(FCREC.d).filter(x=>x.day<bizToday()&&Object.values(x.at||{}).some(o=>o&&o.ch)); let chH='';
   if(chd.length>=5){ const E={}; chd.forEach(x=>{ const y=dgDay(x.day); if(!y) return; const o=Object.entries(x.at).filter(([,o])=>o&&o.ch).sort((a,b)=>+a[0]-+b[0]); const m=o.find(([h])=>+h>=9)||o[0]; if(!m) return;
       CHF_CH.forEach(([c])=>{ const real=(y.b['T'+c]||[0])[0], said=m[1].ch[c]; if(real>0&&said!=null){ const e=E[c]=E[c]||[0,0]; e[0]+=Math.abs(said-real); e[1]+=real; } }); });
@@ -2022,7 +2022,7 @@ function dishPace(){ if(DAY!==bizToday()) return ''; const D=tmDow(DAY,4); if(D.
                            app that day (it uses only finished days, so it is the same at 6 am or 2 pm).
    vm_forecast/{day}.p17 = the forecast as it stood at 5:00 PM {t, ts, src:'live'|'rebuilt', v} — fcAt(day, 5 PM) uses only
                            bills made before 5 PM, so a phone opened later still writes the 5 PM view ('rebuilt').
-   Written only when the field is missing (read first). Walk-in money (pre-bookings out), same as "real" = nrev(day). */
+   Written only when the field is missing (read first). Walk-in money (pre-bookings out), same as "real" = cnrev(day). */
 /* v347 (ChatGPT review P06-003..007, verified): locks and hourly entries are written in a TRANSACTION that only adds what is
    still missing, so two phones cannot both write a different "first" value; local state is updated only after it succeeded. */
 async function fcOnce(day,fn){ const fs=FB.fs, ref=fs.doc(FB.db,'vm_forecast',day);
@@ -2043,7 +2043,7 @@ async function fcLockTomorrow(){ const t=addDays(bizToday(),1); if(FCLT.busy||(F
     FCLT={day:t,busy:false,done:true}; }catch(e){ FCLT={day:t,busy:false,done:false}; } }
 function fcCheck(){ const d=DAY, live=d===bizToday(); fcLock(); const D=FCL.day===d?FCL.doc:(FCREC.d&&FCREC.d[d])||null; if(!D) return '';
   const m0=D.m0?D.m0.t:(D.plan||null), p17=D.p17?D.p17.t:(D.at&&D.at[12]&&D.at[12].total)||null; if(!m0&&!p17&&!live) return '';
-  let F=null; if(live){ try{ F=fcToday(true); }catch(e){} } const real=live?null:nrev(d), so=live&&F?F.act:null, cmp=x=>{ if(x==null) return ''; const b=live?(F?F.total:null):real; if(!b) return ''; const p=Math.round(100*(x/b-1)); return `<small class="${Math.abs(p)<=10?'up':'dn'}">${p>=0?'+':''}${p}% vs ${live?'now':'real'}</small>`; };
+  let F=null; if(live){ try{ F=fcToday(true); }catch(e){} } const real=live?null:cnrev(d), so=live&&F?F.act:null, cmp=x=>{ if(x==null) return ''; const b=live?(F?F.total:null):real; if(!b) return ''; const p=Math.round(100*(x/b-1)); return `<small class="${Math.abs(p)<=10?'up':'dn'}">${p>=0?'+':''}${p}% vs ${live?'now':'real'}</small>`; };
   const tm=x=>x&&x.ts?T(x.ts).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):'';
   const cell=(lab,v,sub,cls)=>`<div class="${cls||''}"><small>${lab}</small><b>${v!=null?kfmt(v):'—'}</b><em>${sub||''}</em></div>`;
   const a=cell('🔒 Morning said',m0,(D.m0?'from past days only · saved '+tm(D.m0):m0?'saved plan':'')+' '+cmp(m0)), b=cell('🔒 At 5 PM said',p17,p17?((D.p17?(D.p17.src==='rebuilt'?'from bills made before 5 PM · saved '+tm(D.p17):'as it stood at 5 PM · saved '+tm(D.p17)):'saved at 5 PM')+' '+cmp(p17)):(live?'locks at 5:00 PM':'not saved'));
@@ -2072,7 +2072,7 @@ function fcDiaryDraw(){ const day=FCD.day, old=document.getElementById('drill');
   if(!box){ box=document.createElement('div'); box.className='sheetwrap'; box.id='drill'; box.dataset.k='fcd'; document.body.appendChild(box); box.onclick=e=>{ if(e.target===box) box.remove(); }; }
   const D=FCD.doc, live=day===bizToday(); let body='';
   if(!D) body='<p class="note">Loading…</p>';
-  else { let F=null; if(live){ try{ F=fcToday(true); }catch(e){} } const real=live?null:nrev(day);
+  else { let F=null; if(live){ try{ F=fcToday(true); }catch(e){} } const real=live?null:cnrev(day);
     const Hreal=live?(F?F.fcH:null):(INDEX[day]&&INDEX[day].hours)||null;
     const HI=(INDEX[day]&&INDEX[day].hours)||[], cm=closeMin(day), L=Object.entries(D.at||{}).map(([h,e])=>Object.assign({_h:+h},e,e.act==null?{act:HI.slice(0,+h).reduce((a,b)=>a+(b||0),0)}:{})).filter(e=>e.total>0&&e._h*60<cm).sort((a,b)=>a._h-b._h);
     const lk=(lab,o,sub)=>`<div><small>${lab}</small><b>${o?kfmt(o.t):'—'}</b><em>${o?sub:''}</em></div>`, tm=x=>x&&x.ts?T(x.ts).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
@@ -2102,7 +2102,7 @@ const poisQ=(lam,q)=>{ let p=Math.exp(-lam), c=p, n=0; while(c<q&&n<20){ n++; p*
 function riderPlan(day,fromMin,pace){ const M=ncRate(day); if(!M) return null; const R=M.R.delivery, end=closeMin(day)||1170, slots=[];
   const st=Math.floor(fromMin/30)*30; for(let a=st;a<end;a+=30){ let lam=0; for(let m=Math.max(a,fromMin);m<Math.min(a+30,end);m++) lam+=R[m]*pace; let peak=0; for(let m=a;m<Math.min(a+30,end);m++){ let w=0; for(let k=Math.max(0,m-TRIP+1);k<=m;k++) w+=R[k]*pace; if(w>peak) peak=w; }
     slots.push({a,lam,p1:1-Math.exp(-lam),busy:peak,keep:poisQ(peak,0.8)}); } return {slots,n:M.n}; }
-function riderBack(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort().slice(-14); let e=0,n=0,a=0; all.forEach(d=>{ const x=dgDay(d); if(!x) return; let M=null; try{ M=ncRate(d); }catch(er){} if(!M) return;
+function riderBack(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort().slice(-14); let e=0,n=0,a=0; all.forEach(d=>{ const x=dgDay(d); if(!x) return; let M=null; try{ M=ncRate(d); }catch(er){} if(!M) return;
     for(let h=6;h<19;h++){ let p=0; for(let m=h*60;m<h*60+60;m++) p+=M.R.delivery[m]; const r=x.bs.filter(b=>b[0]==='delivery'&&b[4]>=h*60&&b[4]<h*60+60).length; e+=Math.abs(p-r); a+=r; n++; } }); return n?{days:all.length,mae:e/n,perH:a/n}:null; }
 function riderCard(){ const live=DAY===bizToday(); if(!live) return ''; const D=tmDow(DAY,6); if(D.length<3) return ''; if(D.some(d=>CACHE[d]===undefined)) return '';
   const v=nowMinOf(), x=dgDay(DAY)||{bs:[]}, M=ncRate(DAY); if(!M) return ''; let exp=0; for(let m=0;m<v;m++) exp+=M.R.delivery[m]; const got=x.bs.filter(b=>b[0]==='delivery'&&b[4]<=v).length;
@@ -2165,9 +2165,9 @@ function birdsOf(d){ const x=dgDay(d); if(!x) return null; if(d<bizToday()&&BIRD
     const L=(m.Lall||[0,0])[1]*f, E=(m.Eall||[0,0])[1]*f; if(alf){ o.L+=L; o.E+=E; } else { o.cL+=L; o.cE+=E; } }); return o; }
 function prepFor(day,q){ const D=tmDow(day,6); if(D.length<3||D.some(d=>CACHE[d]===undefined)) return null; if(!FC_BT) fcBacktest(); const mk=FC_GEN+'|'+day+'|'+q+'|'+D.join(); if(PREPM[mk]) return PREPM[mk]; return PREPM[mk]=prepFor0(day,q,D); }
 function prepFor0(day,q,D){ const B=D.map(birdsOf).filter(Boolean); if(B.length<3) return null;
-  let fac=1; try{ if(!FC_BT) fcBacktest(); const M=fcModel(day), u=D.reduce((a,d)=>a+nrev(d),0)/D.length; if(M&&u>0) fac=Math.min(1.25,Math.max(0.8,M.plan/u)); }catch(e){}
+  let fac=1; try{ if(!FC_BT) fcBacktest(); const M=fcModel(day), u=D.reduce((a,d)=>a+cnrev(d),0)/D.length; if(M&&u>0) fac=Math.min(1.25,Math.max(0.8,M.plan/u)); }catch(e){}
   const Q=k=>qtl(B.map(b=>b[k]),q)*fac, M5=k=>qtl(B.map(b=>b[k]),0.5)*fac; return {L:Q('L'),E:Q('E'),cL:Q('cL'),cE:Q('cE'),mL:M5('L'),mE:M5('E'),lo:k=>qtl(B.map(b=>b[k]),0.25)*fac,hi:k=>qtl(B.map(b=>b[k]),0.9)*fac,fac,n:B.length}; }
-function prepBack(q){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort().slice(-28); if(!FC_BT) fcBacktest(); const ld=all.filter(d=>CACHE[d]!==undefined).length, mk='bk|'+FC_GEN+'|'+q+'|'+all.join()+'|'+ld; if(PREPM[mk]!==undefined) return PREPM[mk]; return PREPM[mk]=prepBack0(q,all); }
+function prepBack(q){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort().slice(-28); if(!FC_BT) fcBacktest(); const ld=all.filter(d=>CACHE[d]!==undefined).length, mk='bk|'+FC_GEN+'|'+q+'|'+all.join()+'|'+ld; if(PREPM[mk]!==undefined) return PREPM[mk]; return PREPM[mk]=prepBack0(q,all); }
 function prepBack0(q,all){ let n=0; const o={L:[0,0,0],E:[0,0,0]};
   all.forEach(d=>{ const P=prepFor(d,q), a=birdsOf(d); if(!P||!a) return; n++; ['L','E'].forEach(k=>{ const c=Math.ceil(P[k]); if(c>=a[k]) o[k][0]++; o[k][1]+=Math.max(0,c-a[k]); o[k][2]+=Math.max(0,a[k]-c); }); });
   return n?{n,L:{ok:o.L[0]/n,left:o.L[1]/n,short:o.L[2]/n},E:{ok:o.E[0]/n,left:o.E[1]/n,short:o.E[2]/n}}:null; }
@@ -2441,18 +2441,18 @@ function hweekSheet(){ const old=document.getElementById('hwk'), keep=old?(old.q
   const bn=d=>{ const H=INDEX[d].hours||[]; let t=0; for(let i=0;i<nowH;i++) t+=+H[i]||0; return t+(+H[nowH]||0)*frac; };
   const top=has(end)?[end]:[], all=top.concat(past), S={}; let mx=1; all.forEach(d=>{ const x=S[d]=ser(d); x.a.forEach((v,k)=>{ mx=Math.max(mx,v+x.f[k]); }); });
   const hl=i=>{ const c=(i+BH0)%24; return (c%12||12)+(c<12?'a':'p'); }, gc=`grid-template-columns:repeat(${cols},minmax(0,1fr))`, mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
-  const avg=mean(past.map(nrev)), avgBy=nowOn?mean(past.map(bn)):0, so=top.length?nrev(end):0, fT=F?Math.max(so,+F.total||0):null, pc=(v,u)=>u>0?Math.round(100*(v/u-1)):null, pcs=p=>p==null?'':`<em class="${p>=5?'up':p<=-5?'dn':'fl'}">${p>=0?'+':'−'}${Math.abs(p)}%</em>`;
+  const avg=mean(past.map(cnrev)), avgBy=nowOn?mean(past.map(bn)):0, so=top.length?cnrev(end):0, fT=F?Math.max(so,+F.total||0):null, pc=(v,u)=>u>0?Math.round(100*(v/u-1)):null, pcs=p=>p==null?'':`<em class="${p>=5?'up':p<=-5?'dn':'fl'}">${p>=0?'+':'−'}${Math.abs(p)}%</em>`;
   const sd=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}), tm=new Date(NOW).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
-  const row=d=>{ const x=S[d], t=nrev(d), dt=new Date(d+'T12:00:00'), we=dt.getDay()===0||dt.getDay()===6, isE=d===end, isT=isE&&nowOn, H=INDEX[d].hours||[], pk=run?-1:H.reduce((b,v,i)=>i>=lo&&i<=hi&&v>(H[b]||0)?i:b,lo);
+  const row=d=>{ const x=S[d], t=cnrev(d), dt=new Date(d+'T12:00:00'), we=dt.getDay()===0||dt.getDay()===6, isE=d===end, isT=isE&&nowOn, H=INDEX[d].hours||[], pk=run?-1:H.reduce((b,v,i)=>i>=lo&&i<=hi&&v>(H[b]||0)?i:b,lo);
     const mid=isT?`<small>so far</small>`:`<small>${SIMM[d]!=null?SIMM[d]+'% alike · ':''}${nowOn?'by now '+kfmt(bn(d)):''}</small>`, right=isT?`<i>${kfmt(t)}</i>${fT!=null&&fT-so>=300?`<em class="fx">→ ~${kfmt(fT)}</em>`:''}`:`<i>${kfmt(t)}</i>${isE?'':pcs(pc(t,avg))}`;
     return `<button type="button" class="hwr${we?' we':''}${isE?' cur':''}" data-hwday="${d}"><span class="hwl"><b>${esc(sd(d))}</b>${mid}${right}</span><span class="hwb" style="${gc}">${x.a.map((v,k)=>{ const f=x.f[k]; return `<span title="${hl(lo+k)} ${kfmt(v)}${f>0?' + ~'+kfmt(f)+' forecast':''}">${f>0?`<i class="fc" style="height:${Math.max(3,Math.round(100*f/mx))}%"></i>`:''}<i class="${lo+k===pk&&v>0?'pk':''}" style="height:${Math.max(v>0?4:0,Math.round(100*v/mx))}%"></i></span>`; }).join('')}</span></button>`; };
   const ax=`<div class="hwx" style="${gc}">${Array.from({length:cols},(_,k)=>`<span>${hl(lo+k)}</span>`).join('')}</div>`, np=(nowH-lo+frac)/cols, showNow=nowOn&&np>=0&&np<=1, nl=(100*np).toFixed(1);
-  const best=past.slice().sort((a,b)=>nrev(b)-nrev(a)), st=[];
+  const best=past.slice().sort((a,b)=>cnrev(b)-cnrev(a)), st=[];
   if(nowOn){ st.push(`<div><small>Now</small><b>${esc(tm)}</b><span>${esc(sd(end))}</span></div>`);
     if(top.length) st.push(`<div><small>Today so far</small><b>${kfmt(so)}</b><span>${avgBy>0?pcs(pc(so,avgBy))+' vs these days by now ('+kfmt(avgBy)+')':'—'}</span></div>`);
     if(fT!=null) st.push(`<div><small>Expected close</small><b>~${kfmt(fT)}</b><span>${fT-so>=300?'~'+kfmt(fT-so)+' still to come':'nothing more expected'}${avg>0?' · '+pcs(pc(fT,avg))+' vs their close':''}</span></div>`); }
   else if(top.length) st.push(`<div><small>${esc(sd(end))}</small><b>${kfmt(so)}</b><span>${avg>0?pcs(pc(so,avg))+' vs these days':''}</span></div>`);
-  if(past.length){ st.push(`<div><small>These ${past.length} days</small><b>${kfmt(avg)}</b><span>average close</span></div>`); st.push(`<div><small>Best · weakest</small><b>${kfmt(nrev(best[0]))}</b><span>${esc(sd(best[0]))} · weakest ${kfmt(nrev(best[best.length-1]))} ${esc(sd(best[best.length-1]))}</span></div>`); }
+  if(past.length){ st.push(`<div><small>These ${past.length} days</small><b>${kfmt(avg)}</b><span>average close</span></div>`); st.push(`<div><small>Best · weakest</small><b>${kfmt(cnrev(best[0]))}</b><span>${esc(sd(best[0]))} · weakest ${kfmt(cnrev(best[best.length-1]))} ${esc(sd(best[best.length-1]))}</span></div>`); }
   const chip=(a,k,l,on)=>`<button type="button" class="chip${on?' on':''}" data-${a}="${k}">${l}</button>`;
   box.innerHTML=`<div class="sheet hwsheet"><h2>${run?'Running total':'Sales by hour'} · day by day <button class="x" id="hwX">✕</button></h2>
     <div class="chips hwn">${chip('hwv','h','Per hour',!run)}${chip('hwv','run','Running total',run)}</div>
@@ -2492,7 +2492,7 @@ let CMPSEL='fc'; try{ CMPSEL=localStorage.getItem('hayat-cmpsel')||'fc'; if(!loc
 const CMP_OPTS=[['wd4','last 4 same weekdays'],['w2','last 2 weeks · every day'],['lastwd','last same weekday'],['wom','same weekday, same week of month'],['sim2','2 most similar days'],['wd','every same weekday']];
 function weekdayAvg(day){ return weekdayAvgK(day,CMPSEL); }
 function weekdayAvgK(day,k){ const dow=new Date(day+'T12:00:00').getDay(), wdN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dow];
-  const prior=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].hours&&nrev(d)>0).sort();
+  const prior=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].hours&&cnrev(d)>0).sort();
   let L=null, lab='';
   if(k==='fc'){ /* v384: hour by hour against the morning forecast (the locked one for today, else the plan made from the days before). Dishes and channels have no forecast, so those readers use days / dlab = the last 4 same weekdays */
     let H=null; try{ const m0=day===bizToday()&&FCL.day===day&&FCL.doc&&FCL.doc.m0&&FCL.doc.m0.h; if(m0) H=FCL.doc.m0.h.slice(); else { if(!FC_BT) fcBacktest(); const M=fcModel(day); if(M&&M.prof) H=M.prof.map(v=>(v||0)*M.f); } }catch(e){}
@@ -2574,7 +2574,8 @@ function applyLarge(){ const by={}, seen={}; Object.entries(LARGE).forEach(([k,x
     if(O&&O.lg&&O.h) Object.entries(O.lg).forEach(([k,g])=>{ if(seen[d+'|'+k]||!g||!(g[1]>PRE)||!(LG_SEED[d+'|'+k]||g[2]===1)||!(g[0]>=0&&g[0]<24)) return; const cut=Math.min(H[g[0]]||0,g[1]); H[g[0]]-=cut; big+=cut; });
     x.hours=H; x.big=big;
     if(O&&O.ns&&d<bizToday()){ if(x.revPC==null){ x.revPC=x.rev||0; x.billsPC=x.bills||0; } x.rev=O.c; x.bills=O.cb; }   /* customer bills made that day (staff food out) */ }); FC_BT=null; }
-const nrev=d=>{ const x=INDEX[d]; return x?Math.max(0,(x.rev||0)-(x.big||0)):0; };
+const cnrev=d=>{ const x=INDEX[d]; return x?Math.max(0,(x.rev||0)-(x.big||0)):0; };
+const nrev=d=>{ const x=INDEX[d]; return x?Math.max(0,x.rev||0):0; };   /* v477: full sales (catering IN) for records; cnrev = catering-out, used by the forecast */
 async function lgSet(r,large){ const id=lgId(r); const v={large:!!large,day:lgDay(r),h:bh(r.createdAt||r.settledAt),amt:Math.round(sum(r)),kind:r.kind||'',kot:r.kot||'',at:new Date().toISOString()};
   LARGE[id]=v; applyLarge(); render(); if($('lgSheet')) lgSheet(); { const dr=$('drill'); if(dr&&dr.dataset.k) drill(dr.dataset.k); }
   try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','large_orders'),{b:{[id]:v}},{merge:true}); }catch(e){ alert('Could not save: '+(e.code||e)); } }
@@ -2660,16 +2661,16 @@ function ptStat(vals){ const v=vals.filter(x=>x!=null).slice().sort((a,b)=>a-b),
 const ptQ=(vals,q)=>{ const v=vals.slice().sort((a,b)=>a-b); if(!v.length) return 0; const i=(v.length-1)*q, lo=Math.floor(i), hi=Math.ceil(i); return v[lo]+(v[hi]-v[lo])*(i-lo); };
 /* the days behind an average: past days with hours, last N weeks, that weekday, that week of month, no holiday */
 function ptDays(dow,week,before){ const end=before||bizToday(); const from=new Date(end+'T12:00:00'); from.setDate(from.getDate()-7*PT.back); const f=ymd(from);
-  return Object.keys(INDEX).filter(d=>d<end&&d>=f&&INDEX[d].hours&&nrev(d)>0&&!HOLI[d]&&(dow==null||new Date(d+'T12:00:00').getDay()===dow)&&(!week||week==='All'||PT_WK(d)===week)).sort().reverse(); }
+  return Object.keys(INDEX).filter(d=>d<end&&d>=f&&INDEX[d].hours&&cnrev(d)>0&&!HOLI[d]&&(dow==null||new Date(d+'T12:00:00').getDay()===dow)&&(!week||week==='All'||PT_WK(d)===week)).sort().reverse(); }
 function ptProfile(days){ const P=Array(24).fill(0), L=Array(24).fill(0), U=Array(24).fill(0);
   for(let h=0;h<24;h++){ const v=days.map(d=>INDEX[d].hours[h]||0); P[h]=ptStat(v)||0; L[h]=ptQ(v,0.25); U[h]=ptQ(v,0.75); } return {P,L,U}; }
 /* week-of-month factor for a weekday: that week's typical day vs all weeks, pulled toward 1 when it rests on few days */
 function ptWeekFactor(dow,week,before){ const all=ptDays(dow,'All',before), sel=all.filter(d=>PT_WK(d)===week); if(all.length<3||!sel.length) return {f:1,n:sel.length};
-  const a=ptStat(all.map(nrev)), s=ptStat(sel.map(nrev)); if(!a) return {f:1,n:sel.length}; const r=s/a, n=sel.length; return {f:1+(r-1)*n/(n+2),raw:r,n}; }
+  const a=ptStat(all.map(cnrev)), s=ptStat(sel.map(cnrev)); if(!a) return {f:1,n:sel.length}; const r=s/a, n=sel.length; return {f:1+(r-1)*n/(n+2),raw:r,n}; }
 /* the readable forecast: normal weekday x week of month x trend x holiday */
 function ptForecast(day,useWeek){ const dow=new Date(day+'T12:00:00').getDay(); const base=ptDays(dow,'All',day); if(base.length<3) return null;
-  const B=ptStat(base.map(nrev)); const wk=PT_WK(day), W=useWeek===false?{f:1,n:0}:ptWeekFactor(dow,wk,day);
-  const all=Object.keys(INDEX).filter(d=>d<day&&nrev(d)>0&&!HOLI[d]).sort(), l28=all.slice(-28), p28=all.slice(-56,-28), mean=L=>L.length?L.reduce((n,d)=>n+nrev(d),0)/L.length:0;
+  const B=ptStat(base.map(cnrev)); const wk=PT_WK(day), W=useWeek===false?{f:1,n:0}:ptWeekFactor(dow,wk,day);
+  const all=Object.keys(INDEX).filter(d=>d<day&&cnrev(d)>0&&!HOLI[d]).sort(), l28=all.slice(-28), p28=all.slice(-56,-28), mean=L=>L.length?L.reduce((n,d)=>n+cnrev(d),0)/L.length:0;
   let tr=p28.length>=14&&mean(p28)?mean(l28)/mean(p28):1; tr=Math.max(0.9,Math.min(1.1,1+(tr-1)*0.5));
   const hol=HOLI[day]; const hf=hol?hol[1]:1;
   const total=B*W.f*tr*hf; const prof=ptProfile(ptDays(dow,wk,day).length>=3?ptDays(dow,wk,day):base); const ps=prof.P.reduce((a,b)=>a+b,0)||1;
@@ -2679,8 +2680,8 @@ function ptForecast(day,useWeek){ const dow=new Date(day+'T12:00:00').getDay(); 
 const PT_WC={W1:'#1F4D4A',W2:'#C0882C',W3:'#8C3A1E',W4:'#5E4B8B',W5:'#8b8178'};
 function ptLines(D,pr,lo,hi){
   const dow=PT.dow, dn=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dow]; let series=[];
-  if(PT.lines==='weeks'){ ['W1','W2','W3','W4','W5'].forEach(w=>{ const L=ptDays(dow,w); if(L.length) series.push({k:w,name:{W1:'1st',W2:'2nd',W3:'3rd',W4:'4th',W5:'29th+'}[w]+' '+dn+'s',sub:L.length+' days · '+kfmt(ptStat(L.map(nrev))),H:ptProfile(L).P,col:PT_WC[w],w:3.5}); }); }
-  else { D.forEach(d=>series.push({k:d,name:(+d.slice(8))+' '+new Date(d+'T12:00:00').toLocaleString('en',{month:'short'}),sub:kfmt(nrev(d))+(INDEX[d].big>0?' ⚑':''),H:INDEX[d].hours,col:PT_WC[PT_WK(d)],w:1.6,faint:true}));
+  if(PT.lines==='weeks'){ ['W1','W2','W3','W4','W5'].forEach(w=>{ const L=ptDays(dow,w); if(L.length) series.push({k:w,name:{W1:'1st',W2:'2nd',W3:'3rd',W4:'4th',W5:'29th+'}[w]+' '+dn+'s',sub:L.length+' days · '+kfmt(ptStat(L.map(cnrev))),H:ptProfile(L).P,col:PT_WC[w],w:3.5}); }); }
+  else { D.forEach(d=>series.push({k:d,name:(+d.slice(8))+' '+new Date(d+'T12:00:00').toLocaleString('en',{month:'short'}),sub:kfmt(cnrev(d))+(INDEX[d].big>0?' ⚑':''),H:INDEX[d].hours,col:PT_WC[PT_WK(d)],w:1.6,faint:true}));
     if(pr) series.push({k:'mid',name:'Normal day',sub:'middle of all',H:pr.P,col:'var(--pri)',w:4.5}); }
   if(!series.length) return '';
   const nar=window.innerWidth<640, W=nar?420:1000,Hh=nar?260:300,pl=nar?44:56,pb=26,pt=12,iw=W-pl-12,ih=Hh-pb-pt, n=hi-lo; const Y=yscale(Math.max(1,...series.flatMap(x=>x.H.slice(lo,hi+1))));
@@ -2718,8 +2719,8 @@ function patterns(){
   const avg=L=>{ const q=L.filter(x=>x!=null); return q.length?q.reduce((a,b)=>a+b,0)/q.length:null; };
   const two=(b,u,cls)=>`<i class="hm hm2 ${cls||''}"><b>${b==null?'—':kfmt(b).replace('₹','')}</b><small>${u==null?'—':kfmt(u).replace('₹','')}</small></i>`;
   const avgCell=h=>{ const b=avg(PT_ORDER.map(w=>{ const x=big(w,h); return x?x.v:null; })), u=avg(PT_ORDER.map(w=>per[w].P?per[w].P[h]:null)); return `<i class="hm hm2 hmavgc"><b>${b==null?'—':((b||0)/1000).toFixed(1)}</b><small>${u==null?'—':(u/1000).toFixed(1)}</small></i>`; };
-  const dayBig=w=>{ if(HM==='fc'){ const d=addDays(wk0,(w+6)%7); if(d<bizToday()) return INDEX[d]?nrev(d):null; let M=null; try{ M=fcModel(d); }catch(e){} return M?M.plan:null; } const L=per[w].D.slice(0,2); return L.length?L.reduce((a,d)=>a+nrev(d),0)/L.length:null; };
-  const dayUs=w=>per[w].D.length?ptStat(per[w].D.map(nrev)):null;
+  const dayBig=w=>{ if(HM==='fc'){ const d=addDays(wk0,(w+6)%7); if(d<bizToday()) return INDEX[d]?cnrev(d):null; let M=null; try{ M=fcModel(d); }catch(e){} return M?M.plan:null; } const L=per[w].D.slice(0,2); return L.length?L.reduce((a,d)=>a+cnrev(d),0)/L.length:null; };
+  const dayUs=w=>per[w].D.length?ptStat(per[w].D.map(cnrev)):null;
   const dayCell=w=>two(dayBig(w),dayUs(w),'hmday');
   const dayAvg=()=>two(avg(PT_ORDER.map(dayBig)),avg(PT_ORDER.map(dayUs)),'hmday hmavgc');
   const cell=(w,h,on)=>{ const u=per[w].P?per[w].P[h]:null, b=big(w,h); if(u==null&&!b) return `<i class="hm z${on?' on':''}">—</i>`; const v=b?b.v:u, k=Math.min(4,Math.floor((v||0)/hmax*5)), ch=b&&u?v/u-1:null;
@@ -2740,13 +2741,13 @@ function patterns(){
       <div class="ptkey"><span><i class="k1"></i>middle (median)</span><span><i class="k2"></i>usual range</span></div></div>`; }
   else prof=`<div class="card wide"><div class="note">No ${dowName} in ${esc(PT_WKN[wkSel])} in the last ${PT.back} weeks. Try All weeks or 26 weeks.</div></div>`;
   /* week of the month for that weekday */
-  const allD=ptDays(PT.dow,'All'), allS=allD.length?ptStat(allD.map(nrev)):0;
-  const wrows=['W1','W2','W3','W4','W5'].map(w=>{ const L=allD.filter(d=>PT_WK(d)===w); const s=L.length?ptStat(L.map(nrev)):null; const p=s&&allS?s/allS:null;
+  const allD=ptDays(PT.dow,'All'), allS=allD.length?ptStat(allD.map(cnrev)):0;
+  const wrows=['W1','W2','W3','W4','W5'].map(w=>{ const L=allD.filter(d=>PT_WK(d)===w); const s=L.length?ptStat(L.map(cnrev)):null; const p=s&&allS?s/allS:null;
     const nm={W1:['Week 1','1–7'],W2:['Week 2','8–14'],W3:['Week 3','15–21'],W4:['Week 4','22–28'],W5:['Month end','29–31']}[w];
     return `<button class="ptw${wkSel===w?' on':''}" data-ptw="${w}"><span class="nm">${nm[0]}<small>${nm[1]}</small></span><span class="tr"><i style="width:${p?Math.max(4,Math.min(100,(p-0.7)/0.6*100)):0}%;background:${p&&p>=1?'#1F4D4A':'#8C3A1E'}"></i></span><b>${p?Math.round(p*100)+'%':'—'}</b><small>${L.length} days</small></button>`; }).join('');
   const wcard=`<div class="card ptcard"><h2>Does the week of the month matter? <span class="n">${dowName}s in each week vs a normal ${dowName} · tap one to see only those days</span></h2>${wrows}</div>`;
   /* days used */
-  const used=`<div class="card ptcard"><h2>Which days this is based on <span class="n">tap a day to open it · ⚑ = pre-booking taken out · holidays left out</span></h2><div class="chips">${D.map(d=>`<button class="chip${INDEX[d].big>0?' lg':''}" data-ptgo="${d}">${(+d.slice(8))} ${new Date(d+'T12:00:00').toLocaleString('en',{month:'short'})}${INDEX[d].big>0?' ⚑':''} <small>${kfmt(nrev(d))}</small></button>`).join('')||'<span class="note">none</span>'}</div></div>`;
+  const used=`<div class="card ptcard"><h2>Which days this is based on <span class="n">tap a day to open it · ⚑ = pre-booking taken out · holidays left out</span></h2><div class="chips">${D.map(d=>`<button class="chip${INDEX[d].big>0?' lg':''}" data-ptgo="${d}">${(+d.slice(8))} ${new Date(d+'T12:00:00').toLocaleString('en',{month:'short'})}${INDEX[d].big>0?' ⚑':''} <small>${kfmt(cnrev(d))}</small></button>`).join('')||'<span class="note">none</span>'}</div></div>`;
   /* next 7 days: the SAME forecast as the home screen (fcModel), so there is only one forecast in the app */
   if(!FC_BT) fcBacktest();
   const nx=[]; for(let i=1;i<=7;i++){ const x=new Date(bizToday()+'T12:00:00'); x.setDate(x.getDate()+i); const d=ymd(x), M=fcModel(d); if(M) nx.push({d,v:M.plan+preFor(d).add,M}); }
@@ -2759,7 +2760,7 @@ function patterns(){
     <div class="chips"><span class="note">Looking back</span>${[8,12,26].map(n=>`<button class="chip${PT.back===n?' on':''}" data-ptb="${n}">${n} weeks</button>`).join('')}</div></div>`;
   /* the answer, in words: a normal day, a good day, a slow day, and when it peaks */
   let ans='';
-  if(pr&&D.length){ const tot=D.map(nrev), typ=ptStat(tot), good=ptQ(tot,0.8), slow=ptQ(tot,0.2);
+  if(pr&&D.length){ const tot=D.map(cnrev), typ=ptStat(tot), good=ptQ(tot,0.8), slow=ptQ(tot,0.2);
     const pk=(x,y)=>{ let m=x; for(let h=x;h<=y;h++) if(pr.P[h]>pr.P[m]) m=h; return m; }, lq=(x,y)=>{ let m=x; for(let h=x;h<=y;h++) if(pr.P[h]<pr.P[m]) m=h; return m; };
     const L1=pk(6,11), D1=pk(12,20), Q1=lq(10,13);
     ans=`<div class="card wide ptans"><h2>A normal ${dowName}${wkSel==='All'?'':' · '+({W1:'1st week (1–7)',W2:'2nd week (8–14)',W3:'3rd week (15–21)',W4:'4th week (22–28)',W5:'month end (29+)'}[wkSel])}</h2>
@@ -2816,7 +2817,7 @@ function labX(d,drop){ const t=dayTags(d), F=t.F; const v={w2:t.wk==='W2',w3:t.w
   v.ig=igFeat(d);   /* v290: continuous - carry-over views up to YESTERDAY (known when the forecast is made) */
   return LAB_FEATS.map(k=>drop&&drop.includes(k)?0:(k==='ig'||k==='wx'?(+v[k]||0):(v[k]?1:0))); }
 /* the days the lab learns from: real sales, no holiday-free assumption, no one-off events */
-function labDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].hours&&nrev(d)>0).sort(); }
+function labDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].hours&&cnrev(d)>0).sort(); }
 const labTrain=(all,d)=>all.filter(x=>x<d&&!oneOff(x));
 const sameWd=(hist,d,n)=>{ const w=new Date(d+'T12:00:00').getDay(); return hist.filter(x=>new Date(x+'T12:00:00').getDay()===w).slice(-n); };
 const med=v=>{ const a=v.slice().sort((x,y)=>x-y), n=a.length; return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):null; };
@@ -2829,25 +2830,25 @@ function ridgeFit(rows,lam){ const p=rows[0].x.length+1, A=Array.from({length:p}
   const M=A.map((r,i)=>r.concat([b[i]])); for(let c=0;c<p;c++){ let piv=c; for(let r=c+1;r<p;r++) if(Math.abs(M[r][c])>Math.abs(M[piv][c])) piv=r; [M[c],M[piv]]=[M[piv],M[c]]; const v=M[c][c]||1e-9; for(let k=c;k<=p;k++) M[c][k]/=v; for(let r=0;r<p;r++) if(r!==c){ const f=M[r][c]; if(f) for(let k=c;k<=p;k++) M[r][k]-=f*M[c][k]; } }
   return M.map(r=>r[p]); }
 /* per day, once: its baseline (mean of the 4 same weekdays before it, one-offs left out) and its signal row */
-function labPre(all){ const P={base:{},x:{}}, byW={}; all.forEach(d=>{ P.x[d]=labX(d); if(oneOff(d)) return; const w=new Date(d+'T12:00:00').getDay(), L=byW[w]=byW[w]||[]; if(L.length>=2) P.base[d]=mean(L.slice(-4).map(nrev)); L.push(d); }); return P; }
-function ridgeRows(hist,drop){ const P=LAB.pre, idx=drop?drop.map(k=>LAB_FEATS.indexOf(k)):[]; return hist.filter(d=>P.base[d]&&P.x[d]).map(d=>{ let x=P.x[d]; if(idx.length){ x=x.slice(); idx.forEach(i=>{ if(i>=0) x[i]=0; }); } return {x,y:Math.log(nrev(d)/P.base[d])}; }); }
+function labPre(all){ const P={base:{},x:{}}, byW={}; all.forEach(d=>{ P.x[d]=labX(d); if(oneOff(d)) return; const w=new Date(d+'T12:00:00').getDay(), L=byW[w]=byW[w]||[]; if(L.length>=2) P.base[d]=mean(L.slice(-4).map(cnrev)); L.push(d); }); return P; }
+function ridgeRows(hist,drop){ const P=LAB.pre, idx=drop?drop.map(k=>LAB_FEATS.indexOf(k)):[]; return hist.filter(d=>P.base[d]&&P.x[d]).map(d=>{ let x=P.x[d]; if(idx.length){ x=x.slice(); idx.forEach(i=>{ if(i>=0) x[i]=0; }); } return {x,y:Math.log(cnrev(d)/P.base[d])}; }); }
 /* Holt-Winters, multiplicative weekly season, run along the calendar (closed days are skipped, not zero) */
 function hwRun(all,params){ const [al,ga]=params; const S=Array(7).fill(1); let L=null, out={};
   const first=all[0]; if(!first) return out; const start=new Date(first+'T12:00:00'); const end=new Date(bizToday()+'T12:00:00');
-  const seed=all.slice(0,21); if(seed.length<7) return out; const m=mean(seed.map(nrev)); const byW={}; seed.forEach(d=>{ const w=new Date(d+'T12:00:00').getDay(); (byW[w]=byW[w]||[]).push(nrev(d)/m); }); for(let w=0;w<7;w++) S[w]=byW[w]?mean(byW[w]):1; L=m;
+  const seed=all.slice(0,21); if(seed.length<7) return out; const m=mean(seed.map(cnrev)); const byW={}; seed.forEach(d=>{ const w=new Date(d+'T12:00:00').getDay(); (byW[w]=byW[w]||[]).push(cnrev(d)/m); }); for(let w=0;w<7;w++) S[w]=byW[w]?mean(byW[w]):1; L=m;
   const have=new Set(all);
   for(let t=new Date(start); t<=end; t.setDate(t.getDate()+1)){ const d=ymd(t), w=t.getDay(); out[d]=L*S[w];
-    if(have.has(d)&&!oneOff(d)){ const y=nrev(d); const Lp=L; L=al*(y/S[w])+(1-al)*L; S[w]=ga*(y/Lp)+(1-ga)*S[w]; } }
+    if(have.has(d)&&!oneOff(d)){ const y=cnrev(d); const Lp=L; L=al*(y/S[w])+(1-al)*L; S[w]=ga*(y/Lp)+(1-ga)*S[w]; } }
   return out; }
 /* the methods. Each: (day, history before it) -> total */
 const LAB_M={
-  wd8:{name:'Same weekday · middle of last 8',f:(d,h)=>med(sameWd(h,d,8).map(nrev))},
-  wd4:{name:'Same weekday · average of last 4',f:(d,h)=>mean(sameWd(h,d,4).map(nrev))},
+  wd8:{name:'Same weekday · middle of last 8',f:(d,h)=>med(sameWd(h,d,8).map(cnrev))},
+  wd4:{name:'Same weekday · average of last 4',f:(d,h)=>mean(sameWd(h,d,4).map(cnrev))},
   wom:{name:'Weekday × week of month',f:(d,h)=>{ const F=ptForecast(d,true); return F?F.total:null; }},
   app:{name:'Current app forecast',f:(d)=>{ try{ const M=fcModel(d,FC_BEST||'trim'); return M?M.plan:null; }catch(e){ return null; } }},
   hw:{name:'Weekly rhythm',f:(d)=>LAB.hw?LAB.hw[d]:null},
-  knn:{name:'Similar situation days',f:(d,h)=>{ const t=dayTags(d); const c=sameWd(h,d,26).map(x=>{ const u=dayTags(x); let s=0; ['pay','monthend','hol','eve','after','longwk','ramadan','school','exams','gulf','match'].forEach(k=>{ if(u.F[k]!==t.F[k]) s+=k==='hol'||k==='ramadan'?3:1; }); if(u.wk!==t.wk) s+=0.5; return {x,s}; }).sort((a,b)=>a.s-b.s||(b.x>a.x?1:-1)).slice(0,5); if(c.length<3) return null; return med(c.map(o=>nrev(o.x))); }},
-  ridge:{name:'Signals (weather, salary days…)',f:(d,h)=>{ const base=mean(sameWd(h,d,4).map(nrev)); if(!base) return null; const B=LAB.coef(h); if(!B) return null; const x=[1].concat(labX(d)); return base*Math.exp(x.reduce((s,v,i)=>s+v*B[i],0)); }},
+  knn:{name:'Similar situation days',f:(d,h)=>{ const t=dayTags(d); const c=sameWd(h,d,26).map(x=>{ const u=dayTags(x); let s=0; ['pay','monthend','hol','eve','after','longwk','ramadan','school','exams','gulf','match'].forEach(k=>{ if(u.F[k]!==t.F[k]) s+=k==='hol'||k==='ramadan'?3:1; }); if(u.wk!==t.wk) s+=0.5; return {x,s}; }).sort((a,b)=>a.s-b.s||(b.x>a.x?1:-1)).slice(0,5); if(c.length<3) return null; return med(c.map(o=>cnrev(o.x))); }},
+  ridge:{name:'Signals (weather, salary days…)',f:(d,h)=>{ const base=mean(sameWd(h,d,4).map(cnrev)); if(!base) return null; const B=LAB.coef(h); if(!B) return null; const x=[1].concat(labX(d)); return base*Math.exp(x.reduce((s,v,i)=>s+v*B[i],0)); }},
 };
 let LAB={res:null,key:'',hw:null,coefCache:{},busy:false,view:'day',sel:null};
 LAB.coef=function(h,drop){ const k=h.length+'|'+(h[h.length-1]||'')+'|'+(drop||[]).join(','); if(LAB.coefCache[k]!==undefined) return LAB.coefCache[k]; const rows=ridgeRows(h,drop); const B=rows.length>=28?ridgeFit(rows,3):null; LAB.coefCache[k]=B; return B; };
@@ -2863,11 +2864,11 @@ function labRun(){
   LAB.pre=labPre(all);
   /* Holt-Winters: pick the smoothing that missed least before the test window */
   const test=all.filter(d=>labTrain(all,d).length>=35), t0=test[0];   /* v288: replay from the first day that has 5 weeks behind it (was the last 90) */
-  let bestP=[0.3,0.2],bestE=1e9; [[0.1,0.1],[0.2,0.1],[0.3,0.2],[0.4,0.2],[0.5,0.3],[0.2,0.3]].forEach(p=>{ const o=hwRun(all,p); let e=0,n=0; all.filter(d=>d<t0&&d>=all[21]&&!oneOff(d)).forEach(d=>{ if(o[d]){ e+=Math.abs(o[d]-nrev(d)); n++; } }); if(n&&e/n<bestE){ bestE=e/n; bestP=p; } });
+  let bestP=[0.3,0.2],bestE=1e9; [[0.1,0.1],[0.2,0.1],[0.3,0.2],[0.4,0.2],[0.5,0.3],[0.2,0.3]].forEach(p=>{ const o=hwRun(all,p); let e=0,n=0; all.filter(d=>d<t0&&d>=all[21]&&!oneOff(d)).forEach(d=>{ if(o[d]){ e+=Math.abs(o[d]-cnrev(d)); n++; } }); if(n&&e/n<bestE){ bestE=e/n; bestP=p; } });
   LAB.hw=hwRun(all,bestP);
   const M=Object.keys(LAB_M).concat(['blend']); const rows=[];
   const err={}; M.forEach(m=>err[m]=[]);
-  test.forEach(d=>{ const h=labTrain(all,d), a=nrev(d), act=INDEX[d].hours, shape=labShape(d,h); const r={d,a,p:{},cut:{},hr:{},one:oneOff(d)};
+  test.forEach(d=>{ const h=labTrain(all,d), a=cnrev(d), act=INDEX[d].hours, shape=labShape(d,h); const r={d,a,p:{},cut:{},hr:{},one:oneOff(d)};
     Object.keys(LAB_M).forEach(m=>{ let v=null; try{ v=LAB_M[m].f(d,h); }catch(e){} if(v>0) r.p[m]=v; });
     /* blend: the 3 best by recent error (only errors from before this day), weighted 1/error */
     const recent=Object.keys(LAB_M).map(m=>({m,e:err[m].slice(-28)})).filter(x=>x.e.length>=7&&r.p[x.m]).map(x=>({m:x.m,e:mean(x.e)})).sort((a,b)=>a.e-b.e).slice(0,3);
@@ -2897,7 +2898,7 @@ function labRun(){
   const rank=Object.keys(score).sort((a,b)=>score[a].recent-score[b].recent);
   /* which signals help: the signals model with each group switched off, scored on the same days */
   const sig=[]; const base=score.ridge?score.ridge.wape:null;
-  if(base!=null){ LAB_GROUPS.forEach(([g,label,keys])=>{ let e=0,A=0; rows.forEach(r=>{ if(r.one) return; const h=labTrain(all,r.d), b4=mean(sameWd(h,r.d,4).map(nrev)), B=LAB.coef(h,keys); if(!b4||!B) return; const x=[1].concat(labX(r.d,keys)); const v=b4*Math.exp(x.reduce((s,q,i)=>s+q*B[i],0)); e+=Math.abs(v-r.a); A+=r.a; }); const idx=keys.map(k=>LAB_FEATS.indexOf(k)); const nd=rows.filter(r=>!r.one&&idx.some(i=>LAB.pre.x[r.d]&&LAB.pre.x[r.d][i])).length; if(A) sig.push({g,label,without:e/A,gain:e/A-base,nd}); }); }
+  if(base!=null){ LAB_GROUPS.forEach(([g,label,keys])=>{ let e=0,A=0; rows.forEach(r=>{ if(r.one) return; const h=labTrain(all,r.d), b4=mean(sameWd(h,r.d,4).map(cnrev)), B=LAB.coef(h,keys); if(!b4||!B) return; const x=[1].concat(labX(r.d,keys)); const v=b4*Math.exp(x.reduce((s,q,i)=>s+q*B[i],0)); e+=Math.abs(v-r.a); A+=r.a; }); const idx=keys.map(k=>LAB_FEATS.indexOf(k)); const nd=rows.filter(r=>!r.one&&idx.some(i=>LAB.pre.x[r.d]&&LAB.pre.x[r.d][i])).length; if(A) sig.push({g,label,without:e/A,gain:e/A-base,nd}); }); }
   /* what each signal does to sales, fitted on all history */
   const hAll=all.filter(d=>!oneOff(d)); const Ball=LAB.coef(hAll); const eff=[];
   if(Ball){ LAB_FEATS.forEach((k,i)=>{ const n=hAll.filter(d=>labX(d)[i]).length; if(n>=2&&!/^d\d$/.test(k)&&k!=='wx'&&k!=='ig') eff.push({k,n,pct:Math.exp(Ball[i+1])-1}); }); }
@@ -3072,7 +3073,7 @@ function mspGet(m){ const c=MSP[m]; if(c&&c.S&&Date.now()-c.at<1800000) return c
 const BU=[['chicken','Chicken',/CHICKEN|KOZHI|BROILER/,/EGG|MASALA/],['fish','Fish & prawns',/FISH|PRAWN|MATHI|AILA|SEA ?FOOD/,null],['beef','Beef & mutton',/BEEF|MUTTON/,null],['rice','Rice',/(^|\s)RICE(\s|$)|BASMATI/,null],['oil','Oil',/(^|\s)OIL(\s|$)/,/DIESEL|ENGINE|COCONUT/]];
 function buyUse(S,from,to){ if(!S||!S.spend||!S.items) return ''; const by=Object.values(S.spend.byItem||{}), its=Object.values(S.items||{}).filter(x=>x.q>0); if(!by.length||!its.length) return '';
   const used={}; BU.forEach(b=>used[b[0]]=0); its.forEach(x=>{ let r={}; try{ r=plateCost(x.n).r||{}; }catch(e){} BU.forEach(b=>{ if(r[b[0]]) used[b[0]]+=r[b[0]]*x.q; }); });
-  const openDays=Object.keys(INDEX).filter(d=>d>=from&&d<=to&&d<bizToday()&&nrev(d)>0), spDays=new Set(Object.keys(S.spend.byDay||{}).filter(d=>(S.spend.byDay[d]||[]).length)), miss=openDays.filter(d=>!spDays.has(d)).length;
+  const openDays=Object.keys(INDEX).filter(d=>d>=from&&d<=to&&d<bizToday()&&cnrev(d)>0), spDays=new Set(Object.keys(S.spend.byDay||{}).filter(d=>(S.spend.byDay[d]||[]).length)), miss=openDays.filter(d=>!spDays.has(d)).length;
   const r1=v=>v>=100?Math.round(v):Math.round(v*10)/10; let tb=0, tu=0;
   const rows=BU.map(([k,lab,re,not])=>{ const L=by.filter(x=>{ const n=String(x.n||'').toUpperCase(); return re.test(n)&&!(not&&not.test(n)); }), sp=L.reduce((a,x)=>a+(x.v||0),0), unit=(MAT.find(m=>m[0]===k)||[])[2]||'kg', pr=matPrice(k), g=!priceSet(k);
     const bq=pr>0?sp/pr:0, uq=used[k]||0, uw=uq*pr, gap=sp-uw, pc=uw>0&&sp>0?Math.round(100*gap/uw):null; if(sp>0&&uw>0){ tb+=sp; tu+=uw; }
@@ -3478,8 +3479,8 @@ function compPage(parts){ setTimeout(compAsk,0); if(!CMP2.data||Date.now()-CMP2.
     <div class="scroll"><table><tr><th>Place</th><th class="r">Now</th><th class="r">Usual</th><th>vs usual</th><th class="r">Read</th></tr>${Object.keys(byA).sort().map(a=>`<tr><th colspan="5" class="cmpa">${esc(a)}</th></tr>`+byA[a].map(id=>{ const x=lastOf(id); return `<tr${id===HAYAT_PID?' class="psbad"':''}><td>${esc(N[id].name)}${id===HAYAT_PID?' <b>(us)</b>':''}</td><td class="r"><b>${pct(x&&x.now)}</b></td><td class="r">${pct(x&&x.usual)}</td><td>${vs(x)}</td><td class="r">${x?x.h+':00':'—'}</td></tr>`; }).join('')).join('')}</table></div></div>`;
   /* daily average live % per place (hours read that day), and Hayat's ₹ per busyness point */
   const avgDay=(id,d)=>{ const P=(D[d].p||{})[id]; if(!P) return null; const v=Object.values(P).map(x=>x.now).filter(x=>x!=null); return v.length>=2?{a:v.reduce((p,c)=>p+c,0)/v.length,n:v.length}:null; };
-  const kd=days.filter(d=>d<bizToday()&&nrev(d)>0).map(d=>{ const x=avgDay(HAYAT_PID,d); return x&&x.n>=3&&x.a>0?nrev(d)/x.a:null; }).filter(Boolean).sort((a,b)=>a-b), k=kd.length?kd[Math.floor(kd.length/2)]:null;
-  const chk=k?days.filter(d=>d<bizToday()&&nrev(d)>0).map(d=>{ const x=avgDay(HAYAT_PID,d); return x&&x.n>=3?Math.abs(k*x.a-nrev(d))/nrev(d):null; }).filter(x=>x!=null):[], err=chk.length?chk.reduce((a,b)=>a+b,0)/chk.length:null;
+  const kd=days.filter(d=>d<bizToday()&&cnrev(d)>0).map(d=>{ const x=avgDay(HAYAT_PID,d); return x&&x.n>=3&&x.a>0?cnrev(d)/x.a:null; }).filter(Boolean).sort((a,b)=>a-b), k=kd.length?kd[Math.floor(kd.length/2)]:null;
+  const chk=k?days.filter(d=>d<bizToday()&&cnrev(d)>0).map(d=>{ const x=avgDay(HAYAT_PID,d); return x&&x.n>=3?Math.abs(k*x.a-cnrev(d))/cnrev(d):null; }).filter(x=>x!=null):[], err=chk.length?chk.reduce((a,b)=>a+b,0)/chk.length:null;
   const last7=days.slice(-7), prev7=days.slice(-14,-7), m=(id,L)=>{ const v=L.map(d=>avgDay(id,d)).filter(Boolean).map(x=>x.a); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
   const rows=food.map(id=>({id,a:m(id,last7),b:m(id,prev7)})).filter(r=>r.a!=null).sort((x,y)=>y.a-x.a);
   const est=`<div class="card wide"><h2>Busiest places · last 7 days <span class="n">average busyness over the hours read${k?' · ₹ = if they were Hayat\'s size':''}</span></h2>
@@ -3816,10 +3817,10 @@ function calList(){ calBase(); const L=[]; Object.entries(HOLI0).forEach(([d,h])
   Object.entries(CAL).forEach(([id,e])=>{ if(!id.startsWith('app:')&&e&&e.d0) L.push(Object.assign({id},e)); });
   return L.map(e=>Object.assign(e,{off:!!(CAL[e.id]&&CAL[e.id].off)})).sort((a,b)=>a.d0<b.d0?-1:1); }
 /* measured effect of every past occurrence: that day's sales (pre-bookings out) / the last 4 same weekdays with no calendar flag */
-function calEffects(){ const days=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), flag=(d,k)=>{ const F=dayTags(d).F; return F.hol||F.eve||F.after||(k&&F[k]); };   /* a single-day check skips other holidays; a break (school, Gulf…) also skips days of the same break */
+function calEffects(){ const days=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(), flag=(d,k)=>{ const F=dayTags(d).F; return F.hol||F.eve||F.after||(k&&F[k]); };   /* a single-day check skips other holidays; a break (school, Gulf…) also skips days of the same break */
   const base=(d,k)=>{ const w=new Date(d+'T12:00:00').getDay(), B=days.filter(x=>x<d&&new Date(x+'T12:00:00').getDay()===w&&!flag(x,k)).slice(-4); if(B.length<2) return null;
-    const m=f=>B.reduce((a,x)=>a+f(x),0)/B.length; return {all:m(nrev),L:m(x=>psSes(x).L),E:m(x=>psSes(x).E)}; };
-  const K={}, add=(k,nm,d)=>{ const b=base(d,['school','exams','ramadan','gulf'].includes(k)?k:null); if(!b||!b.all) return; const s=psSes(d), o=K[k]=K[k]||{k,nm,L:[]}; o.L.push({d,r:nrev(d)/b.all-1,l:b.L?s.L/b.L-1:null,e:b.E?s.E/b.E-1:null}); };
+    const m=f=>B.reduce((a,x)=>a+f(x),0)/B.length; return {all:m(cnrev),L:m(x=>psSes(x).L),E:m(x=>psSes(x).E)}; };
+  const K={}, add=(k,nm,d)=>{ const b=base(d,['school','exams','ramadan','gulf'].includes(k)?k:null); if(!b||!b.all) return; const s=psSes(d), o=K[k]=K[k]||{k,nm,L:[]}; o.L.push({d,r:cnrev(d)/b.all-1,l:b.L?s.L/b.L-1:null,e:b.E?s.E/b.E-1:null}); };
   days.forEach(d=>{ const F=dayTags(d).F; if(F.hol) add('hol:'+HOLI[d][0],HOLI[d][0],d); if(F.hol) add('hol','Any public holiday / festival',d); if(F.eve) add('eve','Evening before a holiday (the day before)',d); if(F.after) add('after','Day after a holiday',d);
     ['school','exams','ramadan','gulf'].forEach(k=>{ if(F[k]) add(k,(CAL_KINDS.find(x=>x[0]===k)||[0,k])[1],d); }); });
   Object.entries(CAL).forEach(([id,e])=>{ if(!e||e.off||e.kind!=='pay'||!e.d0||id.startsWith('app:')) return; for(let d=e.d0; d<=(e.d1||e.d0); d=addDays(d,1)) if(days.includes(d)) add('pay','Pension / salary released',d); });   /* v388 */
@@ -3879,7 +3880,7 @@ function chMix(D){ const hr={}, ses={L:{},E:{}}, ab={}; D.forEach(d=>{ const x=d
    their last 4 same weekdays; the median ratio at weight w moves today's lunch / evening shares (they still add up to 1). */
 let FC_KCH={on:1,w:0.5,min:3,kinds:'pay'};   /* v372 replay: salary days channel split miss 21.9 -> 21.0%; holidays no gain -> salary days only */ const KCHC={};
 function chKind(day){ if(!FC_KCH.on) return null; const K=fcKind(day); if(!K||!FC_KCH.kinds.split(',').includes(K)) return null; const ck=day+'|'+FC_KCH.w+'|'+FC_KCH.min+'|'+FC_KCH.kinds; if(KCHC[ck]) return KCHC[ck];
-  const dw=d=>new Date(d+'T12:00:00').getDay(), past=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&nrev(d)>0).sort();
+  const dw=d=>new Date(d+'T12:00:00').getDay(), past=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&cnrev(d)>0).sort();
   const sh=d=>{ const x=dgDay(d); if(!x) return null; const o={}; for(const ss of ['L','E']){ let t=0; CHF_CH.forEach(([c])=>t+=((x.b[ss+c]||[0])[0])); if(t<500) return null; o[ss]={}; CHF_CH.forEach(([c])=>o[ss][c]=((x.b[ss+c]||[0])[0])/t); } return o; };
   const R={L:{},E:{}}; let n=0;
   past.filter(d=>fcKind(d)===K).forEach(d=>{ const a=sh(d); if(!a) return; const pr=past.filter(k=>k<d&&dw(k)===dw(d)&&!fcKind(k)).slice(-4).map(sh).filter(Boolean); if(pr.length<2) return; n++;
@@ -3889,7 +3890,7 @@ function chKind(day){ if(!FC_KCH.on) return null; const K=fcKind(day); if(!K||!F
   return KCHC[ck]={K,n,r}; }
 function chAdj(sh,ss,kc){ if(!kc) return sh; const o={}; let t=0; CHF_CH.forEach(([c])=>{ o[c]=(sh[c]||0)*kc.r[ss][c]; t+=o[c]; }); if(t>0) CHF_CH.forEach(([c])=>o[c]/=t); return o; }
 let CHB={k:'',r:null};
-function chBack(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), T=all.slice(-28); if(T.length<10) return null;
+function chBack(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(), T=all.slice(-28); if(T.length<10) return null;
   const k=T[T.length-1]+'|'+all.length+'|'+Object.keys(LARGE).length; if(CHB.k===k) return CHB.r;
   const E={}, add=(c,p,a,q)=>{ const e=E[c]=E[c]||[0,0,0,0]; e[0]+=Math.abs(p-a); e[1]+=a; e[2]+=Math.abs(q-a); e[3]+=p-a; }; let n=0, dT=[0,0];
   T.forEach(d=>{ const x=dgDay(d), D=tmDow(d,4); if(!x||D.length<3) return; let M=null; try{ M=fcModel(d); }catch(e){} if(!M||!M.plan) return; const mx=chMix(D);
@@ -3899,7 +3900,7 @@ function chBack(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>
   if(n<10) return CHB={k,r:null}, null;
   return (CHB={k,r:{n,E,day:dT[1]?dT[0]/dT[1]:null,from:T[0],to:T[T.length-1]}}).r; }
 function chFc(){ if(DAY!==bizToday()) return ''; const F=fcToday(); if(!F||!F.rest) return ''; const D=tmDow(DAY,4); if(D.length<3) return '';
-  const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort().slice(-28), need=[...new Set(D.concat(all,...all.map(d=>tmDow(d,4))))].filter(d=>CACHE[d]===undefined);
+  const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort().slice(-28), need=[...new Set(D.concat(all,...all.map(d=>tmDow(d,4))))].filter(d=>CACHE[d]===undefined);
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide"><h2>Rest of today by channel</h2><p class="note">Loading ${need.length} past days of bills… (once; kept on this device)</p></div>`; }
   const mx0=chMix(D), kcx=chKind(DAY), mx=Object.assign({},mx0,{at:i=>chAdj(mx0.at(i),i<CHF_L?'L':'E',kcx)}), now=dgDay(DAY)||{b:{}}, nowH=F.nowH, frac=(new Date(NOW).getMinutes())/60;
   const R={}; F.rest.forEach((v,i)=>{ if(!(v>0)) return; const ss=i<CHF_L?'L':'E', sh=mx.at(i); CHF_CH.forEach(([c])=>R[ss+c]=(R[ss+c]||0)+v*sh[c]); });
@@ -3936,7 +3937,7 @@ function daAgg(days){ const it={}, bl={}; days.forEach(d=>{ const x=dgDay(d); if
   return {it,bl,n:days.length||1}; }
 function daPrice(n,days){ const m={}; days.forEach(d=>{ const x=dgDay(d); if(!x) return; Object.entries(x.pr).forEach(([pk,mm])=>{ if(pk.slice(0,pk.lastIndexOf('|'))!==n) return; Object.entries(mm).forEach(([p,q])=>m[p]=(m[p]||0)+q); }); });
   const e=Object.entries(m).sort((a,b)=>b[1]-a[1]); return e.length?+e[0][0]:null; }
-function dishPage(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(), days=all.slice(-DA.n), pdays=all.slice(-2*DA.n,-DA.n);
+function dishPage(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(), days=all.slice(-DA.n), pdays=all.slice(-2*DA.n,-DA.n);
   if(!days.length) return '<div class="card wide"><h2>Dish analysis</h2><p class="note">No finished days yet.</p></div>';
   const need=days.concat(pdays).filter(d=>CACHE[d]===undefined);
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide"><h2>Dish analysis</h2><p class="note">Loading ${need.length} days of bills… (once; kept on this device)</p></div>`; }
@@ -4002,7 +4003,7 @@ function ofRaw(d,id){ const x=dgDay(d); if(!x) return null; const k=OF.ses+(OF.c
   const m=id==='x:bills'?x.b:id==='x:disc'?x.dc:id[0]==='g'?(x.g[id.slice(2)]||{}):(x.ic[id.slice(2)]||{}); return m[k]||[0,0]; }
 function ofVal(d,id){ const r=ofRaw(d,id); if(!r) return null; if(id==='x:bills') return r[1]; if(id==='x:disc') return r[0];
   if(OF.m==='v') return r[0]; if(OF.m==='p'){ const b=ofRaw(d,'x:bills'); return b&&b[1]?100*r[1]/b[1]:null; } return r[1]; }
-function ofRange(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(); if(!all.length) return null;
+function ofRange(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(); if(!all.length) return null;
   const last=all[all.length-1]; let a=OF.a&&OF.a<=last?OF.a:'', b=a?(OF.b&&OF.b>=a?OF.b:last):'';
   const from=a?dgAdd(a,-OF.pad):dgAdd(last,-27), to=a?(dgAdd(b,OF.pad)<last?dgAdd(b,OF.pad):last):last;
   return {all,last,a,b,show:all.filter(d=>d>=from&&d<=to),need:all.filter(d=>d>=dgAdd(from,-14)&&d<=to)}; }
@@ -4037,7 +4038,7 @@ function ofCard(){ const R=ofRange(); if(!R) return '';
   const avg=a=>{ const z=a.filter(v=>v!=null); return z.length?z.reduce((x,y)=>x+y,0)/z.length:null; };
   let tab='';
   if(R.a){ const od=R.all.filter(d=>inOf(d)), after=R.all.filter(d=>d>R.b).slice(0,Math.min(14,Math.max(7,od.length)));
-    const before=id=>avg(od.map(d=>avg([7,14].map(k=>dgAdd(d,-k)).filter(x=>!inOf(x)&&INDEX[x]&&nrev(x)>0).map(x=>ofVal(x,id)))));
+    const before=id=>avg(od.map(d=>avg([7,14].map(k=>dgAdd(d,-k)).filter(x=>!inOf(x)&&INDEX[x]&&cnrev(x)>0).map(x=>ofVal(x,id)))));
     const pc=(x,b)=>x==null||!b?'':`<small class="${x<b*.97?'dn':x>b*1.03?'up':''}">${x>=b?'+':''}${Math.round((x/b-1)*100)}%</small>`;
     const ids=S.concat(S.includes('x:bills')?[]:['x:bills']);
     tab=`<div class="scroll"><table class="datab oftab"><tr><th>A day</th><th class="r">Before<small>same weekdays 1–2 weeks earlier</small></th><th class="r">During offer<small>${od.length} day${od.length===1?'':'s'}${R.b===R.last&&!OF.b?' · still running':''}</small></th><th class="r">After<small>${after.length?after.length+' days':'not yet'}</small></th></tr>
@@ -4087,7 +4088,7 @@ const puKind=k=>((LAB_KINDS.find(x=>x[0]===k)||[0,k])[1]);
 const puName=tg=>!tg?'—':tg[0]==='g'?tcase(tg.slice(2))+' (group)':tcase(tg.slice(2));
 const puCh=c=>c==='all'||!c?'All channels':((DA_CH.find(x=>x[0]===c)||[0,c])[1]);
 function pushList(){ const lo=dgAdd(bizToday(),-90); return Object.entries(EVENTS||{}).filter(([,e])=>e&&e.push&&e.d&&e.tg&&(e.d1||e.d)>=lo).map(([id,e])=>Object.assign({id},e)).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.at||0)-(a.at||0)); }
-function puDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(); }
+function puDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(); }
 function puVal(d,tg,ch){ const x=dgDay(d); if(!x) return null; const k='T'+(ch&&ch!=='all'?ch:'all'), nm=tg.slice(2);
   const m=tg[0]==='g'?(x.gt[nm]||x.gi[nm]||{}):(x.ic[nm]||{}), r=m[k]||[0,0];
   return {q:r[1],v:r[0],b:(x.b[k]||[0,0])[1],ball:(x.b.Tall||[0,0])[1]}; }
@@ -4164,7 +4165,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.
     MODE='day'; TAB='dish'; renderNow(); window.scrollTo(0,0); setTimeout(()=>{ const c=document.querySelector('.ofc'); if(c) c.scrollIntoView({block:'start'}); },60); } });
 function tmDishes(){ if(DAY!==bizToday()) return ''; const t=dgAdd(DAY,1), D=tmDow(t,6); if(D.length<3) return '';
   const need=D.filter(d=>CACHE[d]===undefined); if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide"><h2>Tomorrow's dishes</h2><p class="note">Loading ${need.length} past ${rpWd(t)}s…</p></div>`; }
-  let F=null; try{ F=fcModel(t); }catch(e){} const lvl=D.reduce((a,d)=>a+nrev(d),0)/D.length, k=F&&F.plan&&lvl?Math.max(.8,Math.min(1.2,F.plan/lvl)):1;
+  let F=null; try{ F=fcModel(t); }catch(e){} const lvl=D.reduce((a,d)=>a+cnrev(d),0)/D.length, k=F&&F.plan&&lvl?Math.max(.8,Math.min(1.2,F.plan/lvl)):1;
   const it={}; D.forEach((d,j)=>{ const x=dgDay(d); if(!x) return; Object.entries(x.ic).forEach(([n,mm])=>{ const o=it[n]=it[n]||{n,q:Array(D.length).fill(0),L:0,T:0}; o.q[j]=(mm.Tall||[0,0])[1]; o.L+=(mm.Lall||[0,0])[1]; o.T+=(mm.Tall||[0,0])[1]; }); });
   const qt=(a,p)=>{ const s=a.slice().sort((x,y)=>x-y), i=(s.length-1)*p, lo=Math.floor(i); return s[lo]+(s[Math.min(s.length-1,lo+1)]-s[lo])*(i-lo); };
   const rows=Object.values(it).filter(o=>o.T/D.length>=1&&!/WATER|PEPSI|7UP|COLA|SODA|\d+\s*ML|LTR|TEA\b|COFFEE/.test(o.n)).map(o=>Object.assign(o,{md:qt(o.q,.5)*k,lo:qt(o.q,.25)*k,hi:qt(o.q,.75)*k,ls:o.T?o.L/o.T:0,z:sizeOf(o.n)}))
@@ -4201,7 +4202,7 @@ function similarDays(n){
   const dow=new Date(DAY+'T12:00:00').getDay(), shapeA=H.slice(0,h), sA=shapeA.reduce((a,b)=>a+b,0)||1;
   return Object.keys(INDEX).filter(d=>d!==DAY&&d<bizToday()&&INDEX[d].hours&&INDEX[d].rev>0).map(d=>{ const B=INDEX[d].hours, cum=cumTill(B,nowMin); const shapeB=B.slice(0,h), sB=shapeB.reduce((a,b)=>a+b,0)||1;
       const shape=shapeA.reduce((n,v,i)=>n+Math.abs(v/sA-(shapeB[i]||0)/sB),0)/2; const money=Math.abs(cum-mine)/Math.max(mine,cum,1);
-      return {d,cum,total:nrev(d),score:money+0.6*shape+(new Date(d+'T12:00:00').getDay()===dow?0:0.12)}; })
+      return {d,cum,total:cnrev(d),score:money+0.6*shape+(new Date(d+'T12:00:00').getDay()===dow?0:0.12)}; })
     .sort((a,b)=>a.score-b.score).slice(0,n||3);
 }
 /* ============================================================
@@ -5108,9 +5109,9 @@ function fcModelRaw(day,variant){ const k=day+'|'+(variant||FC_BEST||'trim'); if
 const FC_SELF={n:10,lo:0.8,hi:1.25,skip:1,mid:0}; let FC_TREND={w:0.25,cap:0.15};   /* v345: holidays ±1 day and school breaks left out of the self-correction (Onam was copied into early September); growth at a quarter weight (it sat at its +15% cap for 58 days) */
 const fcSpecial=d=>{ for(const k of ['school','gulf','ramadan','exams']) if(k!=='gulf'&&(LAB_SPANS[k]||[]).some(([a,b])=>d>=addDays(a,-1)&&d<=addDays(b,3))) return true; return !!(HOLI[d]||HOLI[addDays(d,-1)]||HOLI[addDays(d,1)]); };   /* holidays ±1 day and school / Ramadan breaks (+3 days after) */
 function fcModelC(day,variant){ const M=fcModelRaw(day,variant); if(!M) return M;
-  const P=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].hours&&INDEX[d].rev>0).sort().slice(-FC_SELF.n).map(d=>[d,fcModelRaw(d,variant)]).filter(([d,m])=>m&&m.plan>0&&m.cal===1&&nrev(d)>0&&!(FC_SELF.skip&&fcSpecial(d))&&!(FC_SELF.mid&&(+d.slice(8)>=22||+d.slice(8)<=4)));
+  const P=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].hours&&INDEX[d].rev>0).sort().slice(-FC_SELF.n).map(d=>[d,fcModelRaw(d,variant)]).filter(([d,m])=>m&&m.plan>0&&m.cal===1&&cnrev(d)>0&&!(FC_SELF.skip&&fcSpecial(d))&&!(FC_SELF.mid&&(+d.slice(8)>=22||+d.slice(8)<=4)));
   if(P.length<6) return Object.assign({},M,{self:1,selfN:P.length});
-  const r=P.map(([d,m])=>nrev(d)/m.plan).sort((a,b)=>a-b), n=r.length, md=n%2?r[(n-1)/2]:(r[n/2-1]+r[n/2])/2, k=Math.min(FC_SELF.hi,Math.max(FC_SELF.lo,md));
+  const r=P.map(([d,m])=>cnrev(d)/m.plan).sort((a,b)=>a-b), n=r.length, md=n%2?r[(n-1)/2]:(r[n/2-1]+r[n/2])/2, k=Math.min(FC_SELF.hi,Math.max(FC_SELF.lo,md));
   return Object.assign({},M,{self:k,selfN:n,raw:M.plan,f:M.f*k,plan:M.plan*k}); }
 /* v346: TYPE-OF-DAY CORRECTION. After the self-correction, the plan is nudged by how the (self-corrected) forecast did on the
    last n days of the same kind: same weekday (Saturdays ran high) and the same part of the month (salary days 29th–4th ran
@@ -5119,11 +5120,11 @@ function fcModelC(day,variant){ const M=fcModelRaw(day,variant); if(!M) return M
 let FC_SEG={wd:0,mp:0.5,n:6};   /* v346: part of month at half weight; weekday correction tested and rejected (Saturdays have no steady bias) */ const FC_SC={};
 let FC_MOM={b:0,n:1}; let FC_SHP={n:6,mix:0.6,k:0.1};   /* v351: hour shape = 40% same weekday + 60% last 14 days (replay: hours ±40.4 → ±38.9%, next 2 h ±28.3 → ±26.5%, 5 pm 11.4 → 10.8%) */   /* v351 test: momentum from the last n finished days (real ÷ forecast) */
 function fcModelS(day,variant){ const M=fcModelC(day,variant); if(!M||!(FC_SEG.wd||FC_SEG.mp||FC_MOM.b)) return M; const ck=day+'|'+(variant||FC_BEST||'trim')+'|'+FC_SEG.wd+'|'+FC_SEG.mp+'|'+FC_SEG.n+'|'+FC_MOM.b+'|'+FC_MOM.n;
-  let S=day<bizToday()?FC_SC[ck]:null; if(!S){ const all=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].hours&&INDEX[d].rev>0&&nrev(d)>0&&!fcSpecial(d)).sort(), dw=new Date(day+'T12:00:00').getDay(), dm=+day.slice(8);
+  let S=day<bizToday()?FC_SC[ck]:null; if(!S){ const all=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].hours&&INDEX[d].rev>0&&cnrev(d)>0&&!fcSpecial(d)).sort(), dw=new Date(day+'T12:00:00').getDay(), dm=+day.slice(8);
     const part=x=>{ const n=+x.slice(8); return n>=FC_MONTH.t0||n<=FC_MONTH.t1?'pay':n>=FC_MONTH.d0&&n<=FC_MONTH.d1?'dip':'mid'; }, pd=part(day);
-    const k=L=>{ const r=L.slice(-FC_SEG.n).map(x=>{ const m=fcModelC(x,variant); return m&&m.plan>0?nrev(x)/m.plan:null; }).filter(v=>v!=null).sort((a,b)=>a-b); if(r.length<3) return 1; const n=r.length; return n%2?r[(n-1)/2]:(r[n/2-1]+r[n/2])/2; };
+    const k=L=>{ const r=L.slice(-FC_SEG.n).map(x=>{ const m=fcModelC(x,variant); return m&&m.plan>0?cnrev(x)/m.plan:null; }).filter(v=>v!=null).sort((a,b)=>a-b); if(r.length<3) return 1; const n=r.length; return n%2?r[(n-1)/2]:(r[n/2-1]+r[n/2])/2; };
     const kw=FC_SEG.wd?k(all.filter(x=>new Date(x+'T12:00:00').getDay()===dw)):1, km=FC_SEG.mp&&pd!=='mid'?k(all.filter(x=>part(x)===pd)):1;
-    let kmo=1; if(FC_MOM.b){ const L=all.slice(-FC_MOM.n).map(x=>{ const m=fcModelC(x,variant); return m&&m.plan>0?nrev(x)/m.plan:null; }).filter(v=>v!=null); if(L.length) kmo=Math.min(1.3,Math.max(0.75,L.reduce((a,b)=>a+b,0)/L.length)); }
+    let kmo=1; if(FC_MOM.b){ const L=all.slice(-FC_MOM.n).map(x=>{ const m=fcModelC(x,variant); return m&&m.plan>0?cnrev(x)/m.plan:null; }).filter(v=>v!=null); if(L.length) kmo=Math.min(1.3,Math.max(0.75,L.reduce((a,b)=>a+b,0)/L.length)); }
     const f=Math.min(1.2,Math.max(0.85,(1+(kw-1)*FC_SEG.wd)*(1+(km-1)*FC_SEG.mp)*(1+(kmo-1)*FC_MOM.b))); S={kw,km,kmo,pd,f}; if(day<bizToday()) FC_SC[ck]=S; }
   if(S.f===1) return Object.assign({},M,{seg:S}); return Object.assign({},M,{seg:S,f:M.f*S.f,plan:M.plan*S.f}); }
 /* v348: HOLIDAYS BY SHAPE (Majid: a single mid-week holiday is no big deal, a holiday touching a weekend matters, long festival
@@ -5197,7 +5198,7 @@ function fcModel0(day,variant){
   if(inPay(day)){ const ratio0=d=>{ const dw=new Date(d+'T12:00:00').getDay(), pr=days.filter(k=>k<d&&new Date(k+'T12:00:00').getDay()===dw).slice(-4); return pr.length>=2?fcRev(d)/mean(pr):null; };
     const a=days.filter(inPay).map(ratio0).filter(Boolean), b=days.slice(-60).filter(d=>!inPay(d)).map(ratio0).filter(Boolean);
     if(a.length>=3&&b.length){ pay=(a.reduce((x,y)=>x+y,0)/a.length)/(b.reduce((x,y)=>x+y,0)/b.length); } }
-  let cal=1, why=''; const hol=HOLI[day]; if(FC_HOL.on&&!ownPast){ cal=HK.x; why=HK.lab; } else if(hol){ cal=hol[1]; why=hol[0]; const past=Object.keys(HOLI).filter(k=>k<day&&INDEX[k]&&HOLI[k][0]===hol[0]); if(past.length){ const own=past.map(k=>{ const dw=new Date(k+'T12:00:00').getDay(); const s2=days.filter(d=>d<k&&new Date(d+'T12:00:00').getDay()===dw).slice(-6); return s2.length>=2?nrev(k)/mean(s2):null; }).filter(Boolean); if(own.length) cal=own.reduce((a,b)=>a+b,0)/own.length; } }
+  let cal=1, why=''; const hol=HOLI[day]; if(FC_HOL.on&&!ownPast){ cal=HK.x; why=HK.lab; } else if(hol){ cal=hol[1]; why=hol[0]; const past=Object.keys(HOLI).filter(k=>k<day&&INDEX[k]&&HOLI[k][0]===hol[0]); if(past.length){ const own=past.map(k=>{ const dw=new Date(k+'T12:00:00').getDay(); const s2=days.filter(d=>d<k&&new Date(d+'T12:00:00').getDay()===dw).slice(-6); return s2.length>=2?cnrev(k)/mean(s2):null; }).filter(Boolean); if(own.length) cal=own.reduce((a,b)=>a+b,0)/own.length; } }
   /* a holiday and a salary day do not add up: the bigger lift counts (2 Oct 2026 was both, and stacking overshot by 23%) */
   let wed=1; if(FC_WED.on&&dow===0&&inWed(day)){ const L4=same.slice(-4), sh=L4.length?L4.filter(inWed).length/L4.length:1; wed=FC_WED.mode==='flat'?1+FC_WED.w:Math.pow(1+FC_WED.w,1-sh); }
   const kshp=fcKindShape(day,days); if(kshp){ const t0=prof.reduce((a,b)=>a+b,0), p2=prof.map((v,h)=>v*kshp.m[h]), t1=p2.reduce((a,b)=>a+b,0)||1; prof=p2.map(v=>v*t0/t1); }
@@ -5268,7 +5269,7 @@ async function trfHist(host){ let box; if(host){ box=host; } else { const old=do
       <div class="chips">${names.map((n,i)=>`<button class="chip${n===rn?' on':''}" data-trh="${i}">${esc(n)}</button>`).join('')}</div>
       <div class="scroll"><table class="trh"><tr><th>Day</th><th class="r">Sales</th>${hrs.map(h=>`<th class="r">${+h}</th>`).join('')}</tr>
       <tr class="avg"><td><b>Usual</b></td><td></td>${hrs.map(h=>{ const v=avg(h); return `<td class="r ${cls(v)}">${v==null?'':trip?Math.round(avg(h,'now')):v}</td>`; }).join('')}</tr>
-      ${days.map(d=>`<tr><td><a href="#" data-day="${d}">${esc(rpName(d))}</a></td><td class="r">${INDEX[d]&&nrev(d)?kfmt(nrev(d)):''}</td>${hrs.map(h=>{ const x=get(d,h); return `<td class="r ${cls(x&&x.delay)}" title="${x?x.now+' min (normally '+x.free+', +'+x.delay+')':''}">${x?(trip?x.now:x.delay):''}</td>`; }).join('')}</tr>`).join('')}</table></div>
+      ${days.map(d=>`<tr><td><a href="#" data-day="${d}">${esc(rpName(d))}</a></td><td class="r">${INDEX[d]&&cnrev(d)?kfmt(cnrev(d)):''}</td>${hrs.map(h=>{ const x=get(d,h); return `<td class="r ${cls(x&&x.delay)}" title="${x?x.now+' min (normally '+x.free+', +'+x.delay+')':''}">${x?(trip?x.now:x.delay):''}</td>`; }).join('')}</tr>`).join('')}</table></div>
       <p class="note">${trip?'Colour still shows the extra: ':''}Green under 4 min · amber 4–9 · red 10+ extra minutes. Hours are clock hours (0 = midnight, counted on the day before). Blank = app was closed that hour.</p>`;
     { const x0=box.querySelector('.x'); if(x0) x0.onclick=()=>box.remove(); } $$('[data-trh]',box).forEach(x=>x.onclick=()=>{ TRH.route=+x.dataset.trh; draw(); }); $$('[data-trs]',box).forEach(x=>x.onclick=()=>{ TRH.show=x.dataset.trs; draw(); }); $$('[data-trspan]',box).forEach(x=>x.onclick=()=>{ TRH.span=x.dataset.trspan; draw(); });
     $$('[data-day]',box).forEach(a=>a.onclick=e=>{ e.preventDefault(); box.remove(); MODE='day'; TAB='sales'; setDay(a.dataset.day); render(); }); };
@@ -5425,16 +5426,16 @@ function fcBacktest(){
   if(window.__PERF) window.__PERF.bt=(window.__PERF.bt||0)+1; FC_GEN++; FC_MC={}; FC_RC={}; FC_HC={}; for(const k in FC_SC) delete FC_SC[k];
   const days=Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].hours&&INDEX[d].rev>0).sort().slice(-28);
   const out={};
-  Object.keys(FC_VARIANTS).forEach(v=>{ let e=0,b=0,n=0; days.forEach(d=>{ const M=fcModel(d,v); if(!M) return; const act=nrev(d)||1; e+=Math.abs(M.plan-act)/act; b+=(M.plan-act)/act; n++; }); out[v]={mape:n?100*e/n:null,bias:n?100*b/n:null,n}; });
+  Object.keys(FC_VARIANTS).forEach(v=>{ let e=0,b=0,n=0; days.forEach(d=>{ const M=fcModel(d,v); if(!M) return; const act=cnrev(d)||1; e+=Math.abs(M.plan-act)/act; b+=(M.plan-act)/act; n++; }); out[v]={mape:n?100*e/n:null,bias:n?100*b/n:null,n}; });
   const best=Object.keys(out).filter(v=>out[v].n>=5).sort((a,b)=>out[a].mape-out[b].mape)[0]||'trim';
   /* Majid's call: the base is always the weighted average (last week counts most); the others stay as a yardstick */
   out.lowest=best; FC_BEST='decay';
   /* live correction: score every way at every hour from noon to 9 pm on every one of those days */
-  const lm={}; FC_MODES.forEach(m=>lm[m]={e:0,n:0}); days.forEach(d=>{ const H=INDEX[d].hours, act=nrev(d); if(!act) return; for(let h=7;h<=16;h++){ const Hh=H.map((v,i)=>i<h?v:0); FC_MODES.forEach(m=>{ const G=fcLive(d,Hh,h,0,0,m); if(G){ lm[m].e+=Math.abs(G.total-act)/act; lm[m].n++; } }); } });
+  const lm={}; FC_MODES.forEach(m=>lm[m]={e:0,n:0}); days.forEach(d=>{ const H=INDEX[d].hours, act=cnrev(d); if(!act) return; for(let h=7;h<=16;h++){ const Hh=H.map((v,i)=>i<h?v:0); FC_MODES.forEach(m=>{ const G=fcLive(d,Hh,h,0,0,m); if(G){ lm[m].e+=Math.abs(G.total-act)/act; lm[m].n++; } }); } });
   FC_MODES.forEach(m=>{ out['live_'+m]=lm[m].n?100*lm[m].e/lm[m].n:null; });
   /* the Oct 2026 replay: whole-day pace at a quarter beat the others on unseen days - fixed, the rest shown as a yardstick */
   FC_MODE='day'; out.mode=FC_MODE;
-  let e4=0,n4=0,eh=0,nh=0; days.forEach(d=>{ const H=INDEX[d].hours, cut=h=>H.map((v,i)=>i<h?v:0); const F=fcLive(d,cut(11),11,0); if(!F) return; e4+=Math.abs(F.total-nrev(d))/Math.max(1,nrev(d))+0*INDEX[d].rev; n4++;
+  let e4=0,n4=0,eh=0,nh=0; days.forEach(d=>{ const H=INDEX[d].hours, cut=h=>H.map((v,i)=>i<h?v:0); const F=fcLive(d,cut(11),11,0); if(!F) return; e4+=Math.abs(F.total-cnrev(d))/Math.max(1,cnrev(d))+0*INDEX[d].rev; n4++;
     for(let h=4;h<18;h++){ const G=fcLive(d,cut(h),h,0); if(G&&H[h+1]>200){ eh+=Math.abs(G.next-H[h+1])/H[h+1]; nh++; } } });
   out.best=FC_BEST; out.at4pm=n4?100*e4/n4:null; out.nextHour=nh?100*eh/nh:null; out.days=days.length;
   out.sig=sig; FC_KEEP=FC_BT=out; return out;
@@ -5468,10 +5469,10 @@ function igAdstock(lam){ const V=igViews(); if(!V) return null; if(IGC.ad[lam]) 
   for(let d=days[0]; d<=bizToday(); d=addDays(d,1)){ a=(V[d]||0)+lam*a; A[d]=a; } IGC.ad[lam]=A; return A; }
 function igFeat(d){ if(!INSTA) return 0; const lam=0.5, A=igAdstock(lam);   /* fixed carry-over for the forecast: choosing it from all history would peek at the future */ if(!A) return 0; const v=A[addDays(d,-1)]; if(v==null) return 0; return Math.log(1+v/1000); }   /* fixed scale (per 1,000 views): a scale from all history would let the replay peek at future posts */
 function igStudy(){ if(!INSTA||!INSTA.posts||!INSTA.posts.length) return null; if(IGC.study&&IGC.sat===INSTA.at&&IGC.sk===Object.keys(INDEX).length) return IGC.study;
-  const all=labDays().filter(d=>!oneOff(d)); const base=d=>{ const w=new Date(d+'T12:00:00').getDay(), L=all.filter(x=>x<d&&new Date(x+'T12:00:00').getDay()===w).slice(-4); return L.length>=3?mean(L.map(nrev)):null; };
+  const all=labDays().filter(d=>!oneOff(d)); const base=d=>{ const w=new Date(d+'T12:00:00').getDay(), L=all.filter(x=>x<d&&new Date(x+'T12:00:00').getDay()===w).slice(-4); return L.length>=3?mean(L.map(cnrev)):null; };
   /* short term */
   const short=IG_L.map(lam=>{ const A=igAdstock(lam); if(!A) return null; const med=1000, X=[],Y=[];
-    all.forEach(d=>{ const b=base(d), a=A[addDays(d,-1)]; if(b&&a!=null){ X.push(Math.log(1+a/med)); Y.push(Math.log(nrev(d)/b)); } }); const c=corr(X,Y); return Object.assign(c,{lam,med}); }).filter(Boolean);
+    all.forEach(d=>{ const b=base(d), a=A[addDays(d,-1)]; if(b&&a!=null){ X.push(Math.log(1+a/med)); Y.push(Math.log(cnrev(d)/b)); } }); const c=corr(X,Y); return Object.assign(c,{lam,med}); }).filter(Boolean);
   const bs=short.filter(c=>c.r!=null).sort((a,b)=>b.r-a.r)[0]||null; if(bs){ IGC.lam=bs.lam; IGC.med=bs.med; }
   /* long term, by week */
   const W=weeksData(60).filter(w=>!w.part), V=igViews(); const wk={}; Object.entries(V).forEach(([d,v])=>{ const t=new Date(d+'T12:00:00'), m=new Date(t); m.setDate(t.getDate()-((t.getDay()+6)%7)); const k=ymd(m); wk[k]=(wk[k]||0)+v; });
@@ -5548,18 +5549,18 @@ function changePts(V,maxK){ const sd=a=>{ const m=mean(a); return Math.sqrt(a.re
 function growWeeks(){ const W=weeksData(60).filter(w=>!w.part); const cps=changePts(W.map(w=>w.avg),3).map(c=>Object.assign(c,{wk:W[c.k].k})); return {W,cps}; }
 /* the two spans to compare: around the chosen step, else the last 4 full weeks vs the 4 before */
 function growSpans(G){ const W=G.W; let i=GROW.sel!=null&&G.cps[GROW.sel]?G.cps[GROW.sel].k:(G.cps.length?G.cps[G.cps.length-1].k:Math.max(4,W.length-4));
-  const A=W.slice(Math.max(0,i-4),i), B=W.slice(i,i+4); const days=L=>{ if(!L.length) return []; const a=L[0].k, b=addDays(L[L.length-1].k,6); return Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<bizToday()&&nrev(d)>0&&!oneOff(d)).sort(); };
+  const A=W.slice(Math.max(0,i-4),i), B=W.slice(i,i+4); const days=L=>{ if(!L.length) return []; const a=L[0].k, b=addDays(L[L.length-1].k,6); return Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<bizToday()&&cnrev(d)>0&&!oneOff(d)).sort(); };
   return {A:days(A),B:days(B),la:A.length?A[0].k+' → '+addDays(A[A.length-1].k,6):'',lb:B.length?B[0].k+' → '+addDays(B[B.length-1].k,6):''}; }
 async function growLoad(keyDays){ GROW.busy=true; render(); for(const d of keyDays){ if(!CACHE[d]) await loadDay(d); } GROW.busy=false; render(); }
 function growSplit(days){ const n=days.length||1, o={n:days.length,sales:0,bills:0,kind:{},part:{},wd:{},cat:{},item:{}};
   days.forEach(d=>{ const doc=CACHE[d]; if(!doc||!doc.records) return; Object.values(doc.records).forEach(r=>{ if(!isSale(r)||isLarge(r,d)) return; const v=saleV(r); o.sales+=v; o.bills++; o.kind[r.kind]=(o.kind[r.kind]||0)+v;
       const hh=+(String(r.createdAt||'').slice(11,13)), pt=hh>=11&&hh<16?'Lunch 11–4':hh>=16||hh<5?'Evening 4–close':'Morning'; o.part[pt]=(o.part[pt]||0)+v;
       (r.items||[]).forEach(it=>{ const a=it.a||0, c=catOf(it.n); o.cat[c]=(o.cat[c]||0)+a; o.item[it.n]=(o.item[it.n]||0)+a; }); });
-    const w=rpWd(d); o.wd[w]=o.wd[w]||{v:0,n:0}; o.wd[w].v+=nrev(d); o.wd[w].n++; });
+    const w=rpWd(d); o.wd[w]=o.wd[w]||{v:0,n:0}; o.wd[w].v+=cnrev(d); o.wd[w].n++; });
   const per=x=>{ const r={}; Object.keys(x).forEach(k=>r[k]=x[k]/n); return r; }; return {n:o.n,sales:o.sales/n,bills:o.bills/n,avg:o.bills?o.sales/o.bills:0,kind:per(o.kind),part:per(o.part),cat:per(o.cat),item:per(o.item),wd:o.wd}; }
 /* an event's effect: 14 days after vs 14 before, weekday by weekday; noise = the same number at every other date */
 function evEffect(d){ const all=labDays().filter(x=>!oneOff(x)); const eff=at=>{ const bef=all.filter(x=>x<at&&x>=addDays(at,-14)), aft=all.filter(x=>x>=at&&x<addDays(at,14)); if(bef.length<8||aft.length<8) return null;
-    const r=[]; for(let w=0;w<7;w++){ const b=bef.filter(x=>new Date(x+'T12:00:00').getDay()===w).map(nrev), a=aft.filter(x=>new Date(x+'T12:00:00').getDay()===w).map(nrev); if(b.length&&a.length) r.push(mean(a)/mean(b)-1); } return r.length>=5?mean(r):null; };
+    const r=[]; for(let w=0;w<7;w++){ const b=bef.filter(x=>new Date(x+'T12:00:00').getDay()===w).map(cnrev), a=aft.filter(x=>new Date(x+'T12:00:00').getDay()===w).map(cnrev); if(b.length&&a.length) r.push(mean(a)/mean(b)-1); } return r.length>=5?mean(r):null; };
   const e=eff(d); if(e==null) return null; const ref=all.filter(x=>Math.abs((new Date(x)-new Date(d))/864e5)>21).map(eff).filter(v=>v!=null); const sd=ref.length>=5?Math.sqrt(ref.reduce((a,v)=>a+v*v,0)/ref.length):null;
   return {e,sd,z:sd?e/sd:null,n:ref.length}; }
 function growthPage(){ const G=growWeeks(), W=G.W; if(W.length<6) return `<div class="card wide"><h2>Why we grew</h2><p class="note">Needs about 6 full weeks of history; ${W.length} so far.</p></div>`;
@@ -5716,21 +5717,21 @@ const tmSave=()=>{ try{ localStorage.setItem('hayat-tmr',JSON.stringify(TMR)); }
 function qtl(a,p){ if(!a.length) return 0; const b=a.slice().sort((x,y)=>x-y), i=(b.length-1)*p, lo=Math.floor(i), hi=Math.ceil(i); return b[lo]+(b[hi]-b[lo])*(i-lo); }
 function dstats(a){ const n=a.length; if(!n) return null; const mean=a.reduce((x,y)=>x+y,0)/n, sd=n>1?Math.sqrt(a.reduce((x,y)=>x+(y-mean)**2,0)/(n-1)):0;
   return {n,med:qtl(a,.5),mean,sd,cv:mean?sd/mean:0,p25:qtl(a,.25),p75:qtl(a,.75),min:Math.min(...a),max:Math.max(...a)}; }
-const tmOK=d=>INDEX[d]&&INDEX[d].hours&&nrev(d)>0&&!oneOff(d);
+const tmOK=d=>INDEX[d]&&INDEX[d].hours&&cnrev(d)>0&&!oneOff(d);
 function tmMatch(A,hc,d){ const B=fcHours(d); let a=0,b=0,ce=0,cn=0; for(let i=0;i<hc;i++){ a+=A[i]||0; b+=B[i]||0; if((A[i]||0)>0||(B[i]||0)>0){ ce+=Math.abs(b-a); cn++; } }
   if(!(a>0)) return 0; const ms=Math.max(0,1-Math.abs((b-a)/a)/0.5), hs=cn?Math.max(0,1-(ce/cn)/(0.3*a)):0; return 0.5*ms+0.5*hs; }
 function tmKeep(f,base,d){ const w=new Date(d+'T12:00:00').getDay(), bw=new Date(base+'T12:00:00').getDay(); if(f==='all') return true; if(f==='dow') return w===bw;
   const SK=['pay','monthend','hol','eve','after','longwk','ramadan','school','exams','gulf'], me=dayTags(base).F, x=dayTags(d).F; return w===bw&&SK.every(k=>!!me[k]===!!x[k]); }
 /* A: days like `base` (hours A up to hc), before `upto`, whose next day is also before `upto` */
 function tmLike(base,A,hc,upto,f,n){ return Object.keys(INDEX).filter(d=>d<base&&addDays(d,1)<upto&&tmOK(d)&&tmOK(addDays(d,1))&&tmKeep(f,base,d))
-    .map(d=>({d,nd:addDays(d,1),m:tmMatch(A,hc,d),v:nrev(d),nv:nrev(addDays(d,1))})).sort((a,b)=>b.m-a.m).slice(0,n); }
+    .map(d=>({d,nd:addDays(d,1),m:tmMatch(A,hc,d),v:cnrev(d),nv:cnrev(addDays(d,1))})).sort((a,b)=>b.m-a.m).slice(0,n); }
 function tmDow(t,n){ const w=new Date(t+'T12:00:00').getDay(); return Object.keys(INDEX).filter(d=>d<t&&d<bizToday()&&tmOK(d)&&new Date(d+'T12:00:00').getDay()===w).sort().slice(-n); }
 let TM_BT=null;
 function tmBacktest(){ if(TM_BT&&TM_BT.k===TMR.f+'|'+TMR.n+'|'+Object.keys(INDEX).length) return TM_BT;
   const days=Object.keys(INDEX).filter(d=>d<bizToday()&&tmOK(d)).sort().slice(-30), R={A:[],B4:[],B8:[],C:[]};
-  days.forEach(t=>{ const y=addDays(t,-1); if(!INDEX[y]||!INDEX[y].hours) return; const act=nrev(t);
+  days.forEach(t=>{ const y=addDays(t,-1); if(!INDEX[y]||!INDEX[y].hours) return; const act=cnrev(t);
     const L=tmLike(y,fcHours(y),24,t,TMR.f,TMR.n), sA=dstats(L.map(x=>x.nv)); if(sA&&sA.n>=3) R.A.push({t,p:sA.med,lo:sA.p25,hi:sA.p75,act});
-    [[4,'B4'],[8,'B8']].forEach(([n,k])=>{ const D=tmDow(t,n), sB=dstats(D.map(nrev)); if(sB&&sB.n>=3) R[k].push({t,p:sB.med,lo:sB.p25,hi:sB.p75,act}); });
+    [[4,'B4'],[8,'B8']].forEach(([n,k])=>{ const D=tmDow(t,n), sB=dstats(D.map(cnrev)); if(sB&&sB.n>=3) R[k].push({t,p:sB.med,lo:sB.p25,hi:sB.p75,act}); });
     try{ const M=fcModel(t); if(M&&M.plan>0) R.C.push({t,p:M.plan,lo:M.plan*.75,hi:M.plan*1.25,act}); }catch(e){} });
   const sc=L=>L.length?{n:L.length,mape:L.reduce((a,x)=>a+Math.abs(x.p-x.act)/x.act,0)/L.length,bias:L.reduce((a,x)=>a+(x.p-x.act)/x.act,0)/L.length,hit:L.filter(x=>x.act>=x.lo&&x.act<=x.hi).length/L.length}:null;
   TM_BT={k:TMR.f+'|'+TMR.n+'|'+Object.keys(INDEX).length,A:sc(R.A),B4:sc(R.B4),B8:sc(R.B8),C:sc(R.C)}; return TM_BT; }
@@ -5738,8 +5739,8 @@ function tmCardBig(){ if(!INDEX||!Object.keys(INDEX).length) return '';
   const live=DAY===bizToday(), t=addDays(DAY,1), S=live?simBase():null, A=live?S.A:fcHours(DAY), hc=live?S.hc:24;
   if(!(A.slice(0,Math.max(1,hc)).reduce((a,b)=>a+(b||0),0)>0)) return `<div class="card wide tmr"><h2>Tomorrow · ${esc(rpName(t))}</h2><div class="note">Come back after the first hour of sales.</div></div>`;
   const tw=rpWd(t), L=tmLike(DAY,A,hc,live?bizToday():DAY,TMR.f,TMR.n), sA=dstats(L.map(x=>x.nv));
-  const D4=tmDow(t,4), D8=tmDow(t,8), s4=dstats(D4.map(nrev)), s8=dstats(D8.map(nrev)); let M=null; try{ M=fcModel(t); }catch(e){}
-  const act=t<bizToday()&&INDEX[t]?nrev(t):null, BT=tmBacktest();
+  const D4=tmDow(t,4), D8=tmDow(t,8), s4=dstats(D4.map(cnrev)), s8=dstats(D8.map(cnrev)); let M=null; try{ M=fcModel(t); }catch(e){}
+  const act=t<bizToday()&&INDEX[t]?cnrev(t):null, BT=tmBacktest();
   const meth=[['A','Days like today → next day',sA,BT.A],['B4','Last 4 '+tw+'s',s4,BT.B4],['B8','Last 8 '+tw+'s',s8,BT.B8],['C','App forecast',M&&M.plan>0?{n:1,med:M.plan,p25:M.plan*.75,p75:M.plan*1.25}:null,BT.C]].filter(x=>x[2]);
   const best=meth.filter(x=>x[3]&&x[3].n>=8).sort((a,b)=>a[3].mape-b[3].mape)[0];
   const pc=v=>Math.round(v*100)+'%';
@@ -5767,14 +5768,14 @@ function tdMeth(d,H,v,so,f,n){ const hc=Math.min(23,Math.floor(v/60)), frac=(v%6
   try{ const Hm=H.map((x,i)=>i<hc?x:i===hc?x*frac:0); if(d===DAY&&d===bizToday()){ const F=fcToday(true); if(F) out.F=F.total; } else { const F=fcLive(d,Hm,hc,frac,0); if(F) out.F=F.total; } }catch(e){}
   /* S: days whose money AND shape up to now matched -> so far + what THEY sold after this time */
   const L=Object.keys(INDEX).filter(x=>x<d&&x<bizToday()&&tmOK(x)&&tmKeep(f,d,x)).map(x=>({x,m:tmMatch(H,Math.max(1,hc),x)})).filter(o=>o.m>0).sort((a,b)=>b.m-a.m).slice(0,n);
-  if(L.length>=3){ const rest=L.map(o=>Math.max(0,nrev(o.x)-cumTill(fcHours(o.x),v))); out.S=dstats(rest.map(r=>so+r)); out.SL=L; }
+  if(L.length>=3){ const rest=L.map(o=>Math.max(0,cnrev(o.x)-cumTill(fcHours(o.x),v))); out.S=dstats(rest.map(r=>so+r)); out.SL=L; }
   /* R / B: the last 4 same weekdays - their rest of the day on top of today, or just their totals */
-  const W=tmDow(d,4); if(W.length>=3){ out.R=dstats(W.map(x=>so+Math.max(0,nrev(x)-cumTill(fcHours(x),v)))); out.B=dstats(W.map(nrev)); }
+  const W=tmDow(d,4); if(W.length>=3){ out.R=dstats(W.map(x=>so+Math.max(0,cnrev(x)-cumTill(fcHours(x),v)))); out.B=dstats(W.map(cnrev)); }
   return out; }
 let TD_BT=null;
 function tdBacktest(v){ const slot=Math.floor(v/15), k=DAY+'|'+slot+'|'+TMR.f+'|'+TMR.n+'|'+Object.keys(INDEX).length; if(TD_BT&&TD_BT.k===k) return TD_BT;
   if(!FC_BT) fcBacktest(); const R={F:[],S:[],R:[],B:[]}, band=FC_BAND[Math.min(18,Math.floor(v/60))]||.1;
-  Object.keys(INDEX).filter(d=>d<bizToday()&&tmOK(d)).sort().slice(-30).forEach(d=>{ const H=fcHours(d), so=cumTill(H,v), act=nrev(d); if(!(so>0)||!(act>0)) return;
+  Object.keys(INDEX).filter(d=>d<bizToday()&&tmOK(d)).sort().slice(-30).forEach(d=>{ const H=fcHours(d), so=cumTill(H,v), act=cnrev(d); if(!(so>0)||!(act>0)) return;
     const M=tdMeth(d,H,v,so,TMR.f,TMR.n);
     if(M.F){ const rest=Math.max(0,M.F-so); R.F.push({p:M.F,lo:so+rest*(1-Math.min(1,band*M.F/Math.max(1,rest))),hi:so+rest*(1+Math.min(1,band*M.F/Math.max(1,rest))),act}); }
     ['S','R','B'].forEach(m=>{ const st=M[m]; if(st&&st.n>=3) R[m].push({p:st.med,lo:st.p25,hi:st.p75,act}); }); });
@@ -5797,7 +5798,7 @@ function todayLab(){ if(DAY!==bizToday()||!INDEX||!Object.keys(INDEX).length) re
     ${meth.map(([k,n,st,bt,why])=>`<tr${best&&best[0]===k?' class="on"':''}><td>${best&&best[0]===k?'★ ':''}${esc(n)}<span class="wy">${esc(why||'')}</span></td><td class="r"><b>${rs(st.med+PB)}</b></td><td class="r">${kfmt(st.p25+PB)}–${kfmt(st.p75+PB)}</td><td class="r">${bt?pc(bt.mape)+'<span class="wy">'+(bt.bias>=0?'high ':'low ')+pc(Math.abs(bt.bias))+'</span>':'—'}</td><td class="r">${bt?bt.hit+'/'+bt.hn:'—'}</td></tr>`).join('')}</table></div>
     <p class="note">The best way changes through the day: early on the app forecast and past ${tw}s know more; by evening the days that went like today usually win. ★ = lowest miss at this time.</p>`;
   const lst=M.SL?`<h3 class="ssh">Days like today so far · ${at}</h3><div class="scroll"><table class="tmt"><tr><th>Day</th><th class="r">Match</th><th class="r">By ${at}</th><th class="r">After</th><th class="r">Closed at</th></tr>
-    ${M.SL.map(o=>{ const b=cumTill(fcHours(o.x),v), e=nrev(o.x); return `<tr><td><a href="#" data-day="${o.x}">${esc(rpName(o.x))}</a>${dayTags(o.x).L.length?' <span class="n">'+esc(dayTags(o.x).L.join(', '))+'</span>':''}</td><td class="r">${Math.round(100*o.m)}%</td><td class="r">${rs(b)}</td><td class="r">+${rs(Math.max(0,e-b))}</td><td class="r"><b>${rs(e)}</b></td></tr>`; }).join('')}</table></div>`:'<p class="note">No days found — try Any day.</p>';
+    ${M.SL.map(o=>{ const b=cumTill(fcHours(o.x),v), e=cnrev(o.x); return `<tr><td><a href="#" data-day="${o.x}">${esc(rpName(o.x))}</a>${dayTags(o.x).L.length?' <span class="n">'+esc(dayTags(o.x).L.join(', '))+'</span>':''}</td><td class="r">${Math.round(100*o.m)}%</td><td class="r">${rs(b)}</td><td class="r">+${rs(Math.max(0,e-b))}</td><td class="r"><b>${rs(e)}</b></td></tr>`; }).join('')}</table></div>`:'<p class="note">No days found — try Any day.</p>';
   return `<div class="card wide tmr"><h2>Today · how it will end <span class="n"><a href="#" data-tab="similar">🔍 similar days</a> · <a href="#" id="tdOpen">${TMR.topen?'▴ less':'▾ full analysis'}</a></span></h2>${head}
     ${TMR.topen?`${tmFilt()}${tbl}${lst}`:''}</div>`; }
 /* tomorrow: the plan for the next day, its likely range (80% of days fall inside, from the Oct 2026 replay) and its busiest hours */
@@ -5883,8 +5884,8 @@ function fxSpark(S,col){ if(S.length<5) return ''; const W=320, H=64, lo=Math.mi
   return `<svg class="fxsp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="line from ${S[0][0]} to ${S[S.length-1][0]}"><polyline fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" points="${S.map((p,i)=>X(i).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/></svg>`; }
 /* the honest test: weekly dirham rate against how far that week's sales ran from the morning forecasts */
 function fxLink(){ const key=Object.keys(INDEX).length+'|'+FXD.at; if(FXD.lk&&FXD.lkk===key) return FXD.lk; const S=fxSer('AED'); if(S.length<30) return null; const m={}; S.forEach(p=>m[p[0]]=p[1]);
-  const days=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort().slice(-126), Wk={}; if(!FC_BT) fcBacktest();
-  days.forEach(d=>{ let M=null; try{ M=fcModel(d); }catch(e){} if(!M||!(M.plan>0)) return; const o=Wk[addDays(d,-((new Date(d+'T12:00:00').getDay()+6)%7))]=Wk[addDays(d,-((new Date(d+'T12:00:00').getDay()+6)%7))]||{r:0,p:0,n:0,f:[]}; o.r+=nrev(d); o.p+=M.plan; o.n++; if(m[d]) o.f.push(m[d]); });
+  const days=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort().slice(-126), Wk={}; if(!FC_BT) fcBacktest();
+  days.forEach(d=>{ let M=null; try{ M=fcModel(d); }catch(e){} if(!M||!(M.plan>0)) return; const o=Wk[addDays(d,-((new Date(d+'T12:00:00').getDay()+6)%7))]=Wk[addDays(d,-((new Date(d+'T12:00:00').getDay()+6)%7))]||{r:0,p:0,n:0,f:[]}; o.r+=cnrev(d); o.p+=M.plan; o.n++; if(m[d]) o.f.push(m[d]); });
   const L=Object.values(Wk).filter(o=>o.n>=6&&o.f.length>=3), c=L.length>=8?corr(L.map(o=>o.f.reduce((a,b)=>a+b,0)/o.f.length),L.map(o=>o.r/o.p-1)):{r:null}; FXD.lkk=key; return FXD.lk={n:L.length,r:c.r}; }
 function fxCard(){ const F=fxLoad(); if(!F) return `<div class="card wide fxc"><h2>💱 Gulf money and oil</h2><p class="note">Loading exchange rates and the oil price…</p></div>`;
   const A=fxSer('AED'), a=fxStat(A), q=fxStat(fxSer('SAR')), B=brSer(), b=fxStat(B); if(!a&&!b) return `<div class="card wide fxc"><h2>💱 Gulf money and oil</h2><p class="note">Nothing saved yet. The collector fills this once a day from 10 am.</p></div>`;
@@ -5927,12 +5928,12 @@ function modsWire(){ $$('[data-mod]').forEach(b=>b.onclick=()=>{ const k=b.datas
 /* after the day: did each modifier help? (forecast without vs with vs what really happened) */
 function modHistory(){ const L=Object.entries(FCM||{}).filter(([d,x])=>d<bizToday()&&x&&x.base&&(Object.keys(x.m||{}).length||+x.pct)).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,10);   /* each row: the app's own forecast when the nudge was set, the nudged one, the real close */
   if(!L.length) return '<p class="note">No past days with a modifier yet — the table fills in after a day you nudged.</p>';
-  return `<table><tr><th>Day</th><th>Nudge</th><th class="r">App</th><th class="r">With nudge</th><th class="r">Real</th><th>Helped?</th></tr>${L.map(([d,x])=>{ const act=nrev(d), mult=(()=>{ const sv=FCM[d]; let k=1; MODS.forEach(([kk,,,e])=>{ if(sv.m&&sv.m[kk]) k*=1+e/100; }); return k*(1+(+sv.pct||0)/100); })(), w=x.sofar+(x.base-x.sofar)*mult, ok=Math.abs(w-act)<Math.abs(x.base-act);
+  return `<table><tr><th>Day</th><th>Nudge</th><th class="r">App</th><th class="r">With nudge</th><th class="r">Real</th><th>Helped?</th></tr>${L.map(([d,x])=>{ const act=cnrev(d), mult=(()=>{ const sv=FCM[d]; let k=1; MODS.forEach(([kk,,,e])=>{ if(sv.m&&sv.m[kk]) k*=1+e/100; }); return k*(1+(+sv.pct||0)/100); })(), w=x.sofar+(x.base-x.sofar)*mult, ok=Math.abs(w-act)<Math.abs(x.base-act);
     return `<tr><td>${esc(rpName(d))}</td><td>${esc(modLabel(d))}</td><td class="r">${rs(x.base)}</td><td class="r">${rs(w)}</td><td class="r">${act?rs(act):'—'}</td><td>${act?(ok?'<b class="up">yes</b>':'<b class="dn">no</b>'):''}</td></tr>`; }).join('')}</table>`; }
 
 /* ---- v287 WHY THIS CLOSE: past days that really ended near the forecast, and how they looked at this minute ---- */
 function nearEnds(F,n){ const fT=F.total, nowMin=Math.max(0,(NOW-dayStartMs(DAY))/60000), mine=F.act;
-  return Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].hours&&nrev(d)>0).map(d=>{ const end=nrev(d), sofar=cumTill(INDEX[d].hours,nowMin); return {d,end,sofar,eve:end-sofar,dd:Math.abs(end-fT)/fT,ds:mine?(sofar-mine)/mine:0}; })
+  return Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].hours&&cnrev(d)>0).map(d=>{ const end=cnrev(d), sofar=cumTill(INDEX[d].hours,nowMin); return {d,end,sofar,eve:end-sofar,dd:Math.abs(end-fT)/fT,ds:mine?(sofar-mine)/mine:0}; })
     .filter(x=>x.dd<=0.05).sort((a,b)=>Math.abs(a.ds)-Math.abs(b.ds)).slice(0,n||6); }
 
 /* ---- v287 TRAFFIC AHEAD: the next hours from what the roads usually do at that weekday-hour, nudged by how today differs right now ---- */
@@ -6465,10 +6466,10 @@ function slowSlots(from,to){
 }
 function womMatrix(){
   const days=Object.keys(INDEX).filter(d=>INDEX[d].rev>0).sort(); if(days.length<21) return '';
-  const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], g={}; const all=days.reduce((n,d)=>n+nrev(d),0)/days.length;
-  days.forEach(d=>{ const k=wom(d)+'|'+new Date(d+'T12:00:00').getDay(); (g[k]=g[k]||[]).push(nrev(d)); });
+  const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], g={}; const all=days.reduce((n,d)=>n+cnrev(d),0)/days.length;
+  days.forEach(d=>{ const k=wom(d)+'|'+new Date(d+'T12:00:00').getDay(); (g[k]=g[k]||[]).push(cnrev(d)); });
   const cell=(w,dw)=>{ const L=g[w+'|'+dw]; if(!L||!L.length) return '<td class="r m">—</td>'; const m=L.reduce((a,b)=>a+b,0)/L.length, r=m/all; return `<td class="r" style="background:color-mix(in srgb,var(--pri) ${Math.round(Math.max(0,Math.min(60,(r-0.6)*100)))}%,transparent)" title="${L.length} days · avg ${rs(m)}">${Math.round(100*r)}%<br><small style="color:var(--muted)">${L.length}d</small></td>`; };
-  const rowAvg=w=>{ const L=days.filter(d=>wom(d)===w).map(d=>nrev(d)); return L.length?Math.round(100*(L.reduce((a,b)=>a+b,0)/L.length)/all)+'%':'—'; };
+  const rowAvg=w=>{ const L=days.filter(d=>wom(d)===w).map(d=>cnrev(d)); return L.length?Math.round(100*(L.reduce((a,b)=>a+b,0)/L.length)/all)+'%':'—'; };
   return `<div class="card wide"><h2>Week of month × weekday <span class="n">avg day as % of the overall average · ${days.length} days</span></h2><div class="scroll"><table><tr><th>Week</th>${[1,2,3,4,5,6,0].map(dw=>`<th class="r">${wd[dw]}</th>`).join('')}<th class="r">All</th></tr>${[0,1,2,3].map(w=>`<tr><td>${['1–7','8–14','15–21','22–end'][w]}</td>${[1,2,3,4,5,6,0].map(dw=>cell(w,dw)).join('')}<td class="r"><b>${rowAvg(w)}</b></td></tr>`).join('')}</table></div><p class="note">Your hunch — the second half of week 2 and the start of week 3 run slower — shows up here as pale cells. Cells with few days are weak evidence.</p></div>`;
 }
 /* WEEK ON WEEK: average sales per day for each Mon–Sun week (large orders out, finished days only), % vs the week before,
@@ -6561,7 +6562,7 @@ function psEl(n){ const u=String(n).toUpperCase(), z=sizeOf(u);
   return -0.8; }
 /* food cost of one plate: the app's own estimate (your dish costs / recipes); bottled drinks ~78% of price; anything without a recipe ~35% */
 function psCost(x){ const c=plateCost(x.n).c; if(c>0) return c; return x.avg*(PS_MRP.test(x.n)?0.78:0.35); }
-function psDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0&&!oneOff(d)).sort().slice(-21); }
+function psDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0&&!oneOff(d)).sort().slice(-21); }
 async function psLoad(days){ PS.busy=true; render(); for(const d of days){ if(CACHE[d]===undefined) await loadDay(d); } PS.busy=false; PS.base=null; render(); }
 function psBase(){ if(PS.base) return PS.base; const days=psDays(); if(!days.length) return null;
   const need=days.concat(psRefDays().days).filter(d=>CACHE[d]===undefined); if(need.length){ if(!PS.busy) setTimeout(()=>psLoad(need),0); return null; }
@@ -6627,7 +6628,7 @@ try{ const r=localStorage.getItem('hayat-psref'); if(r) PS.ref=r; }catch(e){}
 const psMT=d=>{ const n=+d.slice(8); return n>=29||n<=4; };
 function psRefDays(){ const R=psDays(), last=R[R.length-1]; let a=PS.ref||PS_REF0; if(!last) return {from:a,to:a,days:[]};
   if(a>=R[0]||!Object.keys(INDEX).some(d=>d<=a)) a=addDays(R[0],-56);
-  const days=[]; for(let i=0;i<28;i++){ const d=addDays(a,i); if(d<R[0]&&nrev(d)>0&&!oneOff(d)) days.push(d); } return {from:a,to:addDays(a,27),days}; }
+  const days=[]; for(let i=0;i<28;i++){ const d=addDays(a,i); if(d<R[0]&&cnrev(d)>0&&!oneOff(d)) days.push(d); } return {from:a,to:addDays(a,27),days}; }
 /* v304: lunch = bills made 05:00–15:59, evening = 16:00 to closing (INDEX hours = order time, pre-bookings out) */
 function psSes(d){ const x=INDEX[d], H=(x&&x.hours)||[]; let L=0,E=0; H.forEach((v,i)=>{ if(i<16-BH0) L+=+v||0; else E+=+v||0; });   /* hours[i] = business hour: clock (i+BH0)%24 */
   const O=OHS&&OHS[d]; if(x&&!(x.big>0)&&x.byOrder&&O&&O.lg) Object.values(O.lg).forEach(g=>{ if(g&&g[1]>PRE&&g[2]===1&&g[0]>=0){ if(g[0]<16-BH0) L-=g[1]; else E-=g[1]; } });   /* pre-bookings the large-order list has not taken out yet */
@@ -6691,7 +6692,7 @@ function psTrendCard(S0,SP,SU,fx){ const W=psWeeks(); if(W.length<4) return '';
 /* v304: SAME DAYS OF THE MONTH — this month and the two before, in blocks 1–7 / 8–14 / 15–21 / 22–28 / 29–31, lunch and evening
    sales a day (finished days only). Salary days fall in 29–31 and 1–7, so a fair week-on-week look compares the same block. */
 function psWomCard(){ const t=bizToday(), blk=d=>{ const n=+d.slice(8); return n<=7?0:n<=14?1:n<=21?2:n<=28?3:4; }, BL=['1st – 7th','8th – 14th','15th – 21st','22nd – 28th','29th – 31st'];
-  const mk=m=>{ const r=[0,1,2,3,4].map(()=>({L:0,E:0,n:0})); Object.keys(INDEX).filter(d=>d.slice(0,7)===m&&d<t&&nrev(d)>0).forEach(d=>{ const z=psSes(d), b=r[blk(d)]; b.L+=z.L; b.E+=z.E; b.n++; }); return r; };
+  const mk=m=>{ const r=[0,1,2,3,4].map(()=>({L:0,E:0,n:0})); Object.keys(INDEX).filter(d=>d.slice(0,7)===m&&d<t&&cnrev(d)>0).forEach(d=>{ const z=psSes(d), b=r[blk(d)]; b.L+=z.L; b.E+=z.E; b.n++; }); return r; };
   const d0=new Date(t+'T12:00:00'), M=[0,1,2].map(k=>{ const x=new Date(d0.getFullYear(),d0.getMonth()-k,1); return ymd(x).slice(0,7); }).reverse(), R=M.map(mk), cur=blk(t);
   if(!R.some(r=>r.some(b=>b.n))) return '';
   const nm=m=>new Date(m+'-01T12:00:00').toLocaleDateString('en-IN',{month:'short'}), cell=(b,k)=>b.n?rs(b[k]/b.n):'<span class="n">—</span>';
@@ -6772,7 +6773,7 @@ let PD={split:'ch',m:'v',kind:'bar',u:'d',per:'d',ses:'T',f:'',tb:'g',n:15,cmp:'
 try{ Object.assign(PD,JSON.parse(localStorage.getItem('hayat-pd')||'{}')); }catch(e){}
 const pdSave=()=>{ try{ localStorage.setItem('hayat-pd',JSON.stringify(PD)); }catch(e){} };
 const PD_CH=[['dine','#12805d'],['counter','#6656d0'],['delivery','#c4532a']];
-const pdDays=(a,b)=>Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<bizToday()&&nrev(d)>0).sort();
+const pdDays=(a,b)=>Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<bizToday()&&cnrev(d)>0).sort();
 function pdGroups(days,u){ if(u==='d') return days.map(d=>({k:d,D:[d],lab:String(+d.slice(8)),sub:'SMTWTFS'[wdOf(d)],day:d}));
   const G={}; days.forEach(d=>{ const k=u==='w'?monOf(d):d.slice(0,7); (G[k]=G[k]||[]).push(d); });
   return Object.keys(G).sort().map(k=>({k,D:G[k],lab:u==='w'?new Date(k+'T12:00:00').getDate()+' '+new Date(k+'T12:00:00').toLocaleDateString('en-IN',{month:'short'}):new Date(k+'-01T12:00:00').toLocaleDateString('en-IN',{month:'short',year:'2-digit'}),sub:G[k].length+'d'})); }
@@ -6785,7 +6786,7 @@ let ST={s:'all',r:'month',from:'',to:''}; try{ Object.assign(ST,JSON.parse(local
 const stSave=()=>{ try{ localStorage.setItem('hayat-st',JSON.stringify(ST)); }catch(e){} };
 const ST_S=[['all','All sales','Tall','#1b1a17'],['dine','Dine-in','Tdine','#12805d'],['dineL','Dine lunch','Ldine','#d08a1a'],['dineE','Dine dinner','Edine','#1d66b8'],['counter','CO','Tcounter','#6656d0'],['delivery','Delivery','Tdelivery','#c4532a'],['L','Lunch (all)','Lall','#b8862f'],['E','Evening (all)','Eall','#3f5d8a']];
 const stKey=s=>(ST_S.find(x=>x[0]===s)||ST_S[0])[2];
-function stRange(){ const t=bizToday(), first=Object.keys(INDEX).filter(d=>nrev(d)>0).sort()[0]||t, ref=MODE==='period'&&PER&&PER.to?(PER.to<t?PER.to:t):(DAY||t);
+function stRange(){ const t=bizToday(), first=Object.keys(INDEX).filter(d=>cnrev(d)>0).sort()[0]||t, ref=MODE==='period'&&PER&&PER.to?(PER.to<t?PER.to:t):(DAY||t);
   const mStart=d=>d.slice(0,8)+'01', mEnd=d=>{ const x=new Date(+d.slice(0,4),+d.slice(5,7),0); return ymd(x); };
   if(ST.r==='custom'&&ST.from&&ST.to) return [ST.from<ST.to?ST.from:ST.to, ST.from<ST.to?ST.to:ST.from];
   if(ST.r==='lmonth'){ const x=new Date(ref.slice(0,8)+'01T12:00:00'); x.setMonth(x.getMonth()-1); const a=ymd(x); return [a,mEnd(a)]; }
@@ -6801,8 +6802,8 @@ function stLarge(d,s){ const doc=d===bizToday()?(DAY===d?DOC:null):CACHE[d]; if(
 function stShare(d,key){ if(key==='Tall') return 1; let a=0,t=0; for(let k=1;k<=6;k++){ const p=addDays(d,-7*k); if(p>=bizToday()) continue; const x=dgDay(p); if(!x) continue; a+=(x.b[key]||[0])[0]; t+=(x.b.Tall||[0])[0]; } return t?a/t:0; }
 function stCard(){ const [a,b]=stRange(), t=bizToday(), key=stKey(ST.s), col=(ST_S.find(x=>x[0]===ST.s)||ST_S[0])[3];
   const days=[]; for(let d=a; d<=b; d=addDays(d,1)) days.push(d);
-  const past=days.filter(d=>d<t&&nrev(d)>0), fut=days.filter(d=>d>=t);
-  const shareDays=fut.length?[...new Set(fut.slice(0,7).flatMap(d=>[1,2,3,4,5,6].map(k=>addDays(d,-7*k))))].filter(d=>d<t&&nrev(d)>0):[];
+  const past=days.filter(d=>d<t&&cnrev(d)>0), fut=days.filter(d=>d>=t);
+  const shareDays=fut.length?[...new Set(fut.slice(0,7).flatMap(d=>[1,2,3,4,5,6].map(k=>addDays(d,-7*k))))].filter(d=>d<t&&cnrev(d)>0):[];
   const need=[...new Set(past.concat(shareDays))].filter(d=>CACHE[d]===undefined);
   const chip=(k,v,l)=>`<button class="chip${String(ST[k])===String(v)?' on':''}" data-st="${k}|${v}">${l}</button>`;
   const sNm=(ST_S.find(x=>x[0]===ST.s)||ST_S[0])[1];
@@ -6813,7 +6814,7 @@ function stCard(){ const [a,b]=stRange(), t=bizToday(), key=stKey(ST.s), col=(ST
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide stc">${head}<p class="note">Loading ${need.length} days of bills… (once; kept on this device)</p></div>`; }
   const val=d=>{ const x=dgDay(d); return x?((x.b[key]||[0])[0]):null; };
   const catOf=d=>stLarge(d,ST.s).reduce((a,x)=>a+x.v,0);
-  const real={}, proj={}; days.forEach(d=>{ if(d<t){ if(nrev(d)>0||catOf(d)>0) real[d]=(val(d)||0)+catOf(d); } });
+  const real={}, proj={}; days.forEach(d=>{ if(d<t){ if(cnrev(d)>0||catOf(d)>0) real[d]=(val(d)||0)+catOf(d); } });
   if(t>=a&&t<=b){ const v=val(t); if(v!=null||catOf(t)>0) real[t]=(v||0)+catOf(t); }
   fut.forEach(d=>{ let M=null; try{ M=fcModel(d); }catch(e){} const pl=M&&M.plan?M.plan*stShare(d,key):null; if(pl!=null) proj[d]=d===t?Math.max(pl,real[t]||0):pl; });
   const n=days.length, ph=window.innerWidth<640, W=ph?420:1000, H=ph?330:380, l0=ph?40:54, r0=8, t0=40, b0=40, bw=(W-l0-r0)/n, X=i=>l0+bw*(i+.5);
@@ -6849,7 +6850,7 @@ function stCard(){ const [a,b]=stRange(), t=bizToday(), key=stKey(ST.s), col=(ST
   const nowx=t>=a&&t<=b?`<line x1="${(l0+bw*days.indexOf(t)).toFixed(1)}" x2="${(l0+bw*days.indexOf(t)).toFixed(1)}" y1="${t0-4}" y2="${H-b0}" class="stnow"/><text x="${(l0+bw*days.indexOf(t)+3).toFixed(1)}" y="${t0+8}" class="gt">today</text>`:'';
   const svg=`<svg viewBox="0 0 ${W} ${H}" class="stsvg" role="img" aria-label="sales trend">${o}${nowx}${lab}</svg>`;
   const cur=mrow.find(r=>r.m===t.slice(0,7)), prevM=(()=>{ const x=new Date(t.slice(0,8)+'01T12:00:00'); x.setMonth(x.getMonth()-1); return ymd(x).slice(0,7); })();
-  const prevSum=(()=>{ let s=0,c=0; Object.keys(INDEX).filter(d=>d.startsWith(prevM)&&nrev(d)>0).forEach(d=>{ const x=dgDay(d); if(x){ s+=(x.b[key]||[0])[0]; c++; } }); return c?s:null; })();
+  const prevSum=(()=>{ let s=0,c=0; Object.keys(INDEX).filter(d=>d.startsWith(prevM)&&cnrev(d)>0).forEach(d=>{ const x=dgDay(d); if(x){ s+=(x.b[key]||[0])[0]; c++; } }); return c?s:null; })();
   const box=mrow.map(r=>`<div><small>${new Date(r.m+'-01T12:00:00').toLocaleDateString('en-IN',{month:'long'})}${r.part?` · ${r.part} ${r.len} days`:''}${r.m===t.slice(0,7)?' · so far':''}</small><b>${rs(r.so)}</b><em>${r.avg!=null?rs(r.avg)+' a day · '+r.n+' days':''}</em>${r.proj!=null?`<em class="stpjt">→ ${r.part?'these days':'month'} ${rs(r.proj)} (forecast)</em>`:''}</div>`).join('');
   const sname=(ST_S.find(x=>x[0]===ST.s)||ST_S[0])[1];
   return `<div class="card wide stc">${head}<div class="stbox">${box}${cur&&cur.proj!=null&&prevSum?`<div><small>vs ${new Date(prevM+'-01T12:00:00').toLocaleDateString('en-IN',{month:'long'})}</small><b class="${cur.proj<prevSum?'dn':'up'}">${cur.proj>=prevSum?'+':'−'}${rs(Math.abs(cur.proj-prevSum)).replace('−','')}</b><em>${rs(prevSum)} whole month</em></div>`:''}</div>${svg}
@@ -7002,7 +7003,7 @@ function trRaw(d,id,ses){ const x=dgDay(d); if(!x) return null; const [t,c]=trSp
   if(id[0]==='x') return x.dc[k]||[0,0]; return (id[0]==='c'?x.b[k]:id[0]==='g'?(x.g[t]||{})[k]:(x.ic[t]||{})[k])||[0,0]; }
 function trAgg(days,id,m,ses){ let v=0,n=0,c=0; days.forEach(d=>{ const r=trRaw(d,id,ses); if(!r) return; v+=r[0]; n+=r[1]; c++; }); if(!c) return null; return m==='v'?v/c:m==='n'?n/c:(n?v/n:null); }
 const monOf=d=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()-((x.getDay()+6)%7)); return ymd(x); };
-function trRange(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort(); if(!all.length) return null; let a,b;
+function trRange(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(); if(!all.length) return null; let a,b;
   if(TR.r==='c'&&TR.from&&TR.to){ a=TR.from<TR.to?TR.from:TR.to; b=TR.from<TR.to?TR.to:TR.from; } else { b=all[all.length-1]; a=dgAdd(b,-(+TR.r||56)+1); }
   return {all,a,b,show:all.filter(d=>d>=a&&d<=b)}; }
 function trPage(){ const R=trRange(); if(!R) return `<div class="card wide"><p class="note">No finished days yet.</p></div>`;
@@ -7202,7 +7203,7 @@ function dgDay(d){ const live=d===bizToday(); if(!live&&DG.dd[d]) return DG.dd[d
       const na=(i.a||0)*df; K.forEach(k=>{ add(g,k,na,i.q); add(g2,k,na,i.q); }); add(o.it,n,na,i.q); const ic=o.ic[n]=o.ic[n]||{}; K.forEach(k=>add(ic,k,na,i.q));
       if(i.p>0){ const pk=n+'|'+(r.section||'?'), m=o.pr[pk]=o.pr[pk]||{}; m[i.p]=(m[i.p]||0)+i.q; } }); });
   if(!live) DG.dd[d]=o; return o; }
-function dgDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort().slice(-(DG.n+28)); }
+function dgDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort().slice(-(DG.n+28)); }
 async function dgLoad(days){ if(!ESS){ if(!DG.wait){ DG.wait=1; setTimeout(()=>{ DG.wait=0; dgLoad(days); },1500); } return; } DG.busy=true;   /* v322: past-day loads wait until the top cards have their data */
   render(); const L=days.filter(d=>CACHE[d]===undefined); let i=0; await Promise.all(Array.from({length:Math.min(4,L.length)},async()=>{ while(i<L.length){ const d=L[i++]; try{ await loadDay(d); }catch(e){} } })); DG.busy=false; render(); }
 /* price changes: the price most plates were billed at moved, was steady on the 2 sold days before, and held on the next sold day */
@@ -7480,13 +7481,13 @@ function tabCarry(){ if(LAST_MODE&&MODE!==LAST_MODE){
 const lastOpen=()=>Object.keys(INDEX).filter(d=>d<DAY&&INDEX[d].rev>0).sort().pop()||addDays(DAY,-1);   /* yesterday, or the last day the shop had sales */
 function dayStart(){ const y=lastOpen(), wd=rpWd(DAY), Y=INDEX[y]; let M=null; try{ if(!FC_BT) fcBacktest(); M=fcModel(DAY); }catch(e){}
   const pre=(()=>{ try{ return preFor(DAY).add||0; }catch(e){ return 0; } })(), plan=M&&M.plan?M.plan+pre:null;
-  const same=Object.keys(INDEX).filter(d=>d<DAY&&INDEX[d].rev>0&&rpWd(d)===rpWd(y)&&d<y).sort().slice(-4), yAvg=same.length?same.reduce((n,d)=>n+nrev(d),0)/same.length:null, yv=Y?nrev(y):0, yd=yAvg&&yv?(yv-yAvg)/yAvg:null;
+  const same=Object.keys(INDEX).filter(d=>d<DAY&&INDEX[d].rev>0&&rpWd(d)===rpWd(y)&&d<y).sort().slice(-4), yAvg=same.length?same.reduce((n,d)=>n+cnrev(d),0)/same.length:null, yv=Y?cnrev(y):0, yd=yAvg&&yv?(yv-yAvg)/yAvg:null;
   /* when does the day usually start: first ordered hour on the last 4 same weekdays */
   const w4=Object.keys(INDEX).filter(d=>d<DAY&&rpWd(d)===wd&&OHS[d]&&OHS[d].h).sort().slice(-4), firsts=w4.map(d=>OHS[d].h.findIndex(v=>v>0)).filter(i=>i>=0).sort((a,b)=>a-b), first=firsts.length?firsts[Math.floor(firsts.length/2)]:null;
   const nowIdx=fcNow().nowH, late=first!=null&&nowIdx>first+1;
   let peaks=''; if(M&&M.prof){ const P=M.prof.map(v=>v*M.f), pk=(a,b)=>{ let m=a; for(let h=a;h<=b;h++) if(P[h]>P[m]) m=h; return hlabel(m)+':00'; }; peaks='lunch '+pk(6,11)+' · dinner '+pk(12,20); }
   const rng=(a,b)=>Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<DAY&&INDEX[d].rev>0), P=periodPresets(), wk=rng(P[0][1],P[0][2]), mo=rng(P[2][1],P[2][2]);
-  const tot=L=>L.reduce((n,d)=>n+nrev(d),0), wx=(()=>{ try{ const L=WX.at?wxSpans(DAY,0):null; return L==null?'':L.length?'🌧 rain '+L.map(x=>hlabel(x.a)+'–'+hlabel(x.b+1)+' '+x.p+'%').join(', '):''; }catch(e){ return ''; } })();
+  const tot=L=>L.reduce((n,d)=>n+cnrev(d),0), wx=(()=>{ try{ const L=WX.at?wxSpans(DAY,0):null; return L==null?'':L.length?'🌧 rain '+L.map(x=>hlabel(x.a)+'–'+hlabel(x.b+1)+' '+x.p+'%').join(', '):''; }catch(e){ return ''; } })();
   const btn=(k,t,s2)=>`<button type="button" class="dsb" data-ds="${k}"><b>${t}</b>${s2?`<small>${s2}</small>`:''}</button>`;
   return `<div class="pghead"><b>Today · ${esc(new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))}</b><span>not started yet${first!=null?` · first bill usually around ${hlabel(first)}:00`:''}</span></div>
   <div class="grid">
@@ -7500,8 +7501,8 @@ function dayStart(){ const y=lastOpen(), wd=rpWd(DAY), Y=INDEX[y]; let M=null; t
   <p class="note ${late?'dslate':''}">${late?'⚠ It is past the usual first bill and nothing has arrived — check that the shop PC is on and <b>Hayat Day Log</b> is running.':'Live numbers appear here with the first bill (the shop PC sends it within a minute).'}</p>`; }
 /* v411: Yesterday + So far also during open hours (Live), one card; same buttons as the morning screen */
 function dsOpen(){ const y=lastOpen(), Y=INDEX[y]; if(!Y) return '';
-  const same=Object.keys(INDEX).filter(d=>d<y&&INDEX[d].rev>0&&rpWd(d)===rpWd(y)).sort().slice(-4), yAvg=same.length?same.reduce((n,d)=>n+nrev(d),0)/same.length:null, yv=nrev(y), yd=yAvg&&yv?(yv-yAvg)/yAvg:null;
-  const rng=(a,b)=>Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<DAY&&INDEX[d].rev>0), P=periodPresets(), wk=rng(P[0][1],P[0][2]), mo=rng(P[2][1],P[2][2]), tot=L=>L.reduce((n,d)=>n+nrev(d),0);
+  const same=Object.keys(INDEX).filter(d=>d<y&&INDEX[d].rev>0&&rpWd(d)===rpWd(y)).sort().slice(-4), yAvg=same.length?same.reduce((n,d)=>n+cnrev(d),0)/same.length:null, yv=cnrev(y), yd=yAvg&&yv?(yv-yAvg)/yAvg:null;
+  const rng=(a,b)=>Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<DAY&&INDEX[d].rev>0), P=periodPresets(), wk=rng(P[0][1],P[0][2]), mo=rng(P[2][1],P[2][2]), tot=L=>L.reduce((n,d)=>n+cnrev(d),0);
   const btn=(k,t,s2)=>`<button type="button" class="dsb" data-ds="${k}"><b>${t}</b>${s2?`<small>${s2}</small>`:''}</button>`;
   const yn=y===addDays(DAY,-1)?'Yesterday':'Last open day';
   const ys=y===addDays(DAY,-1)?'Yesterday':esc(rpName(y)), k=v=>'₹'+(v>=1e5?(v/1e5).toFixed(2)+'L':(v/1e3).toFixed(1)+'K');
@@ -7675,7 +7676,7 @@ function sizeLab(n,p){ const z=sizeOf(String(n).toUpperCase().replace(/\s+/g,' '
 
 /* ---- the date range ---- */
 const RGO=[['day','This day'],['7','7 days'],['14','14 days'],['28','28 days'],['56','8 weeks'],['90','90 days'],['mtd','This month'],['all','Till date'],['cus','From – to']];
-function rgDays(){ const td=bizToday(), end=DAY>td?td:DAY, all=Object.keys(INDEX).filter(d=>d<=td&&(d===td||nrev(d)>0)).sort(); if(!all.includes(td)&&DOC&&DAY===td) all.push(td); const k=RG.k;
+function rgDays(){ const td=bizToday(), end=DAY>td?td:DAY, all=Object.keys(INDEX).filter(d=>d<=td&&(d===td||cnrev(d)>0)).sort(); if(!all.includes(td)&&DOC&&DAY===td) all.push(td); const k=RG.k;
   if(k==='day') return [DAY]; if(k==='mtd') return all.filter(d=>d>=end.slice(0,8)+'01'&&d<=end); if(k==='all') return all.filter(d=>d<=end);
   if(k==='cus'){ const a=RG.from||end, b=RG.to||end; return all.filter(d=>d>=(a<b?a:b)&&d<=(a<b?b:a)); }
   return all.filter(d=>d<=end).slice(-(+k||28)); }
@@ -7946,7 +7947,7 @@ let GEMA={busy:false,text:'',err:''}; let WL=lsJ('hayat-wl',[]), WLY=lsJ('hayat-
 let CBK={}, CBCFG={card:'in'}, CBIMG={};
 const wkd=d=>new Date(d+'T12:00:00').getDay();
 const addD=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return ymd(x); };
-const okDays=()=>Object.keys(INDEX).filter(d=>d<bizToday()&&nrev(d)>0).sort();
+const okDays=()=>Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort();
 const nowCut=d=>d===bizToday()&&DAY===d?bizMin(NOW):null;   /* live day: compare "by now" */
 const pct=(a,b)=>b>0?Math.round(100*(a-b)/b):null;
 const pcs=p=>p==null?'—':(p>0?'+':'')+p+'%';
@@ -8004,7 +8005,7 @@ function ptRange(k){ const td=DAY, w=(wkd(td)+6)%7, mon=addD(td,-w);
   if(k==='w1') return [addD(mon,-7),addD(mon,-1),'Last week'];
   if(k==='m0') return [td.slice(0,8)+'01',td,'This month so far'];
   const x=new Date(td.slice(0,8)+'01T12:00:00'); x.setDate(0); const e=ymd(x); return [e.slice(0,8)+'01',e,'Last month']; }
-function inRg(a,b){ return Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<=bizToday()&&(nrev(d)>0||d===bizToday())).sort(); }
+function inRg(a,b){ return Object.keys(INDEX).filter(d=>d>=a&&d<=b&&d<=bizToday()&&(cnrev(d)>0||d===bizToday())).sort(); }
 function periodTop(){ const [a,b,lab]=ptRange(PTOP), L=inRg(a,b); if(!L.length) return '';
   const n=L.length, pb=addD(a,-1), P=inRg(addD(a,-(PTOP[0]==='m'?Math.max(28,n):n)),pb).slice(-n), st=rgReady(L.concat(P)), A=dlAgg(L,'dish'), B=dlAgg(P,'dish');
   const rB={}; B.R.forEach((r,i)=>rB[r.k]=i+1); const R=A.R.slice(0,15), tot=A.tot.v||1;
@@ -8047,7 +8048,7 @@ const isVendor=n=>/TRADER|STORE|SUPPL|ENTERPRI|AGENC|MART|\bBSR\b|WAKA?LA|WAKKAL
 function spDayLines(d){ const doc=dlDoc(d); if(!doc) return null; return spRows(doc).filter(x=>x.amount>0).map(x=>Object.assign({d,c:spCatOf(x.what)},x)); }
 function matOf(d){ const L=spDayLines(d); if(!L) return null; return L.filter(x=>FOODC.has(x.c)).reduce((a,x)=>a+x.amount,0); }
 function spfRange(){ const td=bizToday(); if(SPF.r==='m0') return inRg(DAY.slice(0,8)+'01',DAY); if(SPF.r==='m1'){ const x=new Date(DAY.slice(0,8)+'01T12:00:00'); x.setDate(0); const e=ymd(x); return inRg(e.slice(0,8)+'01',e); } const n=+SPF.r||28; return Object.keys(INDEX).filter(d=>d<=DAY&&d<=td).sort().slice(-n); }
-function spFinder(){ const L=spfRange(), st=rgReady(L); const A=[]; L.forEach(d=>{ const x=spDayLines(d); if(x) A.push(...x); }); const sales=L.reduce((a,d)=>a+nrev(d),0), nd=L.length||1;
+function spFinder(){ const L=spfRange(), st=rgReady(L); const A=[]; L.forEach(d=>{ const x=spDayLines(d); if(x) A.push(...x); }); const sales=L.reduce((a,d)=>a+cnrev(d),0), nd=L.length||1;
   const C={}; A.forEach(x=>{ const c=C[x.c]=C[x.c]||{v:0,n:0,it:{}}; c.v+=x.amount; c.n++; const k=(x.what||'?').replace(/\s+/g,' ').trim().toUpperCase(), i=c.it[k]=c.it[k]||{n:k,v:0,t:0,last:'',days:{}}; i.v+=x.amount; i.t++; i.days[x.d]=1; if(x.d>i.last) i.last=x.d; });
   const tot=A.reduce((a,x)=>a+x.amount,0), mat=A.filter(x=>FOODC.has(x.c)).reduce((a,x)=>a+x.amount,0), CS=Object.entries(C).sort((a,b)=>b[1].v-a[1].v), mx=Math.max(1,...CS.map(c=>c[1].v));
   const q=(SPF.q||'').trim().toUpperCase(); let list='';
@@ -8073,7 +8074,7 @@ function cbGet(d){ if(CBK[d]&&(CBK[d].cash!=null||CBK[d].gpay!=null)) return CBK
 function cbSorted(){ const ks={}; Object.keys(CBK).forEach(d=>{ if(CBK[d]&&(CBK[d].cash!=null||CBK[d].gpay!=null)) ks[d]=1; }); if(CASHHIST) Object.keys(CASHHIST).forEach(d=>{ const h=CASHHIST[d]; if(h&&(h.cash!=null||h.gpay!=null)) ks[d]=1; }); return Object.keys(ks).sort(); }
 function cbRow(d){ const E=cbGet(d); if(!E) return null; const S=cbSorted(), i=S.indexOf(d), pd=i>0?S[i-1]:null, P=pd?cbGet(pd):null;
   const close=(+E.cash||0)+(+E.gpay||0), prevClose=P?(+P.cash||0)+(+P.gpay||0):null, pageOpen=E.ycash!=null?(+E.ycash||0)+(+E.ygpay||0):null, open=pageOpen!=null?pageOpen:prevClose;
-  const x=INDEX[d]||{}, sales=(d===DAY&&typeof DOC!=='undefined'&&DOC&&DOC.revenue!=null)?+DOC.revenue:x.revPC!=null?x.revPC:x.rev!=null?x.rev:nrev(d),   /* VMENU's own day revenue, the figure the cashier's page uses */  spend=(x.paidOut!=null&&x.paidOut>0)?x.paidOut:(E.cexp!=null?+E.cexp:(x.paidOut!=null?x.paidOut:(x.purchases||0))), card=+E.card||0, cardOut=CBCFG.card==='out';
+  const x=INDEX[d]||{}, sales=(d===DAY&&typeof DOC!=='undefined'&&DOC&&DOC.revenue!=null)?+DOC.revenue:x.revPC!=null?x.revPC:x.rev!=null?x.rev:cnrev(d),   /* VMENU's own day revenue, the figure the cashier's page uses */  spend=(x.paidOut!=null&&x.paidOut>0)?x.paidOut:(E.cexp!=null?+E.cexp:(x.paidOut!=null?x.paidOut:(x.purchases||0))), card=+E.card||0, cardOut=CBCFG.card==='out';
   const exp=open==null?null:open+sales-spend-(cardOut?card:0), diff=exp==null?null:close-exp, alt=exp==null?null:close-(open+sales-spend-(cardOut?0:card));
   const flags=[]; if(pageOpen!=null&&prevClose!=null&&Math.abs(pageOpen-prevClose)>1) flags.push(`opening on the page ${rs(pageOpen)} ≠ last closing ${rs(prevClose)}`);
   if(E.csales!=null&&Math.abs(E.csales-sales)>1) flags.push(`page sales ${rs(E.csales)} vs VMENU ${rs(sales)}`);
@@ -8149,7 +8150,7 @@ function riskCard(){ const n=RSK==='day'?1:+RSK, L=Object.keys(INDEX).filter(d=>
     <p class="note">What an auditor looks for: bill numbers skipped (deleted bills), items removed after the bill was printed, big discounts and voids by one person, one cashier taking far less cash than the shop, staff food, and short days in the cash book. A flag is a question to ask, not proof.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
 
 /* ---- WhatsApp day summary ---- */
-function daySummary(d){ const x=INDEX[d]||{}, live=d===bizToday(), doc=dlDoc(d), sale=nrev(d)||(live&&DOC?0:0); let W=null; try{ W=weekdayAvg(d); }catch(e){}
+function daySummary(d){ const x=INDEX[d]||{}, live=d===bizToday(), doc=dlDoc(d), sale=cnrev(d)||(live&&DOC?0:0); let W=null; try{ W=weekdayAvg(d); }catch(e){}
   const base=W&&W.H?W.H.reduce((a,b)=>a+b,0):null, cut=nowCut(d), B=(dlDay(d)||{B:[]}).B, n=B.length, tot=B.reduce((a,b)=>a+b.v,0)||sale;
   const seg={DL:0,DD:0,CO:0,DE:0}; B.forEach(b=>seg[b.seg]+=b.v);
   const A=dlAgg([d],'dish'), top=A.R.slice(0,5).map(r=>`${r.name} ${Math.round(r.q)}`).join(', ');
@@ -8159,7 +8160,7 @@ function daySummary(d){ const x=INDEX[d]||{}, live=d===bizToday(), doc=dlDoc(d),
     /* same pricing as the Voids card and the same discount rule as the Discounts card, so the summary never disagrees with the page */
     RR.forEach(r=>{ (r.edits||[]).forEach(e=>{ const it=(r.items||[]).find(i=>i.n===e.item), pr=e.price||(it&&it.p)||book[e.item]||0, gone=e.void||e.from===e.to; vn++; vv+=pr*(gone?(e.from||e.to||0):Math.max(0,(e.from||0)-(e.to||0))); });
       if(r.status==='settled'&&r.kind!=='staff'){ try{ disc+=discOf(r)||0; }catch(err){ disc+=r.discount||0; } } }); }
-  const tm=addD(d,1), tw=ydays(tm,'wd4').map(nrev).filter(v=>v>0), fc=tw.length?tw.reduce((a,b)=>a+b,0)/tw.length:0;
+  const tm=addD(d,1), tw=ydays(tm,'wd4').map(cnrev).filter(v=>v>0), fc=tw.length?tw.reduce((a,b)=>a+b,0)/tw.length:0;
   const L=[`*Hayat · ${rpName(d)}*${live?' (so far)':''}`, `Sales ${rs(tot)} · ${n} bills · avg ${rs(n?tot/n:0)}${base?` · ${tot>=base?'▲':'▼'}${Math.abs(pct(tot,base)||0)}% vs ${W.label}`:''}`,
     `Lunch ${kfmt(seg.DL)} · Dinner ${kfmt(seg.DD)} · Counter ${kfmt(seg.CO)} · Delivery ${kfmt(seg.DE)}`, top?`Top: ${top}`:'', dn.length?`Down: ${dn.slice(0,3).join(', ')}`:'',
     bigN.length?`Big bills: ${bigN.length} over ₹2,000 = ${kfmt(bigN.reduce((a,b)=>a+b.v,0))}`:'', `Voids ${vn} · ${rs(vv)} | Discounts ${rs(disc)}`,
@@ -8235,21 +8236,21 @@ function hourMap(){ const P=okDays().filter(d=>d<DAY).slice(-HMW*7).filter(d=>IN
 /* ---- 📈 Every day: line with a moving average, choice of range and average, and a projection ---- */
 let TRD=lsJ('hayat-trd',{n:84,a:7});
 function trendProj(){ const done=okDays().filter(d=>d<bizToday()), q=v=>v.slice().sort((a,b)=>a-b);
-  const base=d=>{ const S=done.filter(x=>x<d&&wkd(x)===wkd(d)).slice(-8).map(nrev).filter(v=>v>0); return S.length>=3?S:null; };
-  const R=done.slice(-28); let act=0, exp=0; R.forEach(d=>{ const S=base(d); if(!S) return; act+=nrev(d); exp+=S.reduce((a,b)=>a+b,0)/S.length; });
+  const base=d=>{ const S=done.filter(x=>x<d&&wkd(x)===wkd(d)).slice(-8).map(cnrev).filter(v=>v>0); return S.length>=3?S:null; };
+  const R=done.slice(-28); let act=0, exp=0; R.forEach(d=>{ const S=base(d); if(!S) return; act+=cnrev(d); exp+=S.reduce((a,b)=>a+b,0)/S.length; });
   const m=exp?Math.min(1.2,Math.max(.8,act/exp)):1, F=[]; let d=bizToday();
-  for(let k=0;k<14;k++){ const S=done.filter(x=>wkd(x)===wkd(d)).slice(-8).map(nrev).filter(v=>v>0); if(S.length>=3){ const s=q(S), av=S.reduce((a,b)=>a+b,0)/S.length; F.push({d,v:av*m,lo:s[Math.floor(s.length*.2)]*m,hi:s[Math.min(s.length-1,Math.ceil(s.length*.8)-1)]*m}); } d=addD(d,1); }
+  for(let k=0;k<14;k++){ const S=done.filter(x=>wkd(x)===wkd(d)).slice(-8).map(cnrev).filter(v=>v>0); if(S.length>=3){ const s=q(S), av=S.reduce((a,b)=>a+b,0)/S.length; F.push({d,v:av*m,lo:s[Math.floor(s.length*.2)]*m,hi:s[Math.min(s.length-1,Math.ceil(s.length*.8)-1)]*m}); } d=addD(d,1); }
   return {m,F,act,exp}; }
-function trendCard(){ const L=okDays().filter(d=>d<bizToday()).slice(-TRD.n); if(L.length<14) return ''; const V=L.map(nrev), a=TRD.a;
+function trendCard(){ const L=okDays().filter(d=>d<bizToday()).slice(-TRD.n); if(L.length<14) return ''; const V=L.map(cnrev), a=TRD.a;
   const MA=V.map((v,i)=>i<a-1?null:V.slice(i-a+1,i+1).reduce((s,x)=>s+x,0)/a), P=trendProj(), F=P.F, X=L.map(dshort).concat(F.map(f=>dshort(f.d)));
   const pad=Array(L.length).fill(null), pj=pad.slice(0,-1).concat([V[V.length-1]]).concat(F.map(f=>f.v)), lo=pad.concat(F.map(f=>f.lo)), hi=pad.concat(F.map(f=>f.hi));
   const chart=svgLines([{c:'#d9cfc2',p:V.concat(F.map(()=>null))},{c:'#eb6834',p:MA.concat(F.map(()=>null))},{c:'#2a78d6',p:pj,dash:1},{c:'#9cc0ea',p:lo,dash:1},{c:'#9cc0ea',p:hi,dash:1}],X,{f:kfmt,label:'daily sales with projection',h:210});
-  const sum=(A)=>A.reduce((s,x)=>s+x,0), all=okDays().filter(d=>d<bizToday()), V7=sum(all.slice(-7).map(nrev)), P7=sum(all.slice(-14,-7).map(nrev)), V28=sum(all.slice(-28).map(nrev)), P28=sum(all.slice(-56,-28).map(nrev));
-  const best=L.reduce((b,d)=>nrev(d)>nrev(b)?d:b,L[0]), worst=L.filter(d=>nrev(d)>0).reduce((b,d)=>nrev(d)<nrev(b)?d:b,L[0]);
+  const sum=(A)=>A.reduce((s,x)=>s+x,0), all=okDays().filter(d=>d<bizToday()), V7=sum(all.slice(-7).map(cnrev)), P7=sum(all.slice(-14,-7).map(cnrev)), V28=sum(all.slice(-28).map(cnrev)), P28=sum(all.slice(-56,-28).map(cnrev));
+  const best=L.reduce((b,d)=>cnrev(d)>cnrev(b)?d:b,L[0]), worst=L.filter(d=>cnrev(d)>0).reduce((b,d)=>cnrev(d)<cnrev(b)?d:b,L[0]);
   /* month: days done + today (forecast, or so far if more) + projection for the rest of the month */
-  const mo=bizToday().slice(0,7), done=all.filter(d=>d.startsWith(mo)), mtd=sum(done.map(nrev)), rest=F.filter(f=>f.d.slice(0,7)===mo), left=(()=>{ const e=new Date(+mo.slice(0,4),+mo.slice(5,7),0).getDate(); return e-(+bizToday().slice(8))+1; })();
+  const mo=bizToday().slice(0,7), done=all.filter(d=>d.startsWith(mo)), mtd=sum(done.map(cnrev)), rest=F.filter(f=>f.d.slice(0,7)===mo), left=(()=>{ const e=new Date(+mo.slice(0,4),+mo.slice(5,7),0).getDate(); return e-(+bizToday().slice(8))+1; })();
   const known=rest.length>=left, moEst=mtd+sum(rest.map(f=>f.v))+(known?0:(left-rest.length)*(rest.length?sum(rest.map(f=>f.v))/rest.length:0));
-  const pm=(()=>{ const d=new Date(+mo.slice(0,4),+mo.slice(5,7)-2,1), k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); return {k,v:sum(all.filter(x=>x.startsWith(k)).map(nrev)),n:all.filter(x=>x.startsWith(k)).length}; })();
+  const pm=(()=>{ const d=new Date(+mo.slice(0,4),+mo.slice(5,7)-2,1), k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); return {k,v:sum(all.filter(x=>x.startsWith(k)).map(cnrev)),n:all.filter(x=>x.startsWith(k)).length}; })();
   const wk=F.slice(0,7), wkv=sum(wk.map(f=>f.v));
   const c1=(n,t)=>`<button type="button" class="chip${TRD.n===n?' on':''}" data-trn="${n}">${t}</button>`, c2=(n,t)=>`<button type="button" class="chip${TRD.a===n?' on':''}" data-tra="${n}">${t}</button>`;
   const tile=(l,v,s)=>`<div class="r3t"><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`;
@@ -8259,7 +8260,7 @@ function trendCard(){ const L=okDays().filter(d=>d<bizToday()).slice(-TRD.n); if
     ${chart}<div class="sglg"><span><i style="background:#d9cfc2"></i>each day</span><span><i style="background:#eb6834"></i>${a}-day average</span><span><i style="background:#2a78d6"></i>projection</span><span><i style="background:#9cc0ea"></i>likely range</span></div>
     <div class="r3ts">${tile('Next 7 days likely',kfmt(wkv),`range ${kfmt(sum(wk.map(f=>f.lo)))}–${kfmt(sum(wk.map(f=>f.hi)))}`)}${tile(new Date(mo+'-15T12:00:00').toLocaleDateString('en-IN',{month:'long'})+' likely',kfmt(moEst),pm.v?`${new Date(pm.k+'-15T12:00:00').toLocaleDateString('en-IN',{month:'short'})} was ${kfmt(pm.v)} · ${pr(moEst,pm.v)}`:'')}
       ${tile('Last 7 days',kfmt(V7),'vs week before '+pr(V7,P7))}${tile('Last 28 days',kfmt(V28),'vs 28 before '+pr(V28,P28))}
-      ${tile('Recent pace',(P.m>=1?'+':'−')+Math.abs(Math.round((P.m-1)*100))+'%',`last 28 days ${kfmt(P.act)} vs usual ${kfmt(P.exp)}`)}${tile('Best / weakest',`${dshort(best)} · ${dshort(worst)}`,`${kfmt(nrev(best))} · ${kfmt(nrev(worst))}`)}</div>
+      ${tile('Recent pace',(P.m>=1?'+':'−')+Math.abs(Math.round((P.m-1)*100))+'%',`last 28 days ${kfmt(P.act)} vs usual ${kfmt(P.exp)}`)}${tile('Best / weakest',`${dshort(best)} · ${dshort(worst)}`,`${kfmt(cnrev(best))} · ${kfmt(cnrev(worst))}`)}</div>
     <details class="r3how"><summary>How these lines are worked out</summary><p class="note">Each day = customer sales (pre-bookings and bills over the big-bill line left out). The ${a}-day average for a day = that day plus the ${a-1} days before it, divided by ${a}, so a slow Monday does not look like a fall. Projection for a coming day = the average of the last 8 same weekdays × the recent pace (last 28 days against what those weekdays usually make, kept between −20% and +20%). Likely range = the middle 60% of those 8 same weekdays, so about 3 days in 5 land inside it. The month figure = days done + the projection for the days left.</p></details>
     ${R3PIC('trend')}</div>`; }
 
@@ -8276,7 +8277,7 @@ function sumCard(){ const d=DAY, x=INDEX[d]||{}, live=d===bizToday(), doc=dlDoc(
   const sp=x.paidOut||0, mat=matOf(d), cbr=cbRow(d), hrs=INDEX[d]&&INDEX[d].hours, HH=HRS.filter(i=>(H&&H[i]>50)||(hrs&&hrs[i]>50));
   const hb=HH.length?svgBars([{c:'#eb6834',p:HH.map(i=>hrs?hrs[i]||0:0),n:'today'},{c:'#d9cfc2',p:HH.map(i=>H?H[i]||0:0),n:'usual'}],HH.map(hlab),{f:kfmt,h:130,label:'today vs usual by hour'}):'';
   const tile=(l,v,s,t)=>`<div class="r3t ${t||''}"><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`, sh=v=>tot?Math.round(100*v/tot)+'%':'';
-  const tm=addD(d,1), tw=ydays(tm,'wd4').map(nrev).filter(v=>v>0), fc=tw.length?tw.reduce((a,b)=>a+b,0)/tw.length:0;
+  const tm=addD(d,1), tw=ydays(tm,'wd4').map(cnrev).filter(v=>v>0), fc=tw.length?tw.reduce((a,b)=>a+b,0)/tw.length:0;
   return `<div class="card wide r3sum"><h2>📊 ${esc(rpName(d))} in one picture <span class="n">${live?'so far · ':''}for WhatsApp</span></h2>
     <div class="r3big"><div><small>Sales${live?' so far':''}</small><b>${rs(tot)}</b><em>${n} bills · avg ${rs(n?tot/n:0)}</em></div>${base?`<div class="${tot>=base?'up':'dn'}"><small>vs ${esc(W.label||'usual')}${live?' by now':''}</small><b>${pr(tot,base)}</b><em>usual ${kfmt(base)}</em></div>`:''}</div>
     ${R3HB([{n:'Lunch',v:seg.DL,c:'#2f8f5b',t:`${kfmt(seg.DL)} · ${sh(seg.DL)}`},{n:'Dinner',v:seg.DD,c:'#1f6f4a',t:`${kfmt(seg.DD)} · ${sh(seg.DD)}`},{n:'Counter',v:seg.CO,c:'#6c5ce7',t:`${kfmt(seg.CO)} · ${sh(seg.CO)}`},{n:'Delivery',v:seg.DE,c:'#e08a1e',t:`${kfmt(seg.DE)} · ${sh(seg.DE)}`}])}
@@ -8505,7 +8506,7 @@ function consumeCard(){ const L=okDays().filter(d=>d<=DAY).slice(-CSN); if(L.len
   const D=L.map(d=>({d,u:csDay(d)})).filter(x=>x.u); if(D.length<3) return `<div class="card wide"><h2>🥩 Raw material used per day</h2><p class="note">${st.need?'Loading the bills…':'Not enough days.'}</p></div>`;
   const last=D[D.length-1], wd=new Date(last.d+'T12:00:00').getDay(), same=D.filter(x=>x.d!==last.d&&new Date(x.d+'T12:00:00').getDay()===wd), WDS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const sp={}; let spOK=0; D.forEach(x=>{ const ls=spDayLines(x.d); if(!ls) return; spOK++; ls.forEach(l=>{ sp[l.c]=(sp[l.c]||0)+l.amount; }); });
-  const tot={}; CSM.forEach(m=>tot[m[0]]=D.reduce((a,x)=>a+x.u[m[0]],0)); const nd=D.length, sales=D.reduce((a,x)=>a+nrev(x.d),0);
+  const tot={}; CSM.forEach(m=>tot[m[0]]=D.reduce((a,x)=>a+x.u[m[0]],0)); const nd=D.length, sales=D.reduce((a,x)=>a+cnrev(x.d),0);
   const costDay=CSM.reduce((a,[k])=>a+csCost(k,tot[k]),0)/nd;
   const tiles=CSM.filter(m=>m[6]).map(([k,lab,unit])=>{ const v=last.u[k], u=same.length?same.reduce((a,x)=>a+x.u[k],0)/same.length:null, dif=u?Math.round(100*(v-u)/u):null;
     return `<div class="kpi"><small>${lab} · ${last.d.slice(8)}/${last.d.slice(5,7)}</small><b>${csf(v,unit)} ${unit}</b><em>${u!=null?`usual ${WDS[wd]} ${csf(u,unit)}${dif!=null?` · ${dif>=0?'▲':'▼'} ${Math.abs(dif)}%`:''}`:'&nbsp;'}</em></div>`; }).join('')
@@ -8547,10 +8548,10 @@ function fvCard(){ const L=okDays().filter(d=>d<=DAY&&d<bizToday()).slice(-FVN);
   const ok=L.filter(d=>spDayLines(d)); if(ok.length<Math.min(14,L.length*.8)) return `<div class="card wide"><h2>💼 Salaries · fixed vs variable costs</h2><p class="note">${st.need?'Loading '+st.need+' days of spends…':'Not enough days with spends.'}</p></div>`;
   const oh=(()=>{ try{ return ohLines().reduce((a,x)=>a+(+x.v||0),0); }catch(e){ return 0; } })(), ohDay=oh*12/365;
   const W={}, M={}; let sal=0, fix=0, vr=0, sales=0;
-  ok.forEach(d=>{ const ls=spDayLines(d), s=nrev(d); sales+=s; const dt=new Date(d+'T12:00:00'), mon=new Date(dt); mon.setDate(dt.getDate()-((dt.getDay()+6)%7)); const wk=ymd(mon), mk=d.slice(0,7);
+  ok.forEach(d=>{ const ls=spDayLines(d), s=cnrev(d); sales+=s; const dt=new Date(d+'T12:00:00'), mon=new Date(dt); mon.setDate(dt.getDate()-((dt.getDay()+6)%7)); const wk=ymd(mon), mk=d.slice(0,7);
     const w=W[wk]=W[wk]||{k:wk,s:0,sal:0,fx:0,v:0,n:0}, m=M[mk]=M[mk]||{k:mk,s:0,sal:0,fx:0,v:0,n:0}; w.s+=s; m.s+=s; w.n++; m.n++;
     ls.forEach(l=>{ const a=l.amount; if(l.c==='Salary & staff'){ sal+=a; w.sal+=a; m.sal+=a; } if(FV_FIX.has(l.c)){ fix+=a; w.fx+=a; m.fx+=a; } else { vr+=a; w.v+=a; m.v+=a; } }); });
-  const nd=ok.length, fixDay=fix/nd+ohDay, vPct=sales?vr/sales:0, be=vPct<1?fixDay/(1-vPct):0, avgS=sales/nd, above=ok.filter(d=>nrev(d)>=be).length;
+  const nd=ok.length, fixDay=fix/nd+ohDay, vPct=sales?vr/sales:0, be=vPct<1?fixDay/(1-vPct):0, avgS=sales/nd, above=ok.filter(d=>cnrev(d)>=be).length;
   const WK=Object.values(W).filter(w=>w.n>=5).slice(-13), MK=Object.values(M);
   const salW=WK.length?WK.reduce((a,w)=>a+w.sal,0)/WK.length:0, salM=sal/nd*30.4;
   /* cost curve: sales per day on x, cost per day on y */
@@ -8876,7 +8877,7 @@ async function go(){
     if(DOC){ stamp(); render(); } healthPill(); },60000);
 }
 window.__OWN={ohOf,bh,tab:t=>{ MODE='day'; TAB=t; render(); },of:()=>OF};
-window.__FC={kch:o=>{ Object.assign(FC_KCH,o); for(const k in KCHC) delete KCHC[k]; },chKind:d=>chKind(d),chMix:D=>chMix(D),tmDow:(d,n)=>tmDow(d,n),chf:()=>CHF_CH,ksh:o=>{ Object.assign(FC_KSH,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },kind:d=>fcKind(d),hours:d=>fcHours(d),dg:d=>dgDay(d),dgl:L=>dgLoad(L),wed:o=>{ Object.assign(FC_WED,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },shp:o=>{ Object.assign(FC_SHP,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },mom:o=>{ Object.assign(FC_MOM,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },hol:o=>{ Object.assign(FC_HOL,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },seg:o=>{ Object.assign(FC_SEG,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },trend:o=>{ Object.assign(FC_TREND,o); FC_MC={}; FC_RC={}; },month:o=>{ Object.assign(FC_MONTH,o); FC_MC={}; FC_RC={}; },shift:(on,S,pen)=>{ FC_SHIFT=on; if(S) FC_SHIFTS=S; if(pen!=null) FC_SHIFTPEN=pen; },self:o=>{ Object.assign(FC_SELF,o); FC_MC={}; FC_RC={}; },fcLive:(...a)=>fcLive(...a),fcModel:(...a)=>fcModel(...a),index:()=>INDEX,nrev:d=>nrev(d),bt:()=>{ if(!FC_BT) fcBacktest(); },set:(p,p0,cap)=>{ FC_PACE=p; FC_PACE0=p0||0; if(cap) FC_CAP=cap; }};   /* test hook: replay the live forecast */   /* test hook */
+window.__FC={kch:o=>{ Object.assign(FC_KCH,o); for(const k in KCHC) delete KCHC[k]; },chKind:d=>chKind(d),chMix:D=>chMix(D),tmDow:(d,n)=>tmDow(d,n),chf:()=>CHF_CH,ksh:o=>{ Object.assign(FC_KSH,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },kind:d=>fcKind(d),hours:d=>fcHours(d),dg:d=>dgDay(d),dgl:L=>dgLoad(L),wed:o=>{ Object.assign(FC_WED,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },shp:o=>{ Object.assign(FC_SHP,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },mom:o=>{ Object.assign(FC_MOM,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },hol:o=>{ Object.assign(FC_HOL,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },seg:o=>{ Object.assign(FC_SEG,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },trend:o=>{ Object.assign(FC_TREND,o); FC_MC={}; FC_RC={}; },month:o=>{ Object.assign(FC_MONTH,o); FC_MC={}; FC_RC={}; },shift:(on,S,pen)=>{ FC_SHIFT=on; if(S) FC_SHIFTS=S; if(pen!=null) FC_SHIFTPEN=pen; },self:o=>{ Object.assign(FC_SELF,o); FC_MC={}; FC_RC={}; },fcLive:(...a)=>fcLive(...a),fcModel:(...a)=>fcModel(...a),index:()=>INDEX,cnrev:d=>cnrev(d),bt:()=>{ if(!FC_BT) fcBacktest(); },set:(p,p0,cap)=>{ FC_PACE=p; FC_PACE0=p0||0; if(cap) FC_CAP=cap; }};   /* test hook: replay the live forecast */   /* test hook */
 go();
 })();
 </script>
