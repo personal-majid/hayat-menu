@@ -295,10 +295,18 @@ export default {
           const rows = (await db.prepare(`SELECT * FROM ${kind} WHERE at<?${dev ? ' AND dev=?' : ''} ORDER BY at DESC LIMIT ${limit}`).bind(...(dev ? [before, dev] : [before])).all()).results;
           return json(req, { rows, kind, next: rows.length === limit ? rows[rows.length - 1].at : 0 });
         }
-        if (p === '/owner/pay') {   // v457: GPay / bank "money received" SMS, newest first (for matching bill payments)
+        if (p === '/owner/pay') {   // v491: "money received" from BOTH bank SMS and GPay/PhonePe/Paytm notifications, deduped
           const from = i(url.searchParams.get('from')), to = i(url.searchParams.get('to')) || Date.now() + 864e5;
-          const rows = (await db.prepare('SELECT dev,sid,num,name,at,body FROM sms WHERE at>=? AND at<? ORDER BY at DESC LIMIT 2000').bind(from, to).all()).results;
-          const pays = []; for (const m of rows) { const pi = payInfo(m.body); if (pi && pi.dir === 'in') pays.push({ ...pi, at: m.at, dev: m.dev, num: m.num, name: m.name, sid: m.sid, body: m.body }); }
+          const [sms, notes] = await Promise.all([
+            db.prepare('SELECT dev,sid,num,name,at,body FROM sms WHERE at>=? AND at<? ORDER BY at DESC LIMIT 2000').bind(from, to).all(),
+            db.prepare('SELECT dev,nid,app,title,text,at FROM notes WHERE at>=? AND at<? ORDER BY at DESC LIMIT 2000').bind(from, to).all(),
+          ]);
+          const raw = [];
+          for (const m of sms.results) { const pi = payInfo(m.body); if (pi && pi.dir === 'in') raw.push({ ...pi, at: m.at, dev: m.dev, num: m.num, name: m.name, body: m.body, src: 'sms' }); }
+          for (const n of notes.results) { if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' · ' + (n.text || '')); if (pi && pi.dir === 'in') raw.push({ ...pi, at: n.at, dev: n.dev, body: ((n.title || '') + ' · ' + (n.text || '')).slice(0, 300), src: 'app', app: n.app }); }
+          raw.sort((a, b) => b.at - a.at);
+          const pays = [];   // one payment per (amount, ~3 min): a bank SMS and the app's notification are the same money
+          for (const r of raw) { const d = pays.find(p => Math.abs(p.amt - r.amt) < 0.5 && Math.abs(p.at - r.at) < 3 * 60e3); if (d) { if (!d.upi && r.upi) d.upi = r.upi; if (!d.vpa && r.vpa) d.vpa = r.vpa; if (!d.from && r.from) d.from = r.from; if (d.src !== r.src) d.src = 'both'; continue; } pays.push(r); }
           return json(req, { pays });
         }
         if (p === '/owner/unsaved') {   // v457: customer mobile numbers NOT in contacts (so WhatsApp-status offers never reach them)
@@ -309,6 +317,14 @@ export default {
           calls.forEach(c => { add(c.num, c.at, 'calls', c.dev); if (c.type === 'missed' || c.type === 'rejected') { const k = n10(c.num); if (map[k]) map[k].miss++; } });
           sms.forEach(m => add(m.num, m.at, 'sms', m.dev));
           return json(req, { people: Object.values(map).sort((a, b) => b.last - a.last), days });
+        }
+        if (p === '/owner/updateall') {   // v491: push the app update to every phone that is behind
+          const devs = (await db.prepare('SELECT id,hb FROM devices WHERE COALESCE(del,0)=0').all()).results;
+          let n = 0; const now = Date.now();
+          for (const d of devs) { const hb = JSON.parse(d.hb || '{}'); if (hb.upd && hb.ver && hb.upd > hb.ver) {
+            await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), d.id, 'update', '', now, 'queued').run();
+            await kvSet(db, 'fast:' + d.id, now + 5 * 60e3); n++; } }
+          return json(req, { queued: n });
         }
         if (p === '/owner/callers') {   // v489: how often each number called (any phone) — for a "repeat caller" flag
           const days = Math.max(1, Math.min(120, i(url.searchParams.get('days')) || 14)), from = Date.now() - days * 864e5;
@@ -402,6 +418,8 @@ const n10 = x => String(x || '').replace(/\D/g, '').slice(-10);
 /* v457: read a payment / bank SMS. Returns the amount, whether money came IN or went OUT, the UPI reference,
    the payer's UPI id, and who it was from — so "money received" texts can be lined up with bill payments.
    Indian bank / GPay / PhonePe / Paytm wording; returns null for anything that is not clearly about money. */
+// a notification from a payment app (so a casual chat that happens to mention money is left out)
+const PAY_APP = /phonepe|paisa|wallet|gpay|google\s*pay|paytm|bhim|\bupi\b|\bbank\b|hdfc|sbi|icici|axis|kotak|yesbank|federal|canara|union\s*bank|\bcred\b|razorpay|bharatpe/i;
 function payInfo(body) {
   const t = String(body || '');
   if (!/(credit|debit|received|payment|\bupi\b|a\/c|\bacct?\b|\bpaid\b|\btxn\b|transaction|\bimps\b|\bneft\b)/i.test(t)) return null;

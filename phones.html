@@ -29,7 +29,8 @@ main{padding:10px 12px 60px;max-width:1100px;margin:0 auto}
 .row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
 .row .t{color:var(--mute);font-size:13px;min-width:62px}.row .m{flex:1;min-width:0}.row .r{text-align:right;font-size:13px;color:var(--mute)}
 .num{font-weight:600}.num a{color:inherit}.tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 7px;margin-left:4px;border:1px solid var(--line);color:var(--mute)}
-.tag.bad{color:var(--bad);border-color:var(--bad)}.tag.ok{color:var(--ok);border-color:var(--ok)}.tag.wa{color:var(--wa);border-color:var(--wa)}.tag.warn{color:var(--warn);border-color:var(--warn)}
+.card.faint{opacity:.6}
+.tag.bad{color:var(--bad);border-color:var(--bad)}.tag.ok{color:var(--ok);border-color:var(--ok)}.ok{color:var(--ok)}.bad{color:var(--bad)}.tag.wa{color:var(--wa);border-color:var(--wa)}.tag.warn{color:var(--warn);border-color:var(--warn)}
 .bars{display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:6px}.bars div{flex:1;display:flex;flex-direction:column-reverse;gap:1px}
 .bars i{display:block;background:var(--ok);border-radius:2px}.bars i.ms{background:var(--bad)}.hx{display:flex;gap:3px;font-size:10px;color:var(--mute)}.hx span{flex:1;text-align:center}
 .txt{white-space:pre-wrap;word-break:break-word}
@@ -527,12 +528,30 @@ function removedCard(){
     ${REMOVED.map(d=>{ const b=d.hb||{}; return `<div class="row"><div class="m"><b>${esc(d.name)}</b> <span class="fid">#${esc((d.fp||d.id).slice(-4))}</span><div class="sub">${esc(b.model||'')}${b.num?' · '+esc(b.num):''} · last seen ${ago(d.seen)}</div></div>
       <div class="r"><button data-restore="${d.id}">Bring back</button> <button class="dng" data-forget="${d.id}">${ST.forget===d.id?'Tap again':'Forget'}</button></div></div>`; }).join('')}</div></div>`;
 }
+function appName(b){ return b.cash?'Hayat Cashier':'Hayat Phones'; }
+function behindV(b){ return !!(b&&b.upd&&b.ver&&b.upd>b.ver); }
+/* v491: fleet health — how many phones, how many active, which are behind, and likely old copies */
+function fleetCard(){
+  const ds=ST.devs, now=Date.now(), active=ds.filter(d=>now-d.seen<15*60e3).length,
+    quiet=ds.filter(d=>now-d.seen>2*86400e3), behind=ds.filter(d=>behindV(d.hb));
+  if(!ds.length) return '';
+  const upd=behind.length?`<button class="pri" data-updall="1">⬆ Update all (${behind.length})</button>`:'<span class="tag ok">✓ all on the latest version</span>';
+  const tidy=quiet.length?` <button class="dng" data-tidystale="1">${ST.tidy?'Tap again — remove '+quiet.length:'Remove '+quiet.length+' quiet (&gt;2 days)'}</button>`:'';
+  return `<div class="card"><h2>📱 Your phones</h2>
+    <p class="sub">${ds.length} connected · <b class="ok">${active} active now</b>${quiet.length?' · <b class="bad">'+quiet.length+' quiet</b>':''}. Reinstalling the app keeps the same phone (no duplicate). A phone you remove by mistake comes back below.</p>
+    <div class="chips">${upd}${tidy}</div></div>`;
+}
 function pgPhones(){
-  const rows=ST.devs.map(d=>{
-    const b=d.hb||{}, c=d.cfg||{}, old=Date.now()-d.seen>15*60e3;
+  const ds=ST.devs.slice().sort((a,b)=>b.seen-a.seen);   // active first
+  const now=Date.now(), activeModels=new Set(ds.filter(d=>now-d.seen<15*60e3).map(d=>(d.hb||{}).model));
+  const rows=ds.map(d=>{
+    const b=d.hb||{}, c=d.cfg||{}, old=Date.now()-d.seen>15*60e3, quiet=Date.now()-d.seen>2*86400e3, behind=behindV(b);
+    const dupe=quiet&&activeModels.has(b.model);   // an old copy of a phone that is active right now
     const tick=(ok,l)=>`<span class="tag ${ok?'ok':'bad'}">${ok?'✓':'✗'} ${l}</span>`;
-    let x=`<div class="card"><h2>${esc(d.name)} <span class="fid">#${esc((d.fp||d.id).slice(-4))}</span> <span class="sub">· ${ROLE[d.role]||d.role}</span></h2>
+    let x=`<div class="card${dupe?' faint':''}"><h2>${esc(d.name)} <span class="fid">#${esc((d.fp||d.id).slice(-4))}</span> <span class="sub">· ${ROLE[d.role]||d.role}</span></h2>
       <div class="sub">${esc(b.model||'')} ${b.android?'· Android '+esc(b.android):''}${b.num?' · '+esc(b.num):''} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.bat!=null?' · battery '+b.bat+'%':''}${b.wait?` · ${b.wait} waiting to send`:''}</div>
+      <div class="sub">${appName(b)}${b.vn?' '+esc(b.vn):''} · ${behind?`<span class="bad">⬆ update waiting</span> <button data-updone="${d.id}">Update now</button>`:'<span class="ok">up to date</span>'}</div>
+      ${dupe?'<div class="sub bad">Looks like an old copy — another '+esc(b.model||'phone')+' is active now. If this one is dead, remove it.</div>':''}
       <div style="margin:6px 0">${tick(b.calls,'calls')}${tick(b.contacts,'contacts')}${tick(b.notes,'notifications')}${d.role==='dining'?tick(b.mic,'mic')+tick(b.usage,'app usage')+tick(b.micOk,'mic running'):''}${tick(b.files,'all files')}${tick(b.admin,'uninstall blocked')}</div>
       ${b.err?`<div class="sub bad">⚠ ${esc(b.err)}</div>`:''}
       ${old?'<div class="sub bad">Not heard from for a while: phone off, no internet, or the battery saver stopped the app. Open the Hayat app on it (tap its icon), and set its battery to Unrestricted.</div>':''}`;
@@ -551,7 +570,7 @@ function pgPhones(){
     x+=`<div class="chips" style="margin-top:8px"><button data-ren="${d.id}">Rename</button><button class="dng" data-rm="${d.id}">Remove (tap twice)</button></div></div>`;
     return x;
   }).join('');
-  return `<div class="card"><h2>＋ Add a phone</h2>
+  return `${fleetCard()}<div class="card"><h2>＋ Add a phone</h2>
     <p class="sub">On the phone, open <a href="apk.html"><b>apk.html</b></a>, install Hayat Phones and open it. No code: it shows up here by itself within a minute. Then tap what the phone is for (Cashier · Delivery orders · Dining area).</p></div>
     ${rows||'<div class="card empty">No phones yet.</div>'}
     ${removedCard()}
@@ -592,6 +611,9 @@ async function click1(b,D){
     if(D.keep){ const d=ST.devs.find(x=>x.id===D.keep); const on=d.cfg.keep&&d.cfg.keep>Date.now(); await api('/owner/set',{id:D.keep,keep:on?0:Date.now()+7*864e5}); load(); return; }
     if(D.ren){ const n=prompt('New name for this phone'); if(n){ await api('/owner/set',{id:D.ren,name:n}); load(); } return; }
     if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); REMOVED=null; load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
+    if(D.updall){ const r=await api('/owner/updateall',{}); toast(r.queued?('Update sent to '+r.queued+' phone'+(r.queued>1?'s':'')+' — they install it within a minute or two'):'All phones are already on the latest version'); return; }
+    if(D.updone){ await api('/owner/cmd',{id:D.updone,cmd:'update'}); toast('Update sent — the phone installs it within a minute or two'); return; }
+    if(D.tidystale){ if(ST.tidy){ ST.tidy=false; const now=Date.now(); const quiet=ST.devs.filter(d=>now-d.seen>2*86400e3); for(const d of quiet) await api('/owner/remove',{id:d.id}); REMOVED=null; load(); toast('Removed '+quiet.length+' quiet phone'+(quiet.length>1?'s':'')+' — bring any back from Removed phones'); } else { ST.tidy=true; draw(); setTimeout(()=>{ if(ST.tidy){ ST.tidy=false; draw(); } },4000); } return; }
     if(D.restore){ await api('/owner/restore',{id:D.restore}); REMOVED=null; load(); removedLoad(); return; }
     if(D.forget){ if(ST.forget===D.forget){ ST.forget=null; await api('/owner/wipe',{id:D.forget}); REMOVED=null; removedLoad(); } else { ST.forget=D.forget; draw(); setTimeout(()=>{ if(ST.forget===D.forget){ ST.forget=null; draw(); } },4000); } return; }
     if(D.aud){ const [dev,id]=D.aud.split('|'); const r=await fetch(`${API}/owner/audio?dev=${dev}&id=${id}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok){ alert('Audio is gone (clips are kept 7 days).'); return; } new Audio(URL.createObjectURL(await r.blob())).play(); return; }

@@ -958,7 +958,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v490';
+const BOARD='v491';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -2411,7 +2411,7 @@ function rparts(r,v){ if(v==null) v=r.status==='settled'?(r.total||0):sum(r); if
    (its ingredients are already in purchases). Every chart, average, forecast and history uses isSale / saleV. */
 const isSale=r=>!!r&&r.kind!=='staff'&&(r.status==='settled'||r.status==='open'||r.status==='due');
 const saleV=r=>r.status==='settled'?(r.total||0):sum(r);
-const soldRecs=(R,day)=>R.filter(r=>isSale(r)&&normal(r,day));
+const soldRecs=(R,day,keepLarge)=>R.filter(r=>isSale(r)&&(keepLarge||normal(r,day)));   /* keepLarge: records show catering; the forecast pace leaves it out */
 function hbucket(rows){ const H=Array(24).fill(0); rows.forEach(r=>rparts(r,r.total||0).forEach(([t,a])=>{ const i=bh(t); if(i>=0) H[i]+=a; })); return H; }   /* order time, add-ons in their own hour */
 /* only the active hours: one before the first sale, one after the last */
 function hspan(...Hs){ let lo=24,hi=-1; Hs.forEach(H=>(H||[]).forEach((v,i)=>{ if(v>0){ lo=Math.min(lo,i); hi=Math.max(hi,i); } })); if(hi<0) return [5,20]; return [Math.max(0,lo-1),Math.min(23,hi+1)]; }
@@ -3223,9 +3223,9 @@ function billsCard(){ if(MODE!=='day'||!DOC||String(DOC.day||'').includes('→')
 function runLine(){
   if(MODE!=='day'||!DOC||String(DOC.day||'').includes('→')) return '';
   const st=dayStartMs(DAY), mn=ts=>ts?(T(ts).getTime()-st)/60000:null, live=DAY===bizToday();
-  const B=soldRecs(recs()).flatMap(r=>rparts(r).map(([t,a])=>[mn(t),a,r.status!=='settled'])).filter(p=>p[0]!=null&&p[0]>=0&&p[0]<=1440).sort((a,b)=>a[0]-b[0]), unpaidB=B.filter(p=>p[2]).reduce((n,p)=>n+p[1],0);   /* at order time, paid or not */
+  const B=soldRecs(recs(),DAY,true).flatMap(r=>rparts(r).map(([t,a])=>[mn(t),a,r.status!=='settled'])).filter(p=>p[0]!=null&&p[0]>=0&&p[0]<=1440).sort((a,b)=>a[0]-b[0]), unpaidB=B.filter(p=>p[2]).reduce((n,p)=>n+p[1],0);   /* at order time, paid or not */
   const nowMin=live?Math.max(0,Math.min(1440,(NOW-st)/60000)):1440, scrub=live&&TCUT!=null&&NOW<Date.now()-60000;   /* slider time, not the wall clock */
-  const AFT=scrub?soldRecs(Object.values(DOC.records||{})).flatMap(r=>rparts(r).map(([t,a])=>[mn(t),a])).filter(p=>p[0]!=null&&p[0]>nowMin&&p[0]<=1440).sort((a,b)=>a[0]-b[0]):[];   /* what really happened after the slider - drawn faint */
+  const AFT=scrub?soldRecs(Object.values(DOC.records||{}),DAY,true).flatMap(r=>rparts(r).map(([t,a])=>[mn(t),a])).filter(p=>p[0]!=null&&p[0]>nowMin&&p[0]<=1440).sort((a,b)=>a[0]-b[0]):[];   /* what really happened after the slider - drawn faint */
   const cum=H=>{ const o=[[0,0]]; let t=0; for(let h=0;h<24;h++){ t+=H[h]||0; o.push([(h+1)*60,t]); } return o; };
   const Y0=YDOC?cum(hbucket(Object.values(YDOC.records||{}).filter(r=>isSale(r)&&normal(r,YDOC.day)).map(r=>Object.assign({},r,{total:saleV(r)})))):null, wa=weekdayAvg(DAY), WA=wa?cum(wa.H):null;
   const F=live?fcToday(true):null; let fc=null;
@@ -4643,7 +4643,7 @@ async function recRun(kind,vt){
    and hours that matched (with the hour before) - and what came next.
    ============================================================ */
 let SIM={tol:0.10,filter:'all',hour:null,pick:[],open:null,touched:false,extra:[],metric:'amt'}; try{ SIM.metric=localStorage.getItem('hayat-simm')||'amt'; }catch(e){}
-function simBase(){ const live=DAY===bizToday(); const R=soldRecs(Object.values((DOC&&DOC.records)||{}),DAY).map(r=>r.status==='settled'?r:Object.assign({},r,{total:sum(r)}));
+function simBase(){ const live=DAY===bizToday(); const R=soldRecs(Object.values((DOC&&DOC.records)||{}),DAY,true).map(r=>r.status==='settled'?r:Object.assign({},r,{total:sum(r)}));
   /* a shop PC clock ahead of this phone must not leave its latest bills out of "so far" */
   const last=R.reduce((m,r)=>r.settledAt?Math.max(m,(T(r.settledAt).getTime()-dayStartMs(DAY))/60000):m,0); const nowMin=live?Math.min(1440,Math.max(rpNowMin(),Math.ceil(last))):1440;
   const A=hbucket(R); const hc=live?Math.floor(nowMin/60):24;
@@ -5370,8 +5370,8 @@ function shpCard(){ const tok=localStorage.getItem('hayat-phones-own');
     for(let j=i+1;j<C.length;j++){ const x=C[j]; if(n10(x.num)!==k) continue; if(x.type==='out'||(x.type==='in'&&x.dur>0)) return; } never.add(c); });
   const nv={}; never.forEach(c=>{ const k=n10(c.num); if(!nv[k]||nv[k].at<c.at) nv[k]=c; });   /* one per number: the last missed ring */
   const P=['calls','contacts','notes','files','admin'];
-  let tIn=0,tA=0,tM=0; const rows=SHP.devs.map(d=>{ const b=d.hb||{}, quiet=!d.seen||Date.now()-d.seen>15*60000, X=C.filter(c=>c.dev===d.id&&c.type!=='out'), a=X.filter(c=>c.type==='in'||c.type==='elsewhere').length, m=X.length-a, nb=Object.values(nv).filter(c=>c.dev===d.id).length;
-      tIn+=X.length; tA+=a; tM+=m; const off=P.concat(d.role==='dining'?['mic','usage']:[]).filter(k=>b[k]===false||b[k]==null).length;
+  let tIn=0,tA=0,tM=0,behind=0; const rows=SHP.devs.map(d=>{ const b=d.hb||{}, quiet=!d.seen||Date.now()-d.seen>15*60000, X=C.filter(c=>c.dev===d.id&&c.type!=='out'), a=X.filter(c=>c.type==='in'||c.type==='elsewhere').length, m=X.length-a, nb=Object.values(nv).filter(c=>c.dev===d.id).length;
+      tIn+=X.length; tA+=a; tM+=m; if(b.upd&&b.ver&&b.upd>b.ver) behind++; const off=P.concat(d.role==='dining'?['mic','usage']:[]).filter(k=>b[k]===false||b[k]==null).length;
       return `<a class="shprow" href="phones.html"><span class="shpdot ${quiet?'q':'on'}"></span><span class="shpm"><b>${esc(d.name)}</b> <small>${SHP_ROLE[d.role]||esc(d.role||'')}</small>
         <small class="shps">${quiet?`<span class="dn">quiet · last seen ${d.seen?ago(d.seen):'never'}</span>`:'on · seen '+ago(d.seen)}${b.bat!=null?` · 🔋${b.bat}%`:''}${b.bopt===false?' · <span class="dn">battery not unrestricted</span>':''}${b.vn?` · app ${esc(b.vn)}`:''}${b.upd&&b.ver&&b.upd>b.ver?' · <span class="dn">⬆ update waiting</span>':''}${off?` · <span class="dn">${off} setting${off>1?'s':''} off</span>`:''}${b.err?` · <span class="dn">⚠</span>`:''}</small></span>
         <span class="shpc">${X.length?`<b>${X.length}</b> in · <span class="up">${a} answered</span>${m?` · <span class="dn">${m} not picked</span>`:''}${nb?`<br><span class="dn">🔴 ${nb} never called back</span>`:''}`:'<small>no calls in</small>'}</span></a>
@@ -5385,6 +5385,7 @@ function shpCard(){ const tok=localStorage.getItem('hayat-phones-own');
     ${repT.slice(0,4).map(o=>`<a class="shprow" href="tel:${esc(o.num)}"><span class="shpm"><b>${o.saved&&o.name?esc(o.name):esc(o.num)}</b> <small>called ${o.c}× in 14 days${o.saved?'':' · not saved'}</small></span><span class="shpc">${o.ans?'<span class="up">✓ answered</span>':'<span class="dn">✗ not picked</span>'}</span></a>`).join('')}`:'';
   return `<div class="card" data-ck="shpCard"><h2>📞 Shop phones <span class="n">${SHP.devs.length} phone${SHP.devs.length===1?'':'s'}${DAY===bizToday()?' · today':''}</span></h2>
     ${SHP.devs.length?`<p class="sub">${tIn} call${tIn===1?'':'s'} came in · ${tA} answered · <span class="${tM?'dn':''}">${tM} not picked${tIn?` (${pct}%)`:''}</span>${NV?` · <b class="dn">${NV} never called back</b>`:''}</p>${repBlock}${rows}`:'<p class="sub">No phones paired yet — add them in <a href="phones.html">📞 Phones</a> → Phones & setup.</p>'}
+    ${behind?`<p class="sub"><b class="dn">⬆ ${behind} phone${behind>1?'s':''} on an old version</b> · <a href="phones.html?tab=phones">update with one tap ›</a></p>`:''}
     ${SHP.err?`<p class="sub dn">⚠ ${esc(SHP.err)} (showing the last copy)</p>`:''}<p class="sub"><a href="phones.html">Open 📞 Phones ›</a> for every call, WhatsApp and table talk.</p>${shpGet()}</div>`; }
 /* v457: GPay / bank "money received" SMS from the cashier phone, lined up with the bill each one paid.
    VMENU keeps no customer phone, so amount + time is the only link; it also flags money with no bill (cash kept / wrong entry). */
@@ -5397,11 +5398,12 @@ function payMatch(){
 function payCard(){
   const tok=localStorage.getItem('hayat-phones-own'); if(!tok||DAY!==bizToday()||!SHP.pay||!SHP.pay.length) return '';
   const M=payMatch(), tot=M.reduce((n,x)=>n+x.p.amt,0), ok=M.filter(x=>x.bill).length;
-  const rows=M.slice(0,10).map(x=>{ const p=x.p; return `<div class="row"><div class="t">${hm(new Date(p.at).toISOString())}</div><div class="m"><b>${rs(p.amt)}</b> ${p.from?'· '+esc(p.from):p.vpa?'· '+esc(p.vpa):''}
+  const srcTag=s=>s==='both'?'<span class="tag">✉+📱</span>':s==='app'?'<span class="tag">📱 app</span>':'<span class="tag">✉ SMS</span>';
+  const rows=M.slice(0,10).map(x=>{ const p=x.p; return `<div class="row"><div class="t">${hm(new Date(p.at).toISOString())}</div><div class="m"><b>${rs(p.amt)}</b> ${srcTag(p.src)} ${p.from?'· '+esc(p.from):p.vpa?'· '+esc(p.vpa):''}
      <div class="sub">${esc((p.body||'').slice(0,72))}</div></div>
      <div class="r">${x.bill?`<span class="ok">✓ bill${x.bill.kot?' #'+esc(x.bill.kot):''}</span><br><small>${hm(x.bill.settledAt)}${x.dt>120e3?' · '+Math.round(x.dt/60e3)+'m apart':''}</small>`:`<span class="warn">no bill of ${rs(p.amt)} near this</span>`}</div></div>`; }).join('');
-  return `<div class="card" data-ck="payCard"><h2>💳 Payments by SMS <span class="n">${M.length} today · ${rs(tot)}</span></h2>
-   <p class="sub">GPay / bank "money received" texts on the cashier phone, matched to a bill by amount + time. ${ok} of ${M.length} matched.${M.length>ok?` <b class="dn">${M.length-ok} did not</b> — cash kept, or a wrong entry?`:''}</p>
+  return `<div class="card" data-ck="payCard"><h2>💳 Payments received <span class="n">${M.length} today · ${rs(tot)}</span></h2>
+   <p class="sub">GPay / bank "money received" — from the cashier phone's SMS and app notifications (the same payment seen in both is counted once), matched to a bill by amount + time. ${ok} of ${M.length} matched.${M.length>ok?` <b class="dn">${M.length-ok} did not</b> — cash kept, or a wrong entry?`:''}</p>
    ${rows}${M.length>10?`<p class="sub">+ ${M.length-10} more · <a href="phones.html?tab=msg">open 📞 Phones</a></p>`:''}</div>`;
 }
 /* v326: how much today's pace moves the rest of the day: weight = FC_PACE0 + share of the day expected so far × FC_PACE (was 0 + share × 0.25) */
