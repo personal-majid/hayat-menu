@@ -48,6 +48,10 @@ const SCHEMA = [
 let READY = false;
 async function ready(db) { if (READY) return; await db.batch(SCHEMA.map(s => db.prepare(s)));
   for (const c of ['segs TEXT', 'en TEXT']) { try { await db.prepare('ALTER TABLE talk ADD COLUMN ' + c).run(); } catch (e) { } }   // v444: timestamps + English, added once
+  // a phone's own stable id (ANDROID_ID — same across a reinstall with our signing key) so a reinstall reconnects
+  // to the same record instead of making a duplicate; del = soft-deleted (restorable on the Phones page)
+  for (const c of ['fp TEXT', 'del INTEGER DEFAULT 0']) { try { await db.prepare('ALTER TABLE devices ADD COLUMN ' + c).run(); } catch (e) { } }
+  try { await db.prepare('CREATE INDEX IF NOT EXISTS devices_fp ON devices(fp)').run(); } catch (e) { }
   READY = true; }
 
 const rnd = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(b => b.toString(16).padStart(2, '0')).join(''); };
@@ -110,10 +114,23 @@ export default {
       if (p === '/join' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
         const role = ['cashier', 'delivery', 'dining', 'other'].includes(b.role) ? b.role : (b.kind === 'cashier' ? 'cashier' : 'other');   // v455: Hayat Cashier joins as the cashier phone
-        const id = 'd' + rnd(4), tok = 'p_' + rnd(24), model = s(b.model, 60);
+        const model = s(b.model, 60), fp = s(b.fp, 64), num = s(b.num, 20);
+        // reinstall: the same phone (same ANDROID_ID) reconnects to its old record — no duplicate, no lost history.
+        // A soft-deleted record is brought back too (so a phone removed by mistake re-appears when the app opens).
+        if (fp) {
+          const ex = await db.prepare('SELECT * FROM devices WHERE fp=? ORDER BY COALESCE(del,0) ASC, seen DESC LIMIT 1').bind(fp).first();
+          if (ex) {
+            const hb = { ...JSON.parse(ex.hb || '{}'), model }; if (num) hb.num = num;
+            await db.prepare('UPDATE devices SET del=0, seen=?, hb=? WHERE id=?').bind(Date.now(), JSON.stringify(hb), ex.id).run();
+            return json(req, { tok: ex.tok, id: ex.id, name: ex.name, role: ex.role, cfg: JSON.parse(ex.cfg || '{}') });
+          }
+        }
+        const id = 'd' + rnd(4), tok = 'p_' + rnd(24);
+        const name = s(b.name, 40) || (model ? model + (fp ? ' #' + fp.slice(-4) : '') : 'New phone');   // tag same-model phones apart
         const cfg = role === 'dining' ? { rec: 'off', app: '', keep: 0 } : { rec: 'off' };
-        await db.prepare('INSERT INTO devices(id,tok,name,role,at,seen,hb,cfg) VALUES(?,?,?,?,?,?,?,?)').bind(id, tok, s(b.name, 40) || model || 'New phone', role, Date.now(), Date.now(), JSON.stringify({ model }), JSON.stringify(cfg)).run();
-        return json(req, { tok, id, name: s(b.name, 40) || model || 'New phone', role, cfg });
+        const hb0 = { model }; if (num) hb0.num = num;
+        await db.prepare('INSERT INTO devices(id,tok,name,role,at,seen,hb,cfg,fp,del) VALUES(?,?,?,?,?,?,?,?,?,0)').bind(id, tok, name, role, Date.now(), Date.now(), JSON.stringify(hb0), JSON.stringify(cfg), fp).run();
+        return json(req, { tok, id, name, role, cfg });
       }
       if (p === '/pair' && req.method === 'POST') {
         const b = await req.json().catch(() => ({})); const c = s(b.code, 6);
@@ -166,9 +183,15 @@ export default {
           return json(req, { code: c, until: Date.now() + 15 * 60e3 });
         }
         if (p === '/owner/devices') {
-          const r = await db.prepare('SELECT id,name,role,at,seen,hb,cfg FROM devices ORDER BY role,name').all();
+          const r = await db.prepare('SELECT id,name,role,at,seen,hb,cfg,fp FROM devices WHERE COALESCE(del,0)=0 ORDER BY role,name').all();
           return json(req, { devices: r.results.map(d => ({ ...d, hb: JSON.parse(d.hb || '{}'), cfg: JSON.parse(d.cfg || '{}') })), mins: await kvGet(db, 'min:' + istDay(Date.now()), 0), cap: DAY_MIN });
         }
+        if (p === '/owner/removed') {   // phones removed from the list — can be brought back (fixes a delete by mistake)
+          const r = await db.prepare('SELECT id,name,role,at,seen,hb,cfg,fp FROM devices WHERE del=1 ORDER BY seen DESC').all();
+          return json(req, { devices: r.results.map(d => ({ ...d, hb: JSON.parse(d.hb || '{}'), cfg: JSON.parse(d.cfg || '{}') })) });
+        }
+        if (p === '/owner/restore') { await db.prepare('UPDATE devices SET del=0 WHERE id=?').bind(s(b.id, 20)).run(); return json(req, { ok: true }); }
+        if (p === '/owner/wipe') { await db.prepare('DELETE FROM devices WHERE id=? AND del=1').bind(s(b.id, 20)).run(); return json(req, { ok: true }); }   // forget a removed phone for good
         if (p === '/owner/data') {
           const from = i(url.searchParams.get('from')), to = i(url.searchParams.get('to')) || Date.now() + 864e5;
           const q = t => db.prepare(`SELECT * FROM ${t} WHERE at>=? AND at<? ORDER BY at DESC LIMIT 3000`).bind(from, to).all();
@@ -196,7 +219,7 @@ export default {
           await db.prepare('UPDATE devices SET cfg=? WHERE id=?').bind(JSON.stringify(cfg), b.id).run();
           return json(req, { cfg });
         }
-        if (p === '/owner/remove') { await db.prepare('DELETE FROM devices WHERE id=?').bind(s(b.id, 20)).run(); return json(req, { ok: true }); }
+        if (p === '/owner/remove') { await db.prepare('UPDATE devices SET del=1 WHERE id=?').bind(s(b.id, 20)).run(); return json(req, { ok: true }); }   // soft: bring it back from "removed phones"
         if (p === '/owner/cmd') {   // queue a command for a phone: ping, files, get, redump, info, update, shot / tap / hold / swipe / key / type / open (robot)
           const cid = 'c' + rnd(6);
           await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind(cid, s(b.id, 20), s(b.cmd, 20), s(b.arg, 300), Date.now(), 'queued').run();
@@ -265,6 +288,28 @@ export default {
           if (!a) return json(req, { error: 'audio gone (kept 7 days)' }, 404);
           return new Response(a, { headers: { 'content-type': 'audio/wav', ...cors(req) } });
         }
+        if (p === '/owner/feed') {   // v457: endless scroll — rows OLDER than ?before, newest first, no date-pick or refresh
+          const kind = url.searchParams.get('kind') === 'sms' ? 'sms' : 'calls';
+          const dev = s(url.searchParams.get('dev'), 20), before = i(url.searchParams.get('before')) || Date.now() + 864e5;
+          const limit = Math.max(1, Math.min(200, i(url.searchParams.get('limit')) || 60));
+          const rows = (await db.prepare(`SELECT * FROM ${kind} WHERE at<?${dev ? ' AND dev=?' : ''} ORDER BY at DESC LIMIT ${limit}`).bind(...(dev ? [before, dev] : [before])).all()).results;
+          return json(req, { rows, kind, next: rows.length === limit ? rows[rows.length - 1].at : 0 });
+        }
+        if (p === '/owner/pay') {   // v457: GPay / bank "money received" SMS, newest first (for matching bill payments)
+          const from = i(url.searchParams.get('from')), to = i(url.searchParams.get('to')) || Date.now() + 864e5;
+          const rows = (await db.prepare('SELECT dev,sid,num,name,at,body FROM sms WHERE at>=? AND at<? ORDER BY at DESC LIMIT 2000').bind(from, to).all()).results;
+          const pays = []; for (const m of rows) { const pi = payInfo(m.body); if (pi && pi.dir === 'in') pays.push({ ...pi, at: m.at, dev: m.dev, num: m.num, name: m.name, sid: m.sid, body: m.body }); }
+          return json(req, { pays });
+        }
+        if (p === '/owner/unsaved') {   // v457: customer mobile numbers NOT in contacts (so WhatsApp-status offers never reach them)
+          const days = Math.max(1, Math.min(180, i(url.searchParams.get('days')) || 90)), from = Date.now() - days * 864e5;
+          const calls = (await db.prepare("SELECT num,name,at,type,dev FROM calls WHERE at>=? AND saved=0 AND type IN ('in','missed','rejected','elsewhere')").bind(from).all()).results;
+          const sms = (await db.prepare("SELECT num,at,dev FROM sms WHERE at>=? AND saved=0 AND box='in'").bind(from).all()).results;
+          const map = {}, add = (num, at, src, dev) => { const k = n10(num); if (!/^[6-9]\d{9}$/.test(k)) return; const e = map[k] || (map[k] = { num: k, calls: 0, sms: 0, miss: 0, last: 0, first: Infinity, dev }); e[src]++; e.last = Math.max(e.last, at); e.first = Math.min(e.first, at); };
+          calls.forEach(c => { add(c.num, c.at, 'calls', c.dev); if (c.type === 'missed' || c.type === 'rejected') { const k = n10(c.num); if (map[k]) map[k].miss++; } });
+          sms.forEach(m => add(m.num, m.at, 'sms', m.dev));
+          return json(req, { people: Object.values(map).sort((a, b) => b.last - a.last), days });
+        }
         if (p === '/owner/owners') { const r = await db.prepare('SELECT name,at FROM owners').all(); return json(req, { owners: r.results }); }
       }
       return json(req, { error: 'not found' }, 404);
@@ -285,6 +330,7 @@ async function up(env, db, dev, b, cfg) {
   const prev = JSON.parse(dev.hb || '{}'), hb = { ...(b.hb || {}) };
   if (!hb.apps && prev.apps) hb.apps = prev.apps;        // the app list is sent every 6 h only
   st.push(db.prepare('UPDATE devices SET seen=?, hb=? WHERE id=?').bind(Date.now(), JSON.stringify(hb).slice(0, 8000), dev.id));
+  if (hb.fp && !dev.fp) st.push(db.prepare("UPDATE devices SET fp=? WHERE id=? AND (fp IS NULL OR fp='')").bind(s(hb.fp, 64), dev.id));   // backfill the fingerprint so an app that UPDATES (not reinstalls) also dedups next time
   // text results the phone sends back for commands (file results come in through /file)
   for (const r of (b.results || []).slice(0, 40))
     st.push(db.prepare('UPDATE cmds SET state=?, result=?, done=? WHERE cid=? AND dev=?').bind('done', s(r.result, 20000), Date.now(), s(r.cid, 40), dev.id));
@@ -345,6 +391,22 @@ async function talk(env, req, url, dev, cfg) {
    A missed / cut call 10-60 min old, with no later connected call (out, or in with talk time) to the same last 10 digits
    on ANY shop phone, is reported once per number per business day. */
 const n10 = x => String(x || '').replace(/\D/g, '').slice(-10);
+/* v457: read a payment / bank SMS. Returns the amount, whether money came IN or went OUT, the UPI reference,
+   the payer's UPI id, and who it was from — so "money received" texts can be lined up with bill payments.
+   Indian bank / GPay / PhonePe / Paytm wording; returns null for anything that is not clearly about money. */
+function payInfo(body) {
+  const t = String(body || '');
+  if (!/(credit|debit|received|payment|\bupi\b|a\/c|\bacct?\b|\bpaid\b|\btxn\b|transaction|\bimps\b|\bneft\b)/i.test(t)) return null;
+  const am = t.match(/(?:rs\.?|inr|₹)\s?([\d,]+(?:\.\d{1,2})?)/i); if (!am) return null;
+  const amt = Number(am[1].replace(/,/g, '')); if (!(amt > 0) || amt > 1e7) return null;
+  const inWord = /(credited|received|\bcredit\b|deposited|has received|money received)/i.test(t);
+  const outWord = /(debited|\bdebit\b|spent|withdrawn|sent to|paid to|purchase)/i.test(t);
+  const dir = inWord && !/\bdebited\b/i.test(t) ? 'in' : outWord ? 'out' : inWord ? 'in' : '?';
+  const upi = (t.match(/\bupi[\/:\s-]*(?:ref(?:\s*no)?[:.\s]*)?([0-9]{6,})/i) || t.match(/\bref(?:erence)?\s*(?:no|id)?[:.\s]*([a-z0-9]{6,})/i) || [])[1] || '';
+  const vpa = (t.match(/([a-z0-9][a-z0-9.\-_]{1,}@[a-z]{2,})/i) || [])[1] || '';
+  const fromNm = (t.match(/\bfrom\s+([A-Z][A-Za-z][A-Za-z .]{1,28})/) || [])[1] || '';
+  return { amt, dir, upi, vpa, from: fromNm.trim() };
+}
 const tmIst = ms => { const d = new Date(ms + 5.5 * 3600e3); let h = d.getUTCHours(); const m = String(d.getUTCMinutes()).padStart(2, '0'); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + m + ' ' + ap; };
 export async function missedPending(db, now) {
   now = now || Date.now();

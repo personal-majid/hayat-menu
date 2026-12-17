@@ -43,6 +43,11 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 10px}.pk button{border-radius:12px;text-align:left;padding:8px 10px;line-height:1.3}.pk b{display:block}.pk small{opacity:.8}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#c23}.dot.ok{background:#2a8f4a}
 .empty{color:var(--mute);padding:10px 0}
+.daymark{position:sticky;top:112px;z-index:3;background:var(--bg);color:var(--mute);font-size:12px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;padding:7px 2px 4px;margin:0 -2px;border-bottom:1px solid var(--line)}
+@media (max-width:700px){.daymark{top:104px}}
+.feedend{text-align:center;padding:12px 0}.feedend button{min-width:160px}
+.fid{font-variant-numeric:tabular-nums;color:var(--mute);font-size:11px}
+.rmcard{opacity:.85}.rmcard .card{border-style:dashed}
 .big4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.big4 button{min-height:48px;border-radius:12px}.lvon{background:#e5f4ea;border-radius:12px;padding:10px;margin:6px 0}@media (prefers-color-scheme:dark){.lvon{background:#1e3324}}
 .kpa{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px}.kpa input{width:20px;height:20px}
 .lvl{max-height:60vh;overflow:auto;border-top:1px solid var(--line)}.lvr{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -85,8 +90,12 @@ let TOK=localStorage.getItem('hayat-phones-own')||'';
 const ST={lv:{dev:"",until:0,rows:{}},tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false,shot:null,rlive:0,rdown:null};
 /* v443: one clean menu — 6 items with icons; WhatsApp + SMS live together under Messages */
 const TABS=[['today','Today','◷'],['calls','Calls','✆'],['msg','Messages','✉'],['talk','Listen','🎙'],['photos','Photos','📷'],['remote','Control','📱'],['phones','Phones','⚙']];
-const DAYTABS={today:1,calls:1,msg:1,talk:1,photos:1};
-function pgMsg(){ const m=ST.msg||'wa'; return `<div class="seg"><button data-msg="wa" class="${m==='wa'?'on':''}">WhatsApp &amp; alerts</button><button data-msg="sms" class="${m==='sms'?'on':''}">SMS</button></div>`+(m==='sms'?pgSms():pgWa()); }
+const DAYTABS={today:1,msg:1,talk:1,photos:1};   /* v457: Calls + SMS are endless feeds, no date-pick */
+const FD={calls:{rows:[],next:null,done:false,busy:false,dev:undefined},sms:{rows:[],next:null,done:false,busy:false,dev:undefined}};
+function feedTab(){ return ST.tab==='calls'||(ST.tab==='msg'&&ST.msg==='sms'); }
+function dayLabel(d){ const t=biz(Date.now()); if(d===t) return 'Today'; if(d===biz(Date.now()-864e5)) return 'Yesterday'; return new Date(d+'T12:00:00+05:30').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',timeZone:'Asia/Kolkata'}); }
+const fkey=x=>x.dev+'|'+(x.cid||x.sid);
+function pgMsg(){ const m=ST.msg||'wa'; return `<div class="seg"><button data-msg="wa" class="${m==='wa'?'on':''}">WhatsApp &amp; alerts</button><button data-msg="sms" class="${m==='sms'?'on':''}">SMS</button></div>`+(m==='sms'?pgFeed('sms'):pgWa()); }
 { const q=new URLSearchParams(location.search); if(q.get('tab')){ ST.tab=q.get('tab'); } if(q.get('dev')){ ST.lv.dev=q.get('dev'); ST.rsel=q.get('dev'); setTimeout(()=>{ if(TOK) lvLoad(); },1500); } }   // v446: links from the owner app
 const ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
 const TYPE={in:['Answered','ok'],out:['Called out',''],missed:['Missed','bad'],rejected:['Cut / rejected','bad'],blocked:['Blocked',''],voicemail:['Voicemail','warn'],elsewhere:['Answered elsewhere','']};
@@ -166,16 +175,18 @@ function draw(){
   document.body.style.overflow=ST.rfull||ST.tsheet?'hidden':'';
   if(ST.tab==='wa'||ST.tab==='sms'){ ST.msg=ST.tab; ST.tab='msg'; }
   $('tabs').innerHTML=TOK?TABS.map(t=>`<button data-tab="${t[0]}" class="${ST.tab===t[0]?'on':''}"><i>${t[2]}</i><span>${t[1]}</span></button>`).join(''):'';
-  $('dayBar').style.display=TOK&&DAYTABS[ST.tab]?'':'none';
-  $('dayBar').innerHTML=TOK?`<button data-d="-1">‹</button><input type="date" id="dPick" value="${ST.day}" max="${biz(Date.now())}"><button data-d="1" ${ST.day>=biz(Date.now())?'disabled':''}>›</button>
-    <select id="devSel"><option value="">All phones</option>${ST.devs.map(d=>`<option value="${d.id}" ${ST.dev===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select>
-    <button id="reload">${ST.busy?'…':'↻'}</button>`:'';
+  const ft=feedTab(), showBar=TOK&&(DAYTABS[ST.tab]||ft);
+  $('dayBar').style.display=showBar?'':'none';
+  const devSel=`<select id="devSel"><option value="">All phones</option>${ST.devs.map(d=>`<option value="${d.id}" ${ST.dev===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select>`;
+  $('dayBar').innerHTML=!showBar?'':ft?devSel   /* feeds: just the phone filter, no date — scroll for history */
+    :`<button data-d="-1">‹</button><input type="date" id="dPick" value="${ST.day}" max="${biz(Date.now())}"><button data-d="1" ${ST.day>=biz(Date.now())?'disabled':''}>›</button>
+    ${devSel}<button id="reload">${ST.busy?'…':'↻'}</button>`;
   let h=ST.err?`<div class="err">⚠ ${esc(ST.err)}</div>`:'';
   if(TOK&&ST.liveTo&&Date.now()<ST.liveTo){ const d=ST.devs.find(x=>x.id===ST.liveId); h+=`<div class="sub ok" style="background:#e5f4ea;padding:7px 10px;border-radius:9px;margin-bottom:8px">● Live: ${esc(d?d.name:'phone')} checks in every ~6 s · last check-in ${d?ago(d.seen):'—'} · page refreshes every 10 s · ${Math.ceil((ST.liveTo-Date.now())/60e3)} min left</div>`; }
   if(!TOK) h+=setupOwner();
   else if(!ST.data) h+='<div class="empty">Loading…</div>';
-  else h+=({today:pgToday,calls:pgCalls,msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,photos:pgPhotos,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
-  if(h!==LASTMAIN&&!PDOWN){ $('main').innerHTML=h; LASTMAIN=h; } else if(PDOWN) REDRAW=true;   // v446b: no redraw while a finger / mouse is down, and none when nothing changed (taps were lost)
+  else h+=({today:pgToday,calls:()=>pgFeed('calls'),msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,photos:pgPhotos,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
+  if(h!==LASTMAIN&&!PDOWN){ $('main').innerHTML=h; LASTMAIN=h; feedObserve(); } else if(PDOWN) REDRAW=true;   // v446b: no redraw while a finger / mouse is down, and none when nothing changed (taps were lost)
 }
 let LASTMAIN='', PDOWN=false, REDRAW=false;
 document.addEventListener('pointerdown',()=>{ PDOWN=true; },true);
@@ -210,6 +221,24 @@ function rowCall(c,extra){
    <div class="r"><span class="tag ${t[1]}">${t[0]}</span><br><button data-num="${esc(c.num)}" style="min-height:28px;padding:2px 8px;margin-top:4px">history</button></div></div>`;
 }
 
+/* v457: the numbers the cashier never saved — so WhatsApp-status offers never reach these customers.
+   Distinct mobiles (6-9 start, 10 digits) that called / messaged in the last 90 days and are in nobody's contacts. */
+let UNS=null;
+async function unsavedLoad(){ try{ UNS=(await api('/owner/unsaved?days=90')).people||[]; }catch(e){ UNS=[]; } if(ST.tab==='today') draw(); }
+function unsavedVcf(){ if(!UNS||!UNS.length) return; const L=[];
+  UNS.forEach((u,k)=>{ const nm='Hayat customer '+u.num.slice(-4); L.push('BEGIN:VCARD','VERSION:3.0','N:;'+nm+';;;','FN:'+nm,'TEL;TYPE=CELL:+91'+u.num,'NOTE:Called/messaged the shop · added '+biz(Date.now()),'END:VCARD'); });
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/vcard'})); a.download='hayat-customers-'+biz(Date.now())+'.vcf'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),9000); }
+function unsavedCard(){
+  if(UNS===null){ setTimeout(()=>{ if(UNS===null) unsavedLoad(); },0); return `<div class="card"><h2>📇 Customers not saved</h2><div class="empty">Checking…</div></div>`; }
+  if(!UNS.length) return `<div class="card"><h2>📇 Customers not saved</h2><div class="empty">Everyone who called is in the contacts 👍</div></div>`;
+  const top=UNS.slice(0,ST.unsAll?400:20);
+  return `<div class="card"><h2>📇 Customers not in contacts (${UNS.length})</h2>
+   <p class="sub">Mobiles that called or messaged in the last 90 days and are saved on <b>no</b> shop phone. Save them so WhatsApp-status offers reach them. <button data-vcf="1" class="pri" style="min-height:30px">⬇ Save all as contacts (.vcf)</button></p>
+   ${top.map(u=>`<div class="row"><div class="t">${ago(u.last)}</div><div class="m"><span class="num"><a href="tel:+91${esc(u.num)}">${esc(u.num)}</a></span> <span class="tag warn">not saved</span>
+     <div class="sub">${u.calls?u.calls+' call'+(u.calls>1?'s':''):''}${u.miss?' · '+u.miss+' missed':''}${u.sms?(u.calls?' · ':'')+u.sms+' SMS':''}</div></div>
+     <div class="r"><a href="https://wa.me/91${esc(u.num)}" target="_blank" style="color:var(--wa);text-decoration:none">WhatsApp ›</a></div></div>`).join('')}
+   ${UNS.length>top.length?`<div class="feedend"><button data-unsall="1">Show all ${UNS.length}</button></div>`:''}</div>`;
+}
 function pgToday(){
   const C=ST.data.calls.filter(c=>devOk(c.dev)), ins=C.filter(c=>c.type!=='out');
   const ans=ins.filter(c=>c.type==='in'||c.type==='elsewhere').length, miss=ins.filter(c=>c.type==='missed').length, rej=ins.filter(c=>c.type==='rejected').length;
@@ -234,13 +263,41 @@ function pgToday(){
   // per phone
   const per=ST.devs.filter(d=>d.role!=='dining'||ST.data.calls.some(c=>c.dev===d.id)).map(d=>{ const X=ST.data.calls.filter(c=>c.dev===d.id&&c.type!=='out'); const a=X.filter(c=>c.type==='in').length, m=X.length-a; return `<div class="row"><div class="m"><b>${esc(d.name)}</b> <span class="sub">${ROLE[d.role]||d.role}</span></div><div class="r"><span class="ok">${a} answered</span> · <span class="${m?'bad':''}">${m} not picked</span>${X.length?` · ${Math.round(m*100/X.length)}%`:''}</div></div>`; }).join('');
   h+=`<div class="card"><h2>By phone</h2>${per||'<div class="empty">No phones yet. Add one in Phones & setup.</div>'}</div>`;
-  return h;
+  return h+unsavedCard();
 }
 
-function pgCalls(){
-  const C=ST.data.calls.filter(c=>devOk(c.dev));
-  return `<div class="card"><h2>Every call (${C.length})</h2>${C.length?C.map(c=>rowCall(c)).join(''):'<div class="empty">No calls this day.</div>'}</div>`+histCard();
+function rowSms(m){ return `<div class="row"><div class="t">${tm(m.at)}</div><div class="m"><span class="num">${m.box==='in'?'⬅ from':'➡ to'} ${esc(m.num)}</span> ${m.saved?`<span class="tag ok">${esc(m.name)}</span>`:(m.name?`<span class="tag">${esc(m.name)}</span>`:'')}<div class="txt">${esc(m.body)}</div><div class="sub">${esc(devName(m.dev))}</div></div></div>`; }
+/* v457: Calls + SMS as one endless list, newest first, with a date marker at each day change — no date-pick, no refresh.
+   Reaching the bottom loads older rows (IntersectionObserver). New rows arrive at the top while you are near the top. */
+function pgFeed(kind){
+  const f=FD[kind];
+  if(f.dev!==ST.dev){ f.dev=ST.dev; setTimeout(()=>feedReset(kind),0); }
+  const one=kind==='calls'?rowCall:rowSms, title=kind==='calls'?'Calls':'SMS';
+  let h=`<div class="card"><h2>${title} <span class="sub">· ${ST.dev?esc(devName(ST.dev)):'all phones'}</span></h2>`;
+  if(!f.rows.length){ h+=f.busy?'<div class="empty">Loading…</div>':'<div class="empty">Nothing yet.</div>'; }
+  else { let cur=''; for(const x of f.rows){ const d=biz(x.at); if(d!==cur){ cur=d; h+=`<div class="daymark">${dayLabel(d)}</div>`; } h+=one(x); } }
+  h+='</div>';
+  if(f.rows.length) h+= f.done?'<div class="sub" style="text-align:center;padding:10px">— nothing older —</div>':`<div class="feedend" id="feedEnd">${f.busy?'Loading…':`<button data-more="${kind}">Show older</button>`}</div>`;
+  return h+histCard();
 }
+async function feedReset(kind){ const f=FD[kind]; f.rows=[]; f.next=null; f.done=false; await feedMore(kind,true); }
+async function feedMore(kind,reset){ const f=FD[kind]; if(f.busy||(f.done&&!reset)) return;
+  f.busy=true; f.dev=ST.dev; if(feedTab()) draw();
+  try{ const before=(!reset&&f.next)?f.next:Date.now()+864e5;
+    const r=await api(`/owner/feed?kind=${kind}&limit=60&before=${before}`+(ST.dev?`&dev=${encodeURIComponent(ST.dev)}`:''));
+    const seen=new Set(f.rows.map(fkey)); f.rows=f.rows.concat((r.rows||[]).filter(x=>!seen.has(fkey(x)))); f.next=r.next; f.done=!r.next;
+  }catch(e){ ST.err=e.message; }
+  f.busy=false; if(feedTab()) draw();
+}
+async function feedRefresh(kind){ const f=FD[kind]; if(f.busy||!f.rows.length||(window.scrollY||0)>300) return;   // don't shove the page down while reading older rows
+  try{ const r=await api(`/owner/feed?kind=${kind}&limit=40`+(ST.dev?`&dev=${encodeURIComponent(ST.dev)}`:''));
+    const seen=new Set(f.rows.map(fkey)), neu=(r.rows||[]).filter(x=>!seen.has(fkey(x)));
+    if(neu.length){ f.rows=neu.concat(f.rows); if(feedTab()) draw(); }
+  }catch(e){}
+}
+let FOBS=null;
+function feedObserve(){ const end=$('feedEnd'); if(FOBS){ FOBS.disconnect(); FOBS=null; } if(!end||!feedTab()) return;
+  FOBS=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)) feedMore(ST.tab==='calls'?'calls':'sms'); },{rootMargin:'400px'}); FOBS.observe(end); }
 function histCard(){
   if(!ST.hist) return '';
   const {num,calls,sms}=ST.hist;
@@ -352,7 +409,7 @@ function pgRemote(){
   const old=Date.now()-d.seen>15*60e3, b=d.hb||{};
   const live=Date.now()-ST.rlive<5*60e3;
   let h=`<div class="card"><h2>Which phone? <span class="sub">· ${ST.devs.length} phone${ST.devs.length>1?'s':''}</span></h2>
-   <div class="pk">${ST.devs.map(x=>{ const q=Date.now()-x.seen>15*60e3, hb=x.hb||{}; return `<button data-rsel="${x.id}" class="${x.id===sel?'on':''}"><b><span class="dot ${q?'':'ok'}"></span>${esc(x.name)}</b><small>${ROLE[x.role]||x.role} · ${q?'quiet '+ago(x.seen):'on now'}${hb.robot?' · 🤖':''}</small></button>`; }).join('')}</div>
+   <div class="pk">${ST.devs.map(x=>{ const q=Date.now()-x.seen>15*60e3, hb=x.hb||{}; return `<button data-rsel="${x.id}" class="${x.id===sel?'on':''}"><b><span class="dot ${q?'':'ok'}"></span>${esc(x.name)} <span class="fid">#${esc((x.fp||x.id).slice(-4))}</span></b><small>${ROLE[x.role]||x.role} · ${q?'quiet '+ago(x.seen):'on now'}${hb.robot?' · 🤖':''}</small></button>`; }).join('')}</div>
    ${live?`<div class="chips"><span class="sub ok" style="align-self:center">● Remote is on for ${esc(d.name)} (checks in every ~6 s)</span><button class="dng" data-rstop="${d.id}">■ Stop remote</button></div>`:`<div class="sub">Remote is off. Any button below starts it for 5 minutes; it stops by itself after that.</div>`}
    <div class="sub">${esc(b.model||'')} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.files?' · <span class="ok">all files ✓</span>':' · <span class="warn">all-files access off</span>'}${b.admin?' · <span class="ok">uninstall blocked</span>':''}</div>
    ${old?'<div class="sub bad">This phone is quiet — a command will run when it comes back online.</div>':''}
@@ -454,12 +511,23 @@ function hbHtml(d,c){ const hb=c.hb||2, all=ST.devs.reduce((t,x)=>t+1440/((x.cfg
    <div class="chips" style="margin-top:6px">${[1,2,5,15,30].map(m=>`<button data-hb="${d.id}|${m}" class="${hb===m?'on':''}">every ${m} min</button>`).join('')}
    <button class="${live?'on':'pri'}" data-live="${d.id}">${live?'● Live · '+Math.ceil((ST.liveTo-Date.now())/60e3)+' min left':'🔴 Go live (5 min)'}</button></div>
    <div class="sub">All phones together ≈ ${Math.round(all).toLocaleString('en-IN')} check-ins a day of 100,000 free. Live = every ~6 s for 5 min, then back to normal by itself.</div></div>`; }
+/* v457: phones taken off the list — a delete by mistake is undone here (and a phone re-appears when its app opens) */
+let REMOVED=null;
+async function removedLoad(){ try{ REMOVED=(await api('/owner/removed')).devices||[]; }catch(e){ REMOVED=[]; } if(ST.tab==='phones') draw(); }
+function removedCard(){
+  if(REMOVED===null){ setTimeout(()=>{ if(REMOVED===null) removedLoad(); },0); return ''; }
+  if(!REMOVED.length) return '';
+  return `<div class="rmcard"><div class="card"><h2>🗑 Removed phones (${REMOVED.length})</h2>
+    <p class="sub">Taken off the list. A phone comes back by itself the next time its app checks in, or bring it back here.</p>
+    ${REMOVED.map(d=>{ const b=d.hb||{}; return `<div class="row"><div class="m"><b>${esc(d.name)}</b> <span class="fid">#${esc((d.fp||d.id).slice(-4))}</span><div class="sub">${esc(b.model||'')}${b.num?' · '+esc(b.num):''} · last seen ${ago(d.seen)}</div></div>
+      <div class="r"><button data-restore="${d.id}">Bring back</button> <button class="dng" data-forget="${d.id}">${ST.forget===d.id?'Tap again':'Forget'}</button></div></div>`; }).join('')}</div></div>`;
+}
 function pgPhones(){
   const rows=ST.devs.map(d=>{
     const b=d.hb||{}, c=d.cfg||{}, old=Date.now()-d.seen>15*60e3;
     const tick=(ok,l)=>`<span class="tag ${ok?'ok':'bad'}">${ok?'✓':'✗'} ${l}</span>`;
-    let x=`<div class="card"><h2>${esc(d.name)} <span class="sub">· ${ROLE[d.role]||d.role}</span></h2>
-      <div class="sub">${esc(b.model||'')} ${b.android?'· Android '+esc(b.android):''} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.bat!=null?' · battery '+b.bat+'%':''}${b.wait?` · ${b.wait} waiting to send`:''}</div>
+    let x=`<div class="card"><h2>${esc(d.name)} <span class="fid">#${esc((d.fp||d.id).slice(-4))}</span> <span class="sub">· ${ROLE[d.role]||d.role}</span></h2>
+      <div class="sub">${esc(b.model||'')} ${b.android?'· Android '+esc(b.android):''}${b.num?' · '+esc(b.num):''} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.bat!=null?' · battery '+b.bat+'%':''}${b.wait?` · ${b.wait} waiting to send`:''}</div>
       <div style="margin:6px 0">${tick(b.calls,'calls')}${tick(b.contacts,'contacts')}${tick(b.notes,'notifications')}${d.role==='dining'?tick(b.mic,'mic')+tick(b.usage,'app usage')+tick(b.micOk,'mic running'):''}${tick(b.files,'all files')}${tick(b.admin,'uninstall blocked')}</div>
       ${b.err?`<div class="sub bad">⚠ ${esc(b.err)}</div>`:''}
       ${old?'<div class="sub bad">Not heard from for a while: phone off, no internet, or the battery saver stopped the app. Open the Hayat app on it (tap its icon), and set its battery to Unrestricted.</div>':''}`;
@@ -481,6 +549,7 @@ function pgPhones(){
   return `<div class="card"><h2>＋ Add a phone</h2>
     <p class="sub">On the phone, open <a href="apk.html"><b>apk.html</b></a>, install Hayat Phones and open it. No code: it shows up here by itself within a minute. Then tap what the phone is for (Cashier · Delivery orders · Dining area).</p></div>
     ${rows||'<div class="card empty">No phones yet.</div>'}
+    ${removedCard()}
     <div class="card"><h2>Before recording table talk</h2><p class="sub">Tell the staff, and put a small sign at the tables, e.g. "Conversations at the table may be recorded to improve our service." India's data-protection law (DPDP Act 2023) expects people to be told when their personal data is collected. Recording is only on for the phones and times you switch on here, and the phone shows "🎙 Recording" in its notification.</p></div>
 `;
 }
@@ -494,6 +563,9 @@ document.addEventListener('click',async e=>{
 async function click1(b,D){
   try{
     if(D.tab){ ST.tab=D.tab; localStorage.setItem('hayat-phones-tab',D.tab); ST.hist=null; draw(); if(D.tab==='remote'){ if(!ST.rsel&&ST.devs[0]) ST.rsel=ST.devs[0].id; remoteLoad(); } return; }
+    if(D.more){ feedMore(D.more); return; }
+    if(D.vcf){ unsavedVcf(); toast('Saved a contacts file — open it on the phone to add them to Google Contacts'); return; }
+    if(D.unsall){ ST.unsAll=true; draw(); return; }
     if(D.d){ const t=Date.parse(ST.day+'T12:00:00Z')+(+D.d)*864e5; ST.day=new Date(t).toISOString().slice(0,10); load(); return; }
     if(b.id==='reload'){ load(); return; }
     if(D.wa){ ST.wa=D.wa; draw(); return; }
@@ -514,7 +586,9 @@ async function click1(b,D){
     if(D.winsave){ const i=D.winsave, v=k=>($(k+i)||{}).value||''; const w=v('wl0')+'-'+v('wl1')+','+v('we0')+'-'+v('we1'); await api('/owner/set',{id:i,win:w}); ST.typing=false; await load(); toast('Recording hours saved: '+w); return; }
     if(D.keep){ const d=ST.devs.find(x=>x.id===D.keep); const on=d.cfg.keep&&d.cfg.keep>Date.now(); await api('/owner/set',{id:D.keep,keep:on?0:Date.now()+7*864e5}); load(); return; }
     if(D.ren){ const n=prompt('New name for this phone'); if(n){ await api('/owner/set',{id:D.ren,name:n}); load(); } return; }
-    if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
+    if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); REMOVED=null; load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
+    if(D.restore){ await api('/owner/restore',{id:D.restore}); REMOVED=null; load(); removedLoad(); return; }
+    if(D.forget){ if(ST.forget===D.forget){ ST.forget=null; await api('/owner/wipe',{id:D.forget}); REMOVED=null; removedLoad(); } else { ST.forget=D.forget; draw(); setTimeout(()=>{ if(ST.forget===D.forget){ ST.forget=null; draw(); } },4000); } return; }
     if(D.aud){ const [dev,id]=D.aud.split('|'); const r=await fetch(`${API}/owner/audio?dev=${dev}&id=${id}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok){ alert('Audio is gone (clips are kept 7 days).'); return; } new Audio(URL.createObjectURL(await r.blob())).play(); return; }
     if(b.id==='delTalk'){ if(b.dataset.sure){ const r=await api('/owner/deltalk',{before:dayStart(biz(Date.now()))}); alert(r.deleted+' pieces deleted.'); load(); } else { b.dataset.sure=1; b.textContent='Tap again: delete'; } return; }
     if(D.lvsel){ ST.lv={dev:D.lvsel,until:0,rows:{}}; draw(); await lvLoad(); return; }
@@ -563,7 +637,7 @@ document.addEventListener('focusout',()=>{ ST.typing=false; });
 setInterval(()=>{ if(TOK&&ST.liveTo&&Date.now()<ST.liveTo&&document.visibilityState==='visible'&&!ST.typing&&!ST.busy){ load(); if(ST.tab==='remote') remoteLoad(); } },10000);
 async function remoteLoad(){ const id=ST.rsel||(ST.devs[0]&&ST.devs[0].id); if(!id) return; ST.rbusy=true; draw(); try{ const r=await api('/owner/cmds?id='+id); ST.rcmds=r.cmds; }catch(e){ ST.err=e.message; } ST.rbusy=false; draw(); shotLoad().catch(()=>{}); }
 setInterval(()=>{ if(TOK&&ST.tab==='remote'&&Date.now()-ST.rlive<5*60e3&&document.visibilityState==='visible'&&!ST.typing&&!ST.rbusy) remoteLoad(); },3000);
-setInterval(()=>{ if(TOK&&document.visibilityState==='visible'&&!ST.typing){ if(ST.tab==='remote') remoteLoad(); else if(ST.day===biz(Date.now())) load(); } },15000);
+setInterval(()=>{ if(TOK&&document.visibilityState==='visible'&&!ST.typing){ if(ST.tab==='remote') remoteLoad(); else if(feedTab()) feedRefresh(ST.tab==='calls'?'calls':'sms'); else if(ST.day===biz(Date.now())) load(); } },15000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&TOK) load(); });
 load();
 })();

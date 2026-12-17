@@ -21,6 +21,24 @@ public class Collect {
 
   static boolean can(Context c, String p) { return c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
 
+  /** a stable id for this phone: ANDROID_ID is the same across a reinstall of an app signed with the same key,
+   *  so the server reconnects a reinstalled app to its old record instead of making a duplicate. */
+  static String androidId(Context c) {
+    try { String a = android.provider.Settings.Secure.getString(c.getContentResolver(), android.provider.Settings.Secure.ANDROID_ID); return a == null ? "" : a; }
+    catch (Exception e) { return ""; }
+  }
+
+  /** the phone's own number, when a SIM reports it and we have the permission (often empty — only a help to tell phones apart) */
+  static String phoneNumber(Context c) {
+    try {
+      boolean okNum = android.os.Build.VERSION.SDK_INT >= 33 && can(c, Manifest.permission.READ_PHONE_NUMBERS);
+      if (!okNum && !can(c, Manifest.permission.READ_PHONE_STATE)) return "";
+      android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
+      String n = tm == null ? null : tm.getLine1Number();
+      return n == null ? "" : n;
+    } catch (Exception e) { return ""; }
+  }
+
   /** contact name for a number, "" when the number is not in the phone's contacts (Google contacts sync there) */
   static String[] who(Context c, String num) {
     if (num == null || num.length() < 3) return new String[]{"", "0"};

@@ -338,7 +338,7 @@ public class PhoneService extends Service {
   private JSONObject hb() throws Exception {
     Store st = Store.get(this);
     JSONObject o = new JSONObject();
-    o.put("model", Build.MANUFACTURER + " " + Build.MODEL).put("android", Build.VERSION.RELEASE).put("ver", Upd.mine(this)).put("vn", Upd.mineName(this)).put("upd", Upd.latest(this))
+    o.put("fp", Collect.androidId(this)).put("num", Collect.phoneNumber(this)).put("model", Build.MANUFACTURER + " " + Build.MODEL).put("android", Build.VERSION.RELEASE).put("ver", Upd.mine(this)).put("vn", Upd.mineName(this)).put("upd", Upd.latest(this))
      .put("bopt", getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()))
      .put("robot", Robot.on()).put("inst", Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()).put("updMsg", st.s("upd_msg", ""))
      .put("calls", Collect.can(this, Manifest.permission.READ_CALL_LOG)).put("sms", Collect.can(this, Manifest.permission.READ_SMS))
