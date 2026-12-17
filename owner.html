@@ -599,7 +599,7 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 .shpdot{width:10px;height:10px;border-radius:50%;flex:none;background:#2e9d5b}.shpdot.q{background:#c0392b}.shpm{flex:1;min-width:0}.shpm small{opacity:.75;font-size:12px}.shpm .shps{display:block}.shpc{text-align:right;font-size:13px;line-height:1.35;flex:none;max-width:48%}
 [data-ck="newsCard"],[data-ck="trafficCard"],[data-ck="trfPage"],[data-ck="trfNextCard"],[data-ck="fxCard"],[data-ck="compPage"],[data-ck="calPage"],[data-ck="instaCard"],[data-ck="mvPage"],[data-ck="growthPage"]{--cx:var(--c-out)}
 [data-ck="alerts"],[data-ck="needsYou"],[data-ck="spMissCard"],[data-ck="spDupCard"],[data-ck="voids"]{--cx:var(--c-alert)}
-[data-ck="daySpendCard"],[data-ck="spMonthCards"],[data-ck="buyUse"],[data-ck="payments"],[data-ck="drafts"],[data-ck="cashCard"],[data-ck="balSheet"],[data-ck="spReco"],[data-ck="balFwd"]{--cx:var(--c-spend)}
+[data-ck="daySpendCard"],[data-ck="spMonthCards"],[data-ck="buyUse"],[data-ck="payments"],[data-ck="drafts"],[data-ck="cashCard"],[data-ck="balSheet"],[data-ck="spReco"],[data-ck="balFwd"],[data-ck="bankCard"]{--cx:var(--c-spend)}
 .card[data-ck]{border-left:3px solid var(--cx,var(--line))}
 .card[data-ck]>h2{color:color-mix(in srgb,var(--cx,var(--muted)) 78%,var(--text))}
 .lgcard{border-left:3px solid var(--c-floor)} .bigb{border-left:3px solid var(--c-sales);padding-left:8px;border-radius:4px}
@@ -820,6 +820,7 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .tbcmp1{display:flex;gap:8px;align-items:center;list-style:none;cursor:pointer;font-size:13.5px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft2,var(--soft))} .tbcmp1::-webkit-details-marker{display:none} .tbcmp1 span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .tbcmp1 em{font-style:normal;font-weight:700} .tbcmp1 i{font-style:normal;color:var(--muted);font-size:12px} details.tbcmp[open] .tbcmp1 i{visibility:hidden} .tbcmp .tbcs{margin-top:6px} .tbcmp .tbc{padding:4px 8px} .tbcmp .tbc small{font-size:11px} .tbcmp .tbc b{font-size:14px}
 .tillcard .tillbig{font-size:22px;font-weight:800;margin:2px 0 4px} .tillcard .tillbig.dn{color:var(--bad)} .tillcard .tillbig.up{color:var(--good)} .tillcard table{width:100%} .tillcard td{padding:5px 8px} .tillcard td.r{text-align:right;font-variant-numeric:tabular-nums} .tillcard .up{color:var(--good);font-weight:700} .tillcard .dn{color:var(--bad);font-weight:700}
 .gblinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.gblinks a{display:grid;grid-template-columns:28px 1fr;gap:0 8px;padding:10px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit}.gblinks a span{grid-row:span 2;font-size:20px}.gblinks a small{color:var(--muted,#777)}
+.bkt,.bkl{width:100%;border-collapse:collapse;font-size:13px}.bkt td,.bkt th,.bkl td,.bkl th{padding:6px 7px;border-bottom:1px solid var(--line);white-space:nowrap}.bkrow{cursor:pointer}.bkrow:hover,.bkrow.on{background:var(--bg)}.bkdet>td{padding:4px 0 10px!important;white-space:normal!important}.bksum{font-size:12.5px;margin:4px 6px 6px;line-height:1.5}.bkl td{font-size:12.5px}.bkt small{color:var(--mute,#777)}.kpis.bnkk{grid-template-columns:repeat(3,1fr)}@media(max-width:640px){.kpis.bnkk{grid-template-columns:1fr 1fr}.bkt>tbody>tr>td:nth-child(2),.bkt>tbody>tr>th:nth-child(2){display:none}.bkt>tbody>tr>td,.bkt>tbody>tr>th{padding:6px 4px}}
 </style>
 <style id="v283">
 /* v283 one colour code everywhere: Dine teal · CO purple · Delivery coral · Staff grey · unpaid amber · forecast blue · up green · down red */
@@ -984,7 +985,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v510';
+const BOARD='v511';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1128,7 +1129,7 @@ function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(
 function simpleMain(live){
   if(TAB==='days') return daysSimple();
   if(TAB==='items') return `<div class="pghead"><b>Dishes</b><span>${esc(rpName(DAY))}</span></div><div class="grid">${topDishes(15)}</div>`;
-  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div><div class="grid">${TAB==='buy'?(SAFE(sddCard,'sddCard')(DAY)+SAFE(spReco,'spReco')()+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(balFwd,'balFwd')()+cashCard(DAY)}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
+  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div><div class="grid">${TAB==='buy'?(SAFE(sddCard,'sddCard')(DAY)+SAFE(spReco,'spReco')()+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()+cashCard(DAY)}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
   return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; loadPeriod(p[1],p[2],p[0]); });
@@ -6232,6 +6233,51 @@ function balMoney(v){ return v==null?'&mdash;':rs(Math.round(v)); }
 function balDiffTxt(v,big){ if(v==null) return '<span class="n">&mdash;</span>'; const a=Math.abs(Math.round(v));
   if(a<100) return '<b class="bok">&#10003; matches</b>'+(a?` <small class="n">(${v>0?'+':'−'}${rs(a)})</small>`:'');
   return `<b class="${v<0?'bsh':'bov'}">${v<0?'Short':'Over'} ${rs(a)}</b>`; }
+/* v511: 🏦 the shop's bank account (Federal Bank ···4160) read from its own bank SMS on the cashier phone (hayat-phones /owner/bank):
+   balance now, each business day opening + money in − money out = closing (a gap = a text that never arrived),
+   money in lined up with GPay/card bills (amount ±₹1, ≤15 min), money out lined up with the cashier's GPay spends (cash_exp). */
+let BNK={at:0,rows:null,err:'',busy:false,open:{}};
+async function bnkLoad(force){ const tok=localStorage.getItem('hayat-phones-own'); if(!tok||BNK.busy) return; if(!force&&BNK.rows&&Date.now()-BNK.at<120000) return; BNK.busy=true;
+  try{ const r=await fetch(SHP_API+'/owner/bank?from='+(Date.now()-45*864e5),{headers:{authorization:'Bearer '+tok}}), j=await r.json().catch(()=>({error:'HTTP '+r.status})); if(j.error) throw new Error(j.error); BNK.rows=j.rows||[]; BNK.acct=j.acct; BNK.err=''; }
+  catch(e){ BNK.err=String(e.message||e); }
+  BNK.at=Date.now(); BNK.busy=false; render(); }
+const bnkDay=ms=>new Date(ms+0.5*3600e3).toISOString().slice(0,10);   /* IST minus the 05:00 business-day cut = UTC + 0.5 h */
+const bnkT=ms=>{ const d=new Date(ms+5.5*3600e3); let h=d.getUTCHours(); const m=String(d.getUTCMinutes()).padStart(2,'0'); return (h%12||12)+':'+m+(h>=12?' pm':' am'); };
+function bnkMatch(d,R){ const doc=d===DAY&&MODE==='day'?DOC:CACHE[d]; const out={bill:{},sp:{},billsOk:!!doc,spOk:false,vmCard:null};
+  if(doc){ const B=Object.values(doc.records||{}).filter(r=>r.status==='settled'&&r.settledAt).map(r=>{ const v=Math.round((r.card||0)||(r.payMode==='card'?(r.total||sum(r)):0)); return {r,v,at:T(r.settledAt).getTime()}; }).filter(b=>b.v>0), used=new Set();
+    out.vmCard=B.reduce((n,b)=>n+b.v,0);
+    R.forEach((x,i)=>{ if(x.dir!=='in') return; let bi=-1,bd=15*60e3+1; B.forEach((b,j)=>{ if(used.has(j)||Math.abs(b.v-x.amt)>1) return; const dt=Math.abs(b.at-x.at); if(dt<bd){ bd=dt; bi=j; } }); if(bi>=0){ used.add(bi); out.bill[i]=B[bi].r; } }); }
+  else if(CACHE[d]===undefined) loadDay(d).then(()=>render());
+  cxLoad(d); const c=CXD[d]; if(c&&c.x){ out.spOk=true; const L=Object.values(c.x.lines||{}).map(l=>({l,v:Math.round(l.mode==='split'?+l.gpay||0:l.mode==='gpay'?+l.amt||0:0)})).filter(x=>x.v>0), used=new Set();
+    out.spG=L.reduce((n,x)=>n+x.v,0);
+    R.forEach((x,i)=>{ if(x.dir!=='out') return; const j=L.findIndex((y,k)=>!used.has(k)&&Math.abs(y.v-x.amt)<=1); if(j>=0){ used.add(j); out.sp[i]=L[j].l; } }); }
+  return out; }
+function bankCard(){ const tok=localStorage.getItem('hayat-phones-own');
+  if(!tok){ setTimeout(shpAuto,0); return `<div class="card wide" data-ck="bankCard"><h2>🏦 Bank (GPay)</h2><div class="note">Read from the bank's own SMS on the cashier phone. Open <a href="phones.html">📞 Phones</a> once and sign in — then the bank balance shows here.</div></div>`; }
+  if(!BNK.rows||Date.now()-BNK.at>120000) setTimeout(()=>bnkLoad(),0);
+  if(!BNK.rows) return `<div class="card wide" data-ck="bankCard"><h2>🏦 Bank (GPay)</h2><div class="note">${BNK.err?'⚠ '+esc(BNK.err):'Reading the bank SMS…'}</div></div>`;
+  const R=BNK.rows; if(!R.length) return `<div class="card wide" data-ck="bankCard"><h2>🏦 Bank (GPay) · ···${esc(BNK.acct||'')}</h2><div class="note">No bank SMS for this account yet. The cashier phone must have Hayat Cashier with SMS allowed.</div></div>`;
+  const last=[...R].reverse().find(r=>r.after!=null)||R[R.length-1], ago=Math.round((Date.now()-last.at)/60000);
+  const by={}; R.forEach(r=>{ const d=bnkDay(r.bt||r.at); (by[d]=by[d]||[]).push(r); });
+  const days=Object.keys(by).sort().reverse(), td=bizToday();
+  const row=d=>{ const L=by[d], fb=L.find(r=>r.after!=null), open=fb?fb.after-(fb.dir==='in'?fb.amt:-fb.amt)-(fb.gap||0):null, close=[...L].reverse().find(r=>r.after!=null);
+    const inn=L.filter(r=>r.dir==='in'), out=L.filter(r=>r.dir==='out'), tIn=inn.reduce((n,r)=>n+r.amt,0), tOut=out.reduce((n,r)=>n+r.amt,0), gaps=L.filter(r=>r.gap), gT=gaps.reduce((n,r)=>n+r.gap,0);
+    const isOpen=!!BNK.open[d]; let det='';
+    if(isOpen){ const M=bnkMatch(d,L), mIn=inn.filter(r=>M.bill[L.indexOf(r)]).length, mOut=out.filter(r=>M.sp[L.indexOf(r)]).length;
+      det=`<tr class="bkdet"><td colspan="6"><div class="bksum">${M.billsOk?`Money in: <b>${mIn} of ${inn.length}</b> match a GPay/card bill · VMENU GPay/card bills ${rs(M.vmCard||0)} vs bank in ${rs(tIn)}`:'Loading the day\'s bills…'}<br>${M.spOk?`Money out: <b>${mOut} of ${out.length}</b> found in the cashier's GPay spends (${rs(M.spG||0)} entered as GPay)`:'Loading the cashier\'s spends…'}</div>
+       <div class="scroll"><table class="bkl"><tr><th>Time</th><th class="r">Amount</th><th>To / from</th><th class="r">Balance</th><th>Check</th></tr>${L.map((r,i)=>{ const b=M.bill[i], sp=M.sp[i];
+         const who=r.dir==='out'?(r.to||r.via||'—'):(r.from?r.from+(/bharat\s*pe/i.test(r.from)?' (card/QR settlement)':''):r.via||'UPI / GPay');
+         const chk=r.dir==='in'?(b?`<span class="up">✓ bill${b.kot?' #'+esc(b.kot):''} ${hm(b.settledAt)}</span>`:M.billsOk?((r.via&&r.via!=='UPI')||r.from?'<span class="sub">bank transfer</span>':'<span class="dn">no bill</span>'):''):(sp?`<span class="up">✓ spend · ${esc(sp.vendor||sp.vm||'')}</span>`:M.spOk?(r.via==='charge'?'<span class="sub">bank charge</span>':'<span class="dn">not in spends</span>'):'');
+         return `<tr><td>${bnkT(r.bt||r.at)}</td><td class="r ${r.dir==='in'?'up':'dn'}">${r.dir==='in'?'+':'−'}${rs(r.amt)}</td><td>${esc(who)}</td><td class="r">${r.after!=null?rs(Math.round(r.after)):'—'}${r.gap?`<br><small class="dn">gap ${r.gap>0?'+':'−'}${rs(Math.abs(r.gap))}</small>`:''}</td><td>${chk}</td></tr>`; }).join('')}</table></div></td></tr>`; }
+    return `<tr class="bkrow${isOpen?' on':''}" data-bkday="${d}"><td><b>${esc(rpName(d))}</b>${d===td&&!/today/i.test(rpName(d))?' <small>today</small>':''}</td><td class="r">${open!=null?rs(Math.round(open)):'—'}</td><td class="r up">+${rs(tIn)}<small> · ${inn.length}</small></td><td class="r dn">−${rs(tOut)}<small> · ${out.length}</small></td><td class="r"><b>${close?rs(Math.round(close.after)):'—'}</b></td><td>${gaps.length?`<span class="dn">⚠ ${rs(Math.abs(gT))} in a text not received</span>`:'<span class="up">✓ adds up</span>'}${(()=>{ let b=null; try{ b=balDay(d); }catch(e){} if(!b||b.open||b.gpay==null||!close) return ''; const df=Math.round(b.gpay-close.after); return `<br><small>${Math.abs(df)<=1?`<span class="up">✓ = cashier's GPay count ${rs(Math.round(b.gpay))}</span>`:`cashier counted GPay ${rs(Math.round(b.gpay))} <span class="dn">(${df>0?'+':'−'}${rs(Math.abs(df))})</span>`}</small>`; })()}</td></tr>${det}`; };
+  const T7=days.slice(0,7).reduce((a,d)=>{ by[d].forEach(r=>{ if(r.dir==='in') a.i+=r.amt; else a.o+=r.amt; }); return a; },{i:0,o:0});
+  return `<div class="card wide" data-ck="bankCard"><h2>🏦 Bank (GPay) · Federal ···${esc(BNK.acct||'')} <span class="n">from the bank's SMS</span></h2>
+   <div class="kpis bnkk"><div class="k"><div class="l">Balance now</div><div class="v">${rs(Math.round(last.after))}</div><div class="s">bank SMS ${ago<60?ago+' min':Math.round(ago/60)+' h'} ago · ${bnkT(last.bt||last.at)}</div></div>
+    <div class="k"><div class="l">Money in · 7 days</div><div class="v up">+${rs(Math.round(T7.i))}</div><div class="s">GPay / UPI / card settlements</div></div>
+    <div class="k"><div class="l">Money out · 7 days</div><div class="v dn">−${rs(Math.round(T7.o))}</div><div class="s">UPI payments, transfers, charges</div></div></div>
+   <div class="scroll"><table class="bkt"><tr><th>Day</th><th class="r">Opening</th><th class="r">+ In</th><th class="r">− Out</th><th class="r">Closing</th><th>Check</th></tr>${days.map(row).join('')}</table></div>
+   <div class="note">Tap a day to see every payment and whether it matches a bill or a cashier spend. Business day 5 am to 5 am. Only this account; the bank feed starts on ${esc(rpName(days[days.length-1]))}, when the cashier phone started sending SMS. Card payments and bank transfers land here too, so not every credit is a GPay bill.</div></div>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-bkday]'); if(!t) return; const d=t.dataset.bkday; BNK.open[d]=!BNK.open[d]; renderNow(); });
 function balSheet(from,to,fixed){
   if(!fixed&&MODE!=='period'){ if(BALR==='30') from=addDays(to,-29); else if(BALR==='90') from=addDays(to,-89); else if(BALR==='all') from=(TILLHIST&&TILLHIST.first)||'2026-07-01'; }
   if(!CASHHIST){ if(!CASHHIST_BUSY) setTimeout(loadCashHist,0); return `<div class="card wide" data-ck="balSheet"><h2>&#128188; Balance sheet</h2><div class="note">Loading the cash book&hellip;</div></div>`; }
@@ -7825,7 +7871,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='around'?aroundPage():
      TAB==='comp'?`<div class="grid">${SAFE(compPage,'compPage')()}</div>`:
      TAB==='gbiz'?`<div class="grid">${SAFE(gbPage,'gbPage')()}</div>`:
-     TAB==='cash'?`<div class="grid">${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${cashCard(DAY)}${payments()}</div>`:itemsPage())+
+     TAB==='cash'?`<div class="grid">${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(bankCard,'bankCard')()}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${cashCard(DAY)}${payments()}</div>`:itemsPage())+
     (DOC?`<div class="note">Day log ${esc(DOC.updatedAt||'')} · ${DOC.count||0} records · shop PC sends changes every minute · app ${BOARD}</div>`:`<div class="note">No bills today yet · board ${BOARD}</div>`);
   document.documentElement.style.setProperty('--toph',(document.querySelector('.top')||{offsetHeight:52}).offsetHeight+'px');
   { const to=$('tmOpen'); if(to) to.onclick=e=>{ e.preventDefault(); TMR.open=!TMR.open; tmSave(); render(); }; const tdo=$('tdOpen'); if(tdo) tdo.onclick=e=>{ e.preventDefault(); TMR.topen=!TMR.topen; tmSave(); render(); }; $$('[data-tmf]').forEach(b=>b.onclick=()=>{ TMR.f=b.dataset.tmf; tmSave(); render(); }); $$('[data-tmn]').forEach(b=>b.onclick=()=>{ TMR.n=+b.dataset.tmn; tmSave(); render(); }); }

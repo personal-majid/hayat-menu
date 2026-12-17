@@ -330,6 +330,14 @@ export default {
           for (const r of raw) { const d = pays.find(p => p.dir === r.dir && Math.abs(p.amt - r.amt) < 0.5 && Math.abs(p.at - r.at) < 3 * 60e3); if (d) { if (!d.upi && r.upi) d.upi = r.upi; if (!d.vpa && r.vpa) d.vpa = r.vpa; if (!d.from && r.from) d.from = r.from; if (d.src !== r.src) d.src = 'both'; continue; } pays.push(r); }
           return json(req, { pays });
         }
+        if (p === '/owner/bank') {   // v511: the shop's bank account from its own bank SMS: every credit / debit with the balance after it
+          const acct = (url.searchParams.get('acct') || BANK_ACCT).replace(/\D/g, '').slice(-4) || BANK_ACCT;
+          const from = i(url.searchParams.get('from')) || Date.now() - 31 * 864e5, to = i(url.searchParams.get('to')) || Date.now() + 864e5;
+          const L = (await db.prepare('SELECT at,body FROM sms WHERE at>=? AND at<? AND body LIKE ? ORDER BY at ASC LIMIT 6000').bind(from, to, '%' + acct + '%').all()).results;
+          const seen = new Set(), rows = [];   // the same SMS arrives under several phone ids after a reinstall: one row per text
+          for (const m of L) { const k = String(m.body || '').replace(/\s+/g, ' ').trim(); if (seen.has(k)) continue; seen.add(k); const b = bankInfo(k); if (b && b.acct === acct) rows.push({ at: m.at, ...b }); }
+          return json(req, { acct, rows: bankChain(rows) });
+        }
         if (p === '/owner/unsaved') {   // v457: customer mobile numbers NOT in contacts (so WhatsApp-status offers never reach them)
           const days = Math.max(1, Math.min(180, i(url.searchParams.get('days')) || 90)), from = Date.now() - days * 864e5;
           const calls = (await db.prepare("SELECT num,name,at,type,dev FROM calls WHERE at>=? AND saved=0 AND type IN ('in','missed','rejected','elsewhere')").bind(from).all()).results;
@@ -511,6 +519,34 @@ function payInfo(body) {
   const vpa = (t.match(/([a-z0-9][a-z0-9.\-_]{1,}@[a-z]{2,})/i) || [])[1] || '';
   const fromNm = (t.match(/\bfrom\s+([A-Z][A-Za-z][A-Za-z .]{1,28})/) || [])[1] || '';
   return { amt, dir, upi, vpa, from: fromNm.trim() };
+}
+/* v511: one bank SMS -> {acct (last 4), amt, dir, bal (balance after, null when the text has none), to / from, via, ref}. Federal Bank wording:
+   "Rs.194 credited to your A/c XX4160 on 18DEC2026 00:35:42. BAL-Rs.41866.33", "Debited Rs 1285.00 from a/c X4160 ... via UPI to KP CHICKEN S. Ref 6717....Bal Rs 35997.33",
+   "Rs 1163.34 credited ... via NEFT from Bharat Pe ... Bal:Rs 54194.33". "Avg Bal Rs ..." (minimum-balance notices) is not the balance. */
+const BANK_ACCT = '4160';   // Federal Bank, the shop account (Majid, 18 Dec)
+function bankInfo(body) {
+  const t = String(body || ''), pi = payInfo(t); if (!pi || pi.dir === '?') return null;
+  const acct = (t.match(/a\/c\s*(?:no\.?\s*)?[x*]*(\d{4})\b/i) || [])[1] || ''; if (!acct) return null;
+  const bm = t.match(/(?<!avg\s)\bbal(?:ance)?\s*[-:]?\s*(?:rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/i);
+  const to = ((t.match(/\bto\s+(.+?)\.\s*ref/i) || [])[1] || '').trim(), from = ((t.match(/\bfrom\s+(?!your\b)(.+?)\s+on\s+\d/i) || [])[1] || '').trim();
+  const via = /\bupi\b/i.test(t) ? 'UPI' : /\bneft\b/i.test(t) ? 'NEFT' : /\bimps\b/i.test(t) ? 'IMPS' : /\brtgs\b/i.test(t) ? 'RTGS' : /charge|maintenance/i.test(t) ? 'charge' : /\batm\b|withdraw/i.test(t) ? 'ATM' : '';
+  const MO = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
+  const dm = t.match(/\bon\s+(\d{1,2})([A-Za-z]{3})(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);   // the bank's own time (IST) - SMS can arrive out of order
+  let bt = 0; if (dm && MO[dm[2].toUpperCase()] != null && dm[4] != null) { const y = +dm[3] < 100 ? 2000 + +dm[3] : +dm[3]; bt = Date.UTC(y, MO[dm[2].toUpperCase()], +dm[1], +dm[4], +dm[5], +(dm[6] || 0)) - 5.5 * 3600e3; }
+  return { acct, bt, amt: pi.amt, dir: pi.dir, bal: bm ? Number(bm[1].replace(/,/g, '')) : null, to: to.slice(0, 40), from: from.slice(0, 40), via, ref: pi.upi || '' };
+}
+/* v511: put bank messages in the order that makes the balances add up (texts arrive out of order, debits carry only the minute),
+   then mark a row whose balance does not follow from the one before (gap = money in a message we never got). */
+function bankChain(rows) {
+  const L = rows.slice().sort((a, b) => a.at - b.at), out = []; let prev = null;
+  const fits = r => prev == null || r.bal == null || Math.abs(prev + (r.dir === 'in' ? r.amt : -r.amt) - r.bal) <= 1;
+  while (L.length) {
+    let k = 0; for (let j = 0; j < Math.min(L.length, 8); j++) if (L[j].bal != null && fits(L[j]) && Math.abs(L[j].at - L[0].at) < 30 * 60e3) { k = j; break; }
+    const r = L.splice(k, 1)[0], d = r.dir === 'in' ? r.amt : -r.amt;
+    if (prev != null && r.bal != null && !fits(r)) r.gap = Math.round((r.bal - (prev + d)) * 100) / 100;
+    prev = r.bal != null ? r.bal : prev != null ? prev + d : null; r.after = prev; out.push(r);
+  }
+  return out;
 }
 /* v497: deduped payments IN and OUT (bank SMS + GPay/PhonePe/Paytm notifications), for the instant Telegram alert feed.
    Same dedup as /owner/pay: a bank SMS and the app notification for the same amount within 3 min are ONE payment. */
