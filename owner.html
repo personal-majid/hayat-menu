@@ -766,7 +766,7 @@ body:has(#tblv) .sheetwrap{z-index:115}
 .csch{border:1px solid #eee;border-radius:10px;padding:6px 8px}.cschh{display:flex;justify-content:space-between;gap:8px;font-size:13px}.cschh span{color:#777;font-size:12px}
 .cssvg{width:100%;height:74px;display:block}.fvsvg{width:100%;max-width:640px;height:auto;display:block;margin:4px 0}
 .csrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:14px}.csrow input{width:84px;font-size:16px;padding:6px;text-align:right}
-/* ===== v450 OWNER R2 ===== */
+/* ===== v450 OWNER R2 ===== */.baltab .bdt{position:sticky;left:0;background:var(--card,#fff);z-index:1;white-space:nowrap}.baltab td.bdt small{display:block;font-size:11px;color:var(--mute,#777);font-weight:400}
 .sddc .sddn{margin:8px 0 4px}.sddk{display:flex;gap:14px;font-size:12px;color:var(--mute,#777);margin:2px 0 6px;flex-wrap:wrap}.sddk i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .sddk i.s,.sddb i.s{background:var(--c-spend,#9a6b3f)}.sddk i.v,.sddb i.v{background:var(--s1,#2a8a80);opacity:.35}
 .sddr{border-top:1px solid var(--line)}.sddr.wk{background:color-mix(in srgb,var(--line) 25%,transparent)}
@@ -974,7 +974,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v502';
+const BOARD='v503';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -6092,10 +6092,11 @@ async function loadCash(from,to){ CASHV={busy:true,from,to,rows:null}; render();
 const dc=(v,inv)=>v==null?'':`<b class="${Math.abs(v)<1?'':(inv?v>0:v<0)?'dn':'up'}">${v>=0?'+':'−'}${rs(Math.abs(v))}</b>`;
 
 /* ===== v463 — Balance sheet (cashier book 30 Oct–15 Dec + VMENU till 16 Dec on) ===== */
-let CASHHIST=null, CASHHIST_BUSY=false;
+let CASHHIST=null, CASHHIST_BUSY=false, TILLHIST=null, BALR='month';
 async function loadCashHist(){ if(CASHHIST||CASHHIST_BUSY||!FB) return; CASHHIST_BUSY=true;
   try{ const s=await FB.fs.getDocs(FB.fs.collection(FB.db,'cashbook_hist')); CASHHIST={}; s.docs.forEach(d=>{ const x=d.data(); if(x&&x.day) CASHHIST[x.day]=x; }); }
   catch(e){ CASHHIST={}; }
+  try{ const t=await FB.fs.getDoc(FB.fs.doc(FB.db,'vm_meta','tillhist')); TILLHIST=t.exists()?t.data():{d:{}}; }catch(e){ TILLHIST={d:{}}; }
   CASHHIST_BUSY=false; renderNow&&renderNow(); }
 function monthStart(d){ return d.slice(0,8)+'01'; }
 function balDay(d){
@@ -6105,12 +6106,17 @@ function balDay(d){
   if(d===bizToday()&&DOC&&DOC.balances){ bal=DOC.balances; rev=+DOC.revenue||0; out=+DOC.paidOut||0; }
   else if(INDEX[d]&&INDEX[d].bal){ bal=INDEX[d].bal; rev=+INDEX[d].rev||0; out=+INDEX[d].paidOut||0; }
   if(bal){
-    if(bal.counted!=null) return {cash:+bal.cash||0,gpay:+bal.card||0,total:(bal.counted!=null?+bal.counted:((+bal.cash||0)+(+bal.card||0))),sales:rev,spent:out,off:null,src:'till',open:false};
+    if(bal.counted!=null) return {cash:+bal.cash||0,gpay:+bal.card||0,total:(bal.counted!=null?+bal.counted:((+bal.cash||0)+(+bal.card||0))),sales:rev,spent:out,off:(bal.diff!=null?+bal.diff:null),exp:(bal.expected!=null?+bal.expected:null),src:'till',open:false};
     if(bal.opening!=null) return {cash:null,gpay:null,total:null,opening:+bal.opening,sales:rev,spent:out,off:null,src:'till',open:true};
   }
+  const t=TILLHIST&&TILLHIST.d&&TILLHIST.d[d];   /* v500: every till close VMENU ever kept (service writes vm_meta/tillhist) */
+  if(t){ const x=INDEX[d]||{}; rev=+x.rev||0; out=+x.paidOut||0;
+    if(t.close&&!t.open) return {cash:+t.cash||0,gpay:+t.card||0,total:+t.counted||0,sales:rev,spent:out,off:(t.diff!=null?+t.diff:null),exp:+t.expected||0,src:'till',open:false};
+    return {cash:null,gpay:null,total:null,opening:+t.opening||0,sales:rev,spent:out,off:null,src:'till',open:true}; }
   return null;
 }
-function balSheet(from,to){
+function balSheet(from,to,fixed){
+  if(!fixed&&MODE!=='period'){ if(BALR==='30') from=addDays(to,-29); else if(BALR==='90') from=addDays(to,-89); else if(BALR==='all') from=(TILLHIST&&TILLHIST.first)||'2026-07-01'; }
   if(!CASHHIST){ if(!CASHHIST_BUSY) setTimeout(loadCashHist,0); return `<div class="card wide" data-ck="balSheet"><h2>&#128188; Balance sheet</h2><div class="note">Loading the cash book&hellip;</div></div>`; }
   const days=[]; let d=from, guard=0; while(d<=to&&guard++<800){ days.push(d); d=addDays(d,1); }
   const rows=days.map(dd=>{ const r=balDay(dd); return r?Object.assign({d:dd},r):null; }).filter(Boolean);
@@ -6142,21 +6148,30 @@ function balSheet(from,to){
     </svg>`;
   }
   const row=r=>{
-    const chg = r.total!=null ? r.total-(balDay(addDays(r.d,-1))||{total:null}).total : null;
+    const pv=balDay(addDays(r.d,-1)), chg = r.total!=null&&pv&&pv.total!=null ? r.total-pv.total : null;
     const off = r.off;
     return `<tr${r.src==='till'?' style="background:var(--wash,#faf7f0)"':''}>`+
-      `<td><b>${dmy(r.d)}</b>${r.note?' <span title="'+esc(r.note)+'">&#9888;</span>':''}</td>`+
+      `<td class="bdt"><b>${new Date(r.d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</b>${r.d.slice(0,4)!==String(new Date().getFullYear())?' '+r.d.slice(0,4):''}${r.note?' <span title="'+esc(r.note)+'">&#9888;</span>':''}${r.open?'<small>till open · started with '+rs(r.opening||0)+'</small>':''}</td>`+
       `<td class="r">${r.sales?rs(r.sales):'&mdash;'}</td>`+
       `<td class="r">${r.spent?rs(r.spent):'&mdash;'}</td>`+
+<<<<<<< Updated upstream
       `<td class="r m">${r.cash!=null?rs(r.cash):'&mdash;'}</td>`+
       `<td class="r m">${r.gpay!=null?rs(r.gpay):'&mdash;'}</td>`+
       `<td class="r"><b>${r.total!=null?rs(r.total):(r.open?'open':'&mdash;')}</b>${r.cash!=null?`<small class="bcg">cash ${kfmt(r.cash)} · GPay ${kfmt(r.gpay)}</small>`:''}${chg!=null?`<small class="bcg" style="color:${chg<0?'var(--dn,#c33)':'var(--up,#2a7)'}">${chg>0?'+'+rs(chg):rs(chg)} vs the day before</small>`:''}${r.src==='till'?'<small class="bcg">from the till close</small>':''}</td>`+
       `<td class="r m" style="color:${chg==null?'var(--muted)':chg<0?'var(--dn,#c33)':'var(--up,#2a7)'}">${chg==null?'':(chg>0?'+':'')+rs(chg)}</td>`+
       `<td class="r m" style="color:${off==null?'var(--muted)':Math.abs(off)>=3000?'var(--dn,#c33)':'var(--muted)'}">${off==null?'&mdash;':rs(off)}</td></tr>`;
+=======
+      `<td class="r">${r.cash!=null?rs(r.cash):'&mdash;'}</td>`+
+      `<td class="r">${r.gpay!=null?rs(r.gpay):'&mdash;'}</td>`+
+      `<td class="r"><b>${r.total!=null?rs(r.total):(r.open?'<span class="n">open</span>':'&mdash;')}</b></td>`+
+      `<td class="r" style="color:${chg==null?'var(--muted)':chg<0?'var(--dn,#c33)':'var(--up,#2a7)'}">${chg==null?'':(chg>0?'+':'')+rs(chg)}</td>`+
+      `<td class="r" style="color:${off==null?'var(--muted)':Math.abs(off)>=3000?'var(--dn,#c33)':'var(--muted)'}">${off==null?'&mdash;':rs(off)}</td></tr>`;
+>>>>>>> Stashed changes
   };
   const predict = last.open&&last.opening!=null ? last.opening+(last.sales||0)-(last.spent||0) : null;
   return `<div class="card wide" data-ck="balSheet"><h2>&#128188; Balance sheet</h2>
-    <div class="note" style="margin:-2px 0 6px">What the shop is holding, day by day &mdash; cash &amp; GPay. Book figures to 15&nbsp;Dec, then the till close.</div>
+    <div class="note" style="margin:-2px 0 6px">What the shop is holding, day by day &mdash; cash &amp; GPay. Paper book 30&nbsp;Oct&ndash;15&nbsp;Dec; every other day comes from the till close the cashier types into VMENU at night.</div>
+    <div class="chips" style="margin:4px 0 8px">${[['month','This month'],['30','Last 30 days'],['90','3 months'],['all','Everything']].map(c=>`<button type="button" class="chip${BALR===c[0]?' on':''}" data-balr="${c[0]}">${c[1]}</button>`).join('')}</div>
     <div class="kpis balk">
       <div class="k"><small>Balance now</small><b>${rs(lastClosed.total)}</b><small>${lastClosed.cash!=null?'Cash '+rs(lastClosed.cash)+' &middot; GPay '+rs(lastClosed.gpay):''} &middot; ${dmy(lastClosed.d)}</small></div>
       <div class="k"><small>Change this range</small><b style="color:${closeDelta(openBal,lastClosed.total)}">${(lastClosed.total-openBal>0?'+':'')+rs(lastClosed.total-openBal)}</b><small>from ${rs(openBal)}</small></div>
@@ -6164,7 +6179,11 @@ function balSheet(from,to){
       <div class="k"><small>Paid out</small><b>${rs(totSpent)}</b><small>net ${rs(totSales-totSpent)}</small></div>
     </div>
     ${chart}
+<<<<<<< Updated upstream
     <div class="scroll"><table class="balt nostack"><thead><tr><th>Date</th><th class="r">Sales</th><th class="r">Spent</th><th class="r m">Cash</th><th class="r m">GPay</th><th class="r">Balance</th><th class="r m">Change</th><th class="r m" title="cashier's own daily discrepancy">Off</th></tr></thead><tbody>${[...rows].reverse().map(row).join('')}</tbody></table></div>
+=======
+    <div class="scroll"><table class="nostack baltab"><thead><tr><th class="bdt">Date</th><th class="r">Sales</th><th class="r">Spent</th><th class="r">Cash</th><th class="r">GPay</th><th class="r">Balance</th><th class="r">Change</th><th class="r" title="short (−) or over (+): paper book days = the cashier's own difference; till days = counted minus what VMENU expected">Short / over</th></tr></thead><tbody>${[...rows].reverse().map(row).join('')}</tbody></table></div>
+>>>>>>> Stashed changes
     ${predict!=null?`<div class="note" style="margin-top:6px">Today is still open &mdash; expected close &asymp; <b>${rs(predict)}</b> (${rs(last.opening)} + sales ${rs(last.sales||0)} &minus; paid out ${rs(last.spent||0)}).</div>`:''}
     <div class="note" style="margin-top:6px">Checks: book days reconcile to <b>${rs(totOff)}</b> unexplained over ${bookRows.length} days (~${rs(Math.round(totOff/(bookRows.length||1)))}/day).${bigOff.length?' Biggest: '+bigOff.slice(0,3).map(r=>dmy(r.d)+' '+rs(r.off)).join(', ')+'.':''}${slips.length?' <span style="color:var(--dn,#c33)">Handwriting slip (cash+GPay &ne; total): '+slips.map(r=>dmy(r.d)).join(', ')+'.</span>':''}</div>
   </div>`;
@@ -6293,6 +6312,7 @@ document.addEventListener('toggle',e=>{ const el=e.target; if(!el||!el.matches||
   if(el.open){ SDD.open[d]=1; const r=sddRow(d), b=el.querySelector('.sddin'); if(b) b.innerHTML=sddBody(r); } else delete SDD.open[d]; },true);
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-sddn]'); if(!b) return; SDD.n=+b.dataset.sddn; renderNow?renderNow():render(); });
 
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-balr]'); if(!b) return; BALR=b.dataset.balr; (renderNow||render)(); });
 function closeDelta(a,b){ return b-a<0?'var(--dn,#c33)':'var(--up,#2a7)'; }
 function dmy(d){ const p=d.split('-'); return p[2]+'/'+p[1]; }
 
@@ -7403,7 +7423,7 @@ function dock(){
   const sec=SIM_?(MODE==='period'?[['people','People'],['voids','❌ Cancellations']]:[['patterns','Insights'],['bills','Bills']]):MODE==='period'?[['money','💸 Spends'],['people','People'],['voids','❌ Cancellations']]:[['buy','💸 Spends'],['bills','Bills'],['voids','❌ Cancellations']];
   const cur=MODE==='period'?(PTAB==='cash'?'money':PTAB):(TGRP[TAB]||TAB), attr=MODE==='period'?'data-ptab':'data-tab', inSec=sec.find(t=>t[0]===cur);
   $('dockTabs').innerHTML=prim.map(t=>t[0]==='@live'?`<button class="dtab" data-golive="1" title="today, live">${svg(t[2])}<span>${t[1]}</span></button>`:`<button class="dtab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${svg(t[2])}<span>${t[1]}</span></button>`).join('')+(SIM_?`<button class="dtab" data-full="sales" title="every chart and number">${svg('patterns')}<span>Analysis</span></button><button id="dockMoreBtn" hidden></button>`:`<button class="dtab${inSec?' on':''}" id="dockMoreBtn" aria-expanded="${!$('dockSheet').hidden}">${svg('more')}<span>${inSec?inSec[1].replace('💸 ',''):'More'}</span></button>`);
-  $('dockMore').innerHTML=(MODE==='period'?'':`<button class="tab rpgo" id="rpOpen">▶ Replay</button>`)+sec.map(t=>`<button class="tab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${t[1]}</button>`).join('')+`<a class="tab" href="captain.html" target="_blank" rel="noopener" title="tables, KOT, bills, UPI, cleaning · staff & tables in Admin">🧑‍🍳 Captain app ↗</a><button class="tab simv" data-simple="1">◧ Simple view</button>${CLASSIC?'<button class="tab" data-classic="0" title="Back to the current card order">✦ Current card order</button>':'<button class="tab" data-classic="1" title="Live and Sales with the cards in the order used before 30 Nov">◧ Old card order (before 30 Nov)</button>'}<a class="tab" href="site3d.html" title="3D scan of the frontage + wall poster designs (chef platter, boat banner, shelf mural)">🧊 3D site view</a><a class="tab" href="phones.html" title="shop phones: missed calls, who was never called back, WhatsApp, SMS, table talk">📞 Phones</a><a class="tab" href="apk.html" title="download the Android apps: Hayat Cashier (payment phones) or Hayat Phones (dining / order phones)">📲 Phone apps ⬇</a><button class="tab" data-tgset="1" title="a Telegram message for every new bill, add-on and void">📨 Telegram alerts</button><a class="tab" href="dbq.html" title="download the shop-PC service files (zip) and the 3 steps to copy them">⬇ Shop PC service files</a><button class="tab" data-ownout="1" title="forget the sign-in on this browser">⎋ Sign out here</button><span class="tab ver" title="app version">App ${BOARD}</span>`;
+  $('dockMore').innerHTML=(MODE==='period'?'':`<button class="tab rpgo" id="rpOpen">▶ Replay</button>`)+sec.map(t=>`<button class="tab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${t[1]}</button>`).join('')+`<a class="tab" href="captain.html" target="_blank" rel="noopener" title="tables, KOT, bills, UPI, cleaning · staff & tables in Admin">🧑‍🍳 Captain app ↗</a><button class="tab simv" data-simple="1">◧ Simple view</button>${CLASSIC?'<button class="tab" data-classic="0" title="Back to the current card order">✦ Current card order</button>':'<button class="tab" data-classic="1" title="Live and Sales with the cards in the order used before 30 Nov">◧ Old card order (before 30 Nov)</button>'}<a class="tab" href="site3d.html" title="3D scan of the frontage + wall poster designs (chef platter, boat banner, shelf mural)">🧊 3D site view</a><a class="tab" href="phones.html" title="shop phones: missed calls, who was never called back, WhatsApp, SMS, table talk">📞 Phones</a><a class="tab" href="apk.html" title="download the Android apps: Hayat Cashier (payment phones) or Hayat Phones (dining / order phones)">📲 Phone apps ⬇</a><button class="tab" data-tgset="1" title="a Telegram message for every new bill, add-on and void">📨 Telegram alerts</button><a class="tab" href="cash.html" title="the cashier enters every spend (vendor, cash / GPay) and closes the day here">💵 Cashier page (spends &amp; day close)</a><a class="tab" href="dbq.html" title="download the shop-PC service files (zip) and the 3 steps to copy them">⬇ Shop PC service files</a><button class="tab" data-ownout="1" title="forget the sign-in on this browser">⎋ Sign out here</button><span class="tab ver" title="app version">App ${BOARD}</span>`;
   const sh=$('dockSheet'); $('dockMoreBtn').onclick=()=>{ sh.hidden=!sh.hidden; dockH(); };
   $$('#dockTabs [data-tab],#dockMore [data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); Q=''; sh.hidden=true; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
   $$('#dockTabs [data-ptab],#dockMore [data-ptab]').forEach(b=>b.onclick=()=>{ PTAB=b.dataset.ptab; Q=''; sh.hidden=true; render(); });
@@ -8954,7 +8974,7 @@ async function days(){
   const ixf=await fetchJson('index.json'); if(ixf&&ixf.days&&Object.keys(ixf.days).length) INDEX=ixf.days;
   const cached=await IDB.get('index'); const fresh=cached&&cached.at&&(Date.now()-cached.at)<3600000&&cached.days&&cached.days[bizToday()];
   if(cached&&cached.days) INDEX=Object.assign({},cached.days,INDEX);
-  if(!fresh){ try{ const ix=await fs.getDoc(fs.doc(db,'vm_meta','days')); if(ix.exists()){ const d=ix.data().days||{}; Object.keys(d).forEach(k=>{ if(!INDEX[k]||(d[k].updatedAt||'')>(INDEX[k].updatedAt||'')) INDEX[k]=d[k]; }); IDB.set('index',{at:Date.now(),days:INDEX}); } }catch(e){ if(!Object.keys(INDEX).length) err=e.code||String(e); } }
+  if(!fresh){ try{ const ix=await fs.getDoc(fs.doc(db,'vm_meta','days')); if(ix.exists()){ const d=ix.data().days||{}; Object.keys(d).forEach(k=>{ if(!INDEX[k]||(d[k].updatedAt||'')>(INDEX[k].updatedAt||'')) INDEX[k]=d[k]; else if(d[k].bal&&JSON.stringify(d[k].bal)!==JSON.stringify(INDEX[k].bal)) INDEX[k]=Object.assign({},INDEX[k],{bal:d[k].bal}); });   /* v500: a till close typed late changes only bal, not updatedAt */ IDB.set('index',{at:Date.now(),days:INDEX}); } }catch(e){ if(!Object.keys(INDEX).length) err=e.code||String(e); } }
   Object.keys(INDEX).forEach(d=>{ const x=INDEX[d]||{}; if(x.bills||x.rev||x.paidOut) out.push(d); });   /* a day with nothing in it is not a day */
   /* a thin index (sync not run yet) - list the day docs themselves as well */
   if(out.length<8){ try{ const q=await fs.getDocs(fs.query(fs.collection(db,'vm_daylog'),fs.orderBy(fs.documentId(),'desc'),fs.limit(60))); q.docs.forEach(d=>{ if(!out.includes(d.id)) out.push(d.id); const x=d.data(); if(!INDEX[d.id]&&x) INDEX[d.id]={rev:x.revenue||0,bills:x.settled||0,paidOut:x.paidOut||0}; }); }catch(e){ err=e.code||String(e); } }

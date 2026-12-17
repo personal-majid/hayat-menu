@@ -898,6 +898,53 @@ def refresh_balances(cfg, src, m, day: str, db) -> bool:
     return changed
 
 
+def till_history(cfg, src, m, db, force=False):
+    """v500: EVERY till close VMENU has ever recorded (svr_counterstatusparent, all rows, read-only) ->
+    Firestore vm_meta/tillhist {at, n, first, last, d:{business day:{opening, expected, counted, cash, card, credit,
+    diff, close, by, reason, counters}}}. One small query; refreshed every 6 hours (and on the owner's ask), so a
+    close typed late, or an old day, is always there. The owner app loads it once on open."""
+    if db is None or not src.has("svr_counterstatusparent"):
+        return False
+    stamp = HERE / "logs" / "tillhist.stamp"
+    if not force and stamp.exists() and (dt.datetime.now() - dt.datetime.fromtimestamp(stamp.stat().st_mtime)).total_seconds() < 6 * 3600:
+        return False
+    start_hour = cfg.getint("vmenu", "day_start_hour", fallback=5)
+    days = {}
+    for r in src.q("SELECT * FROM svr_counterstatusparent ORDER BY opentime"):
+        ot = r.get("opentime")
+        if not ot:
+            continue
+        if isinstance(ot, str):
+            try:
+                ot = dt.datetime.strptime(ot[:19], "%Y-%m-%d %H:%M:%S")
+            except Exception:
+                continue
+        day = (ot - dt.timedelta(hours=start_hour)).strftime("%Y-%m-%d")
+        closed = n(r.get("statusflag")) == 0 and r.get("closetime")
+        e = days.setdefault(day, {"opening": 0, "expected": 0, "counted": 0, "cash": 0, "card": 0, "credit": 0, "counters": 0, "open": 0, "close": None, "by": None, "reason": None})
+        e["counters"] += 1
+        e["opening"] += n(r.get("openingbalance")) or 0
+        if not closed:
+            e["open"] += 1
+            continue
+        for k, col in (("expected", "closingbalance"), ("counted", "enteredamount"), ("cash", "entered_cash"), ("card", "entered_card"), ("credit", "entered_credit")):
+            e[k] += n(r.get(col)) or 0
+        e["close"] = iso(r.get("closetime"))
+        e["by"] = m.who(r.get("employeeid"))
+        e["reason"] = (str(r.get("short_reason") or "").strip() or None) or e["reason"]
+    for e in days.values():
+        for k in ("opening", "expected", "counted", "cash", "card", "credit"):
+            e[k] = round(e[k], 2)
+        e["diff"] = round(e["counted"] - e["expected"], 2) if e["close"] else None
+    ks = sorted(days)
+    db.collection("vm_meta").document("tillhist").set(VS.jsonable({"at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "n": len(ks),
+        "first": ks[0] if ks else None, "last": ks[-1] if ks else None, "d": days}), timeout=60)
+    stamp.parent.mkdir(exist_ok=True)
+    stamp.write_text(dt.datetime.now().isoformat())
+    LOG.info("till history: %d days (%s .. %s)", len(ks), ks[0] if ks else "-", ks[-1] if ks else "-")
+    return True
+
+
 def run_commands(cfg, src, db):
     """Read-only remote queries from the owner app (the "ping from anywhere" tool).
     A query is dropped into Firestore svc_cmd/{id} = {sql, token, limit, status:'new'};
@@ -980,12 +1027,17 @@ def run_op(op, c):
         st["v"], st["trial"], st["err"] = st.get("prev"), "", "rolled back by the owner"
         W.upd_save(st)
         return {"ok": True, "text": f"put back the files from {bk[-1].name}"}
+    if op == "tillhist":
+        cfg = VS.load_config(HERE / "config.ini")
+        src = VS.Source(cfg)
+        ok = till_history(cfg, src, Masters(src), firestore(cfg), force=True)
+        return {"ok": bool(ok), "text": "all till closes sent to vm_meta/tillhist" if ok else "nothing sent"}
     if op == "resync":
         days = max(1, min(60, int(c.get("days") or 14)))
         since = (dt.date.today() - dt.timedelta(days=days)).strftime("%Y-%m-%d")
         r = subprocess.run([str(py), str(HERE / "daylog.py"), "sync", "--since", since], capture_output=True, text=True, timeout=1500)
         return {"ok": r.returncode == 0, "text": ((r.stdout or "") + (r.stderr or ""))[-4000:]}
-    return {"ok": False, "error": "unknown op (status, logs, restart, update, rollback, resync)"}
+    return {"ok": False, "error": "unknown op (status, logs, restart, update, rollback, resync, tillhist)"}
 
 
 def watch_the_watchdog():
@@ -1070,6 +1122,10 @@ def main(argv):
                     refresh_balances(cfg, src, m, (t0 - dt.timedelta(days=k)).strftime("%Y-%m-%d"), db)
             except Exception as e:
                 LOG.warning("past-day balances failed: %s", e)
+            try:
+                till_history(cfg, src, m, db)
+            except Exception as e:
+                LOG.warning("till history failed: %s", e)
             try:
                 watch_the_watchdog()
             except Exception as e:

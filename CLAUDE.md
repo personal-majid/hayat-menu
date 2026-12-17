@@ -2132,3 +2132,10 @@ Majid, 17 Dec (the APK three of the six).
 - Balance sheet (balSheet) on phones: its table used class itw, whose v417 phone rule hides the first column = the DATE; the KPI boxes had no layout (text ran together, Paid out cut off). Now table.balt: phones show Date · Sales · Spent · Balance with "cash · GPay", "± vs the day before" and "from the till close" under the balance; Cash / GPay / Change / Off columns on laptops. .kpis.balk = 4 boxes on laptops, 2 × 2 on phones.
 - Reading for Majid: 15 Dec short ₹46,615 and 16 Dec over ₹49,399 roughly cancel (net +₹2,784) - money left the drawer on 15 Dec and came back on 16 Dec, or the 15 Dec count was off.
 - Tested on the harness (real data, IST): Cash tab today (open till) and 16 Dec at 390 + 1440 px, 0 card / page errors, no sideways scroll.
+
+## v503 — every till close in Firebase · balance sheet fixed · cashier page in the menu
+- Majid, 18 Dec: day-close values the cashier types into VMENU must reach Firebase, ALL history too; the Cash page had no dates (scrolled off) and 16–17 Dec were blank.
+- daylog.py till_history(): every svr_counterstatusparent row (read-only, one query) grouped by business day (opentime − 05:00) → vm_meta/tillhist {at, n, first, last, d:{day:{opening, expected, counted, cash, card, credit, diff, close, by, reason, counters, open}}}; every 6 h from the tick, op 'tillhist' forces it. Reaches the shop PC by self-update (update.json v503).
+- owner balDay(): paper book → day index bal / live DOC → TILLHIST. Short / over column = VMENU's own counted − expected on till days (was blank), paper discrepancy on book days. Change only when the day before is known (first row showed +₹8.7L). Full sticky date column ("Wed, 16 Dec"), open day says "till open · started with ₹X". Range chips This month / Last 30 days / 3 months / Everything (BALR; Everything starts at TILLHIST.first).
+- BUG FIXED (days()): a cached index entry was replaced only when updatedAt was newer, but refresh_balances merges only bal → a late till close never showed. Now bal differences are merged too.
+- More menu: "💵 Cashier page (spends & day close)" → cash.html.
