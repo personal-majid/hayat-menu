@@ -2016,3 +2016,6 @@ Majid's round 2 (thread "Owner page e2e review and rebuild"). Block `/* ===== v4
 
 ## v484
 - site3d: Mandi wall gets a minimal gold camel, date palm, crescent and lantern; walkthrough video re-rendered.
+
+## v485
+- site3d: cheerful cartoon Yemeni nomad riding the camel on the Mandi wall; video re-rendered.
