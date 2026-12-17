@@ -1980,7 +1980,50 @@ Majid's round 2 (thread "Owner page e2e review and rebuild"). Block `/* ===== v4
 - Switched the ₹-sales RECORD surfaces from cnrev → nrev (catering now included): weeksData (week-on-week), psWeeks (Price & trend weeks), svsCard (Sales vs spends), simDays 'rest' (similar-days, whose 'end' already used full rev). stCard (Sales trend) already includes catering via the band (v476). Verified: parse OK; floor/sales/items/patterns/drivers all 0 card errors, 0 console errors.
 - STILL TO DO: (a) today's top box / running total / pace use soldRecs (catering OUT) — today's catering should show in "Sales today" while the forecast PACE stays catering-out (entangled, do carefully); (b) dish/channel records use dgDay which drops catering via isLarge — decide if dish counts should include catering dishes (likely yes per "all records"); (c) the FORECAST size-weight catW(amt) (big→0.25, medium→0.5) via fcHours/pre-booking add, then REPLAY-VALIDATE. Forecast remains fully on cnrev until (c).
 
-## v478 — forecast counts catering partially, by size (Majid's rule)
+## v478 — 3D site view + frontage poster designs
+- Majid, 17 Dec: stitch the frontage photos, design wall posters on the real walls, a chef whose outstretched arm is a long platter pointing to the entrance, and host the 3D scan on the owner page. He says the shelf-arm chef mural concept is his own earlier design; rebranded for Hayat (fresh chef drawing, Hayat dishes, green/terracotta, logo), nothing of the old brand.
+- site3d.html (no sign-in, noindex): Spark 2.4.0 Gaussian-splat viewer (vendor/spark/spark.module.min.js, MIT) + three r182 (vendor/three: module, core, OrbitControls, Pass — Spark imports Pass.js) via importmap, all vendored (no CDN). Loads site3d/perinthalmanna.spz (12.6 MB, SPZ v3, 511k splats, SH3). One-handed: 1 finger turn, 2 fingers zoom/pan; right-side thumb buttons Reset / Spin / Flip (flip saved in localStorage site3d-flip); bottom poster gallery strip (collapsible) + full-screen lightbox with swipe.
+- site3d/: p1–p7 composites + panoramas, f1–f3 flat print files (+ t- thumbnails). Sources (SVG, full-size PNG, scripts) are in the project folder hayat-design-poster/, not in the repo.
+- Entry points: owner More → "🧊 3D site view"; nav.js app 'site3d' (group hotel, office). sw.js CORE adds site3d.html only — the .spz and images are NOT precached (too big).
+- Phone numbers / hours on the posters: left off — the mockup text was unreadable, nothing invented.
+
+## v479 — kiosk wall artwork mock-ups in 3D site view gallery
+- Majid's own 5 artworks composited on 3 kiosk walls (IMG_5188/5189/5190): crew line drawing as cream line art on the black wall by the juice counter + framed pouring-hands; chai pourer framed on the Juicy Hut black panel; saree tea + chai-stall framed either side of the no-smoking notice on the corner kiosk. Windows, glass, signs, counter kept clear; light Hayat palette tint, small Hayat logo badge.
+- Gallery entries k0–k3 at top of POSTERS in site3d.html (images in site3d/). Source script: /mnt/project-files/hayat-design-poster/scripts/kiosk.py.
+
+## v480
+- Kiosk before/after images stacked (before on top) so they read on a phone; files renamed k1/k2/k3-*-v.jpg.
+
+## v481
+- 'Come sing at Hayat' standing open-mic invite (Malayalam + English, no date/time, Malappuram/Perinthalmanna voice), shown as an easel at the entrance. Gallery s1–s3 in site3d.html. Source: /mnt/project-files/hayat-design-poster/scripts/sing.py, singcomp.py.
+
+## v482
+- site3d.html gallery: round-2 frontage mockups added at the top (12 images in site3d/r*.jpg + t-r*.jpg thumbs).
+  - Front walls: framed flex (dark aluminium frame) pillar to pillar, 2 options (boat + way-in, or chef pointing to the entrance).
+  - Road wall: framed flex, chef or boat, brand at the near end.
+  - Kiosks: crisp end-to-end vinyl on the black boards; no-smoking notice and plants kept.
+  - Chef redrawn: toque band covers the forehead, natural pointing hand.
+- Source SVG print files (1 unit = 1 mm at 1 m wall height, 5 cm bleed) live outside the repo in the project files folder hayat-design-poster/round2/.
+
+## v483
+- site3d.html: round 3 wall designs (22 before/after images, newest first) and a 45-second walkthrough video (site3d/hayat-walkthrough.mp4, 720p) linked above the strip.
+  - Front wall: one chef flex end to end, 5 styles (classic, moustache, orange, brown, split), cap fully on, hand aligned.
+  - Road wall: boat, 4 versions from line strokes to rich colour.
+  - Juice counter: 4 end-to-end sticker sets + chai on the red planter. Corner kiosk: 4 relaxed sets, no-smoking notice removed.
+  - Long road wall: kids food characters (2 styles). Short compound wall: Choorum Meenum. Red pillar: chai art piece floor to roof. Black board: King Fish Mandi.
+  - Brand rule: green Pacifico "Hayat" and the cleaned round logo everywhere; logo only where there is room.
+- Print files (5 cm bleed) live outside the repo in the project files folder hayat-design-poster/round3/.
+
+## v484
+- site3d: Mandi wall gets a minimal gold camel, date palm, crescent and lantern; walkthrough video re-rendered.
+
+## v485
+- site3d: cheerful cartoon Yemeni nomad riding the camel on the Mandi wall; video re-rendered.
+
+## v486
+- site3d gallery: round 4. Red pillar redone in 3 white cartoon options (full height, eye-level panel, chai-master art); white cartoon second options for Choorum Meenum and Mandi; video pillar shot updated.
+
+## v487 — forecast counts catering partially, by size (was v478 locally; renumbered after a concurrent 3D-site push) (Majid's rule)
 - catW(amt): FC_CAT={med:15000,big:30000,wMed:0.5,wBig:0.25}. amt≤₹15k → 0.5 (medium counts ~half), ≥₹30k → 0.25 (big counts ~quarter), linear between (e.g. ₹18k → 0.45). Tunable constant.
 - preFor(day) now returns the forecast add WEIGHTED by catW per booking: inn/billed/add = Σ amt×catW(amt); plus raw innRaw/billedRaw/addRaw for display. Every forecast use of preFor().add (~12 sites: fcToday, tomorrow, chFc, tmCard, etc.) now counts catering partially. The pre-booking sheet shows the REAL ₹ (Entered/billed = raw) and "forecast counts ₹Y (big orders count less)".
 - DELIBERATELY LOW RISK: only the discretionary known-pre-booking ADD is scaled; the tuned catering-out baseline (cnrev/fcHours/self-correction) is UNTOUCHED, so no forecast re-tuning / no regression on normal days. By design the forecast now sits below the actual on big-booking days (the full actual is the record, v477). If Majid wants known bookings counted more fully, raise FC_CAT weights. A fuller version (size-weighted PAST catering back into the baseline) would need replay-validation and is not done.

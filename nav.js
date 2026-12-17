@@ -28,6 +28,7 @@ var A=[
  ['google', 'menu', 'G',  'Google',           'Reviews and the business profile',                './#/admin/google', 'office'],
  ['site',   'menu', '🌐', 'Customer website', 'What customers see and order from',               './',               '*'],
  ['planner','hotel','📐', 'Space planner',    'Rooms, restaurant, kitchen · 2D, 3D, walk',       './planner.html',   'office'],
+ ['site3d', 'hotel','🧊', '3D site view',     'Frontage 3D scan + wall poster designs',          './site3d.html',    'office'],
  ['rooms',  'hotel','🛏', 'Room booking',     'Coming next · uses the planner\'s rooms',         '',                 'office'],
  ['setup',  'setup','👥', 'Staff & tables',   'Staff codes, halls, tables, captain menu, UPI',   './setup.html',     'office']
 ];

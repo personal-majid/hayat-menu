@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b1a17">
+<title>Hayat · 3D site view</title>
+<!-- v478: 3D scan of the frontage (Gaussian splat .spz, Spark + three.js vendored in ./vendor) + wall poster designs -->
+<style>
+:root{--bg:#1b1a17;--card:#26241f;--line:#3a362e;--text:#f3ecdf;--muted:#b8ad99;--acc:#6DAA3A;--terra:#D9642B;--safeb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,a{font:inherit;color:inherit}
+#view{position:fixed;inset:0;bottom:var(--galh,190px);transition:bottom .25s}
+body.galhide{--galh:64px}
+#view canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+.top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;z-index:5;background:linear-gradient(#1b1a17e6,#1b1a1700)}
+.top a{text-decoration:none;background:#0008;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px}
+.top h1{margin:0;font-size:16px;font-weight:800;flex:1;text-shadow:0 1px 3px #000}
+.top h1 small{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
+#load{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:6;background:#000c;border:1px solid var(--line);border-radius:14px;padding:14px 16px;width:min(300px,86vw);text-align:center}
+#load .bar{height:8px;background:#ffffff22;border-radius:9px;overflow:hidden;margin-top:8px}
+#load .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#load.err{border-color:#b3261e}
+.ctl{position:fixed;right:10px;bottom:calc(var(--galh,190px) + 10px);display:flex;flex-direction:column;gap:8px;z-index:5;transition:bottom .25s}
+.ctl button{width:52px;height:52px;border-radius:16px;border:1px solid var(--line);background:#000a;font-size:20px;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1}
+.ctl button small{font-size:9.5px;color:var(--muted);margin-top:2px}
+.ctl button.on{background:var(--acc);color:#10200a;border-color:var(--acc)}
+.hint{position:fixed;left:10px;bottom:calc(var(--galh,190px) + 10px);z-index:4;font-size:12px;color:var(--muted);background:#0008;border-radius:10px;padding:6px 9px;max-width:60vw;transition:bottom .25s}
+#gal{position:fixed;left:0;right:0;bottom:0;height:var(--galh,190px);background:var(--card);border-top:1px solid var(--line);z-index:5;padding:0 0 var(--safeb);transition:height .25s;display:flex;flex-direction:column}
+#galbar{display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:48px;border:0;background:none;width:100%;text-align:left;cursor:pointer}
+#galbar b{flex:1;font-size:14.5px}
+#galbar span{color:var(--muted);font-size:13px}
+#strip{display:flex;gap:10px;overflow-x:auto;padding:2px 12px 10px;scroll-snap-type:x mandatory;flex:1}
+body.galhide #strip{display:none}
+.th{flex:0 0 auto;width:150px;scroll-snap-align:start;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000;padding:0;cursor:pointer;display:flex;flex-direction:column}
+.th img{width:150px;height:96px;object-fit:cover;display:block}
+.th span{font-size:11.5px;padding:5px 7px;text-align:left;color:var(--text);background:var(--card);line-height:1.25;min-height:34px}
+#lb{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}
+#lb.on{display:flex}
+#lbimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:pan-x pan-y pinch-zoom}
+#lbimg img{max-width:100%;max-height:100%;object-fit:contain}
+#lbcap{padding:10px 14px;font-size:14px;color:var(--text);background:#111}
+#lbnav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px 10px calc(var(--safeb) + 10px);background:#111}
+#lbnav button,#lbnav a{height:50px;border-radius:14px;border:1px solid var(--line);background:#222;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="top"><a href="./owner.html">← Owner</a><h1>3D site view<small>Hayat frontage scan · drag to turn · pinch to zoom</small></h1></div>
+<div id="view"></div>
+<div id="load"><div id="ltxt">Loading the 3D scan (12.6 MB)…</div><div class="bar"><i id="lbar"></i></div></div>
+<div class="hint" id="hint">1 finger turn · 2 fingers move / zoom</div>
+<div class="ctl">
+  <button id="bReset" title="back to the start view">⌂<small>Reset</small></button>
+  <button id="bSpin" title="turn slowly by itself">⟳<small>Spin</small></button>
+  <button id="bFlip" title="turn the scan upside down if it loads the wrong way">⇅<small>Flip</small></button>
+</div>
+<div id="gal">
+  <button id="galbar" type="button"><b>🖼 Wall poster designs</b><span id="galn"></span><span id="galt">▾ hide</span></button>
+  <a id="vidlink" href="site3d/hayat-walkthrough.mp4" target="_blank" style="display:block;margin:6px 10px;padding:10px 14px;border-radius:12px;background:#6DAA3A;color:#fff;font-weight:700;text-decoration:none;text-align:center">▶ Walkthrough video · every wall</a>
+  <div id="strip"></div>
+</div>
+<div id="lb"><div id="lbimg"><img id="lbi" alt=""></div><div id="lbcap"></div>
+  <div id="lbnav"><button id="lbp" type="button">‹ Prev</button><button id="lbx" type="button">✕ Close</button><button id="lbn" type="button">Next ›</button></div></div>
+
+<script>
+/* Poster gallery (plain script so it works even if WebGL fails) */
+var POSTERS=[
+ ['n23-pillar-a-full','Round 4 · red pillar option A · white cartoon, floor to roof, cut around the box · before / after'],
+ ['n24-pillar-b-panel','Round 4 · red pillar option B · white cartoon panel at eye level, pillar stays red · before / after'],
+ ['n25-pillar-c-art','Round 4 · red pillar option C · your chai-master art on white, eye level · before / after'],
+ ['n26-cm-white','Round 4 · short wall · Choorum Meenum option 2 · white cartoon · before / after'],
+ ['n27-mandi-white','Round 4 · black board · Mandi option 2 · white cartoon, camel and nomad · before / after'],
+ ['n01-front-a-classic','Round 3 · front wall · chef style A classic, one flex end to end · before / after'],
+ ['n02-front-b-moustache','Round 3 · front wall · chef style B moustache · before / after'],
+ ['n03-front-c-orange','Round 3 · front wall · chef style C orange · before / after'],
+ ['n04-front-d-brown','Round 3 · front wall · chef style D brown · before / after'],
+ ['n05-front-e-split','Round 3 · front wall · chef style E split · before / after'],
+ ['n06-road-b1-line','Round 3 · road wall · boat 1 line strokes · before / after'],
+ ['n07-road-b2-orange-line','Round 3 · road wall · boat 2 orange line · before / after'],
+ ['n08-road-b3-rich','Round 3 · road wall · boat 3 rich colour · before / after'],
+ ['n09-road-b4-sunset','Round 3 · road wall · boat 4 sunset · before / after'],
+ ['n10-kiosk-k1-crew','Round 3 · juice counter stickers 1 crew + chai planter · before / after'],
+ ['n11-kiosk-k2-dish-line','Round 3 · juice counter stickers 2 dish line · before / after'],
+ ['n12-kiosk-k3-orange','Round 3 · juice counter stickers 3 orange · before / after'],
+ ['n13-kiosk-k4-gold','Round 3 · juice counter stickers 4 gold · before / after'],
+ ['n14-corner-s1-sunset','Round 3 · corner kiosk 1 slow evenings · before / after'],
+ ['n15-corner-s2-chai','Round 3 · corner kiosk 2 chai chat chill · before / after'],
+ ['n16-corner-s3-night','Round 3 · corner kiosk 3 late night · before / after'],
+ ['n17-corner-s4-rain','Round 3 · corner kiosk 4 rain and chai · before / after'],
+ ['n18-kids-k1-sunny','Round 3 · long road wall · kids 1 sunny · before / after'],
+ ['n19-kids-k2-orange','Round 3 · long road wall · kids 2 orange · before / after'],
+ ['n20-choorum-meenum','Round 3 · short compound wall · Choorum Meenum · before / after'],
+ ['n21-pillar-chai','Round 3 · red pillar · chai art piece, floor to roof · before / after'],
+ ['n22-mandi-wall','Round 3 · black board · King Fish Mandi with a cartoon nomad on a camel, palm and crescent + pillar · before / after'],
+ ['r1a-front-opt1','Option 1 · front walls · boat flex + way-in flex, framed pillar to pillar · before / after'],
+ ['r1b-road-opt1','Option 1 · road wall · chef with the long arm, framed flex · before / after'],
+ ['r2a-front-opt2','Option 2 · front walls · chef flex pointing to the entrance · before / after'],
+ ['r2b-road-opt2','Option 2 · road wall · boat flex · before / after'],
+ ['r3k1-vinyl','Vinyl end to end · wall by the juice counter · before / after'],
+ ['r3k2-vinyl','Vinyl end to end · Juicy Hut black boards · before / after'],
+ ['r3k3-vinyl','Vinyl end to end · corner kiosk (notice and plants kept) · before / after'],
+ ['r4a-print-chef','Print file · front wall chef flex'],
+ ['r4b-print-boat','Print file · front wall boat flex'],
+ ['r4c-print-road-chef','Print file · road wall chef flex'],
+ ['r4d-print-road-boat','Print file · road wall boat flex'],
+ ['r4e-print-vinyl','Print files · kiosk vinyl stickers'],
+ ['s1-sing-entrance','Come sing at Hayat · easel at the entrance'],
+ ['s2-sing-entrance-ba','Sing invite easel · entrance · before / after'],
+ ['s3-sing-poster','Sing invite · print file'],
+ ['k0-kiosk-combined','Your artworks on the 3 kiosk walls · all together'],
+ ['k1-juice-wall-v','Crew line art + pouring hands · wall by the juice counter · before / after'],
+ ['k2-juicyhut-v','Chai pourer · Juicy Hut black panel · before / after'],
+ ['k3-corner-kiosk-v','Saree tea + chai stall · corner kiosk · before / after'],
+ ['p1-chef-platter-entrance','Chef with the long platter, pointing to the entrance · front wall'],
+ ['p2-shelf-mural-front','Your shelf mural, now Hayat · front wall'],
+ ['p3-boat-banner-front','Boat platter banner · front wall'],
+ ['p4-chef-mural-road','Chef mural, hand points to the way in · road-side wall'],
+ ['p5-boat-banner-road','Boat platter banner · road-side wall'],
+ ['p6-front-panorama','Front wall · stitched photo'],
+ ['p7-road-panorama','Road-side wall · stitched photo'],
+ ['f1-shelf-mural','Shelf mural · print file'],
+ ['f2-boat-banner','Boat banner · print file'],
+ ['f3-chef-mural','Chef mural · print file']
+];
+(function(){
+  var strip=document.getElementById('strip'), cur=0;
+  document.getElementById('galn').textContent=POSTERS.length+' images';
+  POSTERS.forEach(function(p,i){
+    var b=document.createElement('button'); b.className='th'; b.type='button';
+    b.innerHTML='<img loading="lazy" src="site3d/t-'+p[0]+'.jpg" alt=""><span>'+p[1]+'</span>';
+    b.onclick=function(){ show(i); }; strip.appendChild(b);
+  });
+  var lb=document.getElementById('lb'), lbi=document.getElementById('lbi'), cap=document.getElementById('lbcap');
+  function show(i){ cur=(i+POSTERS.length)%POSTERS.length; lbi.src='site3d/'+POSTERS[cur][0]+'.jpg'; cap.textContent=(cur+1)+' / '+POSTERS.length+' · '+POSTERS[cur][1]; lb.classList.add('on'); }
+  document.getElementById('lbx').onclick=function(){ lb.classList.remove('on'); };
+  document.getElementById('lbp').onclick=function(){ show(cur-1); };
+  document.getElementById('lbn').onclick=function(){ show(cur+1); };
+  var sx=null; lb.addEventListener('touchstart',function(e){ if(e.touches.length===1) sx=e.touches[0].clientX; },{passive:true});
+  lb.addEventListener('touchend',function(e){ if(sx===null) return; var dx=e.changedTouches[0].clientX-sx; sx=null; if(Math.abs(dx)>60) show(cur+(dx<0?1:-1)); },{passive:true});
+  document.getElementById('galbar').onclick=function(){ var h=document.body.classList.toggle('galhide'); document.getElementById('galt').textContent=h?'▴ show':'▾ hide'; setTimeout(function(){ window.dispatchEvent(new Event('resize')); },280); };
+  window.SITE3D_SHOW=show;
+})();
+</script>
+<script type="importmap">
+{"imports":{
+  "three":"./vendor/three/three.module.min.js",
+  "three/addons/":"./vendor/three/addons/",
+  "@sparkjsdev/spark":"./vendor/spark/spark.module.min.js"
+}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
+
+const box=document.getElementById('view'), L=document.getElementById('load'), LT=document.getElementById('ltxt'), LB=document.getElementById('lbar');
+function fail(msg){ L.classList.add('err'); LT.textContent=msg; LB.parentNode.hidden=true; L.hidden=false; }
+let renderer;
+try{ renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'}); }
+catch(e){ fail('This browser cannot show 3D (WebGL is off). The poster designs below still work.'); throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+box.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x1b1a17);
+const camera=new THREE.PerspectiveCamera(60,1,0.01,2000);
+const spark=new SparkRenderer({renderer}); scene.add(spark);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.09; controls.rotateSpeed=0.7; controls.zoomSpeed=0.9; controls.screenSpacePanning=true;
+controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+function size(){ const w=box.clientWidth,h=box.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/Math.max(h,1); camera.updateProjectionMatrix(); }
+addEventListener('resize',size); size();
+
+let flipped=localStorage.getItem('site3d-flip')==='1';
+const splat=new SplatMesh({url:'site3d/perinthalmanna.spz',
+  onProgress:(e)=>{ if(e.lengthComputable){ LB.style.width=(100*e.loaded/e.total).toFixed(0)+'%'; LT.textContent='Loading the 3D scan… '+(e.loaded/1048576).toFixed(1)+' / '+(e.total/1048576).toFixed(1)+' MB'; } }});
+function orient(){ splat.quaternion.set(flipped?0:1,0,0,flipped?1:0); splat.updateMatrixWorld(true); }
+orient(); scene.add(splat);
+let home=null;
+function frame(){
+  const b=splat.getBoundingBox(true).clone().applyMatrix4(splat.matrixWorld);
+  const c=b.getCenter(new THREE.Vector3()), s=b.getSize(new THREE.Vector3());
+  const r=Math.max(0.5,Math.min(s.length()*0.38,60));
+  home={t:c.clone(),p:c.clone().add(new THREE.Vector3(0,r*0.28,r))};
+  camera.near=Math.max(0.005,r/500); camera.far=r*80; camera.updateProjectionMatrix();
+  controls.minDistance=r*0.03; controls.maxDistance=r*6;
+  reset();
+}
+function reset(){ if(!home) return; controls.target.copy(home.t); camera.position.copy(home.p); controls.update(); }
+splat.initialized.then(()=>{ L.hidden=true; frame(); }).catch(e=>{ console.error(e); fail('The 3D scan did not load. Check the connection and open this page again.'); });
+
+const bSpin=document.getElementById('bSpin');
+document.getElementById('bReset').onclick=reset;
+bSpin.onclick=()=>{ controls.autoRotate=!controls.autoRotate; controls.autoRotateSpeed=1.2; bSpin.classList.toggle('on',controls.autoRotate); };
+document.getElementById('bFlip').onclick=()=>{ flipped=!flipped; localStorage.setItem('site3d-flip',flipped?'1':'0'); orient(); frame(); };
+let hintT=setTimeout(()=>document.getElementById('hint').hidden=true,7000);
+renderer.setAnimationLoop(()=>{ controls.update(); renderer.render(scene,camera); });
+window.SITE3D={THREE,scene,camera,controls,splat,renderer};
+</script>
+</body>
+</html>
