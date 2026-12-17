@@ -767,6 +767,7 @@ body:has(#tblv) .sheetwrap{z-index:115}
 .cssvg{width:100%;height:74px;display:block}.fvsvg{width:100%;max-width:640px;height:auto;display:block;margin:4px 0}
 .csrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:14px}.csrow input{width:84px;font-size:16px;padding:6px;text-align:right}
 /* ===== v450 OWNER R2 ===== */
+.cxb{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.cxb h3{font-size:14px;margin:0 0 6px}.cxb h3 .n{font-weight:400;color:var(--mute,#777);font-size:12px}.cxb small.spx{display:block}
 .gema{background:var(--soft,#f1efe8);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin-top:6px}
 @media (max-width:640px){.hmap{font-size:9.5px;border-spacing:1px}.hmap td,.hmap th{min-width:20px;padding:3px 1px}}
 .dfbar{margin:0 0 10px}.dfbar input,#spq{width:100%;box-sizing:border-box;font:500 16px inherit;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit}
@@ -958,7 +959,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v492';
+const BOARD='v493';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1542,16 +1543,21 @@ function aiWire(){ if(TAB!=='ai') return; const g=$('aiGo'); if(g) g.onclick=aiA
 let SPX={k:'',at:0,by:{},busy:false};
 async function spxLoad(from,to){ const k=from+'|'+to; if(SPX.busy||(SPX.k===k&&Date.now()-SPX.at<120e3)||!FB||!FB.fs) return; SPX.busy=true;
   try{ const fs=FB.fs, q=await fs.getDocs(fs.query(fs.collection(FB.db,'stock_buys'),fs.where('day','>=',from),fs.where('day','<=',to))), by={};
-    q.docs.forEach(d=>{ const x=d.data(), o=by[x.day]=by[x.day]||{vm:0,all:0,lines:[],n:0}; o.all+=+x.total||0; o.n++; if(x.vmMissing){ o.vm+=+x.total||0; (x.lines||[]).forEach(l=>o.lines.push(l)); } });
+    q.docs.forEach(d=>{ const x=d.data(), o=by[x.day]=by[x.day]||{vm:0,all:0,lines:[],n:0,cx:0}; o.all+=+x.total||0; o.n++; if(x.vmMissing){ o.vm+=+x.total||0; (x.lines||[]).forEach(l=>o.lines.push(l)); } });
+    /* v493: spends the cashier typed on the Day close page (cash.html -> cash_exp/{day}.lines) count too */
+    try{ const c=await fs.getDocs(fs.query(fs.collection(FB.db,'cash_exp'),fs.where('day','>=',from),fs.where('day','<=',to)));
+      c.docs.forEach(d=>{ const x=d.data()||{}, L=Object.values(x.lines||{}); if(!x.day||!L.length) return; const o=by[x.day]=by[x.day]||{vm:0,all:0,lines:[],n:0,cx:0};
+        L.forEach(l=>{ const a=+l.amt||0; o.cx=(o.cx||0)+a; o.lines.push({n:l.vendor||l.vm||l.cat||'spend',q:l.q||null,u:l.unit||null,a,cx:1}); }); }); }catch(e){}
+    Object.values(by).forEach(o=>{ o.cx=o.cx||0; o.vm=Math.max(o.vm,o.cx); });
     SPX={k,at:Date.now(),by,busy:false}; render(); }catch(e){ SPX.busy=false; } }
 function spGap(from,to){ if(!from||!to) return null;
   if(typeof loadCashHist==='function'&&typeof CASHHIST!=='undefined'&&!CASHHIST&&!CASHHIST_BUSY) loadCashHist();
   if(!SPX.by||SPX.k!==(from+'|'+to)) spxLoad(from,to);
   const M=spMissData(from,to), flagged=M.none.concat(M.low); if(!flagged.length&&!M.dbl.length) return null;
-  let amt=0, filled=0, open=0; flagged.forEach(r=>{ const ap=(SPX.by||{})[r.d], paper=(typeof CASHHIST!=='undefined'&&CASHHIST&&CASHHIST[r.d])?+CASHHIST[r.d].expenses||0:0, real=Math.max(ap?ap.all:0,paper), miss=Math.max(0,real-(+r.po||0)); if(miss>0){ amt+=miss; filled++; } else open++; });
+  let amt=0, filled=0, open=0; flagged.forEach(r=>{ const ap=(SPX.by||{})[r.d], paper=(typeof CASHHIST!=='undefined'&&CASHHIST&&CASHHIST[r.d])?+CASHHIST[r.d].expenses||0:0, real=Math.max(ap?ap.all:0,paper,ap?ap.cx||0:0), miss=Math.max(0,real-(+r.po||0)); if(miss>0){ amt+=miss; filled++; } else open++; });
   return {n:flagged.length,amt,filled,open,high:M.dbl.length,list:flagged.map(r=>r.d)}; }
 function spGapNote(from,to){ const g=spGap(from,to); if(!g) return '';
-  const info=g.amt>0?`<div class="spgap ok">✓ ${rs(g.amt)} of spend from the cashier\u2019s book / photos is counted below (not in VMENU yet).</div>`:'';
+  const info=g.amt>0?`<div class="spgap ok">✓ ${rs(g.amt)} of spend from the cashier\u2019s page / book / photos is counted below (not in VMENU yet).</div>`:'';
   const parts=[]; if(g.open>0) parts.push(`<b>${g.open} day${g.open>1?'s':''}</b> have no spend recorded anywhere — profit there is still too high`); if(g.high>0) parts.push(`${g.high} day${g.high>1?'s':''} may be double-entered`);
   const warn=parts.length?`<div class="spgap">⚠ ${parts.join(' · ')}. <a href="#" data-tab="buy">fix the days →</a></div>`:'';
   return info+warn; }
@@ -3118,7 +3124,18 @@ function tillCard(doc){
 function daySpendCard(doc,d){ const L=spRows(doc); const t={purchase:0,salary:0,expense:0}; L.forEach(x=>t[x.g]+=x.amount); const all=t.purchase+t.salary+t.expense;
   return `<div class="card wide expcard"><h2>Spends · ${esc(rpName(d))} <span class="n">${L.length} lines · ${rs(all)}</span></h2>
     <div class="expk">${['purchase','salary','expense'].map(k=>`<span><i style="background:${EXP_K[k][1]}"></i>${EXP_K[k][0]} <b>${rs(t[k])}</b></span>`).join('')}<span class="t">Total <b>${rs(all)}</b></span></div>
-    ${L.length?spTable(L):'<div class="note">No spends entered for this day.</div>'}</div>`; }
+    ${L.length?spTable(L):'<div class="note">No spends entered in VMENU for this day.</div>'}${cxBlock(d,all)}</div>`; }
+/* v493: what the cashier typed on the Day close page for this day (cash_exp), next to VMENU's figure */
+let CXD={};
+function cxLoad(d){ const c=CXD[d]; if(!FB||!FB.fs||(c&&(c.busy||Date.now()-c.at<60e3))) return; CXD[d]={busy:true,at:Date.now(),x:c?c.x:null};
+  FB.fs.getDoc(FB.fs.doc(FB.db,'cash_exp',d)).then(s=>{ CXD[d]={busy:false,at:Date.now(),x:s.exists()?s.data():{}}; render(); }).catch(()=>{ CXD[d]={busy:false,at:Date.now(),x:{}}; }); }
+function cxBlock(d,vm){ if(!d) return ''; cxLoad(d); const c=CXD[d]; if(!c||!c.x) return '';
+  const L=Object.entries(c.x.lines||{}).map(([id,l])=>Object.assign({id},l)).sort((a,b)=>(a.at||0)-(b.at||0)); if(!L.length) return '';
+  const t=L.reduce((n,l)=>n+(+l.amt||0),0), cash=L.reduce((n,l)=>n+(l.mode==='split'?+l.cash||0:l.mode==='cash'?+l.amt||0:0),0), gpay=t-cash, gap=Math.round(t-(vm||0));
+  const md=l=>l.mode==='split'?'💵 '+rs(+l.cash||0)+' + 📱 '+rs(+l.gpay||0):l.mode==='gpay'?'📱 GPay':'💵 Cash';
+  return `<div class="cxb"><h3>📝 Entered by the cashier <span class="n">${L.length} line${L.length>1?'s':''} · ${rs(t)} · cash ${rs(cash)} · GPay ${rs(gpay)}</span></h3>
+    <div class="scroll"><table><tr><th>Paid to</th><th>Group</th><th class="r">Qty</th><th>Paid by</th><th class="r">Amount</th></tr>${L.map(l=>`<tr><td>${esc(l.vendor||l.vm||'—')}${l.n?`<small class="spx">${esc(l.n)}</small>`:''}</td><td>${esc(l.cat||'')}</td><td class="r">${l.q?esc(String(l.q))+' '+esc(l.unit||''):''}</td><td>${md(l)}</td><td class="r"><b>${rs(+l.amt||0)}</b></td></tr>`).join('')}</table></div>
+    <div class="note">${Math.abs(gap)<1?'<b class="up">✓ Same as VMENU.</b>':gap>0?`<b class="dn">VMENU is missing ${rs(gap)}</b> of what the cashier entered — profit uses the cashier's figure.`:`VMENU has ${rs(-gap)} more than the cashier entered.`} From the Day close page (cash.html).</div></div>`; }
 function salaryCard(pay,P,sp){ const R=[]; const SB=(sp&&sp.byDay)||{};
   Object.keys(SB).forEach(d=>(SB[d]||[]).forEach(x=>{ if((x.g||spGrp(x.n,x.cat))==='salary') R.push({d,what:x.n,amount:x.v,by:x.by}); }));
   (pay.list||[]).forEach(x=>{ if(x.flow==='in'||(P&&!P(x))) return; if(x.kind==='salary'||(x.kind!=='purchase'&&SP_SAL.test(x.remarks||''))||(x.kind==='purchase'&&!(SB[x.d]||[]).length&&SP_SAL.test(x.remarks||''))) R.push({d:x.d,what:(x.party||'')+(x.remarks?' · '+x.remarks:''),amount:x.amount,by:x.by}); });
