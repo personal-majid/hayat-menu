@@ -799,6 +799,8 @@ h3.dn,b.dn,.dn{color:#c0392b}h3.up,b.up,.up{color:#1baf7a}.ok{color:#1baf7a}
 /* v502: Balance sheet - own layout (it borrowed the dish table's phone rule, which hid the date column) */
 .kpis.balk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.kpis.balk .k{display:grid;gap:2px;min-width:0;padding:8px 10px;border-radius:10px;background:var(--bg)}.kpis.balk .k b{font-size:18px;line-height:1.15;overflow-wrap:anywhere}.kpis.balk .k small{font-size:11px;color:var(--muted);line-height:1.3}
 .bhow{font-size:13px;line-height:1.45;margin:-2px 0 6px}.bsh{color:var(--dn,#c33)}.bov{color:var(--up,#2a7)}.bok{color:var(--up,#2a7)}
+.btab{display:none;margin-top:10px}table.balt2{width:100%;border-collapse:collapse;font-size:13px}table.balt2 th,table.balt2 td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}table.balt2 th{font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:600}table.balt2 td small{display:block;font-size:10.5px;color:var(--muted);font-weight:400}table.balt2 tr.bbig td{background:color-mix(in srgb,var(--dn,#c33) 7%,transparent)}table.balt2 tr.bopen td{color:var(--muted)}table.balt2 .bnote{white-space:normal;font-size:11.5px;color:var(--muted);max-width:220px}
+@media(min-width:900px){.bgrid{display:none!important}.btab{display:block!important}}
 .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
 .bday{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--card,#fff)}.bday.bopen{border-style:dashed}.bday.bbig{border-color:var(--dn,#c33)}
 .bday .bh{display:flex;align-items:baseline;gap:6px;margin-bottom:4px}.bday .bh small{margin-left:auto;font-size:10.5px;color:var(--muted)}
@@ -981,7 +983,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v506';
+const BOARD='v507';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -6244,6 +6246,14 @@ function balSheet(from,to,fixed){
       ${r.noSpend&&!r.open?`<div class="bwhy">Spends missing, so &ldquo;should have&rdquo; is too high.</div>`:''}
     </div>`;
   };
+  const trow=r=>{
+    const big=r.diff!=null&&Math.abs(r.diff)>=20000;
+    const bookSays=r.src==='book'&&r.bookOff!=null&&r.diff!=null&&Math.abs(Math.abs(r.bookOff)-Math.abs(r.diff))>=100;
+    const notes=[r.note?esc(r.note):'',big?'big gap &mdash; bank?':'',bookSays?'book wrote only '+rs(Math.abs(r.bookOff)):'',r.noSpend&&!r.open?'spends missing':'',r.open?'till open':''].filter(Boolean).join(' &middot; ');
+    return `<tr class="${r.open?'bopen':''}${big?' bbig':''}"><td class="bdt"><b>${dayName(r.d)}</b><small>${r.src==='book'?'paper book':r.src==='till'?'till close':'VMENU'}</small></td>`+
+      `<td class="r">${balMoney(r.y)}</td><td class="r bplus">${r.sales!=null?rs(r.sales):'&mdash;'}</td><td class="r">${r.noSpend?'<span class="bsh">&#8377;0</span>':rs(r.spent)}</td>`+
+      `<td class="r"><b>${balMoney(r.should)}</b></td><td class="r">${r.open?'<span class="n">not closed</span>':`<b>${balMoney(r.total)}</b>${r.cash!=null?`<small>cash ${rs(r.cash)} &middot; GPay ${rs(r.gpay)}</small>`:''}`}</td>`+
+      `<td class="r">${r.open?'':balDiffTxt(r.diff)}</td><td class="bnote">${notes}</td></tr>`; };
   const chips=fixed||MODE==='period'?'':`<div class="chips" style="margin:4px 0 8px">${[['month','This month'],['30','Last 30 days'],['90','3 months'],['all','Everything']].map(c=>`<button type="button" class="chip${BALR===c[0]?' on':''}" data-balr="${c[0]}">${c[1]}</button>`).join('')}</div>`;
   return `<div class="card wide" data-ck="balSheet"><h2>&#128188; Balance sheet</h2>
     <div class="bhow">Each day: <b>yesterday&rsquo;s balance + sales &minus; spent = should have</b>. The cashier counts cash&nbsp;+&nbsp;GPay at closing; the difference is <b class="bsh">short</b> or <b class="bov">over</b>.</div>
@@ -6255,6 +6265,7 @@ function balSheet(from,to,fixed){
       <div class="k"><small>Balance moved</small><b>${lastC&&startBal!=null?((lastC.total-startBal>=0?'+':'')+rs(lastC.total-startBal)):'&mdash;'}</b><small>${startBal!=null?'from '+rs(startBal)+' on '+dmy(addDays(first.d,-1)):''}</small></div>
     </div>
     <div class="bgrid">${[...rows].reverse().map(card).join('')}</div>
+    <div class="scroll btab"><table class="balt2 nostack"><thead><tr><th>Date</th><th class="r">Yesterday&rsquo;s balance</th><th class="r">+ Sales</th><th class="r">&minus; Spent</th><th class="r">= Should have</th><th class="r">Counted at closing</th><th class="r">Short / over</th><th>Note</th></tr></thead><tbody>${[...rows].reverse().map(trow).join('')}</tbody></table></div>
     <div class="note" style="margin-top:8px">Sales = VMENU&rsquo;s day sales (all bills, the same figure the cashier writes). Spent = the paper book, else what was entered in VMENU. VMENU&rsquo;s own &ldquo;expected&rdquo; figure is not used: it never matches the cashier&rsquo;s book.</div>
   </div>`;
 }
