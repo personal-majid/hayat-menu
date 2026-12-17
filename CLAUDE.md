@@ -2083,3 +2083,10 @@ Majid, 17 Dec (the APK three of the six).
 - Paper-vs-app card (spReco): the dates were hidden on phones (class itw hides the first column) → class sprec, full dates, plain title "Days the paper book has spends but VMENU does not".
 - Owner More menu: ONE item "⬇ Shop PC service files" → dbq.html (was a direct zip link + "Service setup + DB query"). dbq.html: password step removed (query tool needs none), the query tool folded under "Advanced (not needed)", copy step names all four files.
 - Spend / payment Telegram alerts handed to the Telegram thread (local_3532c0fa…), which owns telegram.js and the phones payment merge.
+
+## v496 — owner pop-ups for spends and payments (instant)
+- Majid, 17 Dec: in-app pop-ups too, instant. Same alToast / 🔔 switch as bills; first look of the day = baseline (no flood).
+- 💸 cashier spend: alSpendWatch() onSnapshot cash_exp/{bizToday()} (re-subscribes when the day turns, every 60 s check); new line id or a changed amt → "₹X 💸 spend · vendor", group · qty · cash/GPay/split · by, "not in VMENU until entered there".
+- 💸 VMENU spend: alVmSpend(DOC) on every live day-log snapshot; a new / changed purchase bill → "spend entered in VMENU" with the supplier and first 4 lines; a payout without a bill → "paid out in VMENU".
+- 💰 / 📤 payments: alPayPoll() every 60 s (page visible, phones owner token hayat-phones-own) → hayat-phones /owner/pay (already merges a bank SMS and the app notification of the same ₹ within 3 min); id = dir|amount|minute so a payment pops once; dir 'out' → "📤 paid" (red). /owner/pay returns money-IN only today — the Telegram thread is adding OUT in cloudflare/phones/worker.js.
+- Test hooks window.__OWN.alVm / alPay / alm. Harness: VMENU spend pop-up and payment pop-ups (in + out, no repeat on the next poll) checked; the cashier-page pop-up was not seen live (the harness reads a document once).
