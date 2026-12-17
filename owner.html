@@ -974,7 +974,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v503';
+const BOARD='v505';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3577,7 +3577,7 @@ function bbhCard(){ const head=n=>`<div class="card wide"><h2>📈 Past busyness
 function aroundPage(){ const sec=(b,t)=>`<div class="pghead"><b>${b}</b><span>${t}</span></div>`;
   let W=[]; try{ W=weeksData(60).filter(w=>!w.part); }catch(e){ W=[]; }
   const C=SAFE(compPage,'compPage')(true), cTop=typeof C==='string'?C:C.now+C.est, cMore=typeof C==='string'?'':C.cmp+C.sg;
-  return `<div class="grid">${cTop}</div>${sec('Past busyness','what Busy Board saved, by weekday and hour')}<div class="grid">${SAFE(bbhCard,'bbhCard')()}</div>${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>${cMore?sec('Competitors over time','us vs them, crowd signals')+`<div class="grid">${cMore}</div>`:''}${typeof C==='string'?'':C.setup}`; }
+  return `${sec('Promote','make a WhatsApp Status poster')}<div class="grid">${SAFE(stStatusCard,'stStatusCard')()}</div><div class="grid">${cTop}</div>${sec('Past busyness','what Busy Board saved, by weekday and hour')}<div class="grid">${SAFE(bbhCard,'bbhCard')()}</div>${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>${cMore?sec('Competitors over time','us vs them, crowd signals')+`<div class="grid">${cMore}</div>`:''}${typeof C==='string'?'':C.setup}`; }
 async function compSave(list){ COMPS={list}; render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','competitors'),{list,at:new Date().toISOString()}); }catch(e){ alert('Could not save: '+(e.code||e)); } }
 /* v400 GOOGLE & INSTAGRAM (Insights). Rank: gbiz_rank/{month} written once a day by the hayat-traffic Worker when its PLACES_KEY
    secret is set (place IDs only). Jobs: settings/gbiz_todo {done:{id:iso}, wk:{monday:{id:iso}}}. Reviews are typed by hand
@@ -3711,7 +3711,79 @@ function rkCard(){ const head=n=>`<div class="card wide"><h2>🔎 Where Hayat ra
     <div class="row"><a class="chip" href="${rkUrl(RK_Q[0])}" target="_blank" rel="noopener" data-rank-run='${esc(JSON.stringify(RK_Q))}' style="font-weight:700">▶ Check all ${RK_Q.length}</a><button class="chip${RK.pin?' on':''}" id="rkPin">📍 ${RK.pin?'As if at the shop (Makkaraparamba)':'Where this phone is'}</button>${RK.busy?' <small class="note">loading…</small>':''}</div>
     <div style="overflow-x:auto"><table class="gbrk" style="margin-top:8px"><tr><th>Search</th><th>Hayat</th><th>When</th><th>Top 3</th></tr>${rows}</table></div>
     <p class="note">#1 = first in Google's list of places. “not shown” = Hayat is not among the places Google lists for that search. Google shows each person a slightly different list, so watch the trend week to week. Tap a search to check just that one.</p></div>`; }
-function gbPage(){ return sgCard()+rkCard()+gbRankCard()+gbPostCard()+gbContCard()+gbRevCard()+gbTodoCard(1)+gbTodoCard(0)+
+/* ===== v505 WhatsApp Status maker: a branded poster from a dish + price, shared to WhatsApp Status ===== */
+let WST=(()=>{ try{ return JSON.parse(localStorage.getItem('hayat-wast')||'{}'); }catch(e){ return {}; } })();
+function wstSave(){ try{ localStorage.setItem('hayat-wast',JSON.stringify(WST)); }catch(e){} }
+const WST_STYLES=[['green','Green'],['gold','Cream'],['dark','Night']];
+const WST_TC=s=>String(s||'').toLowerCase().replace(/(^|[ (/&-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+function wstDishes(){ const seen=new Set(), out=[];
+  try{ const I=itemsOf((DOC&&DOC.records)||{}), rows=(Array.isArray(I)?I:Object.values(I||{})).filter(r=>r&&r.n&&!LG_NOTMAIN.test(String(r.n).toUpperCase())&&!NC_SIDE.test(String(r.n).toUpperCase()));
+    rows.sort((a,b)=>(b.v||0)-(a.v||0)); rows.slice(0,8).forEach(r=>{ const n=WST_TC(r.n); if(n&&!seen.has(n)){ seen.add(n); out.push(n); } }); }catch(e){}
+  ['Alfaham Mandi','Kuzhimandi','Chicken Mandi','Broast','Mangalapuram Fish Fry','King Fish Mandi'].forEach(n=>{ if(!seen.has(n)){ seen.add(n); out.push(n); } });
+  return out; }
+function wstCur(){ const D=wstDishes(); let dish=WST.dish; if(dish==='__custom') dish=WST.custom||''; if(dish==null) dish=D[0]||'Alfaham Mandi';
+  return { dish:dish||'', price:WST.price||'', head:(WST.head!=null?WST.head:"TODAY'S SPECIAL"), top:(WST.top!=null?WST.top:'TODAY AT'), cap:(WST.cap!=null?WST.cap:''), style:WST.style||'green' }; }
+function wstTheme(k){ if(k==='gold') return {bg:'linear-gradient(160deg,#F1E8D2,#E3D4AB)',ink:'#2A1A0D',acc:'#136b39',foot:'rgba(0,0,0,.07)'};
+  if(k==='dark') return {bg:'linear-gradient(160deg,#241a0e,#120b05)',ink:'#F3EFE2',acc:'#EFCE86',foot:'rgba(0,0,0,.3)'};
+  return {bg:'linear-gradient(160deg,#0e5233,#0a3b24)',ink:'#F3EFE2',acc:'#EFCE86',foot:'rgba(0,0,0,.22)'}; }
+function wstPoster(o){ const t=wstTheme(o.style), e=esc;
+  return '<div id="waPoster" style="width:300px;height:534px;border-radius:16px;overflow:hidden;position:relative;font-family:-apple-system,Segoe UI,Roboto,system-ui,sans-serif;background:'+t.bg+';color:'+t.ink+'">'
+   +'<div style="padding:22px 20px 8px;text-align:center">'
+   +(o.top?'<div style="font-size:11px;letter-spacing:3px;opacity:.7;font-weight:700">'+e(o.top)+'</div>':'')
+   +'<div style="font-size:33px;font-weight:800;letter-spacing:1px;margin-top:2px">HAYAT</div>'
+   +'<div style="font-size:11px;letter-spacing:4px;opacity:.8">FISH &amp; MANDI</div></div>'
+   +'<div style="height:2px;background:'+t.acc+';margin:2px 34px 0;border-radius:2px"></div>'
+   +'<div style="padding:24px 20px 10px;text-align:center">'
+   +(o.head?'<div style="font-size:12px;letter-spacing:2px;font-weight:800;color:'+t.acc+'">'+e(o.head)+'</div>':'')
+   +'<div style="font-size:27px;font-weight:800;line-height:1.14;margin-top:12px">'+e(o.dish||'Your dish')+'</div>'
+   +(o.price?'<div style="font-size:40px;font-weight:900;color:'+t.acc+';margin-top:12px">\u20b9'+e(o.price)+'</div>':'')
+   +(o.cap?'<div style="font-size:15px;opacity:.92;margin-top:13px;line-height:1.42;padding:0 4px">'+e(o.cap)+'</div>':'')
+   +'</div>'
+   +'<div style="position:absolute;left:0;right:0;bottom:0;padding:13px 16px 17px;text-align:center;background:'+t.foot+'">'
+   +'<div style="font-size:17px;font-weight:800;letter-spacing:.5px">Order \u00b7 8296 786 116</div>'
+   +'<div style="font-size:11px;opacity:.85;margin-top:4px">Dine-in \u00b7 Takeaway \u00b7 Home delivery</div>'
+   +'<div style="font-size:10px;opacity:.7;margin-top:6px">@hayat_fish_n_mandi \u00b7 NH 966, Makkaraparamba</div></div></div>'; }
+function wstCaption(){ const o=wstCur(), bits=[]; if(o.cap) bits.push(o.cap); else { const h=o.dish+(o.price?' \u2014 \u20b9'+o.price:''); bits.push(h+'. Cooked fresh, served hot at Hayat.'); }
+  return bits.join('')+'\n\nOrder on WhatsApp '+GB_TEL+'\nHayat \u00b7 Dine-in \u00b7 Takeaway \u00b7 Delivery \u00b7 NH 966, Makkaraparamba'; }
+function wstCSS(){ if(document.getElementById('wstcss')) return; const el=document.createElement('style'); el.id='wstcss';
+  el.textContent='.wstwrap{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}.wstctl{flex:1;min-width:210px;display:flex;flex-direction:column;gap:9px}.wstctl label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--muted)}.wstctl input,.wstctl select,.wstctl textarea{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card2,var(--card));color:inherit;font-size:14px;width:100%;box-sizing:border-box;font-family:inherit}.wstctl .go{padding:11px;border:0;border-radius:11px;background:#128C7E;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-top:2px}.wstprev{flex:0 0 auto;margin:0 auto}@media(max-width:640px){.wstprev{width:100%;display:flex;justify-content:center}.wstctl{min-width:0;flex-basis:100%}}';
+  document.head.appendChild(el); }
+function stStatusCard(){ wstCSS(); const D=wstDishes(), o=wstCur(), custom=(WST.dish==='__custom');
+  const opts=D.map(n=>'<option '+(n===o.dish&&!custom?'selected':'')+'>'+esc(n)+'</option>').join('')+'<option value="__custom" '+(custom?'selected':'')+'>Custom\u2026</option>';
+  return '<div class="card wide" data-ck="stStatus"><h2>\ud83d\udcf2 WhatsApp Status maker <span class="n">a poster for your Status in seconds</span></h2>'
+   +'<div class="wstwrap"><div class="wstctl">'
+   +'<label>Dish<select id="wstDish">'+opts+'</select></label>'
+   +'<label style="'+(custom?'':'display:none')+'" id="wstCustomL">Dish name<input id="wstCustom" value="'+esc(custom?(WST.custom||''):'')+'" placeholder="type a dish"></label>'
+   +'<label>Price \u20b9 <span class="note" style="font-weight:400">(blank = no price)</span><input id="wstPrice" inputmode="numeric" value="'+esc(o.price)+'" placeholder="e.g. 195"></label>'
+   +'<label>Headline<input id="wstHead" value="'+esc(o.head)+'" placeholder="TODAY\u0027S SPECIAL"></label>'
+   +'<label>Caption<textarea id="wstCap" rows="2" placeholder="Cooked fresh, served hot\u2026">'+esc(o.cap)+'</textarea></label>'
+   +'<div class="row">'+WST_STYLES.map(([k,n])=>'<button class="chip '+(k===o.style?'on':'')+'" data-wstyle="'+k+'">'+n+'</button>').join('')+'</div>'
+   +'<button class="go" id="wstGo">\ud83d\udcf2 Share to WhatsApp Status</button>'
+   +'<small class="note">On your phone: tap it \u2192 <b>WhatsApp</b> \u2192 <b>My Status</b>. The caption is copied too. Status can only be posted by hand \u2014 WhatsApp has no auto-post.</small>'
+   +'</div><div class="wstprev">'+wstPoster(o)+'</div></div></div>'; }
+function wstPaint(){ const el=document.getElementById('waPoster'); if(el) el.outerHTML=wstPoster(wstCur()); }
+async function wstShare(){ const el=document.getElementById('waPoster'); if(!el) return; const b=document.getElementById('wstGo'); const lab=b?b.textContent:'';
+  if(b){ b.textContent='\u23f3 making\u2026'; b.disabled=true; }
+  try{ await h2iLoad();
+    const blob=await window.htmlToImage.toBlob(el,{pixelRatio:3.6,skipFonts:true,backgroundColor:null});
+    const cap=wstCaption(), file=new File([blob],'hayat-status.png',{type:'image/png'});
+    if(window.matchMedia('(hover:none)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+      try{ await navigator.clipboard.writeText(cap); }catch(e){}
+      try{ await navigator.share({files:[file],text:cap}); }catch(e){ if(e&&e.name==='AbortError'){} }
+    } else { const u=URL.createObjectURL(blob), a=document.createElement('a'); a.href=u; a.download='hayat-status.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),5000);
+      try{ await navigator.clipboard.writeText(cap); }catch(e){}
+      if(b){ b.textContent='\u2713 Saved \u00b7 caption copied'; setTimeout(()=>{ b.textContent=lab; b.disabled=false; },2200); return; } }
+  }catch(e){ alert('Could not make the picture: '+(e&&e.message||e)); }
+  if(b){ b.textContent=lab; b.disabled=false; } }
+function wstWire(){ if(TAB!=='gbiz'&&TAB!=='around') return;
+  const dish=document.getElementById('wstDish'); if(dish) dish.onchange=()=>{ WST.dish=dish.value; wstSave(); render(); };
+  const cu=document.getElementById('wstCustom'); if(cu) cu.oninput=()=>{ WST.custom=cu.value; wstSave(); wstPaint(); };
+  const pr=document.getElementById('wstPrice'); if(pr) pr.oninput=()=>{ WST.price=pr.value.replace(/[^0-9]/g,''); wstSave(); wstPaint(); };
+  const hd=document.getElementById('wstHead'); if(hd) hd.oninput=()=>{ WST.head=hd.value; wstSave(); wstPaint(); };
+  const cp=document.getElementById('wstCap'); if(cp) cp.oninput=()=>{ WST.cap=cp.value; wstSave(); wstPaint(); };
+  $$('[data-wstyle]').forEach(x=>x.onclick=()=>{ WST.style=x.dataset.wstyle; wstSave(); render(); });
+  const go=document.getElementById('wstGo'); if(go) go.onclick=wstShare; }
+function gbPage(){ return stStatusCard()+sgCard()+rkCard()+gbRankCard()+gbPostCard()+gbContCard()+gbRevCard()+gbTodoCard(1)+gbTodoCard(0)+
   `<div class="card wide"><h2>📱 Instagram</h2><p class="note">Followers, weekly reach and which posts moved sales are on <a href="#" data-tab="drivers">What moved sales → Instagram</a>${INSTA&&INSTA.account?` · now <b>${esc(INSTA.account.followers)}</b> followers`:INSTA_CFG.url?'':' (not connected yet - the steps are on that page)'}. The weekly reels and stories job is in “This week” above.</p></div>`; }
 /* v401 CONTACTS FROM BILLS + POST DRAFTS (Google & Insta page).
    Contacts: every mobile number on a customer bill of the last 120 finished days + today -> a contacts file (.vcf) the shop
@@ -7730,7 +7802,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   $$('[data-spc]').forEach(x=>x.onchange=()=>{ R2CAT[x.dataset.spc]=x.value; render(); });
   $$('[data-topn]').forEach(b=>b.onclick=()=>{ TOPN=+b.dataset.topn; try{ localStorage.setItem('hayat-topn',TOPN); }catch(e){} render(); });
   dock(); slRow(); const stg=$('slTog'); if(stg) stg.onclick=e=>{ e.preventDefault(); slClose(); }; const st2=$('slTog2'); if(st2) st2.onclick=e=>{ e.stopPropagation(); if(SL.open) slClose(); else { SL.open=true; render(); } }; addShare(); fitTables(); if(RP.open&&!RP.playing&&!RP.drag) rpTick();
-  simWire(); lgCardWire(); ptWire(); labWire(); spWire(); simpleWire(); growWire(); instaWire(); psWire(); dgWire(); trWire(); pdWire(); calWire(); compWire(); gbWire(); document.body.classList.toggle('simple',VIEW==='simple');
+  simWire(); lgCardWire(); ptWire(); labWire(); spWire(); simpleWire(); growWire(); instaWire(); psWire(); dgWire(); trWire(); pdWire(); calWire(); compWire(); gbWire(); stWire(); wstWire(); document.body.classList.toggle('simple',VIEW==='simple');
   $$('[data-rpgo]').forEach(a=>a.onclick=e=>{ e.preventDefault(); openReplay(); });
   $$('[data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(b.closest('#dockTabs,#dockMore')){ if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); } Q=''; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
   $$('[data-insmore]').forEach(b=>b.onclick=()=>{ INSMORE=!INSMORE; try{ localStorage.setItem('hayat-insmore',INSMORE?'1':'0'); }catch(e){} render(); });
