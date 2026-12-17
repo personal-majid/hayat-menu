@@ -958,7 +958,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v477';
+const BOARD='v478';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5661,17 +5661,21 @@ function fcRecord(F){ if(!F||!FB||!FB.fs) return; const h=F.nowH; const k=DAY+':
    the larger of (entered) and (pre-booking bills already in today), so a booking is not counted twice. */
 let PBK={};   /* vm_prebook/{day}.e for today and tomorrow */
 const tomorrow=()=>ymd(new Date(new Date(bizToday()+'T12:00:00').getTime()+864e5));
-function preFor(day){ const E=PBK[day]||{}; const inn=Object.values(E).reduce((n,x)=>n+(+x.amt||0),0);
-  const billed=day===bizToday()?recs().filter(r=>(r.status==='settled'||r.status==='open'||r.status==='due')&&r.kind!=='staff'&&isLarge(r)).reduce((n,r)=>n+sum(r),0):0;
-  return {inn,billed,add:Math.max(inn,billed),n:Object.keys(E).length}; }
+const FC_CAT={med:15000,big:30000,wMed:0.5,wBig:0.25};
+function catW(a){ a=+a||0; if(a<=FC_CAT.med) return FC_CAT.wMed; if(a>=FC_CAT.big) return FC_CAT.wBig; return FC_CAT.wMed-(a-FC_CAT.med)/(FC_CAT.big-FC_CAT.med)*(FC_CAT.wMed-FC_CAT.wBig); }
+function preFor(day){ const E=PBK[day]||{};
+  const innRaw=Object.values(E).reduce((n,x)=>n+(+x.amt||0),0), inn=Object.values(E).reduce((n,x)=>n+(+x.amt||0)*catW(x.amt),0);
+  const bl=day===bizToday()?recs().filter(r=>(r.status==='settled'||r.status==='open'||r.status==='due')&&r.kind!=='staff'&&isLarge(r)).map(r=>sum(r)):[];
+  const billedRaw=bl.reduce((n,v)=>n+v,0), billed=bl.reduce((n,v)=>n+v*catW(v),0);
+  return {inn,billed,add:Math.max(inn,billed),innRaw,billedRaw,addRaw:Math.max(innRaw,billedRaw),n:Object.keys(E).length}; }
 const preToday=()=>preFor(bizToday());
 function preSheet(day){ day=day||bizToday(); const old=$('preSheet'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='preSheet'; const P=preFor(day), isT=day===bizToday();
   const E=PBK[day]||{}, L=Object.entries(E).sort((a,b)=>String(a[1].time||'').localeCompare(String(b[1].time||'')));
-  box.innerHTML=`<div class="sheet"><h2>Pre-bookings · ${isT?'today':esc(rpName(day))}<button class="x" id="preX">✕</button></h2><p class="sub">Orders you already know about (catering, family booking). Added on top of the forecast.${isT?' Bills over ₹4,000 are counted as pre-bookings when they come in.':''}</p>
+  box.innerHTML=`<div class="sheet"><h2>Pre-bookings · ${isT?'today':esc(rpName(day))}<button class="x" id="preX">✕</button></h2><p class="sub">Orders you already know about (catering, family booking). Counted in the forecast at a reduced weight — big orders count about a quarter, medium about half, because catering is lumpy.${isT?' Bills over ₹4,000 are counted as pre-bookings when they come in.':''}</p>
     <div class="chips" style="margin:6px 0 4px">${[bizToday(),tomorrow()].map(d=>`<button class="chip${d===day?' on':''}" data-preday="${d}">${d===bizToday()?'Today':'Tomorrow'}</button>`).join('')}</div>
     ${L.length?L.map(([k,x])=>`<div class="lgrow on"><span><b>${rs(x.amt)}</b>${x.time?' · '+esc(x.time):''}${x.note?' · '+esc(x.note):''}</span><button data-prerm="${esc(k)}">Remove</button></div>`).join(''):'<div class="note">None entered yet.</div>'}
     <form id="preForm" class="preform"><label>Amount ₹<input id="preAmt" type="number" inputmode="numeric" min="1" step="1" required></label><label>Time<input id="preTime" type="time"></label><label class="w">Note<input id="preNote" type="text" maxlength="60" placeholder="e.g. family of 20, catering"></label><button type="submit">Add pre-booking</button></form>
-    <p class="note">Entered ${rs(P.inn)}${isT?' · billed so far '+rs(P.billed):''} · forecast adds ${rs(P.add)}</p></div>`;
+    <p class="note">Entered ${rs(P.innRaw)}${isT?' · billed so far '+rs(P.billedRaw):''} · forecast counts ${rs(P.add)} <small>(big orders count less)</small></p></div>`;
   document.body.appendChild(box); box.onclick=e=>{ if(e.target===box) box.remove(); }; $('preX').onclick=()=>box.remove();
   $$('[data-preday]',box).forEach(b=>b.onclick=()=>preSheet(b.dataset.preday));
   const ref=FB.fs.doc(FB.db,'vm_prebook',day);
