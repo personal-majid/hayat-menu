@@ -819,6 +819,7 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .cmpact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px}.spk{vertical-align:middle}
 .tbcmp1{display:flex;gap:8px;align-items:center;list-style:none;cursor:pointer;font-size:13.5px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft2,var(--soft))} .tbcmp1::-webkit-details-marker{display:none} .tbcmp1 span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .tbcmp1 em{font-style:normal;font-weight:700} .tbcmp1 i{font-style:normal;color:var(--muted);font-size:12px} details.tbcmp[open] .tbcmp1 i{visibility:hidden} .tbcmp .tbcs{margin-top:6px} .tbcmp .tbc{padding:4px 8px} .tbcmp .tbc small{font-size:11px} .tbcmp .tbc b{font-size:14px}
 .tillcard .tillbig{font-size:22px;font-weight:800;margin:2px 0 4px} .tillcard .tillbig.dn{color:var(--bad)} .tillcard .tillbig.up{color:var(--good)} .tillcard table{width:100%} .tillcard td{padding:5px 8px} .tillcard td.r{text-align:right;font-variant-numeric:tabular-nums} .tillcard .up{color:var(--good);font-weight:700} .tillcard .dn{color:var(--bad);font-weight:700}
+.gobars{display:flex;gap:3px;align-items:flex-end;height:90px;margin:6px 0 10px}.gobars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}.gobars i{display:block;width:100%;background:var(--s1,#12805d);border-radius:3px 3px 0 0;min-height:1px}.gobars small{font-size:10px}.gobars em{font-size:10px;font-style:normal;color:var(--muted,#777)}
 .gblinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.gblinks a{display:grid;grid-template-columns:28px 1fr;gap:0 8px;padding:10px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit}.gblinks a span{grid-row:span 2;font-size:20px}.gblinks a small{color:var(--muted,#777)}
 .bkt,.bkl{width:100%;border-collapse:collapse;font-size:13px}.bkt td,.bkt th,.bkl td,.bkl th{padding:6px 7px;border-bottom:1px solid var(--line);white-space:nowrap}.bkrow{cursor:pointer}.bkrow:hover,.bkrow.on{background:var(--bg)}.bkdet>td{padding:4px 0 10px!important;white-space:normal!important}.bksum{font-size:12.5px;margin:4px 6px 6px;line-height:1.5}.bkl td{font-size:12.5px}.bkt small{color:var(--mute,#777)}.kpis.bnkk{grid-template-columns:repeat(3,1fr)}@media(max-width:640px){.kpis.bnkk{grid-template-columns:1fr 1fr}.bkt>tbody>tr>td:nth-child(2),.bkt>tbody>tr>th:nth-child(2){display:none}.bkt>tbody>tr>td,.bkt>tbody>tr>th{padding:6px 4px}}
 </style>
@@ -985,7 +986,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v511';
+const BOARD='v513';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3589,7 +3590,7 @@ function bbhCard(){ const head=n=>`<div class="card wide"><h2>📈 Past busyness
 function aroundPage(){ const sec=(b,t)=>`<div class="pghead"><b>${b}</b><span>${t}</span></div>`;
   let W=[]; try{ W=weeksData(60).filter(w=>!w.part); }catch(e){ W=[]; }
   const C=SAFE(compPage,'compPage')(true), cTop=typeof C==='string'?C:C.now+C.est, cMore=typeof C==='string'?'':C.cmp+C.sg;
-  return `${sec('Promote','make a WhatsApp Status poster')}<div class="grid">${SAFE(stStatusCard,'stStatusCard')()}</div><div class="grid">${cTop}</div>${sec('Past busyness','what Busy Board saved, by weekday and hour')}<div class="grid">${SAFE(bbhCard,'bbhCard')()}</div>${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>${cMore?sec('Competitors over time','us vs them, crowd signals')+`<div class="grid">${cMore}</div>`:''}${typeof C==='string'?'':C.setup}`; }
+  return `${sec('Promote','make a WhatsApp Status poster')}<div class="grid">${SAFE(stStatusCard,'stStatusCard')()}</div><div class="grid">${cTop}</div>${sec('Past busyness','what Busy Board saved, by weekday and hour')}<div class="grid">${SAFE(bbhCard,'bbhCard')()}</div>${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(goCard,'goCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>${cMore?sec('Competitors over time','us vs them, crowd signals')+`<div class="grid">${cMore}</div>`:''}${typeof C==='string'?'':C.setup}`; }
 async function compSave(list){ COMPS={list}; render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','competitors'),{list,at:new Date().toISOString()}); }catch(e){ alert('Could not save: '+(e.code||e)); } }
 /* v400 GOOGLE & INSTAGRAM (Insights). Rank: gbiz_rank/{month} written once a day by the hayat-traffic Worker when its PLACES_KEY
    secret is set (place IDs only). Jobs: settings/gbiz_todo {done:{id:iso}, wk:{monday:{id:iso}}}. Reviews are typed by hand
@@ -3797,16 +3798,36 @@ function wstWire(){ if(TAB!=='gbiz'&&TAB!=='around') return;
   const go=document.getElementById('wstGo'); if(go) go.onclick=wstShare; }
 /* v509 GOOGLE PROFILE LINKS: the pages Majid uses to run the Google profile (owner = Zaman's Google account). */
 const GB_LOC='8011079074330531994', GB_FID='6866265905315816486';
-function gbLinksCard(){ const L=[
-  ['⭐','Reply to reviews','https://business.google.com/reviews','every review, newest first'],
-  ['📈','Performance this month','https://business.google.com/n/'+GB_LOC+'/promote/performance?fid='+GB_FID,'calls, chats, directions, views'],
-  ['✏️','Edit profile','https://www.google.com/search?q=Hayat+Fish+and+Mandi#mpd=~'+GB_LOC+'/editprofile/info','hours, categories, chat link, description'],
+function gbLinksCard(){ const S='https://www.google.com/search?q=Hayat+Fish+and+Mandi#mpd=~'+GB_LOC, L=[
+  ['⭐','Reply to reviews',S+'/customers/reviews','every review, Unreplied tab'],
+  ['📈','Performance',S+'/promote/performance','calls, chats, directions, views by day'],
+  ['📝','Posts & offers',S+'/promote/posts','add a post, see the live offers'],
+  ['✏️','Edit profile',S+'/editprofile/info','hours, categories, chat link, description'],
   ['🏪','Business Profile Manager','https://business.google.com/locations','both profiles (Irumbuzhi = permanently closed)'],
-  ['📍','Hayat on Google Maps','https://www.google.com/maps/place/?q=place_id:'+HAYAT_PID,'what customers see'],
-  ['✍️','Review link for customers','https://search.google.com/local/writereview?placeid='+HAYAT_PID,'send this after a good visit'],
+  ['📍','Hayat on Google Maps',GO_MAPS,'what customers see'],
   ['📧','Google support emails','https://mail.google.com/mail/u/0/#search/googlebusinessprofile-support','case replies (open in the Zaman Gmail)']];
-  return `<div class="card wide" data-ck="gbLinksCard"><h2>🔗 Google profile links</h2><p class="note">Open these signed in with Zaman's Google account (it owns the profile).</p><div class="gblinks">${L.map(([i,t,u,w])=>`<a href="${u}" target="_blank" rel="noopener"><span>${i}</span><b>${t}</b><small>${w}</small></a>`).join('')}</div></div>`; }
-function gbPage(){ return gbLinksCard()+stStatusCard()+sgCard()+rkCard()+gbRankCard()+gbPostCard()+gbContCard()+gbRevCard()+gbTodoCard(1)+gbTodoCard(0)+
+  return `<div class="card wide" data-ck="gbLinksCard"><h2>🔗 Google profile links</h2><p class="note">Open these signed in with Zaman's Google account (it owns the profile).</p><div class="gblinks">${L.map(([i,t,u,w])=>`<a href="${u}" target="_blank" rel="noopener"><span>${i}</span><b>${t}</b><small>${w}</small></a>`).join('')}</div>
+  <p class="note">✍️ <b>Review link for customers</b> — do not open it yourself (it opens your own review). Copy and send it: <button class="chip" data-gocopy="https://search.google.com/local/writereview?placeid=${HAYAT_PID}">Copy review link</button></p></div>`; }
+/* v513: counted share links (go.html) */
+const GO_MAPS='https://www.google.com/maps/search/?api=1&query=Hayat+Fish+and+Mandi&query_place_id='+HAYAT_PID;
+const GO_BASE=location.origin+location.pathname.replace(/[^/]*$/,'')+'go.html';
+const GO_FROM=[['insta','📸 Instagram'],['fb','📘 Facebook'],['wa','💬 WhatsApp'],['qr','▦ QR / poster']], GO_TO=[['maps','📍 Google Maps'],['wa','💬 WhatsApp chat'],['menu','🍽 Menu site']];
+const GOL={at:0,busy:false,d:{}}; let GON=14;
+function goLoad(){ if(!FB||!FB.fs||GOL.busy||Date.now()-GOL.at<120e3) return; GOL.busy=true; const t=bizToday(), m1=t.slice(0,7), m0=addDays(t.slice(0,8)+'01',-1).slice(0,7);
+  Promise.all([m0,m1].map(m=>FB.fs.getDoc(FB.fs.doc(FB.db,'golinks',m)).then(s=>s.exists()?(s.data().d||{}):{}).catch(()=>({})))).then(A=>{ GOL.d=Object.assign({},A[0],A[1]); GOL.at=Date.now(); GOL.busy=false; render(); }); }
+function goCard(){ goLoad(); const t=bizToday(), days=[]; for(let i=GON-1;i>=0;i--) days.push(addDays(t,-i));
+  const tot={}, byDay=days.map(d=>{ const x=GOL.d[d]||{}; let n=0; for(const k in x){ n+=x[k]; tot[k]=(tot[k]||0)+x[k]; } return [d,n,x]; }), all=byDay.reduce((a,b)=>a+b[1],0), mx=Math.max(1,...byDay.map(b=>b[1]));
+  const lab=k=>{ const [f,o]=k.split('_'), F=(GO_FROM.find(x=>x[0]===f)||[0,f])[1], O=(GO_TO.find(x=>x[0]===o)||[0,o])[1]; return F+' → '+O; };
+  const rows=GO_FROM.map(([f,fn])=>`<tr><th>${fn}</th>${GO_TO.map(([o])=>{ const u=GO_BASE+'?to='+o+'&from='+f; return `<td><button class="chip" data-gocopy="${u}">Copy</button></td>`; }).join('')}</tr>`).join('');
+  return `<div class="card wide" data-ck="goCard"><h2>📣 Share links · counted</h2><p class="note">Put these in posts, the Instagram bio, a Story link sticker or a QR. Each tap is counted here (no names, only the count), then the person goes straight on.</p>
+  <div class="scroll"><table class="nostack"><tr><th>Posting on</th>${GO_TO.map(x=>`<th>${x[1]}</th>`).join('')}</tr>${rows}</table></div>
+  <h3>Taps · last ${GON} days · ${all}</h3><div class="chips">${[7,14,30].map(n=>`<button class="chip${n===GON?' on':''}" data-gon="${n}">${n} days</button>`).join('')}</div>
+  ${all?`<div class="gobars">${byDay.map(([d,n])=>`<div title="${d} · ${n}"><i style="height:${Math.round(n/mx*100)}%"></i><small>${n||''}</small><em>${d.slice(8)}</em></div>`).join('')}</div>
+  <div class="scroll"><table class="nostack"><tr><th>Link</th><th class="r">Taps</th></tr>${Object.entries(tot).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(lab(k))}</td><td class="r"><b>${n}</b></td></tr>`).join('')}</table></div>`:`<p class="note">No taps yet. Counts show here as soon as someone taps a link.</p>`}</div>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-gocopy],[data-gon]'); if(!b) return;
+  if(b.dataset.gon){ GON=+b.dataset.gon; render(); return; }
+  try{ navigator.clipboard.writeText(b.dataset.gocopy); const o=b.textContent; b.textContent='✓ Copied'; setTimeout(()=>b.textContent=o,1500); }catch(err){ prompt('Copy this link',b.dataset.gocopy); } });
+function gbPage(){ return gbLinksCard()+goCard()+stStatusCard()+sgCard()+rkCard()+gbRankCard()+gbPostCard()+gbContCard()+gbRevCard()+gbTodoCard(1)+gbTodoCard(0)+
   `<div class="card wide"><h2>📱 Instagram</h2><p class="note">Followers, weekly reach and which posts moved sales are on <a href="#" data-tab="drivers">What moved sales → Instagram</a>${INSTA&&INSTA.account?` · now <b>${esc(INSTA.account.followers)}</b> followers`:INSTA_CFG.url?'':' (not connected yet - the steps are on that page)'}. The weekly reels and stories job is in “This week” above.</p></div>`; }
 /* v401 CONTACTS FROM BILLS + POST DRAFTS (Google & Insta page).
    Contacts: every mobile number on a customer bill of the last 120 finished days + today -> a contacts file (.vcf) the shop

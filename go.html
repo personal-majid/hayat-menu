@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hayat Fish and Mandi</title>
+<style>body{font:16px system-ui,sans-serif;background:#f5f0e4;color:#1b1a17;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center}a{color:#12805d}</style>
+</head><body><p>Opening Hayat Fish and Mandi…<br><a id="go" href="#">Tap here if nothing happens</a></p>
+<script>
+/* v513: counted share links. go.html?to=maps|wa|menu|review&from=insta|fb|wa|qr|...
+   Counts one tap in Firestore golinks/{YYYY-MM} d.{day}.{from}_{to} (business day, 05:00 IST), then sends the person on.
+   Nothing about the person is stored - only the count. */
+(function(){
+  var PID='ChIJ6e-dHwDLpzsRJqS5O3bgSV8';
+  var TO={maps:'https://www.google.com/maps/search/?api=1&query=Hayat+Fish+and+Mandi&query_place_id='+PID,
+    wa:'https://wa.me/918296786116',
+    menu:'./',
+    review:'https://search.google.com/local/writereview?placeid='+PID};
+  var q=new URLSearchParams(location.search), to=(q.get('to')||'maps').toLowerCase(), from=(q.get('from')||'other').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)||'other';
+  if(!TO[to]) to='maps';
+  var url=TO[to]; document.getElementById('go').href=url;
+  var done=false; function go(){ if(done) return; done=true; location.replace(url); }
+  try{
+    var t=new Date(Date.now()+5.5*3600e3-5*3600e3), day=t.toISOString().slice(0,10), mo=day.slice(0,7);
+    var key='AIzaSyA48aGGeEvg9lyVzeTX5fPIA21SrMZQPn8', P='projects/h-menu/databases/(default)/documents';
+    var body={writes:[{transform:{document:P+'/golinks/'+mo,fieldTransforms:[{fieldPath:'d.`'+day+'`.'+from+'_'+to,increment:{integerValue:'1'}}]}}]};
+    if(sessionStorage.getItem('go-'+from+to)) throw 0; sessionStorage.setItem('go-'+from+to,'1');
+    fetch('https://firestore.googleapis.com/v1/'+P+':commit?key='+key,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(go,go);
+  }catch(e){}
+  setTimeout(go,700);
+})();
+</script></body></html>

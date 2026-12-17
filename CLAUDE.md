@@ -2212,3 +2212,9 @@ Majid, 17 Dec (the APK three of the six).
   5. PhoneService/Collect: `hb.fcm = FirebaseMessaging.getInstance().getToken()` (cached from onNewToken / getToken() on start) in every heartbeat AND on /join. High-priority FCM grants the temporary allowlist to start the FGS from onMessageReceived (Android 12+).
   6. Secret: `FCM_SA` = reuse the existing h-menu service-account JSON (the shop PC's firebase-key.json). Never write it for him.
 - Committed worker.js + phones.html only (owner.html/sw.js are another session's). GPay-safe (standard Google messaging, no accessibility).
+
+## v513 — counted share links (go.html) · Google links fixed
+- Majid, 18 Dec: Maps and review links in the owner app were wrong ("reviews open my own personal review edit"); wants share links for Instagram / Facebook that lead to Google Maps, counted.
+- gbLinksCard: owner links now use the Search panel deep links `google.com/search?q=Hayat+Fish+and+Mandi#mpd=~<GB_LOC>/customers/reviews | /promote/performance | /promote/posts | /editprofile/info` (work on phone browsers; business.google.com/reviews did not). Maps = `maps/search/?api=1&query=…&query_place_id=` (the ?q=place_id: form showed "No results" on phones). The customer review link (writereview) is no longer a tappable link — it opens the OWNER'S own review; it is a "Copy review link" button.
+- go.html (public, noindex): `go.html?to=maps|wa|menu|review&from=insta|fb|wa|qr|…` counts one tap in Firestore golinks/{YYYY-MM} d.`day`.`from_to` (REST commit increment with the web key, business day 05:00 IST, once per browser session per link, no personal data) then location.replace to the target (≤0.7 s).
+- goCard "📣 Share links · counted" on Around (after the Google links) and Insights → Google & Insta: Copy buttons per platform × destination, taps per day bars (7/14/30) and per link totals.
