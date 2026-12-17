@@ -25,7 +25,7 @@
         settings/telegram {chat, chatName, on:true} and replies "✅ Hayat alerts connected".
    Owner app → More → "📨 Telegram alerts": on / off, which kinds, send a test (settings/telegram.test = true). */
 
-export const TG_KINDS0 = { bill: true, addon: true, void: true, web: true, staff: false, calls: true, spend: true, payin: true, payout: true };   /* calls (v428): missed shop-phone calls nobody returned, from hayat-phones */
+export const TG_KINDS0 = { bill: true, addon: true, void: true, web: true, staff: false, calls: true, spend: true, payin: true, payout: true, pc: true };   /* calls (v428): missed shop-phone calls nobody returned, from hayat-phones */
 const ORDER_WORDS = /^(co|c\/o|c\.o|d\.?m+\w*|hd|h\.d|cnt|cntr|counter|parcel|take ?away|ta|pack\w*|deliver\w*|home ?del\w*|zomato|swiggy|online)\b/i;
 const DELIV_WORDS = /^(d\.?m+\w*|hd|h\.d|deliver\w*|home ?del\w*|zomato|swiggy)\b/i;
 const NOT_WEB = { counter: 1, captain: 1, sim: 1, pos: 1 };

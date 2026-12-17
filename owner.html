@@ -969,7 +969,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v499';
+const BOARD='v500';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5334,7 +5334,7 @@ function hoursSheet(){ const old=document.getElementById('drill'); if(old) old.r
 /* v410: TELEGRAM ALERTS settings. The hayat-traffic Worker (cloudflare/traffic/telegram.js; v429: bills once an hour, missed calls every 15 min, POST /tg = check now) sends the messages, so they
    arrive with this app closed. settings/telegram {chat, chatName, on, kinds:{bill,addon,void,web,staff}, test}; settings/tg_health = last run. */
 const TG_URL='https://hayat-traffic.majidkhn.workers.dev/tg';
-const TG_KINDS=[['bill','🧾 New bills'],['addon','➕ Add-ons (more items on a bill)'],['void','✂ Voids'],['web','🌐 Online orders (website)'],['staff','🍛 Staff food (off = left out)'],['calls','📞 Missed calls nobody returned (shop phones)'],['spend','💸 Cashier spends — instant'],['payin','💰 Payments received — instant'],['payout','📤 Payments paid out — instant']], TG_DEF={bill:true,addon:true,void:true,web:true,staff:false,calls:true,spend:true,payin:true,payout:true};
+const TG_KINDS=[['bill','🧾 New bills'],['addon','➕ Add-ons (more items on a bill)'],['void','✂ Voids'],['web','🌐 Online orders (website)'],['staff','🍛 Staff food (off = left out)'],['calls','📞 Missed calls nobody returned (shop phones)'],['spend','💸 Cashier spends — instant'],['payin','💰 Payments received — instant'],['payout','📤 Payments paid out — instant'],['pc','🖥 Shop PC down / task failing — instant']], TG_DEF={bill:true,addon:true,void:true,web:true,staff:false,calls:true,spend:true,payin:true,payout:true,pc:true};
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-tgset]'); if(b){ e.preventDefault(); tgSheet(); } });   /* page-wide: the morning screen does not run the usual wiring */
 async function tgSheet(){ const old=document.getElementById('drill'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='drill';
   box.innerHTML=`<div class="sheet"><h2>📨 Telegram alerts <button class="x" id="drillX">✕</button></h2><p class="sub">Loading…</p></div>`; document.body.appendChild(box);

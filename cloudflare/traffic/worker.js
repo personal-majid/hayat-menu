@@ -124,7 +124,7 @@ export async function tgFeed(env, fs, now){
   if(!env.TG_TOKEN) return { off: 'no token' };
   const cfg = (await fs.get('settings/telegram')) || {}; if(!cfg.chat || cfg.on === false) return { off: 'not connected' };
   const kinds = Object.assign({}, TG_KINDS0, cfg.kinds || {});
-  if(!kinds.spend && !kinds.payin && !kinds.payout) return { off: 'all off' };
+  if(!kinds.spend && !kinds.payin && !kinds.payout && !kinds.pc) return { off: 'all off' };
   const day = slotOf(now).day, nowMs = now.getTime();
   const st = (await fs.get('settings/tg_feed')) || {}; const ev = []; let dirty = false;
   /* cashier spends (cash_exp/{business day}.lines) */
@@ -141,6 +141,29 @@ export async function tgFeed(env, fs, now){
     for(const k in sent) if(nowMs - sent[k] > 30 * 60e3){ delete sent[k]; dirty = true; }
     st.paySent = sent; st.payInit = 1;
   }catch(e){ st.payErr = String(e.message || e).slice(0, 80); dirty = true; } }
+  /* v498: shop PC watchdog (vm_meta/health) — one alert per incident so Majid can watch the shop PC from away.
+     Silence is held back during the shut hours (01:00-10:30 IST), when the PC may be off on purpose. */
+  if(kinds.pc){ try{
+    const h = (await fs.get('vm_meta/health')) || {}, atStr = h.at;
+    const ist = new Date(nowMs + 5.5 * 3600e3), istH = ist.getUTCHours(), istM = ist.getUTCMinutes();
+    const closed = istH >= 1 && (istH < 10 || (istH === 10 && istM < 30));
+    if(atStr){
+      const atMs = new Date(String(atStr).replace(' ', 'T') + '+05:30').getTime(), age = nowMs - atMs;
+      if(age > 20 * 60e3){ if(!st.pcSilent && !closed){ ev.push(`\u{1F5A5} Shop PC silent ${Math.round(age / 60e3)} min (power / internet / PC off?)`); st.pcSilent = 1; dirty = true; } }
+      else if(st.pcSilent){ ev.push('\u2705 Shop PC back'); st.pcSilent = 0; dirty = true; }
+      if(age <= 20 * 60e3 && atStr !== st.pcAt){
+        const first = !st.pcInit;
+        if(h.ok === false){ st.pcBadN = (st.pcBadN || 0) + 1; if(!first && st.pcBadN >= 2 && !st.pcBadAlerted){ const bad = Object.entries(h.tasks || {}).filter(([, t]) => t && t.ok === false).map(([k, t]) => k + (t && t.note ? ': ' + t.note : '')).join('; ') || 'a task is failing'; ev.push('\u26A0 Shop PC: ' + bad); st.pcBadAlerted = 1; } }
+        else { st.pcBadN = 0; st.pcBadAlerted = 0; }
+        const svc = h.svc || {};
+        if(svc.err && /rolled back|put back/i.test(svc.err)){ if(!first && st.pcSvcErr !== svc.err) ev.push('\u21A9 Shop PC update rolled back: ' + String(svc.err).slice(0, 120)); st.pcSvcErr = svc.err; }
+        else st.pcSvcErr = '';
+        if(!first && st.pcSvcV != null && svc.v != null && svc.v !== st.pcSvcV) ev.push('\u{1F504} Shop PC service updated to v' + svc.v);
+        if(svc.v != null) st.pcSvcV = svc.v;
+        st.pcAt = atStr; st.pcInit = 1; dirty = true;
+      }
+    }
+  }catch(e){ st.pcErr = String(e.message || e).slice(0, 80); } }
   let sent = 0;
   for(const m of ev){ const r = await tgSend(env.TG_TOKEN, cfg.chat, m); if(r === 'ok') sent++; else if(r === 'retry') break; }
   if(dirty) await fs.patch('settings/tg_feed', st, null);

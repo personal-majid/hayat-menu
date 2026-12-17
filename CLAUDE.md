@@ -2110,3 +2110,11 @@ Majid, 17 Dec (the APK three of the six).
 - dbq.html (owner More → Shop PC service): 🩺 health & repair card (live vm_meta/health: ok / silent N min, service version, task problems, last round) + buttons Restart / Update now / Show the Day Log / Full check / Resend last 14 days / Undo the last update.
 - RELEASE RULE for service files: `git add local-service/<files>` then `python tools/make_update_manifest.py <v>` then `git add local-service/update.json` (the manifest hashes the STAGED git copy = what Pages serves; CRLF working copies would not match). Rebuild apk/hayat-service-update.zip too.
 - Offline test (fake site): applies a change, backs up, hourly throttle, keeps after 20 healthy min, refuses a mismatched or broken file, rolls back an import failure and never retries that version, rolls back when the Day Log goes quiet, auto=no respected — 12/12.
+
+## v500 — Telegram: shop-PC watchdog (Majid away)
+- Majid leaves town for weeks; the shop PC must be watched remotely. New "pc" Telegram kind (default ON, instant) in tgFeed, reads vm_meta/health {at:'YYYY-MM-DD HH:MM:SS' IST, ok, tasks:{name:{ok,note,logAge}}, svc?:{v,err}}. State in settings/tg_feed. One alert per incident:
+  (1) health.at older than 20 min → "🖥 Shop PC silent N min (power / internet / PC off?)", then "✅ Shop PC back" when fresh. SUPPRESSED during the shut hours 01:00–10:30 IST (PC may be off on purpose) so Majid isn't woken nightly.
+  (2) ok=false on 2 health updates in a row (counted by distinct health.at, not per-minute cron run) → "⚠ Shop PC: <failing task: note>". Once per incident.
+  (3) svc.v changes → "🔄 Shop PC service updated to vN"; svc.err matches /rolled back|put back/ → "↩ Shop PC update rolled back: <err>". (svc is written by the PC's v498 service; absent today, guarded.)
+- First health update seen = silent baseline for ok/svc (no alert on a pre-existing state); silence is NOT baselined (a PC already down when watching starts is worth knowing).
+- TG_KINDS0 + owner tgSheet: + pc (default ON). The early-return guard now includes pc. Tested: scratchpad pctest.mjs (12 checks: baseline, silent open/closed/back, ok-false 2-in-a-row + not-1st + not-repeated, svc update + rollback, pc off). Deployed hayat-traffic. Still gated on Majid's TG_TOKEN.
