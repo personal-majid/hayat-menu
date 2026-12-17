@@ -2004,3 +2004,12 @@ Majid's round 2 (thread "Owner page e2e review and rebuild"). Block `/* ===== v4
   - Kiosks: crisp end-to-end vinyl on the black boards; no-smoking notice and plants kept.
   - Chef redrawn: toque band covers the forehead, natural pointing hand.
 - Source SVG print files (1 unit = 1 mm at 1 m wall height, 5 cm bleed) live outside the repo in the project files folder hayat-design-poster/round2/.
+
+## v483
+- site3d.html: round 3 wall designs (22 before/after images, newest first) and a 45-second walkthrough video (site3d/hayat-walkthrough.mp4, 720p) linked above the strip.
+  - Front wall: one chef flex end to end, 5 styles (classic, moustache, orange, brown, split), cap fully on, hand aligned.
+  - Road wall: boat, 4 versions from line strokes to rich colour.
+  - Juice counter: 4 end-to-end sticker sets + chai on the red planter. Corner kiosk: 4 relaxed sets, no-smoking notice removed.
+  - Long road wall: kids food characters (2 styles). Short compound wall: Choorum Meenum. Red pillar: chai art piece floor to roof. Black board: King Fish Mandi.
+  - Brand rule: green Pacifico "Hayat" and the cleaned round logo everywhere; logo only where there is room.
+- Print files (5 cm bleed) live outside the repo in the project files folder hayat-design-poster/round3/.
