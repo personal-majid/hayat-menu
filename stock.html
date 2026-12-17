@@ -101,6 +101,16 @@ async function shrink(file){ const img=await new Promise((ok,no)=>{ const u=URL.
   c.getContext('2d').drawImage(img,0,0,c.width,c.height); let q=.62, d=c.toDataURL('image/jpeg',q); while(d.length>700000&&q>.3){ q-=.08; d=c.toDataURL('image/jpeg',q); } return d; }
 async function pick(e){ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return; if(!/^image\//.test(f.type)){ toast('Please pick a photo (JPG / PNG)'); return; }
   try{ PHOTO=await shrink(f); render(); readBill(); }catch(err){ toast('Could not open that photo'); } }
+/* v492: opened from 📞 Phones → Photos "Sync to spends" — pull the vendor bill image and read it */
+async function loadPhImg(){ const q=new URLSearchParams(location.search), pk=q.get('phimg'), d=q.get('day'); if(!pk) return;
+  history.replaceState(null,'',location.pathname);
+  const tok=localStorage.getItem('hayat-phones-own'); if(!tok){ toast('Open 📞 Phones and sign in first, then sync the bill'); return; }
+  const i=pk.indexOf('|'), dev=pk.slice(0,i), id=pk.slice(i+1); if(!dev||!id) return;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(d||'')){ DRAFT=fresh(); DRAFT.day=d; saveDraft(); }   // file this bill to its day
+  TAB='new'; PHOTO=null; RD={busy:true,msg:'Fetching the bill image…',f:0}; render();
+  try{ const r=await fetch('https://hayat-phones.majidkhn.workers.dev/owner/photo?dev='+encodeURIComponent(dev)+'&id='+encodeURIComponent(id),{headers:{authorization:'Bearer '+tok}});
+    if(!r.ok) throw 0; PHOTO=await shrink(await r.blob()); render(); readBill();
+  }catch(e){ RD=null; toast('Could not fetch the bill image — it may have expired (kept 30 days)'); render(); } }
 /* read the bill: free on this phone first, the AI reader only if unsure (and only if a reader URL is set) */
 async function readBill(){ if(!PHOTO||!window.StockRead) return; const me=PHOTO; RD={busy:true,msg:'Reading the bill…',f:0}; paintRead();
   try{ const res=await StockRead.read(PHOTO,{items:ITEMS.items,alias:ITEMS.alias,aiUrl:AIURL,suppliers:Object.values(ITEMS.sup).map(s=>s.n),onProg:(m,f)=>{ if(RD&&RD.busy){ RD.msg=m; RD.f=f; paintRead(); } }});
@@ -426,7 +436,7 @@ async function save(){ if(SAVING) return; const D=DRAFT, L=D.lines.map(l=>({c:l.
     const since=bizDay(Date.now()-45*864e5);
     fs.onSnapshot(fs.query(fs.collection(db,'stock_buys'),fs.where('day','>=',since)),q=>{ BUYS=q.docs.map(d=>Object.assign({id:d.id},d.data())); if(TAB==='bills') render(); },()=>{ $('net').textContent='offline'; });
     $('save').onclick=save; $('clr').onclick=()=>{ DRAFT=fresh(); PHOTO=null; RD=null; saveDraft(); render(); };
-    render(); };
+    render(); loadPhImg(); };
   if(CTX.role&&ROLES.includes(CTX.role)) go();
   else { $('who').textContent='sign in'; HayatAuth.form($('app'),CTX,ROLES,()=>go(),'Office, cashier or kitchen. Once per phone.'); }
 })();

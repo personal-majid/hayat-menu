@@ -51,6 +51,7 @@ async function ready(db) { if (READY) return; await db.batch(SCHEMA.map(s => db.
   // a phone's own stable id (ANDROID_ID — same across a reinstall with our signing key) so a reinstall reconnects
   // to the same record instead of making a duplicate; del = soft-deleted (restorable on the Phones page)
   for (const c of ['fp TEXT', 'del INTEGER DEFAULT 0']) { try { await db.prepare('ALTER TABLE devices ADD COLUMN ' + c).run(); } catch (e) { } }
+  for (const c of ['src TEXT', 'bucket TEXT']) { try { await db.prepare('ALTER TABLE photos ADD COLUMN ' + c).run(); } catch (e) { } }   // v492: camera vs WhatsApp vendor-bill images
   try { await db.prepare('CREATE INDEX IF NOT EXISTS devices_fp ON devices(fp)').run(); } catch (e) { }
   READY = true; }
 
@@ -157,7 +158,7 @@ export default {
           const have = await db.prepare('SELECT id FROM photos WHERE dev=? AND id=?').bind(dev.id, id).first();
           if (have) return json(req, { ok: true, skip: 'have' });
           await env.AUD.put('ph/' + dev.id + '/' + id, buf, { expirationTtl: PHOTO_TTL });
-          await db.prepare('INSERT OR REPLACE INTO photos(dev,id,at,name,sz,got) VALUES(?,?,?,?,?,?)').bind(dev.id, id, i(url.searchParams.get('at')) || Date.now(), s(url.searchParams.get('name'), 120), buf.byteLength, Date.now()).run();
+          await db.prepare('INSERT OR REPLACE INTO photos(dev,id,at,name,sz,got,src,bucket) VALUES(?,?,?,?,?,?,?,?)').bind(dev.id, id, i(url.searchParams.get('at')) || Date.now(), s(url.searchParams.get('name'), 120), buf.byteLength, Date.now(), s(url.searchParams.get('src'), 8) || 'cam', s(url.searchParams.get('bucket'), 40)).run();
           return json(req, { ok: true });
         }
         if (p === '/file') {   // the phone uploads a fetched file for a command
@@ -214,6 +215,7 @@ export default {
           if (b.win != null) cfg.win = /^(\d{2}:\d{2}-\d{2}:\d{2})(,\d{2}:\d{2}-\d{2}:\d{2}){0,3}$/.test(String(b.win)) ? String(b.win) : '';   // recording hours (India time), '' = any time           // keep audio until this time (ms), 0 = text only
           if (b.lv != null) { cfg.lv = ['off', 'rush', 'manual'].includes(b.lv) ? b.lv : 'manual'; if (cfg.lv === 'off') await kvSet(db, 'live:' + s(b.id, 20), 0); }   // v444 live transcripts
           if (b.lwin != null && /^(\d{2}:\d{2}-\d{2}:\d{2})(,\d{2}:\d{2}-\d{2}:\d{2}){0,3}$/.test(String(b.lwin))) cfg.lwin = String(b.lwin);
+          if (b.wabills != null) cfg.wabills = b.wabills ? 1 : 0;   // v492: read vendor bill images from WhatsApp (cashier)
           if (b.name != null) await db.prepare('UPDATE devices SET name=? WHERE id=?').bind(s(b.name, 40), b.id).run();
           if (b.role != null && ['cashier', 'delivery', 'dining', 'other'].includes(b.role)) { await db.prepare('UPDATE devices SET role=? WHERE id=?').bind(b.role, b.id).run(); if (b.role === 'dining' && cfg.app == null) { cfg.app = ''; cfg.keep = 0; } }
           await db.prepare('UPDATE devices SET cfg=? WHERE id=?').bind(JSON.stringify(cfg), b.id).run();
@@ -263,7 +265,7 @@ export default {
         }
         if (p === '/owner/photos') {   // v455: bill photos from the cashier phone
           const from = i(url.searchParams.get('from')) || Date.now() - 7 * 86400e3, to = i(url.searchParams.get('to')) || Date.now() + 86400e3;
-          const r = await db.prepare('SELECT dev,id,at,name,sz,got FROM photos WHERE at>=? AND at<? AND got>? ORDER BY at DESC LIMIT 300').bind(from, to, Date.now() - PHOTO_TTL * 1000).all();
+          const r = await db.prepare('SELECT dev,id,at,name,sz,got,src,bucket FROM photos WHERE at>=? AND at<? AND got>? ORDER BY at DESC LIMIT 300').bind(from, to, Date.now() - PHOTO_TTL * 1000).all();
           return json(req, { photos: r.results, keep: PHOTO_TTL / 86400 });
         }
         if (p === '/owner/photo') {

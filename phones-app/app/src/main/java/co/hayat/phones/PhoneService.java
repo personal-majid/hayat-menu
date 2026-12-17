@@ -7,6 +7,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.app.usage.UsageEvents;
+import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
@@ -60,7 +61,7 @@ public class PhoneService extends Service {
 
   private Handler main, work;
   private boolean syncQueued = false;
-  private long lastCfg = 0, lastApps = 0, offSince = 0;
+  private long lastCfg = 0, lastApps = 0, offSince = 0, lastUse = 0;
   private Thread recThread;
   private volatile boolean recWanted = false;
 
@@ -361,6 +362,30 @@ public class PhoneService extends Service {
       }
       o.put("apps", a);
     }
+    // v492: dining phones — which apps the phone is actually used for today, and for how long (needs "usage access")
+    if ("dining".equals(st.s("role", "")) && MainActivity.usageOn(this) && System.currentTimeMillis() - lastUse > 15 * 60000L) {
+      lastUse = System.currentTimeMillis();
+      try {
+        UsageStatsManager u = getSystemService(UsageStatsManager.class);
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0); cal.set(java.util.Calendar.MINUTE, 0); cal.set(java.util.Calendar.SECOND, 0); cal.set(java.util.Calendar.MILLISECOND, 0);
+        long start = cal.getTimeInMillis(), now = System.currentTimeMillis();
+        java.util.Map<String, Long> tot = new java.util.HashMap<>();
+        for (UsageStats us : u.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, now)) {
+          long t = us.getTotalTimeInForeground();
+          if (t > 60000 && !us.getPackageName().equals(getPackageName())) { Long had = tot.get(us.getPackageName()); tot.put(us.getPackageName(), (had == null ? 0 : had) + t); }
+        }
+        java.util.List<java.util.Map.Entry<String, Long>> es = new java.util.ArrayList<>(tot.entrySet());
+        es.sort((x, y) -> Long.compare(y.getValue(), x.getValue()));
+        PackageManager pm = getPackageManager();
+        JSONArray ua = new JSONArray();
+        for (int i = 0; i < es.size() && i < 10; i++) { String p = es.get(i).getKey(), n = p;
+          try { n = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(p, 0))); } catch (Exception ig) { }
+          ua.put(new JSONObject().put("p", p).put("n", n).put("ms", es.get(i).getValue())); }
+        st.put("useJson", ua.toString());
+      } catch (Exception ignore) { }
+    }
+    if ("dining".equals(st.s("role", "")) && !st.s("useJson", "").isEmpty()) { try { o.put("use", new JSONArray(st.s("useJson", "[]"))); } catch (Exception ignore) { } }
     return o;
   }
 

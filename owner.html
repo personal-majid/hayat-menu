@@ -958,7 +958,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v491';
+const BOARD='v492';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5373,7 +5373,7 @@ function shpCard(){ const tok=localStorage.getItem('hayat-phones-own');
   let tIn=0,tA=0,tM=0,behind=0; const rows=SHP.devs.map(d=>{ const b=d.hb||{}, quiet=!d.seen||Date.now()-d.seen>15*60000, X=C.filter(c=>c.dev===d.id&&c.type!=='out'), a=X.filter(c=>c.type==='in'||c.type==='elsewhere').length, m=X.length-a, nb=Object.values(nv).filter(c=>c.dev===d.id).length;
       tIn+=X.length; tA+=a; tM+=m; if(b.upd&&b.ver&&b.upd>b.ver) behind++; const off=P.concat(d.role==='dining'?['mic','usage']:[]).filter(k=>b[k]===false||b[k]==null).length;
       return `<a class="shprow" href="phones.html"><span class="shpdot ${quiet?'q':'on'}"></span><span class="shpm"><b>${esc(d.name)}</b> <small>${SHP_ROLE[d.role]||esc(d.role||'')}</small>
-        <small class="shps">${quiet?`<span class="dn">quiet · last seen ${d.seen?ago(d.seen):'never'}</span>`:'on · seen '+ago(d.seen)}${b.bat!=null?` · 🔋${b.bat}%`:''}${b.bopt===false?' · <span class="dn">battery not unrestricted</span>':''}${b.vn?` · app ${esc(b.vn)}`:''}${b.upd&&b.ver&&b.upd>b.ver?' · <span class="dn">⬆ update waiting</span>':''}${off?` · <span class="dn">${off} setting${off>1?'s':''} off</span>`:''}${b.err?` · <span class="dn">⚠</span>`:''}</small></span>
+        <small class="shps">${quiet?`<span class="dn">quiet · last seen ${d.seen?ago(d.seen):'never'}</span>`:'on · seen '+ago(d.seen)}${b.bat!=null?` · 🔋${b.bat}%`:''}${b.bopt===false?' · <span class="dn">battery not unrestricted</span>':''}${b.vn?` · app ${esc(b.vn)}`:''}${d.role==='dining'&&b.use&&b.use.length?` · 📊 ${esc(b.use[0].n||'')} ${Math.round(b.use[0].ms*100/(b.use.reduce((n,x)=>n+(x.ms||0),0)||1))}%`:''}${b.upd&&b.ver&&b.upd>b.ver?' · <span class="dn">⬆ update waiting</span>':''}${off?` · <span class="dn">${off} setting${off>1?'s':''} off</span>`:''}${b.err?` · <span class="dn">⚠</span>`:''}</small></span>
         <span class="shpc">${X.length?`<b>${X.length}</b> in · <span class="up">${a} answered</span>${m?` · <span class="dn">${m} not picked</span>`:''}${nb?`<br><span class="dn">🔴 ${nb} never called back</span>`:''}`:'<small>no calls in</small>'}</span></a>
         <div class="shpact"><a href="phones.html?tab=talk&dev=${d.id}">🎙 Listen</a><a href="phones.html?tab=remote&dev=${d.id}">📱 Control</a></div>`; }).join('');
   const NV=Object.keys(nv).length, pct=tIn?Math.round(tM*100/tIn):0;

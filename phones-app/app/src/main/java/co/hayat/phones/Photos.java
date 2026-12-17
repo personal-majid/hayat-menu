@@ -24,6 +24,7 @@ final class Photos {
 
   static void send(Context c, Store st) {
     if (!Collect.can(c, MainActivity.PHOTO)) return;
+    boolean waBills = Store.get(c).cfg().optBoolean("wabills", false);   // v492: also read vendor bill images from WhatsApp
     long last = st.l("lastPhoto", -1);
     if (last < 0) { last = System.currentTimeMillis() / 1000 - 2 * 86400; st.put("lastPhoto", last); }
     String[] cols = { MediaStore.Images.Media._ID, MediaStore.Images.Media.DATE_ADDED, MediaStore.Images.Media.DATE_TAKEN,
@@ -35,12 +36,14 @@ final class Photos {
       while (k.moveToNext() && sent < 20) {
         long id = k.getLong(0), added = k.getLong(1), taken = k.getLong(2);
         String name = k.getString(3), bucket = k.getString(4);
-        if (bucket == null || !bucket.toLowerCase().contains("camera")) { st.put("lastPhoto", added); continue; }
+        String bl = bucket == null ? "" : bucket.toLowerCase();
+        boolean cam = bl.contains("camera"), wa = waBills && bl.contains("whatsapp");
+        if (!cam && !wa) { st.put("lastPhoto", added); continue; }   // only the camera, and WhatsApp when the owner turned it on
         Uri u = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id);
         byte[] jpg = shrink(c, u);
         if (jpg == null) { st.put("lastPhoto", added); continue; }
         long at = taken > 0 ? taken : added * 1000;
-        String q = "?id=p" + id + "&at=" + at + "&name=" + Uri.encode(name == null ? "" : name);
+        String q = "?id=p" + id + "&at=" + at + "&src=" + (cam ? "cam" : "wa") + "&bucket=" + Uri.encode(bucket == null ? "" : bucket) + "&name=" + Uri.encode(name == null ? "" : name);
         JSONObject r = Net.post(st.url() + "/photo" + q, st.tok(), "image/jpeg", jpg);
         if (!r.optBoolean("ok") && !r.has("skip")) return;   // try again next sync
         st.put("lastPhoto", added); sent++;
