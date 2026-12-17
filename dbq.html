@@ -23,21 +23,36 @@
  th{position:sticky;top:0;background:#f3ead6} .ok{color:var(--ok)} .bad{color:var(--bad)} a{color:var(--accent)}
 </style></head><body>
 <p class="sub"><a href="owner.html">‹ Owner app</a></p>
-<h1>🛠 Deploy service updates</h1>
+<h1>🛠 Shop PC service</h1>
 <p class="sub">New read-only additions to the shop-PC service: <b>day open / day close / month close balances</b> (opening, closing, cash, card, credit, short) and a <b>read-only database query tool</b> so the database can be analysed before we improve spends entry. <b>Read-only — it cannot change VMENU.</b> Open this page <b>on the shop PC</b> and follow the steps.</p>
+
+<div class="card" id="hcard">
+<h2>🩺 Shop PC health &amp; repair (from anywhere)</h2>
+<p class="sub">The shop PC checks itself every 5 minutes: it restarts anything that stopped, keeps the PC from sleeping, and once an hour installs new service files from this website by itself (checked, with the old files kept and put back automatically if anything breaks). Use these only if something looks wrong.</p>
+<div id="hstat" class="sub">Reading the shop PC's health…</div>
+<div style="display:flex;gap:7px;flex-wrap:wrap;margin:10px 0">
+  <button data-op="restart">↻ Restart the service</button>
+  <button data-op="update">⬆ Update now</button>
+  <button class="g" data-op="logs">📄 Show the Day Log</button>
+  <button class="g" data-op="status">🩺 Full check</button>
+  <button class="g" data-op="resync">🔁 Resend last 14 days</button>
+  <button class="g" data-op="rollback">↩ Undo the last update</button>
+</div>
+<div id="opst" class="sub"></div><div id="opout" class="mono" style="display:none;max-height:45vh"></div>
+</div>
 
 <div class="card">
 <h2>① Download the files</h2>
 <p class="sub">A small zip with the two service files that changed, plus a readme.</p>
 <p><button class="big" id="dl">⬇ Download service files (zip)</button> <span id="dlst" class="sub"></span></p>
-<p class="sub">Inside: <code>daylog.py</code>, <code>vmenu_sync.py</code>, <code>probe_spend.py</code> + <code>probe-spend.bat</code> (watch one VMENU spend), <code>config.example.ini</code> (reference only), <code>READ-ME-UPDATE.txt</code>.</p>
+<p class="sub">Inside: <code>daylog.py</code>, <code>vmenu_sync.py</code>, <code>watchdog.py</code> (self-care + self-update), <code>probe_spend.py</code> + <code>probe-spend.bat</code> (watch one VMENU spend), <code>config.example.ini</code> (reference only), <code>READ-ME-UPDATE.txt</code>.</p>
 </div>
 
 <div class="card">
 <h2>② Replace them on the PC</h2>
 <ol>
 <li>Unzip the download.</li>
-<li>Copy <b>all four</b> files <code>daylog.py</code>, <code>vmenu_sync.py</code>, <code>probe_spend.py</code>, <code>probe-spend.bat</code> into your service folder <code>…\hayat-menu\local-service\</code>, <b>overwriting</b> the old ones. (Right-click → Copy, paste into the folder, choose <b>Replace the files in the destination</b>.)</li>
+<li>Copy <b>all five</b> files <code>daylog.py</code>, <code>vmenu_sync.py</code>, <code>watchdog.py</code>, <code>probe_spend.py</code>, <code>probe-spend.bat</code> into your service folder <code>…\hayat-menu\local-service\</code>, <b>overwriting</b> the old ones. (Right-click → Copy, paste into the folder, choose <b>Replace the files in the destination</b>.)</li>
 <li><b>Do NOT touch your <code>config.ini</code></b> — your database login stays exactly as it is. <code>config.example.ini</code> in the zip is only a reference; you don't copy it.</li>
 </ol>
 </div>
@@ -70,7 +85,7 @@
 <script>
 const $=id=>document.getElementById(id);
 const RAW='https://raw.githubusercontent.com/personal-majid/hayat-menu/main/local-service/';
-const FILES=['daylog.py','vmenu_sync.py','probe_spend.py','probe-spend.bat','config.example.ini'];
+const FILES=['daylog.py','vmenu_sync.py','watchdog.py','probe_spend.py','probe-spend.bat','config.example.ini'];
 
 // ---- tiny STORE-method zip (no library) ----
 function crc32(buf){let crc=0xFFFFFFFF;for(let i=0;i<buf.length;i++){crc^=buf[i];for(let k=0;k<8;k++)crc=crc&1?(crc>>>1)^0xEDB88320:crc>>>1;}return (crc^0xFFFFFFFF)>>>0;}
@@ -87,6 +102,10 @@ function zip(files){const enc=new TextEncoder();const u16=n=>[n&255,(n>>8)&255],
 
 const README=`HAYAT SERVICE UPDATE - read-only (VMENU is never written to)
 
+THIS IS THE LAST TIME YOU COPY FILES BY HAND. From now on the PC updates itself
+from the Hayat website once an hour (checked, old files kept, put back if
+anything breaks). Turn off: add  [update]  auto = no  to config.ini.
+
 WHAT IS INSIDE
   daylog.py, vmenu_sync.py  the service: bills, spends, till balances every
                             minute; re-reads yesterday's till close if it was
@@ -95,10 +114,12 @@ WHAT IS INSIDE
   probe_spend.py,           NEW. Watches ONE spend being saved in VMENU and
   probe-spend.bat           lists every table and row VMENU writes. Needed
                             before the app can write spends into VMENU.
+  watchdog.py               NEW. Self-care every 5 min: restarts stopped tasks,
+                            keeps the PC awake, installs updates by itself.
   config.example.ini        reference only.
 
 INSTALL
-  1. Copy daylog.py, vmenu_sync.py, probe_spend.py and probe-spend.bat into
+  1. Copy daylog.py, vmenu_sync.py, watchdog.py, probe_spend.py, probe-spend.bat into
      ...\\hayat-menu\\local-service\\ , replacing the old files.
   2. Do NOT touch config.ini. Same database login, nothing new.
   3. Double-click daylog-now.bat, then daylog-status.bat.
@@ -146,5 +167,21 @@ $('run').onclick=async()=>{
   setTimeout(()=>{ if(!done){done=true;stop();$('runst').innerHTML='<span class="bad">no answer in 4 min — is the shop PC on, with the new daylog.py copied?</span>';} },240000);
   await fs.setDoc(fs.doc(db,'svc_cmd',id),{sql,token:tok,limit:500,status:'new',at:fs.serverTimestamp()});
 };
+
+/* v498: health + care actions (svc_cmd {op}); the shop PC answers within a minute (Day Log tick) */
+(async()=>{ try{ const {fs,db}=await fb(); fs.onSnapshot(fs.doc(db,'vm_meta','health'),s=>{ const h=s.data()||{}; const age=h.at?Math.round((Date.now()-new Date(h.at.replace(' ','T')+'+05:30'))/60000):null;
+  const T=h.tasks||{}, sv=h.svc||{}, bad=Object.entries(T).filter(([k,t])=>!t.ok);
+  $('hstat').innerHTML=`<b class="${age!=null&&age<15&&h.ok?'ok':'bad'}">${age==null?'No health note yet':age<15?(h.ok?'✓ Shop PC is fine':'⚠ Shop PC has a problem'):'⚠ Shop PC silent for '+age+' min'}</b>
+   · checked ${h.at||'—'} · ${h.host||''} · disk free ${h.disk!=null?h.disk+' GB':'—'}<br>
+   Service version: <b>${sv.v?'v'+sv.v:'(before self-update — copy the zip once)'}</b>${sv.at?' · installed '+sv.at.replace('T',' '):''}${sv.trial?' · <b>on trial</b>':''}${sv.err?'<br><span class="bad">'+sv.err+'</span>':''}
+   ${bad.length?'<br><span class="bad">'+bad.map(([k,t])=>k+': '+(t.note||'')).join(' · ')+'</span>':''}
+   ${(h.actions||[]).length?'<br>Last round: '+h.actions.join(' · '):''}`; }); }catch(e){ $('hstat').textContent='Could not read the health note: '+e.message; } })();
+document.querySelectorAll('[data-op]').forEach(b=>b.onclick=async()=>{ const op=b.dataset.op;
+  if(op==='rollback'&&!confirm('Put back the service files from before the last update?')) return;
+  const {fs,db}=await fb(), id='op'+Date.now().toString(36); $('opout').style.display='none'; $('opst').textContent='Sent — the shop PC answers within about a minute…';
+  let done=false; const stop=fs.onSnapshot(fs.doc(db,'svc_result',id),s=>{ if(!s.exists()||done) return; done=true; stop(); const r=s.data();
+    $('opst').innerHTML=r.ok?'<span class="ok">✓ Done</span> · '+(r.at||''):'<span class="bad">'+(r.error||'failed')+'</span>'; if(r.text){ $('opout').style.display='block'; $('opout').textContent=r.text; } });
+  setTimeout(()=>{ if(!done){ done=true; stop(); $('opst').innerHTML='<span class="bad">No answer in 6 min — the shop PC may be off, or still on the old service files.</span>'; } },360000);
+  await fs.setDoc(fs.doc(db,'svc_cmd',id),{op,status:'new',limit:1,at:fs.serverTimestamp(),...(op==='logs'?{log:'daylog',n:150}:{}),...(op==='resync'?{days:14}:{})}); });
 </script>
 </body></html>

@@ -103,6 +103,190 @@ def has_publish_token():
         return False
 
 
+# ---------------------------------------------------------------- self-update (v498)
+# The shop PC keeps its own service files current, so a fix reaches it while nobody is there.
+# Once an hour (or when the owner side asks) it reads update.json from the Hayat website:
+#   {"v": 498, "files": {"daylog.py": "<sha256>", ...}}
+# Every changed file is downloaded, its sha256 must match (a half-published site is refused), a .py
+# must compile, the old copies go to backup/<time>/, the new ones replace them in one step, and a
+# fresh Python must import daylog + vmenu_sync. Then it is "on trial": if the Day Log stops writing
+# its log within 20 minutes, the backup goes back and that version is never tried again.
+# config.ini, firebase-key.json and the .venv are never touched. Turn off: [update] auto = no
+UPD_URLS = ["https://personal-majid.github.io/hayat-menu/local-service/",
+            "https://raw.githubusercontent.com/personal-majid/hayat-menu/main/local-service/"]
+UPD_FILES = {"daylog.py", "vmenu_sync.py", "watchdog.py", "probe_spend.py", "probe-spend.bat", "publish.py", "probe_today.py"}
+UPD_STATE = HERE / "logs" / "update.json"
+
+
+def upd_state():
+    try:
+        return json.loads(UPD_STATE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def upd_save(st):
+    UPD_STATE.parent.mkdir(exist_ok=True)
+    UPD_STATE.write_text(json.dumps(st, indent=1), encoding="utf-8")
+
+
+def upd_on():
+    try:
+        import configparser
+        c = configparser.ConfigParser(inline_comment_prefixes=(";", "#"))
+        c.read(HERE / "config.ini", encoding="utf-8")
+        return c.get("update", "auto", fallback="yes").strip().lower() not in ("no", "off", "0", "false")
+    except Exception:
+        return True
+
+
+def fetch(name, timeout=30):
+    import urllib.request
+    import time
+    err = None
+    for base in UPD_URLS:
+        try:
+            req = urllib.request.Request(base + name + "?t=" + str(int(time.time())), headers={"Cache-Control": "no-cache", "User-Agent": "hayat-shop-pc"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception as e:
+            err = e
+    raise RuntimeError(f"{name}: {err}")
+
+
+def sha(b):
+    import hashlib
+    return hashlib.sha256(b).hexdigest()
+
+
+def import_ok():
+    r = subprocess.run([str(PY), "-c", "import daylog, vmenu_sync"], cwd=str(HERE), capture_output=True, text=True, timeout=120)
+    return r.returncode == 0, ((r.stderr or "") + (r.stdout or "")).strip()[-300:]
+
+
+def restore(backup_dir):
+    import shutil
+    b = Path(backup_dir)
+    if not b.exists():
+        return False
+    for f in b.iterdir():
+        if f.name in UPD_FILES:
+            shutil.copy2(f, HERE / f.name)
+    return True
+
+
+def auto_update(force=False):
+    """returns a short note for the health record ('' = nothing to do)"""
+    import shutil
+    st = upd_state()
+    now = dt.datetime.now()
+    if not force:
+        if not upd_on():
+            return ""
+        last = st.get("checked")
+        if last and (now - dt.datetime.fromisoformat(last)).total_seconds() < 3600:
+            return ""
+    st["checked"] = now.isoformat(timespec="seconds")
+    try:
+        man = json.loads(fetch("update.json"))
+    except Exception as e:
+        st["err"] = f"could not read update.json: {e}"[:200]
+        upd_save(st)
+        return ""
+    v = int(man.get("v") or 0)
+    if v in (st.get("bad") or []) and not force:
+        upd_save(st)
+        return ""
+    files = {k: h for k, h in (man.get("files") or {}).items() if k in UPD_FILES}
+    todo = {k: h for k, h in files.items() if not (HERE / k).exists() or sha((HERE / k).read_bytes()) != h}
+    if not todo:
+        st.update({"v": max(v, int(st.get("v") or 0)), "err": ""})
+        upd_save(st)
+        return ""
+    new = {}
+    for k, h in todo.items():
+        b = fetch(k)
+        if sha(b) != h:
+            st["err"] = f"{k}: download does not match update.json (site still publishing?) - try again next hour"
+            upd_save(st)
+            return ""
+        if k.endswith(".py"):
+            try:
+                compile(b.decode("utf-8"), k, "exec")
+            except Exception as e:
+                st["err"] = f"{k} does not compile: {e}"[:200]
+                upd_save(st)
+                return ""
+        new[k] = b
+    bdir = HERE / "backup" / now.strftime("%Y%m%d-%H%M%S")
+    bdir.mkdir(parents=True, exist_ok=True)
+    for k in new:
+        if (HERE / k).exists():
+            shutil.copy2(HERE / k, bdir / k)
+    for k, b in new.items():
+        tmp = HERE / (k + ".new")
+        tmp.write_bytes(b)
+        os.replace(tmp, HERE / k)
+    ok, out = import_ok()
+    if not ok:
+        restore(bdir)
+        st.setdefault("bad", []).append(v)
+        st["err"] = f"v{v} failed to start, old files put back: {out}"[:300]
+        upd_save(st)
+        return f"update v{v} FAILED, rolled back"
+    st.update({"prev": int(st.get("v") or 0), "v": v, "at": now.isoformat(timespec="seconds"), "trial": str(bdir),
+               "files": sorted(new), "err": ""})
+    upd_save(st)
+    old = sorted((HERE / "backup").iterdir())
+    for d in old[:-6]:                      # keep the last 6 backups
+        shutil.rmtree(d, ignore_errors=True)
+    return f"updated to v{v} ({', '.join(sorted(new))})"
+
+
+def trial_check(tasks):
+    """after an update: keep it once the Day Log has been writing for 20 min; put the old files back if it went quiet"""
+    st = upd_state()
+    if not st.get("trial"):
+        return ""
+    at = dt.datetime.fromisoformat(st["at"])
+    mins = (dt.datetime.now() - at).total_seconds() / 60
+    dl = tasks.get("Hayat Day Log") or {}
+    age, last = dl.get("logAge"), dl.get("last") or ""
+    broken = (age is None or age > 6) or ("Traceback" in last)
+    if mins >= 8 and broken:
+        restore(st["trial"])
+        st.setdefault("bad", []).append(st.get("v"))
+        st["err"] = f"v{st.get('v')} stopped the Day Log, old files put back"
+        st["v"], st["trial"] = st.get("prev"), ""
+        upd_save(st)
+        sch("/Run", "/TN", "Hayat Day Log")
+        return st["err"]
+    if mins >= 20 and not broken:
+        st["trial"] = ""
+        st["kept"] = dt.datetime.now().isoformat(timespec="seconds")
+        upd_save(st)
+        return f"v{st.get('v')} kept (Day Log healthy for 20 min)"
+    return ""
+
+
+def keep_awake():
+    """once a day: the PC must never sleep or hibernate on mains power (a sleeping PC sends nothing)"""
+    stamp = HERE / "logs" / "power.stamp"
+    if stamp.exists() and (dt.datetime.now() - dt.datetime.fromtimestamp(stamp.stat().st_mtime)).total_seconds() < 86400:
+        return ""
+    done = []
+    for a in (["/change", "standby-timeout-ac", "0"], ["/change", "hibernate-timeout-ac", "0"]):
+        try:
+            r = subprocess.run(["powercfg", *a], capture_output=True, text=True, timeout=30)
+            if r.returncode == 0:
+                done.append(a[1])
+        except Exception:
+            pass
+    stamp.parent.mkdir(exist_ok=True)
+    stamp.write_text(dt.datetime.now().isoformat())
+    return "power: never sleep" if done else ""
+
+
 def round_once(fix=True):
     actions, tasks = [], {}
     publish_on = has_publish_token()
@@ -156,7 +340,17 @@ def round_once(fix=True):
         stamp.parent.mkdir(exist_ok=True)
         stamp.write_text(dt.datetime.now().isoformat())
 
+    if fix:
+        for fn in (lambda: trial_check(tasks), auto_update, keep_awake):
+            try:
+                note = fn()
+                if note:
+                    actions.append(note)
+            except Exception as e:
+                actions.append(f"self-care step failed: {str(e)[:120]}")
+    us = upd_state()
     health = {"at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "host": socket.gethostname(),
+              "svc": {"v": us.get("v"), "at": us.get("at"), "trial": bool(us.get("trial")), "err": us.get("err") or "", "checked": us.get("checked"), "bad": (us.get("bad") or [])[-3:]},
               "os": platform.platform(), "tasks": tasks, "actions": actions,
               "ok": all(t["ok"] for t in tasks.values()), "integrity": integrity or (last.strftime("%Y-%m-%d %H:%M") if last else None),
               "disk": disk_free()}

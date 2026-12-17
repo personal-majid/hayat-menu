@@ -919,6 +919,12 @@ def run_commands(cfg, src, db):
         try:
             if token and str(c.get("token") or "") != token:   # only checked when a token is configured
                 body = {"id": d.id, "ok": False, "error": "wrong token (remove the token in config.ini to use no password)", "at": now}
+            elif c.get("op"):              # care actions can take minutes: run them in their own process (the tick dies at 55 s)
+                import subprocess
+                d.reference.update({"status": "running", "startedAt": now}, timeout=30)
+                subprocess.Popen([str(HERE / ".venv" / "Scripts" / "pythonw.exe"), str(HERE / "daylog.py"), "op", d.id], cwd=str(HERE),
+                                 creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0), close_fds=True)
+                continue
             else:
                 cols, rows, note = src.query_readonly(c.get("sql"), cap=c.get("limit") or 500, timeout_s=15)
                 body = {"id": d.id, "ok": True, "cols": cols, "rows": rows, "rowCount": len(rows),
@@ -934,9 +940,76 @@ def run_commands(cfg, src, db):
             LOG.warning("svc_result write failed: %s", e)
 
 
+# v498: a short, fixed list of care actions the owner side can ask for while nobody is at the shop.
+# No shell, no SQL writes: each op is one known action. Answer goes to svc_result like a query.
+OPS_LOGS = {"daylog": "logs/daylog.log", "sync": "logs/vmenu_sync.log", "watchdog": "logs/watchdog.log", "publish": "logs/publish.log"}
+
+
+def run_op(op, c):
+    import subprocess
+    py = HERE / ".venv" / "Scripts" / "python.exe"
+    def sch(*a):
+        r = subprocess.run(["schtasks", *a], capture_output=True, text=True, timeout=60)
+        return r.returncode == 0, ((r.stdout or "") + (r.stderr or "")).strip()[-300:]
+    if op == "status":
+        r = subprocess.run([str(py), str(HERE / "watchdog.py"), "status"], capture_output=True, text=True, timeout=300)
+        return {"ok": r.returncode in (0, 1), "text": (r.stdout or r.stderr or "")[-20000:]}
+    if op == "logs":
+        name = OPS_LOGS.get(str(c.get("log") or "daylog"))
+        if not name:
+            return {"ok": False, "error": "unknown log"}
+        p = HERE / name
+        lines = p.read_text(encoding="utf-8", errors="replace").splitlines()[-int(min(400, c.get("n") or 120)):] if p.exists() else []
+        return {"ok": True, "text": "\n".join(lines)}
+    if op == "restart":
+        out = []
+        for t in ("Hayat Day Log", "Hayat VMENU Sync", "Hayat Watchdog", "Hayat Print Agent", "Hayat Publish"):
+            ok, msg = sch("/Run", "/TN", t)
+            out.append(f"{t}: {'started' if ok else 'not started - ' + msg[:80]}")
+        return {"ok": True, "text": "\n".join(out)}
+    if op in ("update", "rollback"):
+        import watchdog as W
+        if op == "update":
+            return {"ok": True, "text": W.auto_update(force=True) or "already up to date"}
+        st = W.upd_state()
+        bk = sorted((HERE / "backup").iterdir()) if (HERE / "backup").exists() else []
+        if not bk:
+            return {"ok": False, "error": "no backup to go back to"}
+        W.restore(bk[-1])
+        st.setdefault("bad", []).append(st.get("v"))
+        st["v"], st["trial"], st["err"] = st.get("prev"), "", "rolled back by the owner"
+        W.upd_save(st)
+        return {"ok": True, "text": f"put back the files from {bk[-1].name}"}
+    if op == "resync":
+        days = max(1, min(60, int(c.get("days") or 14)))
+        since = (dt.date.today() - dt.timedelta(days=days)).strftime("%Y-%m-%d")
+        r = subprocess.run([str(py), str(HERE / "daylog.py"), "sync", "--since", since], capture_output=True, text=True, timeout=1500)
+        return {"ok": r.returncode == 0, "text": ((r.stdout or "") + (r.stderr or ""))[-4000:]}
+    return {"ok": False, "error": "unknown op (status, logs, restart, update, rollback, resync)"}
+
+
+def watch_the_watchdog():
+    """the Day Log runs every minute; if the watchdog (every 5 min) has gone quiet for 20 min, start it again"""
+    import subprocess
+    p = HERE / "logs" / "watchdog.log"
+    age = (dt.datetime.now() - dt.datetime.fromtimestamp(p.stat().st_mtime)).total_seconds() / 60 if p.exists() else 999
+    if age < 20:
+        return
+    stamp = HERE / "logs" / "wdkick.stamp"
+    if stamp.exists() and (dt.datetime.now() - dt.datetime.fromtimestamp(stamp.stat().st_mtime)).total_seconds() < 900:
+        return
+    stamp.write_text(dt.datetime.now().isoformat())
+    r = subprocess.run(["schtasks", "/Run", "/TN", "Hayat Watchdog"], capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:                     # task gone: make it again (we run as SYSTEM too)
+        pyw = HERE / ".venv" / "Scripts" / "pythonw.exe"
+        subprocess.run(["schtasks", "/Create", "/F", "/TN", "Hayat Watchdog", "/SC", "MINUTE", "/MO", "5", "/RU", "SYSTEM", "/RL", "HIGHEST",
+                        "/TR", f'"{pyw}" "{HERE / "watchdog.py"}"'], capture_output=True, text=True, timeout=60)
+    LOG.warning("watchdog was quiet %d min - started it again", int(age))
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["tick", "day", "backfill", "check", "wipe", "sync"])
+    ap.add_argument("cmd", choices=["tick", "day", "backfill", "check", "wipe", "sync", "op"])
     ap.add_argument("arg", nargs="?")
     ap.add_argument("--since")
     ap.add_argument("--config", default=str(HERE / "config.ini"))
@@ -964,6 +1037,19 @@ def main(argv):
 
     if a.cmd == "check":
         return check(cfg)
+    if a.cmd == "op":                         # one care action asked from the owner side (svc_cmd/{id} with op)
+        db = firestore(cfg)
+        ref = db.collection("svc_cmd").document(a.arg)
+        c = (ref.get(timeout=30).to_dict() or {})
+        now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        try:
+            body = dict(run_op(str(c.get("op")), c), id=a.arg, op=str(c.get("op")), at=now)
+        except Exception as e:
+            body = {"id": a.arg, "ok": False, "op": str(c.get("op")), "error": str(e)[:400], "at": now}
+        db.collection("svc_result").document(a.arg).set(VS.jsonable(body), timeout=30)
+        ref.update({"status": "done", "doneAt": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}, timeout=30)
+        LOG.info("op %s: %s", c.get("op"), "ok" if body.get("ok") else body.get("error"))
+        return 0
     if a.cmd == "wipe":
         return wipe(cfg)
 
@@ -984,6 +1070,10 @@ def main(argv):
                     refresh_balances(cfg, src, m, (t0 - dt.timedelta(days=k)).strftime("%Y-%m-%d"), db)
             except Exception as e:
                 LOG.warning("past-day balances failed: %s", e)
+            try:
+                watch_the_watchdog()
+            except Exception as e:
+                LOG.warning("watchdog check failed: %s", e)
             if load_local(today_business(start_hour)).get("spendAt") != before:
                 # spends were just read: an entry moved off an earlier day must leave that day too
                 t = dt.datetime.strptime(today_business(start_hour), "%Y-%m-%d").date()
