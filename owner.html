@@ -801,7 +801,7 @@ h3.dn,b.dn,.dn{color:#c0392b}h3.up,b.up,.up{color:#1baf7a}.ok{color:#1baf7a}
 .bhow{font-size:13px;line-height:1.45;margin:-2px 0 6px}.bsh{color:var(--dn,#c33)}.bov{color:var(--up,#2a7)}.bok{color:var(--up,#2a7)}
 .btab{display:none;margin-top:10px}table.balt2{width:100%;border-collapse:collapse;font-size:13px}table.balt2 th,table.balt2 td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}table.balt2 th{font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:600}table.balt2 td small{display:block;font-size:10.5px;color:var(--muted);font-weight:400}table.balt2 tr.bbig td{background:color-mix(in srgb,var(--dn,#c33) 7%,transparent)}table.balt2 tr.bopen td{color:var(--muted)}table.balt2 .bnote{white-space:normal;font-size:11.5px;color:var(--muted);max-width:220px}
 @media(min-width:900px){.bgrid{display:none!important}.btab{display:block!important}}
-.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.bsum{font-size:12.5px;margin:8px 0 0;padding:6px 9px;border-radius:9px;background:var(--bg)}.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
 .bday{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--card,#fff)}.bday.bopen{border-style:dashed}.bday.bbig{border-color:var(--dn,#c33)}
 .bday .bh{display:flex;align-items:baseline;gap:6px;margin-bottom:4px}.bday .bh small{margin-left:auto;font-size:10.5px;color:var(--muted)}
 .bday .bl{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:2px 0}.bday .bl b{font-weight:600;white-space:nowrap}.bday .bl small{display:block;font-size:10.5px;color:var(--muted)}
@@ -983,7 +983,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v507';
+const BOARD='v508';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -6225,7 +6225,7 @@ function balSheet(from,to,fixed){
   if(!rows.length) return `<div class="card wide" data-ck="balSheet"><h2>&#128188; Balance sheet</h2><div class="note">No cash book for these days yet. The cashier's paper book covers 30&nbsp;Oct&ndash;15&nbsp;Dec&nbsp;2026; later days come from the till close the cashier types into VMENU at night.</div></div>`;
   const closed=rows.filter(r=>r.total!=null), last=rows[rows.length-1], lastC=closed[closed.length-1];
   const first=rows[0], startBal=first.y;
-  const tS=rows.reduce((n,r)=>n+(r.sales||0),0), tE=rows.reduce((n,r)=>n+(r.spent||0),0);
+  const cr=rows.filter(r=>r.total!=null&&r.y!=null), tS=cr.reduce((n,r)=>n+(r.sales||0),0), tE=cr.reduce((n,r)=>n+(r.spent||0),0);   /* closed days only, so the three boxes add up: sales - spent + short/over = money in hand grew */
   const dd=closed.filter(r=>r.diff!=null), tD=dd.reduce((n,r)=>n+r.diff,0);
   const dayName=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})+(d.slice(0,4)!==String(new Date().getFullYear())?' '+d.slice(0,4):'');
   const line=(lab,v,cls,sub)=>`<div class="bl ${cls||''}"><span>${lab}${sub?`<small>${sub}</small>`:''}</span><b>${v}</b></div>`;
@@ -6262,8 +6262,9 @@ function balSheet(from,to,fixed){
       <div class="k"><small>Balance now</small><b>${lastC?rs(lastC.total):'&mdash;'}</b><small>${lastC?(lastC.cash!=null?'cash '+rs(lastC.cash)+' &middot; GPay '+rs(lastC.gpay)+' &middot; ':'')+'counted '+dmy(lastC.d):''}</small></div>
       <div class="k"><small>Sales &minus; spent</small><b>${(tS-tE>=0?'+':'')+rs(tS-tE)}</b><small>sales ${rs(tS)} &middot; spent ${rs(tE)}</small></div>
       <div class="k"><small>Short / over</small><b class="${tD<-100?'bsh':tD>100?'bov':''}">${dd.length?(tD>=0?'+':'')+rs(Math.round(tD)):'&mdash;'}</b><small>${dd.length} days checked</small></div>
-      <div class="k"><small>Balance moved</small><b>${lastC&&startBal!=null?((lastC.total-startBal>=0?'+':'')+rs(lastC.total-startBal)):'&mdash;'}</b><small>${startBal!=null?'from '+rs(startBal)+' on '+dmy(addDays(first.d,-1)):''}</small></div>
+      <div class="k"><small>Money in hand grew</small><b>${lastC&&startBal!=null?((lastC.total-startBal>=0?'+':'')+rs(lastC.total-startBal)):'&mdash;'}</b><small>${startBal!=null&&lastC?rs(startBal)+' on '+dmy(addDays(first.d,-1))+' &rarr; '+rs(lastC.total)+' on '+dmy(lastC.d):''}</small></div>
     </div>
+    ${lastC&&startBal!=null?`<div class="bsum">Sales &minus; spent ${(tS-tE>=0?'+':'&minus;')+rs(Math.abs(tS-tE))} ${tD>=0?'+':'&minus;'} ${tD>=0?'over':'short'} ${rs(Math.abs(Math.round(tD)))} = money in hand ${(lastC.total-startBal>=0?'+':'&minus;')+rs(Math.abs(lastC.total-startBal))} &middot; closed days ${dmy(cr[0].d)} &ndash; ${dmy(lastC.d)}</div>`:''}
     <div class="bgrid">${[...rows].reverse().map(card).join('')}</div>
     <div class="scroll btab"><table class="balt2 nostack"><thead><tr><th>Date</th><th class="r">Yesterday&rsquo;s balance</th><th class="r">+ Sales</th><th class="r">&minus; Spent</th><th class="r">= Should have</th><th class="r">Counted at closing</th><th class="r">Short / over</th><th>Note</th></tr></thead><tbody>${[...rows].reverse().map(trow).join('')}</tbody></table></div>
     <div class="note" style="margin-top:8px">Sales = VMENU&rsquo;s day sales (all bills, the same figure the cashier writes). Spent = the paper book, else what was entered in VMENU. VMENU&rsquo;s own &ldquo;expected&rdquo; figure is not used: it never matches the cashier&rsquo;s book.</div>
