@@ -435,6 +435,23 @@ function payInfo(body) {
   const fromNm = (t.match(/\bfrom\s+([A-Z][A-Za-z][A-Za-z .]{1,28})/) || [])[1] || '';
   return { amt, dir, upi, vpa, from: fromNm.trim() };
 }
+/* v497: deduped payments IN and OUT (bank SMS + GPay/PhonePe/Paytm notifications), for the instant Telegram alert feed.
+   Same dedup as /owner/pay: a bank SMS and the app notification for the same amount within 3 min are ONE payment. */
+export async function payFeed(db, from, to) {
+  await ready(db);
+  const [sms, notes] = await Promise.all([
+    db.prepare('SELECT num,name,at,body FROM sms WHERE at>=? AND at<? ORDER BY at DESC LIMIT 1500').bind(from, to).all(),
+    db.prepare('SELECT app,title,text,at FROM notes WHERE at>=? AND at<? ORDER BY at DESC LIMIT 1500').bind(from, to).all(),
+  ]);
+  const raw = [];
+  for (const m of sms.results) { const pi = payInfo(m.body); if (pi && (pi.dir === 'in' || pi.dir === 'out')) raw.push({ ...pi, at: m.at, num: m.num, name: m.name, src: 'sms' }); }
+  for (const n of notes.results) { if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' \u00b7 ' + (n.text || '')); if (pi && (pi.dir === 'in' || pi.dir === 'out')) raw.push({ ...pi, at: n.at, src: 'app', app: n.app }); }
+  raw.sort((a, b) => b.at - a.at);
+  const pays = [];
+  for (const r of raw) { const d = pays.find(p => p.dir === r.dir && Math.abs(p.amt - r.amt) < 0.5 && Math.abs(p.at - r.at) < 3 * 60e3); if (d) { if (!d.upi && r.upi) d.upi = r.upi; if (!d.vpa && r.vpa) d.vpa = r.vpa; if (!d.from && r.from) d.from = r.from; if (d.src !== r.src) d.src = 'both'; } else pays.push({ amt: r.amt, dir: r.dir, at: r.at, from: r.from || '', vpa: r.vpa || '', upi: r.upi || '', src: r.src, app: r.app || '' }); }
+  for (const p of pays) p.key = p.dir + '|' + Math.round(p.amt) + '|' + Math.round(p.at / 180000);
+  return { pays };
+}
 const tmIst = ms => { const d = new Date(ms + 5.5 * 3600e3); let h = d.getUTCHours(); const m = String(d.getUTCMinutes()).padStart(2, '0'); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + m + ' ' + ap; };
 export async function missedPending(db, now) {
   now = now || Date.now();
@@ -468,4 +485,8 @@ export async function missedDone(db, day, keys) {
 export class Calls extends WorkerEntrypoint {
   async pending() { return missedPending(this.env.DB); }
   async done(day, keys) { return missedDone(this.env.DB, day, keys); }
+}
+/* v497: the Telegram worker pulls new payments from here over a second service binding (entrypoint "Pays"). */
+export class Pays extends WorkerEntrypoint {
+  async recent() { const now = Date.now(); return payFeed(this.env.DB, now - 12 * 60e3, now + 2 * 60e3); }
 }

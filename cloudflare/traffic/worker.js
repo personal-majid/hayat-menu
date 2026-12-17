@@ -24,7 +24,7 @@
      FIREBASE_PROJECT  h-menu (optional)
    Writes go through the Firestore REST API with the web key, which works because the live rules are open
    (Majid's choice). If the rules are ever made strict, this worker needs a service-account token instead. */
-import { tg, tgSend, TG_KINDS0 } from './telegram.js';
+import { tg, tgSend, TG_KINDS0, rs } from './telegram.js';
 const TT = 'https://api.tomtom.com';
 const DEF_ROUTES = [{ n: 'Perinthalmanna → Malappuram', a: [10.9764, 76.2269], b: [11.0509, 76.0711] }, { n: 'Malappuram → Perinthalmanna', a: [11.0509, 76.0711], b: [10.9764, 76.2269] }];
 const DEF_POINTS = [{ id: 'shop', n: 'NH 966 at Hayat', p: [11.0065785, 76.1270507] }];
@@ -33,7 +33,7 @@ export default {
   /* two crons: every 15 minutes = traffic / news / outlook (run); TG_CRON (minutes 2, 17, 32, 47) = Telegram (tgRun): missed shop-phone
      calls every run, bills / add-ons / voids / online orders only on the run at minute 2 (once an hour, Majid 15 Dec), or at once when
      the owner app asks (POST /tg). Each cron is its own invocation with its own free-plan budget (10 ms CPU, 50 outside requests). */
-  async scheduled(ev, env, ctx){ const tgc = ev && ev.cron === TG_CRON; ctx.waitUntil(tgc ? tgRun(env, null, { bills: new Date(ev.scheduledTime || Date.now()).getUTCMinutes() < 10 }) : run(env)); },
+  async scheduled(ev, env, ctx){ const tgc = ev && ev.cron === TG_CRON; ctx.waitUntil(tgc ? tgRun(env, null, { bills: new Date(ev.scheduledTime || Date.now()).getUTCMinutes() === 2 }) : run(env)); },
   /* GET / = the last run's result; it runs now only when the last run is over 10 minutes old (the URL is public, so
      opening it repeatedly never spends extra TomTom calls) */
   async fetch(req, env){ const J = o => new Response(JSON.stringify(o, null, 1), { headers: { 'content-type': 'application/json' } });
@@ -82,7 +82,7 @@ export async function run(env, now){
   await health(fs, res); return res;
 }
 /* v410: Telegram alerts (telegram.js). Does nothing until the TG_TOKEN secret is set. */
-export const TG_CRON = '2,17,32,47 * * * *';
+export const TG_CRON = '* * * * *';   /* v497: every minute, so cashier spends + payments alert instantly; bills stay hourly (minute 2) */
 /* v429: the owner app's "Check now". Public URL, so at most one run every 20 s per Worker copy; a run only ever sends what really changed. */
 let TG_LAST = 0;
 async function tgPull(req, env){
@@ -97,6 +97,7 @@ export async function tgRun(env, now, o){ now = now || new Date(); o = o || { bi
   try{ const site = await siteKeys(Object.assign({ TOMTOM_KEY: 'x' }, env)), fs = firestore(Object.assign({}, env, { FIREBASE_API_KEY: env.FIREBASE_API_KEY || site.fb }));
     const r = o.bills ? await tg(env, fs, slotOf(now).day, now) : { bills: 'next hourly run' };
     try{ r.calls = await tgCalls(env, fs); }catch(e){ r.calls = { err: String(e.message || e).slice(0, 120) }; }
+    try{ r.feed = await tgFeed(env, fs, now); }catch(e){ r.feed = { err: String(e.message || e).slice(0, 120) }; }
     return r; }catch(e){ return { err: String(e.message || e) }; } }
 /* v428: missed shop-phone calls nobody returned (10-60 min old, once per number a day) come from the hayat-phones Worker over
    the PHONES service binding (its named entrypoint "Calls" is not reachable from the internet) and go to the same chat. */
@@ -109,6 +110,41 @@ export async function tgCalls(env, fs){
   for(const it of p.items){ const r = await tgSend(env.TG_TOKEN, cfg.chat, it.text); if(r === 'retry') break; done.push(it.key); }
   if(done.length) await env.PHONES.done(p.day, done);
   return { n: done.length }; }
+/* v497 — INSTANT alerts (every minute): a cashier spend entered in the owner app (cash_exp), and each payment IN/OUT read from
+   bank SMS + GPay/PhonePe/Paytm notifications on the shop phones. Payments are deduped (a bank SMS and the app notification for the
+   same amount within 3 min are ONE) in the phones Worker (Pays entrypoint) AND again here by key, so nothing is sent twice.
+   First run of a day / first ever = a silent baseline (no flood of what is already there). State in settings/tg_feed. */
+function spendTxt(L){ const tender = L.mode === 'split' ? `cash ${rs(L.cash || 0)} + GPay ${rs(L.gpay || 0)}` : (L.mode === 'gpay' ? 'GPay' : 'cash');
+  const item = [L.q ? `${L.q}${L.unit ? ' ' + L.unit : ''}` : '', L.cat].filter(Boolean).join(' \u00b7 ');
+  return `\u{1F4B8} Spend \u00b7 ${rs(L.amt)} \u00b7 ${L.vendor || '\u2014'}${item ? '\n' + item : ''}\n${tender}${L.by ? ' \u00b7 by ' + L.by : ''}`; }
+function payTxt(p){ const who = p.from ? ' \u00b7 from ' + p.from : (p.vpa ? ' \u00b7 ' + p.vpa : '');
+  const how = p.src === 'both' ? '' : (p.src === 'sms' ? ' \u00b7 bank SMS' : p.app ? ' \u00b7 ' + String(p.app).split('.').pop() : '');
+  return p.dir === 'in' ? `\u{1F4B0} Received ${rs(p.amt)}${who}${how}` : `\u{1F4E4} Paid ${rs(p.amt)}${p.vpa ? ' \u00b7 ' + p.vpa : ''}${how}`; }
+export async function tgFeed(env, fs, now){
+  if(!env.TG_TOKEN) return { off: 'no token' };
+  const cfg = (await fs.get('settings/telegram')) || {}; if(!cfg.chat || cfg.on === false) return { off: 'not connected' };
+  const kinds = Object.assign({}, TG_KINDS0, cfg.kinds || {});
+  if(!kinds.spend && !kinds.payin && !kinds.payout) return { off: 'all off' };
+  const day = slotOf(now).day, nowMs = now.getTime();
+  const st = (await fs.get('settings/tg_feed')) || {}; const ev = []; let dirty = false;
+  /* cashier spends (cash_exp/{business day}.lines) */
+  if(kinds.spend){ try{
+    const doc = (await fs.get('cash_exp/' + day)) || {}, lines = doc.lines || [];
+    const sameDay = st.spDay === day, seen = sameDay ? (st.spSeen || {}) : {}, first = !sameDay || !st.spInit;
+    for(const L of lines){ const id = String(L.at || '') + '|' + Math.round(+L.amt || 0) + '|' + (L.vendor || ''); if(seen[id]) continue; seen[id] = 1; dirty = true; if(!first) ev.push(spendTxt(L)); }
+    st.spDay = day; st.spSeen = seen; st.spInit = 1;
+  }catch(e){ st.spErr = String(e.message || e).slice(0, 80); } }
+  /* payments IN / OUT from the phones (Pays binding), deduped again by key here */
+  if((kinds.payin || kinds.payout) && env.PHONESPAY){ try{
+    const res = await env.PHONESPAY.recent(), pays = res.pays || [], sent = st.paySent || {}, first = !st.payInit;
+    for(const pp of pays){ if(sent[pp.key]) continue; sent[pp.key] = nowMs; dirty = true; if(!first && (pp.dir === 'in' ? kinds.payin : kinds.payout)) ev.push(payTxt(pp)); }
+    for(const k in sent) if(nowMs - sent[k] > 30 * 60e3){ delete sent[k]; dirty = true; }
+    st.paySent = sent; st.payInit = 1;
+  }catch(e){ st.payErr = String(e.message || e).slice(0, 80); dirty = true; } }
+  let sent = 0;
+  for(const m of ev){ const r = await tgSend(env.TG_TOKEN, cfg.chat, m); if(r === 'ok') sent++; else if(r === 'retry') break; }
+  if(dirty) await fs.patch('settings/tg_feed', st, null);
+  return { sent, ev: ev.length }; }
 /* v387 OUTLOOK. fc: TomTom's travel time for a FUTURE departure (departAt) at each clock hour 12:00-23:00 India time today,
    per route -> traffic_fc/{day} {at, day, r:{"0":{n, h:{"12":{t, free, hist}}}}} (about 24 requests a day). It is LOGGED so the
    owner app can score it against what the 15-minute log later recorded; it is shown only with that score.
