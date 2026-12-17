@@ -310,6 +310,14 @@ export default {
           sms.forEach(m => add(m.num, m.at, 'sms', m.dev));
           return json(req, { people: Object.values(map).sort((a, b) => b.last - a.last), days });
         }
+        if (p === '/owner/callers') {   // v489: how often each number called (any phone) — for a "repeat caller" flag
+          const days = Math.max(1, Math.min(120, i(url.searchParams.get('days')) || 14)), from = Date.now() - days * 864e5;
+          const C = (await db.prepare("SELECT num,saved,type,at FROM calls WHERE at>=? AND type IN ('in','missed','rejected','elsewhere')").bind(from).all()).results;
+          const map = {};
+          for (const c of C) { const k = n10(c.num); if (k.length < 6) continue; const e = map[k] || (map[k] = { c: 0, miss: 0, first: Infinity, last: 0, saved: 0 }); e.c++; if (c.type === 'missed' || c.type === 'rejected') e.miss++; e.first = Math.min(e.first, c.at); e.last = Math.max(e.last, c.at); if (c.saved) e.saved = 1; }
+          const out = {}; for (const [k, e] of Object.entries(map)) if (e.c >= 2) out[k] = e;   // only repeats
+          return json(req, { callers: out, days });
+        }
         if (p === '/owner/owners') { const r = await db.prepare('SELECT name,at FROM owners').all(); return json(req, { owners: r.results }); }
       }
       return json(req, { error: 'not found' }, 404);

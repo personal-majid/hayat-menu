@@ -95,6 +95,10 @@ const FD={calls:{rows:[],next:null,done:false,busy:false,dev:undefined},sms:{row
 function feedTab(){ return ST.tab==='calls'||(ST.tab==='msg'&&ST.msg==='sms'); }
 function dayLabel(d){ const t=biz(Date.now()); if(d===t) return 'Today'; if(d===biz(Date.now()-864e5)) return 'Yesterday'; return new Date(d+'T12:00:00+05:30').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',timeZone:'Asia/Kolkata'}); }
 const fkey=x=>x.dev+'|'+(x.cid||x.sid);
+/* v489: repeat caller — how often a number has called (any phone) in the last 14 days, shown on every call row */
+let CALL=null, CALL_AT=0, CALL_DAYS=14;
+async function callersLoad(){ try{ const r=await api('/owner/callers?days=14'); CALL=r.callers||{}; CALL_DAYS=r.days||14; CALL_AT=Date.now(); draw(); }catch(e){ CALL={}; CALL_AT=Date.now(); } }
+function repeatTag(num){ if(!CALL) return ''; const e=CALL[n10(num)]; if(!e||e.c<2) return ''; return ` <span class="tag${e.miss>=2?' bad':''}" title="${e.c} calls in ${CALL_DAYS} days">🔁 ${e.c}× / ${CALL_DAYS}d${e.miss?' · '+e.miss+' missed':''}</span>`; }
 function pgMsg(){ const m=ST.msg||'wa'; return `<div class="seg"><button data-msg="wa" class="${m==='wa'?'on':''}">WhatsApp &amp; alerts</button><button data-msg="sms" class="${m==='sms'?'on':''}">SMS</button></div>`+(m==='sms'?pgFeed('sms'):pgWa()); }
 { const q=new URLSearchParams(location.search); if(q.get('tab')){ ST.tab=q.get('tab'); } if(q.get('dev')){ ST.lv.dev=q.get('dev'); ST.rsel=q.get('dev'); setTimeout(()=>{ if(TOK) lvLoad(); },1500); } }   // v446: links from the owner app
 const ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
@@ -127,6 +131,7 @@ async function load(){
     ST.devs=d.devices; ST.mins=d.mins; ST.cap=d.cap; ST.data=x; ST.err='';
   }catch(e){ ST.err=e.message; }
   ST.busy=false; draw();
+  if(!CALL||Date.now()-CALL_AT>300000) callersLoad();
 }
 
 /* v455: bill photos the cashier phone (Hayat Cashier) took with its camera. Kept 30 days on the private server. */
@@ -216,7 +221,7 @@ function setupOwner(){
 function rowCall(c,extra){
   const t=TYPE[c.type]||[c.type,''];
   return `<div class="row"><div class="t">${tm(c.at)}</div><div class="m"><span class="num"><a href="tel:${esc(c.num)}">${esc(c.num||'hidden number')}</a></span>
-   ${c.saved?`<span class="tag ok">${esc(c.name)}</span>`:(c.name?`<span class="tag">${esc(c.name)}</span>`:'<span class="tag warn">not saved</span>')}
+   ${c.saved?`<span class="tag ok">${esc(c.name)}</span>`:(c.name?`<span class="tag">${esc(c.name)}</span>`:'<span class="tag warn">not saved</span>')}${repeatTag(c.num)}
    <div class="sub">${esc(devName(c.dev))}${c.dur?' · '+dur(c.dur):''}${extra||''}</div></div>
    <div class="r"><span class="tag ${t[1]}">${t[0]}</span><br><button data-num="${esc(c.num)}" style="min-height:28px;padding:2px 8px;margin-top:4px">history</button></div></div>`;
 }

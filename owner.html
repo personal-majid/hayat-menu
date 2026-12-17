@@ -958,7 +958,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v488';
+const BOARD='v489';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5342,7 +5342,7 @@ async function tgSheet(){ const old=document.getElementById('drill'); if(old) ol
    card that opens 📞 Phones to sign in. Per phone: on / quiet (last check-in), battery, settings off, today's calls in, answered,
    not picked, never called back (no later connected call to that number on ANY shop phone). Refreshed at most every 2 min. */
 const SHP_APK='https://personal-majid.github.io/hayat-menu/apk/hayat-phones.apk', SHP_API='https://hayat-phones.majidkhn.workers.dev', SHP_ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
-const SHP={day:'',at:0,busy:false,devs:null,calls:[],pay:null,err:'',qr:false};
+const SHP={day:'',at:0,busy:false,devs:null,calls:[],pay:null,callers:null,err:'',qr:false};
 /* v431: get the phone app (APK) from here: link + QR to scan with the shop phone, and what to do on the phone */
 function shpGet(){ let q=''; try{ q=SHP.qr&&window.qrSvg?window.qrSvg(SHP_APK,180):''; }catch(e){}
   return `<details class="shpget"><summary>⬇ Get the phone app (Hayat Phones APK)</summary><p class="sub">One app for every shop phone. The pairing code decides what it is: <b>Cashier</b>, <b>Delivery orders</b> (the order-taking phone) or <b>Dining area</b>. Make the code in <a href="phones.html">📞 Phones</a> → Phones & setup.</p>
@@ -5358,7 +5358,7 @@ async function shpAuto(){ if(SHP_AUTO) return; SHP_AUTO=true; const me=ownMe(); 
 async function shpLoad(force){ const tok=localStorage.getItem('hayat-phones-own'); if(!tok||SHP.busy) return;
   if(!force&&SHP.day===DAY&&Date.now()-SHP.at<120000) return; SHP.busy=true;
   const from=Date.parse(DAY+'T05:00:00+05:30'), H={headers:{authorization:'Bearer '+tok}}, get=async p=>{ const r=await fetch(SHP_API+p,H), j=await r.json().catch(()=>({error:'HTTP '+r.status})); if(j.error) throw new Error(j.error); return j; };
-  try{ const [d,x,py]=await Promise.all([get('/owner/devices'),get(`/owner/data?from=${from}&to=${from+864e5}`),get(`/owner/pay?from=${from}&to=${from+864e5}`).catch(()=>({pays:[]}))]); SHP.devs=d.devices||[]; SHP.calls=(x&&x.calls)||[]; SHP.pay=(py&&py.pays)||[]; SHP.err=''; }
+  try{ const [d,x,py,cl]=await Promise.all([get('/owner/devices'),get(`/owner/data?from=${from}&to=${from+864e5}`),get(`/owner/pay?from=${from}&to=${from+864e5}`).catch(()=>({pays:[]})),get('/owner/callers?days=14').catch(()=>({callers:{}}))]); SHP.devs=d.devices||[]; SHP.calls=(x&&x.calls)||[]; SHP.pay=(py&&py.pays)||[]; SHP.callers=(cl&&cl.callers)||{}; SHP.err=''; }
   catch(e){ SHP.err=String(e.message||e); if(/owner/i.test(SHP.err)) SHP.devs=null; }
   SHP.day=DAY; SHP.at=Date.now(); SHP.busy=false; render(); }
 function shpCard(){ const tok=localStorage.getItem('hayat-phones-own');
@@ -5377,8 +5377,14 @@ function shpCard(){ const tok=localStorage.getItem('hayat-phones-own');
         <span class="shpc">${X.length?`<b>${X.length}</b> in · <span class="up">${a} answered</span>${m?` · <span class="dn">${m} not picked</span>`:''}${nb?`<br><span class="dn">🔴 ${nb} never called back</span>`:''}`:'<small>no calls in</small>'}</span></a>
         <div class="shpact"><a href="phones.html?tab=talk&dev=${d.id}">🎙 Listen</a><a href="phones.html?tab=remote&dev=${d.id}">📱 Control</a></div>`; }).join('');
   const NV=Object.keys(nv).length, pct=tIn?Math.round(tM*100/tIn):0;
+  /* v489: regulars who called today — a repeat number (≥2 calls in 14 days) that rang today, and whether we picked up */
+  const rep=SHP.callers||{}, seen={}, repT=[];
+  C.filter(c=>c.type!=='out').forEach(c=>{ const k=n10(c.num); const e=rep[k]; if(!e) return; if(seen[k]){ if(c.type==='in'||c.type==='elsewhere') seen[k].ans=1; return; } const o={num:c.num,name:c.name,saved:c.saved,c:e.c,miss:e.miss,ans:(c.type==='in'||c.type==='elsewhere')?1:0}; seen[k]=o; repT.push(o); });
+  repT.sort((a,b)=>(a.ans-b.ans)||(b.c-a.c));
+  const repBlock=repT.length?`<p class="sub">🔁 <b>${repT.length}</b> regular${repT.length>1?'s':''} called today${repT.filter(o=>!o.ans).length?` · <b class="dn">${repT.filter(o=>!o.ans).length} not picked</b>`:''}</p>
+    ${repT.slice(0,4).map(o=>`<a class="shprow" href="tel:${esc(o.num)}"><span class="shpm"><b>${o.saved&&o.name?esc(o.name):esc(o.num)}</b> <small>called ${o.c}× in 14 days${o.saved?'':' · not saved'}</small></span><span class="shpc">${o.ans?'<span class="up">✓ answered</span>':'<span class="dn">✗ not picked</span>'}</span></a>`).join('')}`:'';
   return `<div class="card" data-ck="shpCard"><h2>📞 Shop phones <span class="n">${SHP.devs.length} phone${SHP.devs.length===1?'':'s'}${DAY===bizToday()?' · today':''}</span></h2>
-    ${SHP.devs.length?`<p class="sub">${tIn} call${tIn===1?'':'s'} came in · ${tA} answered · <span class="${tM?'dn':''}">${tM} not picked${tIn?` (${pct}%)`:''}</span>${NV?` · <b class="dn">${NV} never called back</b>`:''}</p>${rows}`:'<p class="sub">No phones paired yet — add them in <a href="phones.html">📞 Phones</a> → Phones & setup.</p>'}
+    ${SHP.devs.length?`<p class="sub">${tIn} call${tIn===1?'':'s'} came in · ${tA} answered · <span class="${tM?'dn':''}">${tM} not picked${tIn?` (${pct}%)`:''}</span>${NV?` · <b class="dn">${NV} never called back</b>`:''}</p>${repBlock}${rows}`:'<p class="sub">No phones paired yet — add them in <a href="phones.html">📞 Phones</a> → Phones & setup.</p>'}
     ${SHP.err?`<p class="sub dn">⚠ ${esc(SHP.err)} (showing the last copy)</p>`:''}<p class="sub"><a href="phones.html">Open 📞 Phones ›</a> for every call, WhatsApp and table talk.</p>${shpGet()}</div>`; }
 /* v457: GPay / bank "money received" SMS from the cashier phone, lined up with the bill each one paid.
    VMENU keeps no customer phone, so amount + time is the only link; it also flags money with no bill (cash kept / wrong entry). */
