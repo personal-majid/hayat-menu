@@ -1996,3 +1996,11 @@ Majid's round 2 (thread "Owner page e2e review and rebuild"). Block `/* ===== v4
 
 ## v481
 - 'Come sing at Hayat' standing open-mic invite (Malayalam + English, no date/time, Malappuram/Perinthalmanna voice), shown as an easel at the entrance. Gallery s1–s3 in site3d.html. Source: /mnt/project-files/hayat-design-poster/scripts/sing.py, singcomp.py.
+
+## v482
+- site3d.html gallery: round-2 frontage mockups added at the top (12 images in site3d/r*.jpg + t-r*.jpg thumbs).
+  - Front walls: framed flex (dark aluminium frame) pillar to pillar, 2 options (boat + way-in, or chef pointing to the entrance).
+  - Road wall: framed flex, chef or boat, brand at the near end.
+  - Kiosks: crisp end-to-end vinyl on the black boards; no-smoking notice and plants kept.
+  - Chef redrawn: toque band covers the forehead, natural pointing hand.
+- Source SVG print files (1 unit = 1 mm at 1 m wall height, 5 cm bleed) live outside the repo in the project files folder hayat-design-poster/round2/.
