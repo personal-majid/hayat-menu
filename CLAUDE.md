@@ -1986,3 +1986,7 @@ Majid's round 2 (thread "Owner page e2e review and rebuild"). Block `/* ===== v4
 - site3d/: p1–p7 composites + panoramas, f1–f3 flat print files (+ t- thumbnails). Sources (SVG, full-size PNG, scripts) are in the project folder hayat-design-poster/, not in the repo.
 - Entry points: owner More → "🧊 3D site view"; nav.js app 'site3d' (group hotel, office). sw.js CORE adds site3d.html only — the .spz and images are NOT precached (too big).
 - Phone numbers / hours on the posters: left off — the mockup text was unreadable, nothing invented.
+
+## v479 — kiosk wall artwork mock-ups in 3D site view gallery
+- Majid's own 5 artworks composited on 3 kiosk walls (IMG_5188/5189/5190): crew line drawing as cream line art on the black wall by the juice counter + framed pouring-hands; chai pourer framed on the Juicy Hut black panel; saree tea + chai-stall framed either side of the no-smoking notice on the corner kiosk. Windows, glass, signs, counter kept clear; light Hayat palette tint, small Hayat logo badge.
+- Gallery entries k0–k3 at top of POSTERS in site3d.html (images in site3d/). Source script: /mnt/project-files/hayat-design-poster/scripts/kiosk.py.
