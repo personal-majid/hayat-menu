@@ -81,6 +81,51 @@ async function crewList() { const r = await fetch(FSD + 'crew/_list?key=' + awai
 async function kvGet(db, k, d) { const r = await db.prepare('SELECT v FROM kv WHERE k=?').bind(k).first(); return r ? JSON.parse(r.v) : d; }
 async function kvSet(db, k, v) { await db.prepare('INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)').bind(k, JSON.stringify(v)).run(); }
 
+/* ---------- FCM push: wake a phone INSTANTLY, even from Doze / a killed service ----------
+   The message is DATA-ONLY (no notification, no sound, no badge) — whoever is using the phone sees nothing;
+   the app wakes in the background and checks in within seconds, picking up any queued command.
+   Needs the worker secret FCM_SA = the h-menu service-account JSON. Without it wake() is a harmless no-op and
+   phones still get commands on their next ordinary check-in (slower). GPay-safe (standard Google messaging). */
+function b64urlEnc(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function pemToDer(pem) { const b = String(pem).replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''); const bin = atob(b); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+function fcmSA(env) { try { return typeof env.FCM_SA === 'string' ? JSON.parse(env.FCM_SA) : env.FCM_SA; } catch (e) { return null; } }
+async function fcmAccessToken(env, db) {
+  const sa = fcmSA(env); if (!sa || !sa.client_email || !sa.private_key) return null;
+  const cached = await kvGet(db, 'fcmtok', null);
+  if (cached && cached.exp > Date.now() + 60e3 && cached.email === sa.client_email) return cached.tok;
+  const now = Math.floor(Date.now() / 1000), enc = new TextEncoder();
+  const head = b64urlEnc(enc.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' })));
+  const body = b64urlEnc(enc.encode(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
+  const input = head + '.' + body;
+  let key; try { key = await crypto.subtle.importKey('pkcs8', pemToDer(sa.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']); } catch (e) { return null; }
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(input));
+  const jwt = input + '.' + b64urlEnc(sig);
+  const res = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + encodeURIComponent(jwt) });
+  const j = await res.json().catch(() => ({}));
+  if (!j.access_token) return null;
+  await kvSet(db, 'fcmtok', { tok: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, proj: sa.project_id, email: sa.client_email });
+  return j.access_token;
+}
+async function fcmSend(env, db, token) {
+  if (!token) return false;
+  const at = await fcmAccessToken(env, db); if (!at) return false;
+  const sa = fcmSA(env), proj = sa && sa.project_id; if (!proj) return false;
+  try {
+    const res = await fetch('https://fcm.googleapis.com/v1/projects/' + proj + '/messages:send', {
+      method: 'POST', headers: { authorization: 'Bearer ' + at, 'content-type': 'application/json' },
+      body: JSON.stringify({ message: { token, android: { priority: 'HIGH', ttl: '120s' }, data: { cmd: 'wake', at: String(Date.now()) } } })
+    });
+    return res.ok;   // a stale token answers 404/400; the phone still gets the command on its next poll
+  } catch (e) { return false; }
+}
+async function wake(env, db, id) {   // wake one phone by its device id; returns true if a push went out
+  try {
+    const d = await db.prepare('SELECT hb FROM devices WHERE id=? AND COALESCE(del,0)=0').bind(id).first();
+    if (!d) return false;
+    return await fcmSend(env, db, (JSON.parse(d.hb || '{}')).fcm);
+  } catch (e) { return false; }
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
@@ -244,7 +289,17 @@ export default {
           const cid = 'c' + rnd(6);
           await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind(cid, s(b.id, 20), s(b.cmd, 20), s(b.arg, 300), Date.now(), 'queued').run();
           await kvSet(db, 'fast:' + s(b.id, 20), Date.now() + 5 * 60e3);   // the owner is driving: that phone checks in every few seconds for 5 min
-          return json(req, { cid });
+          const woke = await wake(env, db, s(b.id, 20));   // FCM push so the phone wakes NOW and runs the command in seconds, not on its next poll
+          return json(req, { cid, woke });
+        }
+        if (p === '/owner/wake') {   // just wake a phone (or all) — no command — so a sleeping phone starts checking in now
+          if (b.all) {
+            const devs = (await db.prepare('SELECT id FROM devices WHERE COALESCE(del,0)=0').all()).results;
+            let n = 0; for (const d of devs) { await kvSet(db, 'fast:' + d.id, Date.now() + 5 * 60e3); if (await wake(env, db, d.id)) n++; }
+            return json(req, { woke: n, of: devs.length, push: !!fcmSA(env) });
+          }
+          const id = s(b.id, 20); await kvSet(db, 'fast:' + id, Date.now() + 5 * 60e3);
+          return json(req, { woke: await wake(env, db, id), push: !!fcmSA(env) });
         }
         if (p === '/owner/listen') {   // v444: live listening — the phone records 8-s pieces any hour and sends them at once, text shows on the page
           const id = s(b.id, 20), now = Date.now();
@@ -268,7 +323,9 @@ export default {
           return json(req, { talk: r.results, live, plan, hear, used: await kvGet(db, 'min:' + istDay(Date.now()), 0), cap: DAY_MIN });
         }
         if (p === '/owner/live') {   // v440: owner opened a phone live: it checks in every ~6 s for 5 min, no command needed
-          await kvSet(db, 'fast:' + s(b.id, 20), Date.now() + 5 * 60e3); return json(req, { ok: true, until: Date.now() + 5 * 60e3 });
+          await kvSet(db, 'fast:' + s(b.id, 20), Date.now() + 5 * 60e3);
+          const woke = await wake(env, db, s(b.id, 20));   // wake it now so live starts at once
+          return json(req, { ok: true, until: Date.now() + 5 * 60e3, woke });
         }
         if (p === '/owner/stop') {   // v439: owner stops driving: the phone goes back to its normal 2-minute check-in, queued commands are dropped
           const id = s(b.id, 20);
@@ -352,7 +409,7 @@ export default {
           let n = 0; const now = Date.now();
           for (const d of devs) { const hb = JSON.parse(d.hb || '{}'); if (hb.upd && hb.ver && hb.upd > hb.ver) {
             await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), d.id, 'update', '', now, 'queued').run();
-            await kvSet(db, 'fast:' + d.id, now + 5 * 60e3); n++; } }
+            await kvSet(db, 'fast:' + d.id, now + 5 * 60e3); await wake(env, db, d.id); n++; } }
           return json(req, { queued: n });
         }
         if (p === '/owner/callers') {   // v489: how often each number called (any phone) — for a "repeat caller" flag
@@ -440,6 +497,7 @@ async function up(env, db, dev, b, cfg) {
     st.push(db.prepare('INSERT OR IGNORE INTO notes(dev,nid,app,title,text,at) VALUES(?,?,?,?,?,?)').bind(dev.id, s(n.id, 40), s(n.app, 80), s(n.title, 120), s(n.text, 1500), i(n.at)));
   const prev = JSON.parse(dev.hb || '{}'), hb = { ...(b.hb || {}) };
   if (!hb.apps && prev.apps) hb.apps = prev.apps;        // the app list is sent every 6 h only
+  if (!hb.fcm && prev.fcm) hb.fcm = prev.fcm;            // keep the FCM wake token even if a check-in leaves it out
   st.push(db.prepare('UPDATE devices SET seen=?, hb=? WHERE id=?').bind(Date.now(), JSON.stringify(hb).slice(0, 8000), dev.id));
   if (hb.fp && !dev.fp) st.push(db.prepare("UPDATE devices SET fp=? WHERE id=? AND (fp IS NULL OR fp='')").bind(s(hb.fp, 64), dev.id));   // backfill the fingerprint so an app that UPDATES (not reinstalls) also dedups next time
   // text results the phone sends back for commands (file results come in through /file)

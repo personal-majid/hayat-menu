@@ -504,7 +504,8 @@ function pgRemote(){
    <div class="pk">${ST.devs.map(x=>{ const q=Date.now()-x.seen>15*60e3, hb=x.hb||{}; return `<button data-rsel="${x.id}" class="${x.id===sel?'on':''}"><b><span class="dot ${q?'':'ok'}"></span>${esc(x.name)} <span class="fid">#${esc((x.fp||x.id).slice(-4))}</span></b><small>${ROLE[x.role]||x.role} · ${q?'quiet '+ago(x.seen):'on now'}${hb.robot?' · 🤖':''}</small></button>`; }).join('')}</div>
    ${live?`<div class="chips"><span class="sub ok" style="align-self:center">● Remote is on for ${esc(d.name)} (checks in every ~6 s)</span><button class="dng" data-rstop="${d.id}">■ Stop remote</button></div>`:`<div class="sub">Remote is off. Any button below starts it for 5 minutes; it stops by itself after that.</div>`}
    <div class="sub">${esc(b.model||'')} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.files?' · <span class="ok">all files ✓</span>':' · <span class="warn">all-files access off</span>'}${b.admin?' · <span class="ok">uninstall blocked</span>':''}</div>
-   ${old?'<div class="sub bad">This phone is quiet — a command will run when it comes back online.</div>':''}
+   ${old?`<div class="sub bad">This phone is quiet — ${b.fcm?'tap <b>⚡ Wake</b> to pull it back now.':'a command will run when it comes back online.'}</div>`:''}
+   <div class="chips" style="margin-top:6px"><button class="pri" data-wake="${d.id}">⚡ Wake this phone</button>${b.fcm?'<span class="tag ok">instant wake ready</span>':'<span class="tag warn">instant wake not set up yet</span>'}</div>
 </div>${robotCard(d,b)}<div class="card"><details><summary><b>🛠 Phone tools</b> <span class="sub">ping, files, app update…</span></summary>
    <div class="chips" style="margin-top:8px">
      <button data-cmd="ping|" class="pri">Ping now</button>
@@ -631,8 +632,13 @@ function fleetCard(){
   if(!ds.length) return '';
   const upd=behind.length?`<button class="pri" data-updall="1">⬆ Update all (${behind.length})</button>`:'<span class="tag ok">✓ all on the latest version</span>';
   const tidy=quiet.length?` <button class="dng" data-tidystale="1">${ST.tidy?'Tap again — remove '+quiet.length:'Remove '+quiet.length+' quiet (&gt;2 days)'}</button>`:'';
+  const nf=ds.filter(d=>(d.hb||{}).fcm).length;
+  const target=Math.max(0,...ds.map(d=>(d.hb||{}).upd||(d.hb||{}).ver||0));   // the latest published version the phones know of
+  const verLine=target?`<p class="sub">Latest app version: <b>1.${target}</b>. ${behind.length?behind.length+' phone'+(behind.length>1?'s are':' is')+' behind — tap Update all.':'Every phone is on it.'}</p>`:'';
+  const wakeLine=`<p class="sub">⚡ Instant wake: ${nf?'<b class="ok">ready on '+nf+' of '+ds.length+' phone'+(ds.length>1?'s':'')+'</b> — a quiet phone can be pulled back in seconds':'<b class="warn">not set up yet</b> (needs the FCM step)'}. <button data-wakeall="1">⚡ Wake all</button></p>`;
   return `<div class="card"><h2>📱 Your phones</h2>
     <p class="sub">${ds.length} connected · <b class="ok">${active} active now</b>${quiet.length?' · <b class="bad">'+quiet.length+' quiet</b>':''}. Reinstalling the app keeps the same phone (no duplicate). A phone you remove by mistake comes back below.</p>
+    ${verLine}${wakeLine}
     <div class="chips">${upd}${tidy}</div></div>`;
 }
 function pgPhones(){
@@ -715,6 +721,8 @@ async function click1(b,D){
     if(D.ren){ const n=prompt('New name for this phone'); if(n){ await api('/owner/set',{id:D.ren,name:n}); load(); } return; }
     if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); REMOVED=null; load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
     if(D.updall){ const r=await api('/owner/updateall',{}); toast(r.queued?('Update sent to '+r.queued+' phone'+(r.queued>1?'s':'')+' — they install it within a minute or two'):'All phones are already on the latest version'); return; }
+    if(D.wake){ const r=await api('/owner/wake',{id:D.wake}); toast(r.push?(r.woke?'⚡ Woke the phone — it checks in within a few seconds':'This phone has not sent its wake token yet (update the app)'):'Instant wake is not set up yet — the phone will pick this up on its next check-in'); return; }
+    if(D.wakeall){ const r=await api('/owner/wake',{all:true}); toast(r.push?('⚡ Woke '+r.woke+' of '+r.of+' phones'):'Instant wake is not set up yet (needs the FCM step)'); return; }
     if(D.updone){ await api('/owner/cmd',{id:D.updone,cmd:'update'}); toast('Update sent — the phone installs it within a minute or two'); return; }
     if(D.tidystale){ if(ST.tidy){ ST.tidy=false; const now=Date.now(); const quiet=ST.devs.filter(d=>now-d.seen>2*86400e3); for(const d of quiet) await api('/owner/remove',{id:d.id}); REMOVED=null; load(); toast('Removed '+quiet.length+' quiet phone'+(quiet.length>1?'s':'')+' — bring any back from Removed phones'); } else { ST.tidy=true; draw(); setTimeout(()=>{ if(ST.tidy){ ST.tidy=false; draw(); } },4000); } return; }
     if(D.restore){ await api('/owner/restore',{id:D.restore}); REMOVED=null; load(); removedLoad(); return; }
