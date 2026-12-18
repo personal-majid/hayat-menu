@@ -162,7 +162,8 @@ function pgPhotos(){
   const lastSeen=PH.seenAt||0;   // photos arrived since you last opened this day = new
   let h=`<div class="card"><b>📄 Bill photos · ${esc(ST.day)}</b>
     <div class="sub">Camera bills + vendor bills from WhatsApp (on by default for the cashier phone). Kept ${PH.keep||30} days. Tap a photo to see it big and <b>sync it to spends</b>.</div>
-    <div class="chips" style="margin-top:6px">${[['','All ('+(nCam+nWa)+')'],['cam','📷 Camera ('+nCam+')'],['wa','📱 WhatsApp ('+nWa+')']].map(s=>`<button data-phsrc="${s[0]}" class="${(PH.src||'')===s[0]?'on':''}">${s[1]}</button>`).join('')}</div></div>`;
+    <div class="chips" style="margin-top:6px">${[['','All ('+(nCam+nWa)+')'],['cam','📷 Camera ('+nCam+')'],['wa','📱 WhatsApp ('+nWa+')']].map(s=>`<button data-phsrc="${s[0]}" class="${(PH.src||'')===s[0]?'on':''}">${s[1]}</button>`).join('')}</div>
+    <div style="margin-top:8px"><button data-phpull="1" class="pri">📷 Pull bill photos now</button>${PH.pull?`<div class="sub" style="margin-top:4px">${esc(PH.pull)}</div>`:''}</div></div>`;
   if(!ST.devs.some(d=>d.hb&&d.hb.cash)) h+=`<div class="card sub">No phone has the <b>Hayat Cashier</b> app yet. Install it on the cashier phone from <a href="apk.html">apk.html</a> (the second download).</div>`;
   else if(!nWa) h+=`<div class="card sub">💡 WhatsApp vendor bills show here automatically (on by default). None for this day yet — older ones backfill onto their own dates.</div>`;
   if(!L.length) return h+'<div class="empty">No photos this day. <span class="sub">Older bills backfill onto their own dates — use ‹ › to look back.</span></div>';
@@ -758,6 +759,11 @@ async function click1(b,D){
     if(D.rtype){ const i=$('rtype'), v=i?i.value:''; if(i) i.value=''; ST.typing=false; if(v) await robotDo('type',v); return; }
     if(D.phopen){ PH.open=D.phopen; draw(); return; }
     if('phsrc' in D){ PH.src=D.phsrc; draw(); return; }
+    if(D.phpull){ const ph=ST.devs.filter(d=>!d.del&&(d.role==='cashier'||(d.hb&&d.hb.cash))); if(!ph.length){ PH.pull='No cashier phone connected yet.'; draw(); return; }
+      PH.pull='Asking '+ph.length+' phone'+(ph.length>1?'s':'')+' to upload now…'; draw();
+      for(const d of ph){ try{ await api('/owner/cmd',{id:d.id,cmd:'photos'}); await api('/owner/wake',{id:d.id}); }catch(e){} }
+      PH.pull='Asked. New bills appear in a few seconds if the phone is awake and on the latest app — this view refreshes.'; draw();
+      setTimeout(()=>{ PH.day=null; phLoad(); },7000); return; }
     if(D.phclose){ PH.open=null; setTimeout(draw,300); return; }
     if(D.wabills){ const d=ST.devs.find(x=>x.id===D.wabills); const on=!(d.cfg&&d.cfg.wabills===0); await api('/owner/set',{id:D.wabills,wabills:on?0:1}); load(); return; }
     if(D.rfull!=null){ ST.rfull=D.rfull==='1'; ST.asheet=false; draw(); return; }

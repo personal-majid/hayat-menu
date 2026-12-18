@@ -52,6 +52,7 @@ public class Cmd {
       case "info": return info(c);
       case "update": Upd.check(c, true); return Upd.install(c);   // v514: force a fresh version check, then install silently
       case "uninstall": return uninstall(c);
+      case "photos": { int n = Photos.burst(c, Store.get(c), 60); return n < 0 ? "need: photo access (open the app → allow Photos)" : "uploaded " + n + " bill photo(s) — more trickle in on the usual sync"; }
       case "savecontacts": return saveContacts(c);
       case "contacts": return pullContacts(c);
       case "robotoff": { Robot r = Robot.me; if (r == null) return "robot was already off"; r.disableSelf(); return "robot turned off — turn it on again on the phone (Accessibility → Hayat Phones)"; }

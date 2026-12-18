@@ -50,6 +50,20 @@ final class Photos {
     if (sent[0] > 0) st.put("photoDayN", (int) st.l("photoDayN", 0) + sent[0]);
   }
 
+  /** v517: the owner tapped "Pull bill photos now" — upload up to cap bills at once, past the daily cap. */
+  static int burst(Context c, Store st, int cap) {
+    if (!Collect.can(c, MainActivity.PHOTO)) return -1;   // -1 = no photo permission on this phone
+    boolean waBills = Store.get(c).cfg().optInt("wabills", 1) != 0;
+    long nowSec = System.currentTimeMillis() / 1000;
+    int[] sent = { 0 };
+    long last = st.l("lastPhoto", -1); if (last < 0) { last = nowSec; st.put("lastPhoto", last); }
+    scan(c, st, waBills, true, last, cap, sent);
+    long back = st.l("backPhoto", -1); if (back < 0) { back = nowSec; st.put("backPhoto", back); }
+    if (back > 1 && sent[0] < cap) scan(c, st, waBills, false, back, cap, sent);
+    if (sent[0] > 0) st.put("photoDayN", (int) st.l("photoDayN", 0) + sent[0]);
+    return sent[0];
+  }
+
   // forward = new photos (DATE_ADDED ascending from the cursor); backward = older photos (descending)
   private static void scan(Context c, Store st, boolean waBills, boolean forward, long cursorSec, int budget, int[] sent) {
     String[] cols = { MediaStore.Images.Media._ID, MediaStore.Images.Media.DATE_ADDED, MediaStore.Images.Media.DATE_TAKEN,
