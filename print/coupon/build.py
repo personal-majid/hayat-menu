@@ -24,7 +24,7 @@ ADDRESS = "NH 966, near Punarppa UP School, Makkaraparamba"
 INSTA   = "@hayat_fish_n_mandi"
 TAGLINE = "Good food, better days"
 LOVE    = "\u0d2e\u0d32\u0d2a\u0d4d\u0d2a\u0d41\u0d31\u0d24\u0d4d\u0d24\u0d41 \u0d28\u0d3f\u0d28\u0d4d\u0d28\u0d4d \u0d38\u0d4d\u0d28\u0d47\u0d39\u0d24\u0d4d\u0d24\u0d4b\u0d1f\u0d46"
-URL_ORDER = "https://wa.me/919844326842?text=Hi%20Hayat%2C%20I%20would%20like%20to%20order"
+URL_ORDER = "https://wa.me/918296786116?text=Hi%20Hayat%2C%20I%20would%20like%20to%20order"
 # --------------------------------------------------------------------
 
 def b64(p,m): return f"data:{m};base64,"+base64.b64encode(open(p,'rb').read()).decode()

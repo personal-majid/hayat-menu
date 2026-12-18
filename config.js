@@ -313,7 +313,7 @@ window.CONFIG = {
 
   /* ---- 4c. CELEBRATE WITH HAYAT ----------------------------- */
   celebrate: {
-    number: "919844326842",
+    number: "918296786116",
     occasions: [
       { icon:"🎂", title:"Birthday parties",  line:"Cake table, decorated platter, the crew singing" },
       { icon:"🎓", title:"College reunions",  line:"Batch meetups and farewells, one long table" },

@@ -10,7 +10,7 @@ MAN_W = 55.8      # width of the mandi photo, mm             (calibrated)
 SEA_H = 56.5      # height of the From the Sea panel, mm   (calibrated)
 ALF_W = 60.0      # width of the alfaham photo, mm         (calibrated)
 URL_MENU   = "https://personal-majid.github.io/hayat-menu/"
-URL_ORDER  = "https://wa.me/919844326842?text=Hi%20Hayat%2C%20I%20would%20like%20to%20order"
+URL_ORDER  = "https://wa.me/918296786116?text=Hi%20Hayat%2C%20I%20would%20like%20to%20order"
 URL_PORTAL = "https://personal-majid.github.io/hayat-menu/"   # the customer portal
 URL_REVIEW = "https://personal-majid.github.io/hayat-menu/#/review"
 URL_INSTA  = "https://instagram.com/hayat_fish_n_mandi"
