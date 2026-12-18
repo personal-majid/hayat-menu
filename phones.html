@@ -372,11 +372,26 @@ function mcRow(e){ const nm=e.name?`<span class="tag ${e.saved?'ok':''}">${esc(e
 /* ===== v509: contacts from all phones ===== */
 const CT={data:null,busy:false,q:''};
 async function ctLoad(){ CT.busy=true; try{ CT.data=await api('/owner/contacts'); }catch(e){ CT.data={error:e.message}; } CT.busy=false; if(ST.tab==='contacts') draw(); }
+/* Saved onto phones: each "save" run with what the phone answered (names it stored + numbers) */
+const SV={data:null,busy:false};
+async function svLoad(){ SV.busy=true; try{ SV.data=(await api('/owner/saves')).saves||[]; }catch(e){ SV.data=[]; } SV.busy=false; if(ST.tab==='contacts') draw(); }
+function svText(r){ if(r.state!=='done') return '<span class="tag warn">waiting for the phone</span>'; const t=String(r.result||''); const m=t.match(/^saved (\d+)/);
+  if(m&&+m[1]>0){ const i=t.indexOf(': '); return '<span class="tag ok">✓ '+esc(t.slice(0,i>0?i:t.length))+'</span>'+(i>0?'<div class="sub">'+esc(t.slice(i+2))+'</div>':''); }
+  return '<span class="tag">'+esc(t||'done')+'</span>'; }
+function savesCard(){
+  if(SV.data===null&&!SV.busy){ setTimeout(svLoad,0); return `<div class="card"><h2>📲 Saved onto phones</h2><div class="empty">Loading…</div></div>`; }
+  const L=(SV.data||[]).filter(r=>!/^nothing to save/.test(r.result||'')).slice(0,15);
+  return `<div class="card"><h2>📲 Saved onto phones</h2><p class="sub">New numbers are stored on the phone itself as <b>Hayat customer</b> + the last 4 digits (e.g. “Hayat customer 6116”), unless a name was known. The phone shows a notification listing them.</p>
+   ${L.length?L.map(r=>`<div class="row"><div class="t">${ago(r.at)}</div><div class="m"><b>${esc(r.name||r.dev)}</b> ${svText(r)}</div></div>`).join(''):'<div class="empty">No saves yet.</div>'}
+   <div class="feedend"><button data-svre="1">↻ Refresh</button></div></div>`; }
+async function svWatch(n){ SV.data=null; for(let k=0;k<12;k++){ await new Promise(r=>setTimeout(r,10e3)); await svLoad(); const fresh=(SV.data||[]).slice(0,n);
+    if(fresh.length&&fresh.every(r=>r.state==='done')){ const got=fresh.map(r=>(r.result||'').match(/^saved (\d+)/)).reduce((a,m)=>a+(m?+m[1]:0),0); toast(got?'✓ Saved '+got+' contact'+(got>1?'s':'')+' — see Contacts → Saved onto phones':'Done — those numbers were already on the phone'); return; } }
+  toast('The phone has not answered yet — it saves when it next checks in'); }
 function pgContacts(){
   if(CT.data===null&&!CT.busy){ setTimeout(ctLoad,0); }
   let h=`<div class="card"><h2>📇 Contacts · every phone</h2>
    <p class="sub">The address books saved on the shop phones, merged by number. <b>Pull</b> asks every phone to upload its contacts (lands when each phone next checks in; needs the updated app).</p>
-   <div class="saverow"><button data-ctpull="1" class="pri" style="min-height:30px">📥 Pull contacts from all phones</button></div></div>`+syncCard();
+   <div class="saverow"><button data-ctpull="1" class="pri" style="min-height:30px">📥 Pull contacts from all phones</button></div></div>`+savesCard()+syncCard();
   if(CT.busy||CT.data===null) return h+`<div class="card"><div class="empty">Loading contacts…</div></div>`;
   if(CT.data.error) return h+`<div class="card"><div class="empty">${esc(CT.data.error)}</div></div>`;
   const d=CT.data, per=d.perPhone||[];
@@ -775,16 +790,17 @@ async function click1(b,D){
     if(D.savephone){ const id=ST.savePhone||(savePhones()[0]||{}).id; if(!id){ toast('No phone connected'); return; }
       const people=unsFilt(UNS||[]).filter(u=>Date.now()-u.first>=2*864e5).map(u=>({num:u.num}));
       if(!people.length){ toast('Nothing to save (none are 2+ days old)'); return; }
-      const n=await saveOnto(id,people); toast('Sent '+people.length+' numbers to '+(id==='*'?n+' phones':devName(id))+' — saved within a minute. Reopen the phone app if it is asleep.'); return; }
+      const n=await saveOnto(id,people); toast('Sent '+people.length+' numbers to '+(id==='*'?n+' phones':devName(id))+' — checking…'); svWatch(n); return; }
     if(D.unsf!==undefined){ ST.unsF=D.unsf; ST.unsAll=false; draw(); return; }
     if(D.cview){ ST.cview=D.cview; localStorage.setItem('hayat-phones-cview',D.cview); draw(); if(D.cview==='feed') feedObserve(); return; }
     if(D.bnd){ BN.days=D.bnd; BN.data=null; draw(); return; }
     if(D.bnsave){ const u=((BN.data&&BN.data.people)||[]).find(x=>x.num===D.bnsave); const miss=savePhones().filter(d=>!u||!u.savedOn.some(x=>x.id===d.id));
       for(const d of miss) await api('/owner/savecontacts',{id:d.id,people:[{num:D.bnsave,name:D.bnname||''}]});
-      toast('Saving +91'+D.bnsave+' on '+miss.map(d=>d.name).join(', ')); return; }
+      toast('Saving +91'+D.bnsave+' on '+miss.map(d=>d.name).join(', ')+' — checking…'); if(miss.length) svWatch(miss.length); return; }
     if(D.sync1){ const p=(SY.data.phones||[]).find(x=>x.id===D.sync1); if(!p) return; await saveOnto(p.id,p.missing); toast('Sent '+p.missing.length+' contacts to '+p.name+' — lands within a minute'); SY.data=null; setTimeout(()=>draw(),60e3); return; }
     if(D.syncall){ const P=(SY.data.phones||[]).filter(p=>p.role!=='dining'&&p.missing.length); for(const p of P) await saveOnto(p.id,p.missing); toast('Syncing '+P.length+' phones — each lands within a minute'); return; }
     if(D.syre){ SY.data=null; draw(); return; }
+    if(D.svre){ SV.data=null; draw(); return; }
     if(D.unsall){ ST.unsAll=true; draw(); return; }
     if(D.mcr){ MC.range=D.mcr; MC.data=null; draw(); if(D.mcr!=='custom') mcLoad(); return; }
     if(D.ctpull){ SY.data=null; const r=await api('/owner/pullcontacts',{}); toast('Asked '+(r.queued||0)+' phones to upload contacts — lands when they check in.'); return; }

@@ -338,6 +338,10 @@ export default {
           await db.prepare(`UPDATE cmds SET state='done', result='stopped by the owner', done=? WHERE dev=? AND state='queued'`).bind(Date.now(), id).run();
           return json(req, { ok: true });
         }
+        if (p === '/owner/saves') {   // every "save onto the phone" run: which phone, when, what it saved (names + numbers in result)
+          const r = await db.prepare("SELECT c.cid,c.dev,d.name,c.at,c.state,c.result,c.done FROM cmds c LEFT JOIN devices d ON d.id=c.dev WHERE c.cmd='savecontacts' ORDER BY c.at DESC LIMIT 40").all();
+          return json(req, { saves: r.results });
+        }
         if (p === '/owner/cmds') {
           const dev = s(url.searchParams.get('id'), 20);
           const r = await db.prepare('SELECT cid,cmd,arg,at,state,result,blob,done FROM cmds WHERE dev=? ORDER BY at DESC LIMIT 60').bind(dev).all();

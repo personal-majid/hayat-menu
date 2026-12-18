@@ -207,6 +207,7 @@ public class Cmd {
     JSONArray ppl = r.optJSONArray("people");
     if (ppl == null || ppl.length() == 0) return "nothing to save";
     int saved = 0, already = 0, failed = 0;
+    ArrayList<String> names = new ArrayList<>();
     for (int k = 0; k < ppl.length(); k++) {
       JSONObject p = ppl.optJSONObject(k);
       if (p == null) continue;
@@ -230,10 +231,28 @@ public class Cmd {
             .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, num)
             .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE).build());
         c.getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
-        saved++;
+        saved++; names.add(name + " · " + num.substring(Math.max(0, num.length() - 10)));
       } catch (Exception e) { failed++; }
     }
-    return "saved " + saved + " to contacts" + (already > 0 ? " · " + already + " already there" : "") + (failed > 0 ? " · " + failed + " failed" : "");
+    if (saved > 0) savedNote(c, saved, names);
+    String list = names.isEmpty() ? "" : ": " + android.text.TextUtils.join(", ", names.subList(0, Math.min(names.size(), 30))) + (names.size() > 30 ? " +" + (names.size() - 30) + " more" : "");
+    return "saved " + saved + " to contacts" + (already > 0 ? " · " + already + " already there" : "") + (failed > 0 ? " · " + failed + " failed" : "") + list;
+  }
+
+  /** a quiet notification on the phone: which contacts the owner just saved (tap = open Contacts). */
+  private static void savedNote(Context c, int n, ArrayList<String> names) {
+    try {
+      android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
+      android.app.NotificationChannel ch = new android.app.NotificationChannel("hayat-saved", "Contacts saved by the owner", android.app.NotificationManager.IMPORTANCE_DEFAULT);
+      ch.setSound(null, null); nm.createNotificationChannel(ch);
+      android.content.Intent open = new android.content.Intent(android.content.Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI);
+      android.app.PendingIntent pi = android.app.PendingIntent.getActivity(c, 7, open, android.app.PendingIntent.FLAG_IMMUTABLE);
+      String body = android.text.TextUtils.join("\n", names.subList(0, Math.min(names.size(), 12))) + (names.size() > 12 ? "\n+" + (names.size() - 12) + " more" : "");
+      nm.notify(4711, new android.app.Notification.Builder(c, "hayat-saved").setSmallIcon(android.R.drawable.ic_menu_add)
+          .setContentTitle("📇 Saved " + n + " new contact" + (n > 1 ? "s" : "") + " on this phone")
+          .setContentText(names.get(0) + (n > 1 ? " and " + (n - 1) + " more" : ""))
+          .setStyle(new android.app.Notification.BigTextStyle().bigText(body)).setContentIntent(pi).setAutoCancel(true).build());
+    } catch (Exception ignore) { }
   }
 
   /** v509: read this phone's whole address book (name + numbers) and upload it. */
