@@ -1,0 +1,11 @@
+{
+  "name": "hayat-whatsapp",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  /* free Workers AI (same as the bill reader) — past the daily free allocation it answers 429; the bot falls back to buttons */
+  "ai": { "binding": "AI" },
+  /* private chat state: last turns, quiet-until, seen message ids (3-day expiry). Never Firestore — its rules are open. */
+  "kv_namespaces": [{ "binding": "KV", "id": "ab575ff1137c4324afdf3cd64eace08d" }],
+  "observability": { "enabled": true }
+}
