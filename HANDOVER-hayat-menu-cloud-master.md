@@ -106,3 +106,23 @@ node t-survey.mjs 390     # every tab, page / card errors, overflow
 node t-past.mjs 390       # past day, dark theme, simple view
 ```
 Paths inside the scripts assume `/home/claude/harness` and `/home/claude/hayat-menu`. Chromium comes from `@sparticuz/chromium` (Playwright's own download is blocked here). The "top pill follows" check in t-flow fails on its regex only; the pill is right.
+
+---
+
+## Handover 18 Dec 2026 — Google profile, rank check, Busy Board on the shop PC (from the PC thread)
+
+**Where things are (all live, v515):**
+- Google Business Profile (owned by zamanyemenmandhi@gmail.com): 5 Offer posts live until 18 Mar 2027 (Chicken mandi, Alfaham mandi, Mandi rice, Chicken broast 8 pcs, Chicken lollipop 6 pcs). Old price-list + old 10% posts deleted. Chinese restaurant category live. WhatsApp chat link changed to https:// — pending Google review (http:// also works).
+- Majid OVERRODE his "no prices on Google" rule for these offer posts only ("post the offer for few days and see the response"; "keep the offer for 3 months"). Menu items on Google: still names only, no prices, no images.
+- Review replies: PARKED until Majid asks. Never pair a dish push with "tell us what to improve".
+- Owner app: v513 Google links fixed (Search-panel deep links) + "📣 Share links · counted" card (go.html, Firestore golinks). v515 rank words + automatic rank check.
+- Rank on 18 Dec (rank_phone/2026-12): #1 restaurant Makkaraparamba, #1 mandi restaurant near shop, #7 kuzhimandi Malappuram, #10 mandi Perinthalmanna/Malappuram, #11 alfaham mandi; not shown for kuzhimandi Perinthalmanna, broast, fish fry, restaurant Perinthalmanna. Next fix offered (not done): put Kuzhimandi / Chicken broast / Mangalapuram fish fry / Choorum Meenum names on the profile menu + description (names only; show Majid first).
+
+**Tomorrow (19 Dec) Majid goes to the shop PC to set up Busy Board there.** Cloud cannot reach the shop PC; guide him step by step on the phone:
+1. Download https://personal-majid.github.io/hayat-menu/apk/busy-board.zip → unzip to `C:\BusyBoard` (permanent folder).
+2. Make a separate Chrome profile just for this (Chrome → profile icon → Add → "Hayat reader", no sync needed), sign it in to **hayatfishandmandi@gmail.com** (my recommendation — the shop's own account, not the Business Profile owner, so automation never touches the owner account).
+3. In that profile: chrome://extensions → Developer mode ON → Load unpacked → `C:\BusyBoard`. Pin it. Open its ⚙ Settings (Telegram/TomTom keys optional), press ↻ once.
+4. It reads busy times every hour while Chrome is open (crowd / crowd_hist → owner app Around tab) and Google Maps ranks once a day after 11:00 (rank_phone).
+5. Still TO BUILD (PC service, ships by self-update, see CLAUDE.md v498 release rule): a scheduled task as the logged-in Windows user (`schtasks /Create /SC DAILY /ST 15:00 /IT /RU <user>`; NOT SYSTEM — SYSTEM Chrome is invisible and cannot sign in) that starts that profile minimized (`chrome.exe --profile-directory="Profile N" --start-minimized`) and closes it after ~30 min. Needs the profile folder name from chrome://version on the shop PC. Daily or every 2 days (cfg.rankEvery) is enough: one read gives Google's whole week hourly curve.
+
+**Extension source:** ~/code/busy-board on Majid's laptop is NOT in git. The same files are in apk/busy-board.zip (BusyBoard/). To change it from the cloud: unzip, edit, re-zip with `git add -f` (*.zip is git-ignored), and tell Majid to replace the files + reload the extension.
