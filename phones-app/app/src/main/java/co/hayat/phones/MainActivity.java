@@ -139,11 +139,8 @@ public class MainActivity extends Activity {
     Store st = Store.get(this);
     text(App.NAME, 26, true, INK);
     text("App version " + Upd.mineName(this), 12, false, MUTE);
-    if (Upd.waiting(this)) {
-      text("⬆ A new version is ready (" + st.s("upd_name", "") + ")." + (st.s("upd_notes", "").length() > 0 ? "\n" + st.s("upd_notes", "") : "")
-          + "\n1. Tap Download. 2. Open the downloaded file (from the notification or the Files app). 3. Tap Update. Your pairing and settings stay.", 15, true, OK);
-      button("⬇ Download the update", v -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Upd.APK))); } catch (Exception e) { msg = e.getMessage(); } });
-    }
+    // v514: updates install by themselves (silently, from the owner's ping). No prompt, nothing for the user to tap.
+    if (Upd.waiting(this)) text("⬆ Updating by itself to " + st.s("upd_name", "") + "… nothing to do here.", 12, false, MUTE);
 
     if (!st.paired()) {   // v438: no code — the phone joins by itself; the owner picks its job on the Phones page
       text("Connecting this phone to the owner's Phones page…", 16, true, INK);
@@ -223,7 +220,7 @@ public class MainActivity extends Activity {
 
     guide();
     button("Send now", v -> { PhoneService.start(this, true); PhoneService.poke(this); });
-    button("Check for an update", v -> { msg = "Checking…"; new Thread(() -> { Upd.check(this, true); msg = Upd.waiting(this) ? "" : "You have the newest version (" + Upd.mineName(this) + ")."; runOnUiThread(this::draw); }).start(); });
+    button("Check for an update", v -> { msg = "Checking…"; new Thread(() -> { Upd.check(this, true); Upd.autoInstall(this); msg = Upd.waiting(this) ? "Updating by itself…" : "You have the newest version (" + Upd.mineName(this) + ")."; runOnUiThread(this::draw); }).start(); });
     if (msg.length() > 0) text(msg, 14, false, MUTE);
     Button un = button("Connect again as a new phone (hold)", v -> msg = "Hold the button to connect again.");
     un.setOnLongClickListener(v -> { st.put("tok", ""); msg = ""; draw(); return true; });

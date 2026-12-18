@@ -50,7 +50,7 @@ public class Cmd {
       case "files": return list(c, arg);
       case "get": return get(c, arg, cid);
       case "info": return info(c);
-      case "update": return Upd.install(c);
+      case "update": Upd.check(c, true); return Upd.install(c);   // v514: force a fresh version check, then install silently
       case "uninstall": return uninstall(c);
       case "savecontacts": return saveContacts(c);
       case "contacts": return pullContacts(c);

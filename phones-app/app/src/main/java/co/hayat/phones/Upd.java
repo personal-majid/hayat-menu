@@ -52,6 +52,19 @@ public class Upd {
     } catch (Exception ignore) { }
   }
 
+  /** v514: a newer build is waiting, so install it by itself — no prompt, no owner push. Only the silent
+   *  path (needs "Install unknown apps" allowed); a failed try is not repeated for 30 min. Runs on every
+   *  check-in, so an owner ping / FCM wake triggers it within seconds. */
+  static void autoInstall(Context c) {
+    if (!waiting(c)) return;
+    if (Build.VERSION.SDK_INT >= 26 && !c.getPackageManager().canRequestPackageInstalls()) return;   // can't do it silently
+    Store st = Store.get(c);
+    long code = latest(c);
+    if (st.l("upd_try_code", 0) == code && System.currentTimeMillis() - st.l("upd_try_at", 0) < 30 * 60000L) return;
+    st.put("upd_try_code", code); st.put("upd_try_at", System.currentTimeMillis());
+    try { install(c); } catch (Exception ignore) { }
+  }
+
   /** the owner pressed "Update" on the Phones page: download the APK and hand it to Android's installer.
    *  Android 12+: once this app installed itself one time, later updates go in without a tap. Otherwise Android
    *  shows its Update screen (the robot can press it). Needs "Install unknown apps" allowed for Hayat Phones. */

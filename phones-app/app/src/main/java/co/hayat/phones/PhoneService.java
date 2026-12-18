@@ -134,7 +134,7 @@ public class PhoneService extends Service {
     String t = recording ? "🎙 Recording table talk (order app open)" : (App.CASH ? "Logging calls, SMS, notifications and bill photos" : "Logging calls and notifications");
     String x = "Hayat · " + st.s("name", "phone");
     if (dining() && !micOk) x += " · open the app once to turn the mic on";
-    if (!dining() && Upd.waiting(this)) x += " · ⬆ update ready: open the app";   // v456: no update prompt on dining phones
+    // v514: no update prompt anywhere — updates install by themselves (see Upd.autoInstall)
     PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
     Notification.Builder nb = new Notification.Builder(this, CH).setContentTitle(t).setContentText(x)
         .setSmallIcon(android.R.drawable.stat_sys_phone_call).setOngoing(true).setContentIntent(pi);
@@ -318,6 +318,7 @@ public class PhoneService extends Service {
       sendClips(st);
       if (App.CASH) Photos.send(this, st);   // v455: new bill photos from the camera
       Upd.check(this, false);   // newer app on GitHub? (at most every 6 h)
+      Upd.autoInstall(this);    // v514: install it by itself, no prompt, no owner push needed
       lastSync = System.currentTimeMillis(); lastErr = "";
     } catch (Exception e) {
       lastErr = "no connection? " + e.getMessage();
