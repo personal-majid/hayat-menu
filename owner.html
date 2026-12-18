@@ -991,7 +991,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v525';
+const BOARD='v526';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3522,7 +3522,9 @@ function placesCard(N){
   const ai=a=>{ const i=CMP_AREAS.indexOf(a); return i<0?99:i; }, areas=[...new Set(L.map(x=>x.area||'Other'))].sort((a,b)=>ai(a)-ai(b)||a.localeCompare(b));
   const on=L.filter(x=>!x.off).length, kind=k=>({shop:' 🛒',spot:' 🚏'})[k]||'';
   const B=BBHL&&BBHL.list;
-  return `<div class="card wide" data-ck="placesCard"><h2>Places read <span class="n">${on} of ${L.length} on · Busy Board reads only the ones on</span></h2>
+  const mx=cmpMax();
+  return `<div class="card wide" data-ck="placesCard"><h2>Places read <span class="n">${on} on · max ${mx} · ${L.length} in the list</span></h2>
+    <div class="cparh"><small class="n">Most places Busy Board may read:</small>${[15,20].map(m=>`<button class="chip${mx===m?' on':''}" data-cmpmax="${m}">${m}</button>`).join('')}</div>
     ${areas.map(a=>{ const G=L.filter(x=>(x.area||'Other')===a), n=G.filter(x=>!x.off).length;
       return `<div class="cparea"><div class="cparh"><b>${esc(a)}</b> <small class="n">${n} of ${G.length}</small> <button class="chip" data-cmpa="${esc(a)}">${n?'all off':'all on'}</button></div>
         <div class="chips trchips">${G.map(x=>`<button class="chip${x.off?'':' on'}" data-cmpo="${esc(x.placeId)}">${esc(x.name)}${kind(x.kind)}</button>`).join('')}</div></div>`; }).join('')}
@@ -3679,8 +3681,10 @@ function bbSetupCard(){
 function aroundPage(){ const sec=(b,t)=>`<div class="pghead"><b>${b}</b><span>${t}</span></div>`;
   let W=[]; try{ W=weeksData(60).filter(w=>!w.part); }catch(e){ W=[]; }
   const C=SAFE(compPage,'compPage')(true), cTop=typeof C==='string'?C:C.now+C.est, cMore=typeof C==='string'?'':C.cmp+C.sg;
-  return `${sec('Busy Board','is the shop PC reading busyness?')}<div class="grid">${SAFE(bbSetupCard,'bbSetupCard')()}</div>${moreG('bbPlaces','Places Busy Board reads',(()=>{ const L=((COMPS&&COMPS.list)||[]); const n=L.length||(cmpPlaces()||[]).length; return n?(L.length?L.filter(x=>!x.off).length:n)+' of '+n+' on · tap to choose':'choose which places to read'; })(),SAFE(placesCard,'placesCard')({}),true)}<div class="grid">${cTop}</div>${sec('Past busyness','what Busy Board saved, by weekday and hour')}<div class="grid">${SAFE(crowdAll,'crowdAll')()}${SAFE(bbhCard,'bbhCard')()}</div>${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>${cMore?sec('Competitors over time','us vs them, crowd signals')+`<div class="grid">${cMore}</div>`:''}${typeof C==='string'?'':C.setup}`; }
-async function compSave(list){ COMPS={list}; render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','competitors'),{list,at:new Date().toISOString()}); }catch(e){ alert('Could not save: '+(e.code||e)); } }
+  return `${sec('Busy Board','is the shop PC reading busyness?')}<div class="grid">${SAFE(bbSetupCard,'bbSetupCard')()}</div>${moreG('bbPlaces','Places Busy Board reads',(()=>{ const L=((COMPS&&COMPS.list)||[]); const n=L.length||(cmpPlaces()||[]).length; return n?(L.length?L.filter(x=>!x.off).length:n)+' on (max '+cmpMax()+') · tap to choose':'choose which places to read'; })(),SAFE(placesCard,'placesCard')({}),true)}<div class="grid">${cTop}</div>${sec('Past busyness','what Busy Board saved, by weekday and hour')}<div class="grid">${SAFE(crowdAll,'crowdAll')()}${SAFE(bbhCard,'bbhCard')()}</div>${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>${cMore?sec('Competitors over time','us vs them, crowd signals')+`<div class="grid">${cMore}</div>`:''}${typeof C==='string'?'':C.setup}`; }
+/* v526: at most CMP_MAX places on (settings/competitors.max, 15 or 20; default 20). Busy Board 3.6 enforces the same cap. */
+const cmpMax=()=>{ const m=+(COMPS&&COMPS.max)||20; return Math.max(5,Math.min(40,m)); };
+async function compSave(list,max){ const m=max||cmpMax(); COMPS=Object.assign({},COMPS||{},{list,max:m}); render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','competitors'),{list,max:m,at:new Date().toISOString()},{merge:true}); }catch(e){ alert('Could not save: '+(e.code||e)); } }
 /* v400 GOOGLE & INSTAGRAM (Insights). Rank: gbiz_rank/{month} written once a day by the hayat-traffic Worker when its PLACES_KEY
    secret is set (place IDs only). Jobs: settings/gbiz_todo {done:{id:iso}, wk:{monday:{id:iso}}}. Reviews are typed by hand
    (settings/gbiz_log {w:{day:{n,r}}}) - reading them needs Google's Business Profile access, which Google must approve first. */
@@ -4031,9 +4035,17 @@ function compWire(){ if(TAB!=='comp'&&TAB!=='around') return;
   $$('button[data-cp10]').forEach(b=>b.onclick=()=>{ const id=b.dataset.cp10, all=cmpPlaces().filter(x=>(x.kind||'food')==='food'); let L=(CP10&&CP10.length?CP10:all.filter(x=>x.placeId!==HAYAT_PID).slice(0,9).map(x=>x.placeId)).slice(); L=L.includes(id)?L.filter(x=>x!==id):L.concat(id).slice(-9); CP10=L; try{ localStorage.setItem('hayat-cmp10',JSON.stringify(L)); }catch(e){} render(); });
   $$('button[data-cmps]').forEach(b=>b.onclick=()=>{ const id=b.dataset.cmps; CMP2.sel=CMP2.sel.includes(id)?CMP2.sel.filter(x=>x!==id):CMP2.sel.concat(id).slice(-4); try{ localStorage.setItem('hayat-comp',JSON.stringify(CMP2.sel)); }catch(e){} render(); });
   const known=()=>{ const N={}; Object.values(CMP2.data||{}).forEach(x=>Object.assign(N,x.n||{})); const L=((COMPS&&COMPS.list)||[]).length?COMPS.list.slice():(cmpPlaces()||[]).map(x=>Object.assign({},x)); Object.entries(N).forEach(([id,x])=>{ if(!L.find(y=>y.placeId===id)) L.push({placeId:id,name:x.name,area:x.area||'',kind:x.kind||'food'}); }); return L; };
-  $$('button[data-cmpo]').forEach(b=>b.onclick=()=>{ const id=b.dataset.cmpo, L=known().map(x=>x.placeId===id?Object.assign({},x,{off:!x.off}):x); compSave(L); });
+  $$('button[data-cmpo]').forEach(b=>b.onclick=()=>{ const id=b.dataset.cmpo, L0=known(), cur=L0.find(x=>x.placeId===id), on=L0.filter(x=>!x.off).length;
+    if(cur&&cur.off&&on>=cmpMax()){ toastR3('Already '+on+' places on (max '+cmpMax()+'). Switch one off first.'); return; }
+    compSave(L0.map(x=>x.placeId===id?Object.assign({},x,{off:!x.off}):x)); });
+  $$('button[data-cmpmax]').forEach(b=>b.onclick=()=>{ const m=+b.dataset.cmpmax, L=known(); let n=0;
+    /* lowering the cap: keep Hayat, then the first places in list order */
+    const L2=L.map(x=>x.off?x:(x.placeId===HAYAT_PID||++n<m?x:Object.assign({},x,{off:true})));
+    compSave(L2,m); });
   $$('button[data-cmpa]').forEach(b=>b.onclick=()=>{ const A=b.dataset.cmpa, L=known(), inA=x=>(x.area||'Other')===A, anyOn=L.some(x=>inA(x)&&!x.off);
-    compSave(L.map(x=>inA(x)&&x.placeId!==HAYAT_PID?Object.assign({},x,{off:anyOn}):x)); });
+    let free=cmpMax()-L.filter(x=>!x.off).length, skipped=0;
+    const L2=L.map(x=>{ if(!inA(x)||x.placeId===HAYAT_PID) return x; if(anyOn) return Object.assign({},x,{off:true}); if(!x.off) return x; if(free>0){ free--; const y=Object.assign({},x); delete y.off; return y; } skipped++; return x; });
+    if(skipped) toastR3(skipped+' not switched on: max '+cmpMax()+' places.'); compSave(L2); });
   const a=$('cmpAdd'); if(a) a.onclick=()=>{ const n=$('cmpN').value.trim(), pid=$('cmpP').value.trim(); if(!n||!/^ChIJ/.test(pid)) return alert('Name and a Google place id (starts ChIJ) are needed'); compSave(known().concat({placeId:pid,name:n,area:$('cmpA').value.trim(),kind:'food'})); }; }
 /* v311: ROAD SPEED + COLLECTOR HEALTH. The Cloudflare collector (cloudflare/traffic) writes route times into settings/trf_*
    (as the app does) and road speed into traffic_flow/{day} {s:{"HH:MM":{point:{sp,ff,tt,ftt,cf,cl}}}, pts}; settings/trf_health
