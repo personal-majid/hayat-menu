@@ -1,4 +1,4 @@
-"""Hayat Busy Chrome - keeps Chrome (with the Busy Board extension) open during shop hours.
+r"""Hayat Busy Chrome - keeps Chrome (with the Busy Board extension) open during shop hours.
 
 The Busy Board extension reads Google busyness and ranks by itself, but only while Chrome is open.
   chrome_busy.py run      (task "Hayat Busy Chrome", as the signed-in Windows user, every hour + at sign-in)
@@ -9,13 +9,25 @@ The Busy Board extension reads Google busyness and ranks by itself, but only whi
   chrome_busy.py status   -> prints what it would do.
 Chrome is never closed by this script. config.ini [busy] chrome = no turns it off.
 Nothing here touches VMENU or Firebase.
+
+Busy Board auto-update (v525): every run also reads apk/busy-board.json {v, sha256} from the site. When it is newer than the
+manifest.json in the extension folder (config.ini [busy] folder, else C:\BusyBoard\BusyBoard, else the first folder under
+C:\BusyBoard holding a Busy Board manifest), it downloads apk/busy-board.zip, checks the sha256 and that the zip's manifest
+says that version, and copies the files over the folder. The extension (3.5+) notices its files on disk are newer and
+reloads itself (chrome.runtime.reload re-reads an unpacked extension). config.ini [busy] update = no turns this off.
 """
 import base64
 import configparser
 import datetime as dt
+import hashlib
+import io
+import json
 import os
+import shutil
 import subprocess
 import sys
+import urllib.request
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -59,6 +71,94 @@ def log(msg):
         pass
 
 
+SITE = "https://personal-majid.github.io/hayat-menu/apk/"
+
+
+def cfg(key, default):
+    c = configparser.ConfigParser()
+    try:
+        c.read(HERE / "config.ini", encoding="utf-8")
+        return c.get("busy", key, fallback=default).strip()
+    except Exception:
+        return default
+
+
+def vtuple(v):
+    try:
+        return tuple(int(x) for x in str(v).strip().split("."))
+    except Exception:
+        return (0,)
+
+
+def bb_folder():
+    """the unpacked extension folder Chrome loads (the one with Busy Board's manifest.json), or None"""
+    def is_bb(d):
+        try:
+            return json.loads((d / "manifest.json").read_text(encoding="utf-8")).get("name") == "Busy Board"
+        except Exception:
+            return False
+    own = cfg("folder", "")
+    cands = [Path(own)] if own else []
+    cands += [Path(r"C:\BusyBoard\BusyBoard"), Path(r"C:\BusyBoard")]
+    for d in cands:
+        if is_bb(d):
+            return d
+    root = Path(r"C:\BusyBoard")
+    if root.exists():
+        for m in sorted(root.rglob("manifest.json"))[:20]:
+            if is_bb(m.parent):
+                return m.parent
+    return None
+
+
+def fetch(url, timeout=60):
+    req = urllib.request.Request(url + ("&" if "?" in url else "?") + "t=" + dt.datetime.now().strftime("%Y%m%d%H%M"),
+                                 headers={"User-Agent": "hayat-shop-pc", "Cache-Control": "no-cache"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def bb_update(folder=None, get=fetch):
+    """bring the Busy Board files up to the version the site offers. Returns a short text for the log."""
+    if cfg("update", "yes").lower() in ("no", "off", "0", "false"):
+        return "busy board update: off in config.ini"
+    d = folder or bb_folder()
+    if not d:
+        return "busy board update: extension folder not found (unzip it to C:\\BusyBoard)"
+    try:
+        have = json.loads((d / "manifest.json").read_text(encoding="utf-8")).get("version", "0")
+        info = json.loads(get(SITE + "busy-board.json").decode("utf-8"))
+        want = str(info.get("v", "0"))
+        if vtuple(want) <= vtuple(have):
+            return f"busy board {have} is up to date"
+        blob = get(SITE + "busy-board.zip", 120)
+        if hashlib.sha256(blob).hexdigest() != info.get("sha256"):
+            return f"busy board update {want}: zip does not match its checksum (site still publishing?) - next hour"
+        z = zipfile.ZipFile(io.BytesIO(blob))
+        names = [n for n in z.namelist() if n.startswith("BusyBoard/") and not n.endswith("/")]
+        man = json.loads(z.read("BusyBoard/manifest.json").decode("utf-8"))
+        if man.get("name") != "Busy Board" or str(man.get("version")) != want:
+            return f"busy board update {want}: the zip holds {man.get('version')} - skipped"
+        tmp = d.parent / (d.name + ".new")
+        if tmp.exists():
+            shutil.rmtree(tmp, ignore_errors=True)
+        tmp.mkdir(parents=True)
+        for n in names:
+            out = tmp / n[len("BusyBoard/"):]
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(z.read(n))
+        for f in tmp.rglob("*"):          # copy over the live folder; manifest.json LAST so Chrome never sees a half update
+            if f.is_file() and f.name != "manifest.json":
+                t = d / f.relative_to(tmp)
+                t.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(f, t)
+        shutil.copyfile(tmp / "manifest.json", d / "manifest.json")
+        shutil.rmtree(tmp, ignore_errors=True)
+        return f"busy board updated {have} -> {want} in {d} (the extension reloads itself)"
+    except Exception as e:
+        return f"busy board update failed: {e}"[:200]
+
+
 def chrome_exe():
     c = []
     for env in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
@@ -95,6 +195,10 @@ def decide(now=None, running=None, exe="x", on=True):
 
 
 def run():
+    try:
+        log(bb_update())
+    except Exception as e:
+        log("busy board update error: " + str(e))
     exe = chrome_exe()
     go, why = decide(running=chrome_running(), exe=exe, on=enabled())
     log(why)
@@ -154,6 +258,9 @@ def main(argv):
         ok, txt = install()
         print(("ok " if ok else "FAIL ") + txt)
         return 0 if ok else 1
+    if cmd == "update":
+        print(bb_update())
+        return 0
     if cmd == "status":
         exe = chrome_exe()
         print("chrome:", exe, "| running:", chrome_running(), "| on:", enabled(), "|", decide(running=chrome_running(), exe=exe, on=enabled())[1])
