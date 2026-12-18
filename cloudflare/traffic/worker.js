@@ -24,7 +24,7 @@
      FIREBASE_PROJECT  h-menu (optional)
    Writes go through the Firestore REST API with the web key, which works because the live rules are open
    (Majid's choice). If the rules are ever made strict, this worker needs a service-account token instead. */
-import { tg, tgSend, TG_KINDS0, rs } from './telegram.js';
+import { tg, tgSend, tgPhoto, TG_KINDS0, rs } from './telegram.js';
 const TT = 'https://api.tomtom.com';
 const DEF_ROUTES = [{ n: 'Perinthalmanna → Malappuram', a: [10.9764, 76.2269], b: [11.0509, 76.0711] }, { n: 'Malappuram → Perinthalmanna', a: [11.0509, 76.0711], b: [10.9764, 76.2269] }];
 const DEF_POINTS = [{ id: 'shop', n: 'NH 966 at Hayat', p: [11.0065785, 76.1270507] }];
@@ -118,16 +118,17 @@ export async function tgCalls(env, fs){
 function spendTxt(L){ const tender = L.mode === 'split' ? `cash ${rs(L.cash || 0)} + GPay ${rs(L.gpay || 0)}` : (L.mode === 'gpay' ? 'GPay' : 'cash');
   const item = [L.q ? `${L.q}${L.unit ? ' ' + L.unit : ''}` : '', L.cat].filter(Boolean).join(' \u00b7 ');
   return `\u{1F4B8} Spend \u00b7 ${rs(L.amt)} \u00b7 ${L.vendor || '\u2014'}${item ? '\n' + item : ''}\n${tender}${L.by ? ' \u00b7 by ' + L.by : ''}`; }
-function payTxt(p){ const who = p.from ? ' \u00b7 from ' + p.from : (p.vpa ? ' \u00b7 ' + p.vpa : '');
+function payTxt(p){ const party = p.party || p.from || p.to || p.vpa || '';   // who: payee for money out, sender for money in (bank credits carry none)
+  const via = p.via ? ' \u00b7 ' + p.via : '';
   const how = p.src === 'both' ? '' : (p.src === 'sms' ? ' \u00b7 bank SMS' : p.app ? ' \u00b7 ' + String(p.app).split('.').pop() : '');
-  return p.dir === 'in' ? `\u{1F4B0} Received ${rs(p.amt)}${who}${how}` : `\u{1F4E4} Paid ${rs(p.amt)}${p.vpa ? ' \u00b7 ' + p.vpa : ''}${how}`; }
+  return p.dir === 'in' ? `\u{1F4B0} Received ${rs(p.amt)}${party ? ' \u00b7 from ' + party : ''}${via}${how}` : `\u{1F4E4} Paid ${rs(p.amt)}${party ? ' \u00b7 to ' + party : ''}${via}${how}`; }
 export async function tgFeed(env, fs, now){
   if(!env.TG_TOKEN) return { off: 'no token' };
   const cfg = (await fs.get('settings/telegram')) || {}; if(!cfg.chat || cfg.on === false) return { off: 'not connected' };
   const kinds = Object.assign({}, TG_KINDS0, cfg.kinds || {});
-  if(!kinds.spend && !kinds.payin && !kinds.payout && !kinds.pc) return { off: 'all off' };
+  if(!kinds.spend && !kinds.payin && !kinds.payout && !kinds.pc && !kinds.billpic) return { off: 'all off' };
   const day = slotOf(now).day, nowMs = now.getTime();
-  const st = (await fs.get('settings/tg_feed')) || {}; const ev = []; let dirty = false;
+  const st = (await fs.get('settings/tg_feed')) || {}; const ev = []; const pics = []; let dirty = false;
   /* cashier spends (cash_exp/{business day}.lines) */
   if(kinds.spend){ try{
     const doc = (await fs.get('cash_exp/' + day)) || {}, lines = doc.lines || [];
@@ -142,6 +143,14 @@ export async function tgFeed(env, fs, now){
     for(const k in sent) if(nowMs - sent[k] > 30 * 60e3){ delete sent[k]; dirty = true; }
     st.paySent = sent; st.payInit = 1;
   }catch(e){ st.payErr = String(e.message || e).slice(0, 80); dirty = true; } }
+  /* v520: bill photos from the cashier phone (camera + WhatsApp vendor bills), posted with the phone they came from.
+     First run = a silent baseline (set the cursor, send nothing) so old bills do not flood. picsSince only returns
+     photos captured in the last ~36 h, so a big backfill of months-old bills never pings Telegram. */
+  if(kinds.billpic && env.PHONESPAY){ try{
+    const first = !st.picInit;
+    if(first){ st.picSince = nowMs; st.picInit = 1; dirty = true; }   // baseline: only bills that arrive from now on
+    else { const res = await env.PHONESPAY.picsSince(st.picSince || nowMs); for(const pic of (res.pics || [])){ pics.push(pic); } if(res.maxGot && res.maxGot > (st.picSince || 0)){ st.picSince = res.maxGot; dirty = true; } }
+  }catch(e){ st.picErr = String(e.message || e).slice(0, 80); dirty = true; } }
   /* v498: shop PC watchdog (vm_meta/health) — one alert per incident so Majid can watch the shop PC from away.
      Silence is held back during the shut hours (01:00-10:30 IST), when the PC may be off on purpose. */
   if(kinds.pc){ try{
@@ -167,8 +176,16 @@ export async function tgFeed(env, fs, now){
   }catch(e){ st.pcErr = String(e.message || e).slice(0, 80); } }
   let sent = 0;
   for(const m of ev){ const r = await tgSend(env.TG_TOKEN, cfg.chat, m); if(r === 'ok') sent++; else if(r === 'retry') break; }
+  /* bill photos: fetch each image from the phones Worker and post it with a caption naming the phone */
+  let picsSent = 0;
+  for(const pic of pics){ try{
+    const buf = await env.PHONESPAY.picBytes(pic.dev, pic.id); if(!buf) continue;
+    const t = new Date(pic.at + 5.5 * 3600e3), hh = t.getUTCHours(), mm = String(t.getUTCMinutes()).padStart(2, '0'), ap = hh >= 12 ? 'pm' : 'am', h12 = hh % 12 || 12;
+    const cap = `\u{1F9FE} Bill \u00b7 ${pic.phone || 'phone'}${pic.src === 'wa' ? ' \u00b7 WhatsApp' : ''} \u00b7 ${h12}:${mm} ${ap}`;
+    const r = await tgPhoto(env.TG_TOKEN, cfg.chat, buf, cap); if(r === 'ok') picsSent++; else if(r === 'retry') break;
+  }catch(e){ st.picErr = String(e.message || e).slice(0, 80); dirty = true; } }
   if(dirty) await fs.patch('settings/tg_feed', st, null);
-  return { sent, ev: ev.length }; }
+  return { sent, ev: ev.length, pics: picsSent }; }
 /* v387 OUTLOOK. fc: TomTom's travel time for a FUTURE departure (departAt) at each clock hour 12:00-23:00 India time today,
    per route -> traffic_fc/{day} {at, day, r:{"0":{n, h:{"12":{t, free, hist}}}}} (about 24 requests a day). It is LOGGED so the
    owner app can score it against what the 15-minute log later recorded; it is shown only with that score.

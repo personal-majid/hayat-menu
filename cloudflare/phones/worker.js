@@ -415,12 +415,18 @@ export default {
             o.last = Math.max(o.last, r.at); e.last = Math.max(e.last, r.at); e.first = Math.min(e.first, r.at);
             if (r.saved) { e.savedOn[r.dev] = 1; if (r.name && !e.name) e.name = r.name; } };
           calls.forEach(c => add(c, 'call')); sms.forEach(m => add(m, 'sms'));
+          // v520: customers who PAID us, when the payment notification carries their number/UPI id (GPay/PhonePe "received from"). Bank SMS and BharatPe carry none, so this stays empty until the shop receives via GPay/PhonePe with notification access.
+          const payNotes = (await db.prepare('SELECT dev,app,title,text,at FROM notes WHERE at>=?').bind(from).all()).results;
+          for (const n of payNotes) { if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' \u00b7 ' + (n.text || '')); if (!pi || pi.dir !== 'in') continue;
+            const num = vpaMobile(pi.vpa, (n.title || '') + ' ' + (n.text || '')); if (!num) continue;
+            const e = map[num] || (map[num] = { num, name: pi.from || '', calls: 0, sms: 0, miss: 0, gpay: 0, last: 0, first: Infinity, on: {}, savedOn: {} });
+            e.gpay = (e.gpay || 0) + 1; if (pi.from && !e.name) e.name = pi.from; e.last = Math.max(e.last, n.at); e.first = Math.min(e.first, n.at); }
           const people = [];
           for (const e of Object.values(map)) {
             const b2 = inBook[e.num] || {}; for (const [d, nm] of Object.entries(b2)) { e.savedOn[d] = 1; if (!e.name && nm !== '1') e.name = nm; }
             const on = Object.entries(e.on).filter(([d]) => devs[d]).map(([d, o]) => ({ id: d, phone: devs[d].name, ...o })).sort((x, y) => y.last - x.last);
             const savedOn = Object.keys(e.savedOn).filter(d => devs[d]).map(d => ({ id: d, phone: devs[d].name }));
-            const out = { num: e.num, name: e.name, calls: e.calls, sms: e.sms, miss: e.miss, last: e.last, first: e.first, on, savedOn, dev: on[0] ? on[0].id : '' };
+            const out = { num: e.num, name: e.name, calls: e.calls, sms: e.sms, miss: e.miss, gpay: e.gpay || 0, last: e.last, first: e.first, on, savedOn, dev: on[0] ? on[0].id : '' };
             if (all || !savedOn.length) people.push(out);
           }
           return json(req, { people: people.sort((a, b) => b.last - a.last), days, phones: Object.values(devs).map(d => ({ id: d.id, name: d.name, role: d.role })) });
@@ -613,6 +619,12 @@ function payInfo(body) {
   const fromNm = (t.match(/\bfrom\s+([A-Z][A-Za-z][A-Za-z .]{1,28})/) || [])[1] || '';
   return { amt, dir, upi, vpa, from: fromNm.trim() };
 }
+// v520: a customer's mobile from a GPay/UPI id or payment text. Many people keep their number AS the id (9847xxxxxx@ybl) — strip it; else ''.
+function vpaMobile(vpa, text) {
+  const v = String(vpa || ''), local = v.split('@')[0].replace(/\D/g, '');
+  if (/^(?:91)?[6-9]\d{9}$/.test(local)) return local.slice(-10);
+  const m = String(text || '').match(/(?:\+?91[\s-]?)?([6-9]\d{9})\b/); return m ? m[1] : '';
+}
 /* v511: one bank SMS -> {acct (last 4), amt, dir, bal (balance after, null when the text has none), to / from, via, ref}. Federal Bank wording:
    "Rs.194 credited to your A/c XX4160 on 18DEC2026 00:35:42. BAL-Rs.41866.33", "Debited Rs 1285.00 from a/c X4160 ... via UPI to KP CHICKEN S. Ref 6717....Bal Rs 35997.33",
    "Rs 1163.34 credited ... via NEFT from Bharat Pe ... Bal:Rs 54194.33". "Avg Bal Rs ..." (minimum-balance notices) is not the balance. */
@@ -693,7 +705,18 @@ export class Calls extends WorkerEntrypoint {
   async pending() { return missedPending(this.env.DB); }
   async done(day, keys) { return missedDone(this.env.DB, day, keys); }
 }
-/* v497: the Telegram worker pulls new payments from here over a second service binding (entrypoint "Pays"). */
+/* v497: the Telegram worker pulls new payments from here over a second service binding (entrypoint "Pays").
+   v520: it also pulls new bill photos (picsSince / picBytes) to post them to Telegram, tagged with the phone. */
 export class Pays extends WorkerEntrypoint {
   async recent() { const now = Date.now(); return payFeed(this.env.DB, now - 12 * 60e3, now + 2 * 60e3); }
+  // bill photos uploaded since `since` (got-time), captured within ~36 h so an old backfill never floods Telegram; each tagged with its phone
+  async picsSince(since) {
+    const db = this.env.DB, atMin = Date.now() - 36 * 3600e3, from = Number(since) || 0;
+    const devs = {}; for (const d of (await db.prepare('SELECT id,name,role FROM devices').all()).results) devs[d.id] = (d.name || d.id) + (d.role && d.role !== 'other' ? ' \u00b7 ' + d.role : '');
+    let maxGot = from;
+    const pics = (await db.prepare('SELECT dev,id,at,name,src,got FROM photos WHERE got>? AND at>? ORDER BY got ASC LIMIT 15').bind(from, atMin).all()).results
+      .map(p => { if (p.got > maxGot) maxGot = p.got; return { dev: p.dev, id: p.id, at: p.at, name: p.name, src: p.src, phone: devs[p.dev] || p.dev }; });
+    return { pics, maxGot };
+  }
+  async picBytes(dev, id) { return (await this.env.AUD.get('ph/' + dev + '/' + id, 'arrayBuffer')) || null; }
 }

@@ -5534,7 +5534,7 @@ function hoursSheet(){ const old=document.getElementById('drill'); if(old) old.r
 /* v410: TELEGRAM ALERTS settings. The hayat-traffic Worker (cloudflare/traffic/telegram.js; v429: bills once an hour, missed calls every 15 min, POST /tg = check now) sends the messages, so they
    arrive with this app closed. settings/telegram {chat, chatName, on, kinds:{bill,addon,void,web,staff}, test}; settings/tg_health = last run. */
 const TG_URL='https://hayat-traffic.majidkhn.workers.dev/tg';
-const TG_KINDS=[['bill','🧾 New bills'],['addon','➕ Add-ons (more items on a bill)'],['void','✂ Voids'],['web','🌐 Online orders (website)'],['staff','🍛 Staff food (off = left out)'],['calls','📞 Missed calls nobody returned (shop phones)'],['spend','💸 Cashier spends — instant'],['payin','💰 Payments received — instant'],['payout','📤 Payments paid out — instant'],['pc','🖥 Shop PC down / task failing — instant']], TG_DEF={bill:true,addon:true,void:true,web:true,staff:false,calls:true,spend:true,payin:true,payout:true,pc:true};
+const TG_KINDS=[['bill','🧾 New bills'],['addon','➕ Add-ons (more items on a bill)'],['void','✂ Voids'],['web','🌐 Online orders (website)'],['staff','🍛 Staff food (off = left out)'],['calls','📞 Missed calls nobody returned (shop phones)'],['spend','💸 Cashier spends — instant'],['payin','💰 Payments received — instant'],['payout','📤 Payments paid out — instant'],['pc','🖥 Shop PC down / task failing — instant'],['billpic','🧾 Bill photos (cashier phone) — instant']], TG_DEF={bill:true,addon:true,void:true,web:true,staff:false,calls:true,spend:true,payin:true,payout:true,pc:true,billpic:true};
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-tgset]'); if(b){ e.preventDefault(); tgSheet(); } });   /* page-wide: the morning screen does not run the usual wiring */
 async function tgSheet(){ const old=document.getElementById('drill'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='drill';
   box.innerHTML=`<div class="sheet"><h2>📨 Telegram alerts <button class="x" id="drillX">✕</button></h2><p class="sub">Loading…</p></div>`; document.body.appendChild(box);
@@ -5626,7 +5626,7 @@ function payCard(){
   const tok=localStorage.getItem('hayat-phones-own'); if(!tok||DAY!==bizToday()||!SHP.pay||!SHP.pay.length) return '';
   const M=payMatch(), tot=M.reduce((n,x)=>n+x.p.amt,0), ok=M.filter(x=>x.bill).length;
   const srcTag=s=>s==='both'?'<span class="tag">✉+📱</span>':s==='app'?'<span class="tag">📱 app</span>':'<span class="tag">✉ SMS</span>';
-  const rows=M.slice(0,10).map(x=>{ const p=x.p; return `<div class="row"><div class="t">${hm(new Date(p.at).toISOString())}</div><div class="m"><b>${rs(p.amt)}</b> ${srcTag(p.src)} ${p.from?'· '+esc(p.from):p.vpa?'· '+esc(p.vpa):''}
+  const rows=M.slice(0,10).map(x=>{ const p=x.p; const who=p.party||p.from||p.vpa||''; return `<div class="row"><div class="t">${hm(new Date(p.at).toISOString())}</div><div class="m"><b>${rs(p.amt)}</b> ${srcTag(p.src)} ${who?'· from '+esc(who):''}${p.via?' · '+esc(p.via):''}
      <div class="sub">${esc((p.body||'').slice(0,72))}</div></div>
      <div class="r">${x.bill?`<span class="ok">✓ bill${x.bill.kot?' #'+esc(x.bill.kot):''}</span><br><small>${hm(x.bill.settledAt)}${x.dt>120e3?' · '+Math.round(x.dt/60e3)+'m apart':''}</small>`:`<span class="warn">no bill of ${rs(p.amt)} near this</span>`}</div></div>`; }).join('');
   return `<div class="card" data-ck="payCard"><h2>💳 Payments received <span class="n">${M.length} today · ${rs(tot)}</span></h2>
