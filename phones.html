@@ -165,9 +165,12 @@ function pgPhotos(){
     <div class="chips" style="margin-top:6px">${[['','All ('+(nCam+nWa)+')'],['cam','📷 Camera ('+nCam+')'],['wa','📱 WhatsApp ('+nWa+')']].map(s=>`<button data-phsrc="${s[0]}" class="${(PH.src||'')===s[0]?'on':''}">${s[1]}</button>`).join('')}</div></div>`;
   if(!ST.devs.some(d=>d.hb&&d.hb.cash)) h+=`<div class="card sub">No phone has the <b>Hayat Cashier</b> app yet. Install it on the cashier phone from <a href="apk.html">apk.html</a> (the second download).</div>`;
   else if(!nWa) h+=`<div class="card sub">💡 Vendors send bills on WhatsApp? Turn on <b>“Read vendor bills from WhatsApp”</b> on the cashier phone (Phones &amp; setup) and they show here to sync to spends.</div>`;
-  if(!L.length) return h+'<div class="empty">No photos this day.</div>';
-  h+='<div class="phgrid">'+L.map(p=>{ const k=p.dev+'|'+p.id, u=PH.url[k], isNew=p.got>lastSeen, wa=p.src==='wa';
-    return `<button class="phit${isNew?' phnew':''}" data-phopen="${esc(k)}">${u&&u!=='x'?`<img src="${u}" alt="">`:`<span class="sub">${u==='x'?'gone':'…'}</span>`}<span class="sub">${wa?'📱 ':'📷 '}${new Date(p.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}${isNew?' · <b class="ok">NEW</b>':''}</span></button>`; }).join('')+'</div>';
+  if(!L.length) return h+'<div class="empty">No photos this day. <span class="sub">Older bills backfill onto their own dates — use ‹ › to look back.</span></div>';
+  const cell=p=>{ const k=p.dev+'|'+p.id, u=PH.url[k], isNew=p.got>lastSeen, wa=p.src==='wa';
+    return `<button class="phit${isNew?' phnew':''}" data-phopen="${esc(k)}">${u&&u!=='x'?`<img src="${u}" alt="">`:`<span class="sub">${u==='x'?'gone':'…'}</span>`}<span class="sub">${wa?'📱 ':'📷 '}${new Date(p.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}${isNew?' · <b class="ok">NEW</b>':''}</span></button>`; };
+  const fresh=L.filter(p=>p.got>lastSeen), older=L.filter(p=>!(p.got>lastSeen));
+  if(fresh.length) h+=`<div class="card"><b class="ok">🆕 New · ${fresh.length}</b> <span class="sub">arrived since you last looked</span><div class="phgrid">${fresh.map(cell).join('')}</div></div>`;
+  if(older.length) h+=`<div class="card"><b>📁 ${fresh.length?'Earlier':'Bills'} · ${older.length}</b><div class="phgrid">${older.map(cell).join('')}</div></div>`;
   if(PH.open&&PH.url[PH.open]&&PH.url[PH.open]!=='x'){ const p=L.find(x=>x.dev+'|'+x.id===PH.open)||{};
     h+=`<div class="phbig" data-phclose="1"><img src="${PH.url[PH.open]}" alt=""><div class="phbar"><a class="btn pri" href="stock.html?phimg=${encodeURIComponent(PH.open)}&day=${esc(ST.day)}">📥 Sync to spends</a><a class="btn" download="bill-${esc(String(p.id||''))}.jpg" href="${PH.url[PH.open]}">⬇ Save</a><button data-phclose="1">✕ Close</button></div></div>`; }
   return h;
