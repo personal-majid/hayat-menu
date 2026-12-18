@@ -395,14 +395,43 @@ export default {
           for (const m of L) { const k = String(m.body || '').replace(/\s+/g, ' ').trim(); if (seen.has(k)) continue; seen.add(k); const b = bankInfo(k); if (b && b.acct === acct) rows.push({ at: m.at, ...b }); }
           return json(req, { acct, rows: bankChain(rows) });
         }
-        if (p === '/owner/unsaved') {   // v457: customer mobile numbers NOT in contacts (so WhatsApp-status offers never reach them)
-          const days = Math.max(1, Math.min(180, i(url.searchParams.get('days')) || 90)), from = Date.now() - days * 864e5;
-          const calls = (await db.prepare("SELECT num,name,at,type,dev FROM calls WHERE at>=? AND saved=0 AND type IN ('in','out','missed','rejected','elsewhere')").bind(from).all()).results;   // v517: dialed (out) numbers are customers too
-          const sms = (await db.prepare("SELECT num,at,dev FROM sms WHERE at>=? AND saved=0 AND box='in'").bind(from).all()).results;
-          const map = {}, add = (num, at, src, dev) => { const k = n10(num); if (!/^[6-9]\d{9}$/.test(k)) return; const e = map[k] || (map[k] = { num: k, calls: 0, sms: 0, miss: 0, last: 0, first: Infinity, dev }); e[src]++; e.last = Math.max(e.last, at); e.first = Math.min(e.first, at); };
-          calls.forEach(c => { add(c.num, c.at, 'calls', c.dev); if (c.type === 'missed' || c.type === 'rejected') { const k = n10(c.num); if (map[k]) map[k].miss++; } });
-          sms.forEach(m => add(m.num, m.at, 'sms', m.dev));
-          return json(req, { people: Object.values(map).sort((a, b) => b.last - a.last), days });
+        if (p === '/owner/unsaved') {   // v457 → v519: customer mobiles, with WHICH phone saw each one and which phones already have it saved
+          const days = Math.max(1, Math.min(180, i(url.searchParams.get('days')) || 90)), from = Date.now() - days * 864e5, all = url.searchParams.get('all') === '1';
+          const devs = {}; (await db.prepare('SELECT id,name,role FROM devices WHERE COALESCE(del,0)=0').all()).results.forEach(d => devs[d.id] = d);
+          const calls = (await db.prepare("SELECT num,name,saved,at,type,dev FROM calls WHERE at>=? AND type IN ('in','out','missed','rejected','elsewhere')").bind(from).all()).results;   // v517: dialed (out) numbers are customers too
+          const sms = (await db.prepare("SELECT num,name,saved,at,dev FROM sms WHERE at>=? AND box='in'").bind(from).all()).results;
+          const book = (await db.prepare('SELECT dev,num,name FROM contacts').all()).results;   // address books uploaded by the phones (v509)
+          const inBook = {}; for (const r of book) { const k = n10(r.num); if (k.length < 10) continue; (inBook[k] = inBook[k] || {})[r.dev] = r.name || '1'; }
+          const map = {};
+          const add = (r, src) => { const k = n10(r.num); if (!/^[6-9]\d{9}$/.test(k)) return;
+            const e = map[k] || (map[k] = { num: k, name: '', calls: 0, sms: 0, miss: 0, last: 0, first: Infinity, on: {}, savedOn: {} });
+            const o = e.on[r.dev] || (e.on[r.dev] = { c: 0, m: 0, s: 0, last: 0 });
+            if (src === 'sms') { e.sms++; o.s++; } else { e.calls++; o.c++; if (r.type === 'missed' || r.type === 'rejected') { e.miss++; o.m++; } }
+            o.last = Math.max(o.last, r.at); e.last = Math.max(e.last, r.at); e.first = Math.min(e.first, r.at);
+            if (r.saved) { e.savedOn[r.dev] = 1; if (r.name && !e.name) e.name = r.name; } };
+          calls.forEach(c => add(c, 'call')); sms.forEach(m => add(m, 'sms'));
+          const people = [];
+          for (const e of Object.values(map)) {
+            const b2 = inBook[e.num] || {}; for (const [d, nm] of Object.entries(b2)) { e.savedOn[d] = 1; if (!e.name && nm !== '1') e.name = nm; }
+            const on = Object.entries(e.on).filter(([d]) => devs[d]).map(([d, o]) => ({ id: d, phone: devs[d].name, ...o })).sort((x, y) => y.last - x.last);
+            const savedOn = Object.keys(e.savedOn).filter(d => devs[d]).map(d => ({ id: d, phone: devs[d].name }));
+            const out = { num: e.num, name: e.name, calls: e.calls, sms: e.sms, miss: e.miss, last: e.last, first: e.first, on, savedOn, dev: on[0] ? on[0].id : '' };
+            if (all || !savedOn.length) people.push(out);
+          }
+          return json(req, { people: people.sort((a, b) => b.last - a.last), days, phones: Object.values(devs).map(d => ({ id: d.id, name: d.name, role: d.role })) });
+        }
+        if (p === '/owner/syncplan') {   // v519: contacts that one shop phone has and another lacks (from the uploaded address books)
+          const only = (url.searchParams.get('ids') || '').split(',').map(x => s(x, 20)).filter(Boolean);
+          const devs = (await db.prepare('SELECT id,name,role FROM devices WHERE COALESCE(del,0)=0').all()).results.filter(d => !only.length || only.includes(d.id));
+          const book = (await db.prepare('SELECT dev,num,name FROM contacts').all()).results;
+          const has = {}, names = {}, cnt = {};
+          for (const r of book) { const k = n10(r.num); if (!/^[6-9]\d{9}$/.test(k)) continue; (has[r.dev] = has[r.dev] || new Set()).add(k); if (r.name && !names[k]) names[k] = r.name; }
+          const up = devs.filter(d => has[d.id] && has[d.id].size);   // a phone that never uploaded its book cannot be compared
+          const union = new Set(); up.forEach(d => has[d.id].forEach(k => union.add(k)));
+          const phones = devs.map(d => { const H = has[d.id]; if (!H) return { id: d.id, name: d.name, role: d.role, n: 0, uploaded: false, missing: [] };
+            const miss = []; union.forEach(k => { if (!H.has(k)) miss.push({ num: k, name: names[k] || '' }); });
+            return { id: d.id, name: d.name, role: d.role, n: H.size, uploaded: true, missing: miss }; });
+          return json(req, { phones, union: union.size });
         }
         if (p === '/owner/updateall') {   // v491: push the app update to every phone that is behind
           const devs = (await db.prepare('SELECT id,hb FROM devices WHERE COALESCE(del,0)=0').all()).results;
@@ -457,7 +486,8 @@ export default {
           people.forEach(x => { if (!seen.has(x.num)) { prev.push(x); seen.add(x.num); } });
           await kvSet(db, 'savelist:' + id, prev);
           await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'savecontacts', '', Date.now(), 'queued').run();
-          await kvSet(db, 'fast:' + id, Date.now() + 5 * 60e3);
+          await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'contacts', '', Date.now() + 1, 'queued').run();   // v519: then re-upload the book so "saved on" shows the new ones
+          await kvSet(db, 'fast:' + id, Date.now() + 5 * 60e3); await wake(env, db, id);
           return json(req, { queued: people.length, total: prev.length });
         }
         if (p === '/owner/contacts') {   // v509: the address books of all phones, merged by number (which phones hold each)
