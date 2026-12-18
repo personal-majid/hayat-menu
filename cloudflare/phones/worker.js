@@ -309,10 +309,14 @@ export default {
           await kvSet(db, 'live:' + id, z ? { a, b: z } : 0); if (a <= now) await kvSet(db, 'fast:' + id, z);
           if (b.hear != null || !z) await kvSet(db, 'hear:' + id, z && b.hear ? z : 0);   // v446: owner wants to HEAR it: pieces kept 10 min so the page can play them
           if (z) { const d = await db.prepare('SELECT cfg FROM devices WHERE id=?').bind(id).first(); const c = JSON.parse((d && d.cfg) || '{}'); if (c.lv === 'off') { c.lv = 'manual'; await db.prepare('UPDATE devices SET cfg=? WHERE id=?').bind(JSON.stringify(c), id).run(); } }
-          return json(req, { ok: true, from: a, until: z });
+          const woke = (z && a <= now) ? await wake(env, db, id) : false;   // live starts now -> FCM-wake the phone so it records at once, not on its next poll
+          return json(req, { ok: true, from: a, until: z, woke, push: !!fcmSA(env) });
         }
         if (p === '/owner/hear') {   // v446: play the sound live: pieces kept 10 min while on (max 1 h)
-          const id = s(b.id, 20); await kvSet(db, 'hear:' + id, b.on ? Date.now() + 3600e3 : 0); return json(req, { ok: true });
+          const id = s(b.id, 20), on = b.on == null ? true : !!b.on; await kvSet(db, 'hear:' + id, on ? Date.now() + 3600e3 : 0);
+          if (on) { await kvSet(db, 'fast:' + id, Date.now() + 5 * 60e3); }   // check in fast so audio pieces arrive quickly
+          const woke = on ? await wake(env, db, id) : false;   // FCM-wake so sound starts at once
+          return json(req, { ok: true, woke, push: !!fcmSA(env) });
         }
         if (p === '/owner/talk') {   // v444: newest transcripts since a time (the live view polls this every few seconds)
           const since = i(url.searchParams.get('since')), dev = s(url.searchParams.get('dev'), 20);
@@ -645,12 +649,13 @@ export async function payFeed(db, from, to) {
     db.prepare('SELECT app,title,text,at FROM notes WHERE at>=? AND at<? ORDER BY at DESC LIMIT 1500').bind(from, to).all(),
   ]);
   const raw = [];
-  for (const m of sms.results) { const pi = payInfo(m.body); if (pi && (pi.dir === 'in' || pi.dir === 'out')) raw.push({ ...pi, at: m.at, num: m.num, name: m.name, src: 'sms' }); }
+  for (const m of sms.results) { const bi = bankInfo(m.body), pi = bi || payInfo(m.body); if (pi && (pi.dir === 'in' || pi.dir === 'out')) raw.push({ ...pi, to: (bi && bi.to) || '', via: (bi && bi.via) || '', at: m.at, num: m.num, name: m.name, src: 'sms' }); }
   for (const n of notes.results) { if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' \u00b7 ' + (n.text || '')); if (pi && (pi.dir === 'in' || pi.dir === 'out')) raw.push({ ...pi, at: n.at, src: 'app', app: n.app }); }
   raw.sort((a, b) => b.at - a.at);
   const pays = [];
-  for (const r of raw) { const d = pays.find(p => p.dir === r.dir && Math.abs(p.amt - r.amt) < 0.5 && Math.abs(p.at - r.at) < 3 * 60e3); if (d) { if (!d.upi && r.upi) d.upi = r.upi; if (!d.vpa && r.vpa) d.vpa = r.vpa; if (!d.from && r.from) d.from = r.from; if (d.src !== r.src) d.src = 'both'; } else pays.push({ amt: r.amt, dir: r.dir, at: r.at, from: r.from || '', vpa: r.vpa || '', upi: r.upi || '', src: r.src, app: r.app || '' }); }
-  for (const p of pays) p.key = p.dir + '|' + Math.round(p.amt) + '|' + Math.round(p.at / 180000);
+  for (const r of raw) { const d = pays.find(p => p.dir === r.dir && Math.abs(p.amt - r.amt) < 0.5 && Math.abs(p.at - r.at) < 3 * 60e3); if (d) { if (!d.upi && r.upi) d.upi = r.upi; if (!d.vpa && r.vpa) d.vpa = r.vpa; if (!d.from && r.from) d.from = r.from; if (!d.to && r.to) d.to = r.to; if (!d.via && r.via) d.via = r.via; if (d.src !== r.src) d.src = 'both'; } else pays.push({ amt: r.amt, dir: r.dir, at: r.at, from: r.from || '', to: r.to || '', via: r.via || '', vpa: r.vpa || '', upi: r.upi || '', src: r.src, app: r.app || '' }); }
+  // party = a ready-to-show "who": payee for money out, sender for money in; UPI id when no name
+  for (const p of pays) { p.party = (p.dir === 'out' ? (p.to || p.vpa) : (p.from || p.vpa || (p.name && !/^\d+$/.test(p.name) ? p.name : ''))) || ''; p.key = p.dir + '|' + Math.round(p.amt) + '|' + Math.round(p.at / 180000); }
   return { pays };
 }
 const tmIst = ms => { const d = new Date(ms + 5.5 * 3600e3); let h = d.getUTCHours(); const m = String(d.getUTCMinutes()).padStart(2, '0'); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + m + ' ' + ap; };
