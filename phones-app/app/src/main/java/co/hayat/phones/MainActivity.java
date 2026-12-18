@@ -297,7 +297,12 @@ public class MainActivity extends Activity {
   private void nextBox() {
     String t = null, steps = null, lab = null; Runnable go = null;
     String[] mp = missingPerms();
-    if (mp.length > 0) { t = App.CASH ? "Next: allow SMS, call log, contacts, photos" : "Next: allow call log, contacts"; steps = smsSteps(); lab = "Open App info"; go = () -> open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); }
+    if (mp.length > 0) {   // v520: name exactly what is missing; first tap asks Android (it grants the rest of an allowed group without a question), then App info
+      t = "Next: allow " + permNames(mp);
+      steps = "Tap the button and tap Allow on each question.\n(If App info already says Allowed: Android counts \"send SMS\", \"change contacts\" and \"all photos\" separately. One tap here fixes it.)\n\nStill showing after that?\n\n" + smsSteps();
+      lab = "Allow now"; final String[] mm = mp;
+      go = () -> { int n = tries.getOrDefault("nb", 0); tries.put("nb", n + 1); if (n < 2) requestPermissions(mm, 9); else open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true); };
+    }
     else if (!notesOn(this)) { t = "Next: notification access"; steps = notesSteps(); lab = "Open notification access"; go = () -> open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false); }
     else if (!App.CASH && !Robot.on()) { t = "Next: remote control (robot)"; steps = robotSteps(); lab = "Open Accessibility"; go = () -> open(Settings.ACTION_ACCESSIBILITY_SETTINGS, false); }
     else if (!batteryOk()) { t = "Next: keep running (battery)"; steps = "1. Tap the button.\n2. Tap Allow.\n3. Then tap 📖 How this app runs below for your phone's battery steps."; lab = "Allow"; go = () -> open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, true); }
@@ -341,6 +346,17 @@ public class MainActivity extends Activity {
     java.util.ArrayList<String> out = new java.util.ArrayList<>();
     for (String p : L) if (!has(p)) out.add(p);
     return out.toArray(new String[0]);
+  }
+  static String permNames(String[] mp) {
+    java.util.LinkedHashSet<String> o = new java.util.LinkedHashSet<>();
+    for (String p : mp) {
+      if (p.endsWith("READ_SMS")) o.add("read SMS"); else if (p.endsWith("SEND_SMS")) o.add("send SMS");
+      else if (p.endsWith("READ_CALL_LOG")) o.add("call log"); else if (p.endsWith("READ_CONTACTS")) o.add("contacts");
+      else if (p.endsWith("WRITE_CONTACTS")) o.add("change contacts"); else if (p.endsWith("POST_NOTIFICATIONS")) o.add("notifications");
+      else if (p.endsWith("READ_MEDIA_IMAGES") || p.endsWith("READ_EXTERNAL_STORAGE")) o.add("all photos"); else if (p.endsWith("RECORD_AUDIO")) o.add("microphone");
+      else o.add(p.substring(p.lastIndexOf('.') + 1).toLowerCase());
+    }
+    return String.join(", ", o);
   }
   private boolean installOk() { return Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls(); }
   boolean allSet() {
