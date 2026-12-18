@@ -987,7 +987,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v520';
+const BOARD='v521';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3837,11 +3837,11 @@ function wstWire(){ if(TAB!=='gbiz'&&TAB!=='around') return;
 /* v509 GOOGLE PROFILE LINKS: the pages Majid uses to run the Google profile (owner = Zaman's Google account). */
 const GB_LOC='8011079074330531994', GB_FID='6866265905315816486';
 function gbLinksCard(){ const S='https://business.google.com/n/'+GB_LOC, F='?fid='+GB_FID, L=[
-  ['⭐','Reply to reviews',S+'/customers/reviews'+F,'every review, Unreplied tab'],
+  ['⭐','Reply to reviews',S+'/reviews'+F,'every review, Unreplied tab'],
   ['📈','Performance',S+'/promote/performance'+F,'calls, chats, directions, views by day'],
-  ['📝','Posts & offers',S+'/promote/updates'+F,'add a post, see the live offers'],
-  ['✏️','Edit profile',S+'/editprofile/info'+F,'hours, categories, chat link, description'],
-  ['🍽','Google menu (dish names)',S+'/editprofile/foodmenu'+F,'names only, never prices'],
+  ['📝','Posts & offers',S+'/posts'+F,'add a post, see the live offers'],
+  ['✏️','Edit profile',S+'/profile'+F,'hours, categories, chat link, description'],
+  ['🍽','Google menu (dish names)',S+'/profile'+F,'profile → Menu · names only, never prices'],
   ['🏪','Business Profile Manager','https://business.google.com/locations','both profiles (Irumbuzhi = permanently closed)'],
   ['📍','Hayat on Google Maps',GO_MAPS,'what customers see'],
   ['📧','Google support emails','https://mail.google.com/mail/u/0/#search/googlebusinessprofile-support','case replies (open in the Zaman Gmail)'],
