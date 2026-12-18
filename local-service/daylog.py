@@ -643,6 +643,10 @@ def push_masters(db, m: Masters):
     MASTERS_SENT = sig
 
 
+# a spend typed for an OLD date (cashier catching up) lands on that date: look back this far every spend read
+DRIFT_DAYS = 75
+
+
 def drift(src, since: str, until: str) -> list:
     """Days whose spends in VMENU no longer match the day log.
 
@@ -1133,7 +1137,7 @@ def main(argv):
             if load_local(today_business(start_hour)).get("spendAt") != before:
                 # spends were just read: an entry moved off an earlier day must leave that day too
                 t = dt.datetime.strptime(today_business(start_hour), "%Y-%m-%d").date()
-                for day in drift(src, (t - dt.timedelta(days=3)).strftime("%Y-%m-%d"), (t - dt.timedelta(days=1)).strftime("%Y-%m-%d")):
+                for day in drift(src, (t - dt.timedelta(days=DRIFT_DAYS)).strftime("%Y-%m-%d"), (t - dt.timedelta(days=1)).strftime("%Y-%m-%d")):
                     LOG.warning("spends moved: rebuilding %s", day)
                     print(run_day(cfg, src, m, day, db, False))
         elif a.cmd == "day":
