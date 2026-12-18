@@ -986,7 +986,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v516';
+const BOARD='v517';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3840,10 +3840,16 @@ function gbLinksCard(){ const S='https://www.google.com/search?q=Hayat+Fish+and+
   ['📈','Performance',S+'/promote/performance','calls, chats, directions, views by day'],
   ['📝','Posts & offers',S+'/promote/posts','add a post, see the live offers'],
   ['✏️','Edit profile',S+'/editprofile/info','hours, categories, chat link, description'],
+  ['🍽','Google menu (dish names)',S+'/editprofile/foodmenu','names only, never prices'],
   ['🏪','Business Profile Manager','https://business.google.com/locations','both profiles (Irumbuzhi = permanently closed)'],
   ['📍','Hayat on Google Maps',GO_MAPS,'what customers see'],
-  ['📧','Google support emails','https://mail.google.com/mail/u/0/#search/googlebusinessprofile-support','case replies (open in the Zaman Gmail)']];
-  return `<div class="card wide" data-ck="gbLinksCard"><h2>🔗 Google profile links</h2><p class="note">Open these signed in with Zaman's Google account (it owns the profile).</p><div class="gblinks">${L.map(([i,t,u,w])=>`<a href="${u}" target="_blank" rel="noopener"><span>${i}</span><b>${t}</b><small>${w}</small></a>`).join('')}</div>
+  ['📧','Google support emails','https://mail.google.com/mail/u/0/#search/googlebusinessprofile-support','case replies (open in the Zaman Gmail)'],
+  ['🧭','Restaurant Guru · our page','https://restaurant-guru.in/Zaman-yemen-mandi-Makkaraparamba','what visitors see'],
+  ['🛠','Restaurant Guru · edit','https://admin.restaurantguru.com/restaurants/update?id=122331436','hours, description, menu (login hayatfishandmandi@gmail.com)'],
+  ['🎟','Restaurant Guru · offers','https://admin.restaurantguru.com/promotions','the 5 offers, until 18 Mar'],
+  ['📸','Instagram','https://www.instagram.com/hayat_fish_n_mandi/','@hayat_fish_n_mandi'],
+  ['🍴','Our menu site','./','what the Google and Guru links point to']];
+  return `<div class="card wide" data-ck="gbLinksCard"><h2>🔗 Google, Restaurant Guru & our pages</h2><p class="note">Google links: open signed in with Zaman's Google account (it owns the profile).</p><div class="gblinks">${L.map(([i,t,u,w])=>`<a href="${u}" target="_blank" rel="noopener"><span>${i}</span><b>${t}</b><small>${w}</small></a>`).join('')}</div>
   <p class="note">✍️ <b>Review link for customers</b> — do not open it yourself (it opens your own review). Copy and send it: <button class="chip" data-gocopy="https://search.google.com/local/writereview?placeid=${HAYAT_PID}">Copy review link</button></p></div>`; }
 /* v513: counted share links (go.html) */
 const GO_MAPS='https://www.google.com/maps/search/?api=1&query=Hayat+Fish+and+Mandi&query_place_id='+HAYAT_PID;
