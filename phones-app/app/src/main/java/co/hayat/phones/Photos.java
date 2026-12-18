@@ -30,7 +30,7 @@ final class Photos {
 
   static void send(Context c, Store st) {
     if (!Collect.can(c, MainActivity.PHOTO)) return;
-    boolean waBills = Store.get(c).cfg().optBoolean("wabills", false);   // v492: also read vendor bill images from WhatsApp
+    boolean waBills = Store.get(c).cfg().optInt("wabills", 1) != 0;   // v492: vendor bill images from WhatsApp; v517: on by default (off only when set to 0)
     long nowSec = System.currentTimeMillis() / 1000, dayNum = System.currentTimeMillis() / 86400000L;
     if (st.l("photoDayNum", -1) != dayNum) { st.put("photoDayNum", dayNum); st.put("photoDayN", 0); }
     int budget = Math.min(SYNC_CAP, DAY_CAP - (int) st.l("photoDayN", 0));

@@ -161,10 +161,10 @@ function pgPhotos(){
   if(PH.src==='cam') L=L.filter(p=>(p.src||'cam')!=='wa'); else if(PH.src==='wa') L=L.filter(p=>p.src==='wa');
   const lastSeen=PH.seenAt||0;   // photos arrived since you last opened this day = new
   let h=`<div class="card"><b>📄 Bill photos · ${esc(ST.day)}</b>
-    <div class="sub">Camera bills + vendor bills from WhatsApp (when switched on for the cashier phone). Kept ${PH.keep||30} days. Tap a photo to see it big and <b>sync it to spends</b>.</div>
+    <div class="sub">Camera bills + vendor bills from WhatsApp (on by default for the cashier phone). Kept ${PH.keep||30} days. Tap a photo to see it big and <b>sync it to spends</b>.</div>
     <div class="chips" style="margin-top:6px">${[['','All ('+(nCam+nWa)+')'],['cam','📷 Camera ('+nCam+')'],['wa','📱 WhatsApp ('+nWa+')']].map(s=>`<button data-phsrc="${s[0]}" class="${(PH.src||'')===s[0]?'on':''}">${s[1]}</button>`).join('')}</div></div>`;
   if(!ST.devs.some(d=>d.hb&&d.hb.cash)) h+=`<div class="card sub">No phone has the <b>Hayat Cashier</b> app yet. Install it on the cashier phone from <a href="apk.html">apk.html</a> (the second download).</div>`;
-  else if(!nWa) h+=`<div class="card sub">💡 Vendors send bills on WhatsApp? Turn on <b>“Read vendor bills from WhatsApp”</b> on the cashier phone (Phones &amp; setup) and they show here to sync to spends.</div>`;
+  else if(!nWa) h+=`<div class="card sub">💡 WhatsApp vendor bills show here automatically (on by default). None for this day yet — older ones backfill onto their own dates.</div>`;
   if(!L.length) return h+'<div class="empty">No photos this day. <span class="sub">Older bills backfill onto their own dates — use ‹ › to look back.</span></div>';
   const cell=p=>{ const k=p.dev+'|'+p.id, u=PH.url[k], isNew=p.got>lastSeen, wa=p.src==='wa';
     return `<button class="phit${isNew?' phnew':''}" data-phopen="${esc(k)}">${u&&u!=='x'?`<img src="${u}" alt="">`:`<span class="sub">${u==='x'?'gone':'…'}</span>`}<span class="sub">${wa?'📱 ':'📷 '}${new Date(p.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}${isNew?' · <b class="ok">NEW</b>':''}</span></button>`; };
@@ -677,8 +677,8 @@ function pgPhones(){
         <div class="sub">Text is always kept. Audio is saved only in the rush hours below (lunch 12:30–2:30, dinner 7:30–9:30 unless you change them), at most 600 clips a day for all phones (free limit), and each clip deletes itself after 7 days.</div>
         ${winHtml(d,c)}</div>${usageHtml(b,c)}`;
     }
-    if(d.role==='cashier'||b.cash){ x+=`<div style="margin-top:8px"><label class="kpa"><input type="checkbox" data-wabills="${d.id}" ${c.wabills?'checked':''}> 📱 Read vendor bills from WhatsApp</label>
-      <div class="sub">On = bill images saved to WhatsApp on this phone also show under Photos, to sync to spends. New images from now on (not old ones). Uses the camera-photo channel; no extra permission.</div></div>`; }
+    if(d.role==='cashier'||b.cash){ x+=`<div style="margin-top:8px"><label class="kpa"><input type="checkbox" data-wabills="${d.id}" ${c.wabills===0?'':'checked'}> 📱 Read vendor bills from WhatsApp</label>
+      <div class="sub">On (default) = images from WhatsApp on this phone also show under Photos, to sync to spends — new ones at once, old ones backfilled newest-first. Turn off if this phone has non-bill images. No extra permission.</div></div>`; }
     x+=hbHtml(d,c);
     x+=`<div class="chips" style="margin-top:8px"><span class="sub" style="align-self:center">This phone is for:</span>${['cashier','delivery','dining','other'].map(r=>`<button data-role="${d.id}|${r}" class="${d.role===r?'on':''}">${ROLE[r]}</button>`).join('')}</div>`;
     x+=`<div class="chips" style="margin-top:8px"><button data-ren="${d.id}">Rename</button><button class="dng" data-rm="${d.id}">Remove (tap twice)</button></div></div>`;
@@ -759,7 +759,7 @@ async function click1(b,D){
     if(D.phopen){ PH.open=D.phopen; draw(); return; }
     if('phsrc' in D){ PH.src=D.phsrc; draw(); return; }
     if(D.phclose){ PH.open=null; setTimeout(draw,300); return; }
-    if(D.wabills){ const d=ST.devs.find(x=>x.id===D.wabills); const on=d.cfg&&d.cfg.wabills; await api('/owner/set',{id:D.wabills,wabills:on?0:1}); load(); return; }
+    if(D.wabills){ const d=ST.devs.find(x=>x.id===D.wabills); const on=!(d.cfg&&d.cfg.wabills===0); await api('/owner/set',{id:D.wabills,wabills:on?0:1}); load(); return; }
     if(D.rfull!=null){ ST.rfull=D.rfull==='1'; ST.asheet=false; draw(); return; }
     if(D.ropen!=null){ ST.rfull=true; draw(); if(D.ropen==='1'||!ST.shot) await robotDo('shot',''); return; }
     if(D.tsheet!=null){ ST.tsheet=D.tsheet==='1'; ST.asheet=false; draw(); if(ST.tsheet) setTimeout(()=>$('rtxt')&&$('rtxt').focus(),50); return; }
