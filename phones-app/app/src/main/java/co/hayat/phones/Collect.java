@@ -40,6 +40,41 @@ public class Collect {
     } catch (Exception e) { return ""; }
   }
 
+  /** v524: the SIM cards in this phone: slot, carrier and the number each SIM reports (Indian SIMs often report none -
+   *  then the owner types it on the Phones page). acct = the call log's PHONE_ACCOUNT_ID for that SIM, sub = SMS sub_id. */
+  static org.json.JSONArray sims(Context c) {
+    org.json.JSONArray a = new org.json.JSONArray();
+    try {
+      if (!can(c, Manifest.permission.READ_PHONE_STATE)) return a;
+      android.telephony.SubscriptionManager sm = c.getSystemService(android.telephony.SubscriptionManager.class);
+      java.util.List<android.telephony.SubscriptionInfo> L = sm == null ? null : sm.getActiveSubscriptionInfoList();
+      Map<Integer, String> acct = new HashMap<>();
+      try {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+          android.telecom.TelecomManager tm = c.getSystemService(android.telecom.TelecomManager.class);
+          android.telephony.TelephonyManager tel = c.getSystemService(android.telephony.TelephonyManager.class);
+          for (android.telecom.PhoneAccountHandle h : tm.getCallCapablePhoneAccounts()) {
+            int sub = tel.getSubscriptionId(h);
+            if (sub >= 0) acct.put(sub, h.getId());
+          }
+        }
+      } catch (Exception ignore) { }
+      if (L != null) for (android.telephony.SubscriptionInfo i : L) {
+        int sub = i.getSubscriptionId();
+        String num = "";
+        try {
+          if (android.os.Build.VERSION.SDK_INT >= 33) { if (can(c, Manifest.permission.READ_PHONE_NUMBERS)) num = sm.getPhoneNumber(sub); }
+          else num = i.getNumber();
+        } catch (Exception ignore) { }
+        a.put(new JSONObject().put("slot", i.getSimSlotIndex() + 1).put("sub", sub)
+          .put("carrier", String.valueOf(i.getCarrierName() == null ? "" : i.getCarrierName()))
+          .put("name", String.valueOf(i.getDisplayName() == null ? "" : i.getDisplayName()))
+          .put("num", num == null ? "" : num).put("acct", acct.containsKey(sub) ? acct.get(sub) : ""));
+      }
+    } catch (Exception e) { try { a.put(new JSONObject().put("err", String.valueOf(e.getMessage()))); } catch (Exception ignore) { } }
+    return a;
+  }
+
   /** contact name for a number, "" when the number is not in the phone's contacts (Google contacts sync there) */
   static String[] who(Context c, String num) {
     if (num == null || num.length() < 3) return new String[]{"", "0"};
@@ -110,8 +145,16 @@ public class Collect {
     if (last < 0) { where = null; args = null; }                       // first run: the whole message store
     else { where = "_id>?"; args = new String[]{String.valueOf(last)}; }
     int n = 0; long max = Math.max(last, 0);
-    try (Cursor k = c.getContentResolver().query(Uri.parse("content://sms"),
-        new String[]{"_id", "address", "type", "date", "body"}, where, args, "_id ASC")) {
+    String[] cols = {"_id", "address", "type", "date", "body", "sub_id"};   // v524: sub_id = which SIM (not on every phone)
+    Cursor k0;
+    try { k0 = c.getContentResolver().query(Uri.parse("content://sms"), cols, where, args, "_id ASC"); }
+    catch (Exception e) { cols = new String[]{"_id", "address", "type", "date", "body"}; k0 = null; }
+    if (k0 == null) {
+      try { k0 = c.getContentResolver().query(Uri.parse("content://sms"), cols, where, args, "_id ASC"); }
+      catch (Exception e) { st.put("err", "sms: " + e.getMessage()); return 0; }
+    }
+    final boolean hasSub = cols.length > 5;
+    try (Cursor k = k0) {
       while (k != null && k.moveToNext()) {
         if (n >= BACKFILL) break;                                      // the rest come on the next check-in
         long id = k.getLong(0); max = Math.max(max, id);
@@ -121,7 +164,8 @@ public class Collect {
         String[] w = who(c, num);
         JSONObject o = new JSONObject();
         o.put("id", String.valueOf(id)).put("num", num == null ? "" : num).put("name", w[0]).put("saved", "1".equals(w[1]))
-         .put("box", t == 1 ? "in" : "out").put("at", k.getLong(3)).put("body", k.getString(4) == null ? "" : k.getString(4));
+         .put("box", t == 1 ? "in" : "out").put("at", k.getLong(3)).put("body", k.getString(4) == null ? "" : k.getString(4))
+        if (hasSub && !k.isNull(5)) o.put("sim", String.valueOf(k.getInt(5)));
         st.add("sms", o); n++;
       }
     } catch (Exception e) { st.put("err", "sms: " + e.getMessage()); }

@@ -249,7 +249,7 @@ function rowCall(c,extra){
     (!c.saved&&isMob)?`<button class="icn" data-savenum="${esc(m)}" title="Save this number to a phone's contacts">💾</button>`:''].filter(Boolean).join('');
   return `<div class="row"><div class="t">${tm(c.at)}</div><div class="m"><span class="num"><a href="tel:${esc(c.num)}">${esc(c.num||'hidden number')}</a></span>
    ${c.saved?`<span class="tag ok">${esc(c.name)}</span>`:(c.name?`<span class="tag">${esc(c.name)}</span>`:'<span class="tag warn">not saved</span>')}${repeatTag(c.num)}
-   <div class="sub">${phChip(c.dev)}${c.dur?' · '+dur(c.dur):''}${extra||''}</div></div>
+   <div class="sub">${phChip(c.dev)}${simTag(c.dev,c.sim)}${c.dur?' · '+dur(c.dur):''}${extra||''}</div></div>
    <div class="r"><span class="tag ${t[1]}">${t[0]}</span>${acts?`<div class="racts">${acts}</div>`:''}</div></div>`;
 }
 
@@ -258,6 +258,12 @@ function rowCall(c,extra){
 let UNS=null;
 const PHC=['#0f766e','#7c3aed','#c2410c','#2563eb','#be185d','#4d7c0f'];
 function phCol(id){ const L=ST.devs.filter(d=>!d.del).map(d=>d.id); const k=L.indexOf(id); return PHC[(k<0?L.length:k)%PHC.length]; }
+/* v524: the SIM cards of a phone (hb.sims from the app) + numbers the owner typed (cfg.simnum, key = sub id) */
+function simsOf(id){ const d=(ST.devs||[]).find(x=>x.id===id); if(!d) return []; const c=d.cfg||{}, sn=c.simnum||{};
+  return ((d.hb||{}).sims||[]).filter(x=>x&&x.sub!=null).map(x=>({...x, n:n10(x.num)||sn[String(x.sub)]||'', typed:!n10(x.num)&&!!sn[String(x.sub)]})); }
+function simTag(dev,sim){ if(sim==null||sim==='') return ''; const L=simsOf(dev); if(L.length<2&&!L.some(x=>x.n)) return '';
+  const x=L.find(x=>String(x.sub)===String(sim)||(x.acct&&String(x.acct)===String(sim))); if(!x) return '';
+  return ` <span class="tag">SIM ${x.slot}${x.n?' · '+esc(x.n.slice(0,5)+' '+x.n.slice(5)):''}</span>`; }
 function phChip(id,name,txt){ return `<span class="phc" style="--pc:${phCol(id)}">📱 ${esc(name||devName(id))}${txt?` <i>${txt}</i>`:''}</span>`; }
 function onTxt(o){ return [o.c?o.c+' call'+(o.c>1?'s':''):'',o.m?o.m+' missed':'',o.s?o.s+' SMS':''].filter(Boolean).join(', '); }
 async function unsavedLoad(){ try{ UNS=(await api('/owner/unsaved?days=90')).people||[]; }catch(e){ UNS=[]; } if(ST.tab==='today') draw(); }
@@ -440,7 +446,7 @@ function rowSms(m){ const n=n10(m.num), isMob=/^[6-9]\d{9}$/.test(n);
   const nameTag=m.saved?`<span class="tag ok">${esc(m.name)}</span>`:(m.name?`<span class="tag">${esc(m.name)}</span>`:(isMob?'<span class="tag warn">not saved</span>':''));
   const acts=[isMob?`<button class="icn" data-smsto="${esc(n)}" title="Send an SMS to this number">✉</button>`:'',
     (!m.saved&&isMob)?`<button class="icn" data-savenum="${esc(n)}" title="Save this number to a phone's contacts">💾</button>`:''].filter(Boolean).join('');
-  return `<div class="row"><div class="t">${tm(m.at)}</div><div class="m"><span class="num">${m.box==='in'?'⬅ from':'➡ to'} ${esc(m.num)}</span> ${nameTag}${repeatTag(m.num)}<div class="txt">${esc(m.body)}</div><div class="sub">${phChip(m.dev)}</div></div>${acts?`<div class="r"><div class="racts">${acts}</div></div>`:''}</div>`; }
+  return `<div class="row"><div class="t">${tm(m.at)}</div><div class="m">${m.box==='chat'?`<span class="num">💬 chat from ${esc(m.name||'?')}</span> <span class="tag" title="Sent as a chat (RCS) message over the internet: not in the phone's SMS store, read from the Messages notification, so long texts may be cut">chat · not SMS</span>`:`<span class="num">${m.box==='in'?'⬅ from':'➡ to'} ${esc(m.num)}</span> ${nameTag}${repeatTag(m.num)}`}<div class="txt">${esc(m.body)}</div><div class="sub">${phChip(m.dev)}${simTag(m.dev,m.sim)}</div></div>${acts?`<div class="r"><div class="racts">${acts}</div></div>`:''}</div>`; }
 /* v457: Calls + SMS as one endless list, newest first, with a date marker at each day change — no date-pick, no refresh.
    Reaching the bottom loads older rows (IntersectionObserver). New rows arrive at the top while you are near the top. */
 function smsCompose(){
@@ -683,8 +689,8 @@ document.addEventListener('change',async e=>{ if(e.target.dataset&&e.target.data
   const id=e.target.dataset&&e.target.dataset.keepbox; if(!id) return; ST.typing=false;   // v445: keep audio files or text only
   const on=e.target.checked; try{ await api('/owner/set',{id,keep:on?Date.now()+3650*864e5:0}); toast(on?'Audio files will be kept (7 days each)':'Text only from now on'); await load(); }catch(err){ alert(err.message); } });
 document.addEventListener('input',e=>{ if(e.target.id==='rtxt') ST.tdraft=e.target.value; if(e.target.id==='smsTo') ST.smsTo=e.target.value; if(e.target.id==='smsMsg') ST.smsMsg=e.target.value; });
-document.addEventListener('focusin',e=>{ if(e.target.id==='smsTo'||e.target.id==='smsMsg') ST.typing=true; });
-document.addEventListener('focusout',e=>{ if(e.target.id==='smsTo'||e.target.id==='smsMsg') ST.typing=false; });
+document.addEventListener('focusin',e=>{ if(e.target.id==='smsTo'||e.target.id==='smsMsg'||(e.target.dataset&&e.target.dataset.simin)) ST.typing=true; });
+document.addEventListener('focusout',e=>{ if(e.target.id==='smsTo'||e.target.id==='smsMsg'||(e.target.dataset&&e.target.dataset.simin)) setTimeout(()=>{ ST.typing=false; },400); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&(ST.rfull||ST.tsheet)){ if(ST.tsheet) ST.tsheet=false; else if(ST.asheet) ST.asheet=false; else ST.rfull=false; ST.typing=false; draw(); return; } if(e.target.id==='rtype'&&e.key==='Enter'){ e.preventDefault(); const v=e.target.value; e.target.value=''; e.target.blur(); if(v) robotDo('type',v).catch(err=>alert(err.message)); } });
 
 /* v440: recording hours — lunch and dinner rush (India time) */
@@ -737,6 +743,12 @@ function fleetCard(){
     ${verLine}${wakeLine}
     <div class="chips">${upd}${tidy}</div></div>`;
 }
+function simHtml(d,b){
+  if(!b.sims) return `<div class="sub">📶 SIM numbers: needs the app update (1.137+) and "SIM numbers" allowed on the phone.</div>`;
+  if(b.phst===false) return `<div class="sub bad">📶 SIM numbers: not allowed yet. Open the Hayat app on the phone → tap "Set up everything" → Allow.</div>`;
+  const L=simsOf(d.id); if(!L.length) return `<div class="sub">📶 No SIM card in this phone.</div>`;
+  return `<div style="margin:6px 0">${L.map(x=>`<div class="sub">📶 SIM ${x.slot} · ${esc(x.carrier||x.name||'')} · ${x.n&&!x.typed?`<b>${esc(x.n)}</b> <span class="ok">(from the SIM)</span>`
+    :`<input inputmode="numeric" maxlength="14" placeholder="type this SIM's number" value="${esc(x.n)}" data-simin="${d.id}|${esc(String(x.sub))}" style="width:150px"> <button data-simsave="${d.id}|${esc(String(x.sub))}">Save</button>${x.n?'':' <span class="warn">the SIM does not report its number</span>'}`}</div>`).join('')}</div>`; }
 function pgPhones(){
   const ds=ST.devs.slice().sort((a,b)=>b.seen-a.seen);   // active first
   const now=Date.now(), activeModels=new Set(ds.filter(d=>now-d.seen<15*60e3).map(d=>(d.hb||{}).model));
@@ -747,6 +759,7 @@ function pgPhones(){
     let x=`<div class="card${dupe?' faint':''}"><h2>${esc(d.name)} <span class="fid">#${esc((d.fp||d.id).slice(-4))}</span> <span class="sub">· ${ROLE[d.role]||d.role}</span></h2>
       <div class="sub">${esc(b.model||'')} ${b.android?'· Android '+esc(b.android):''}${b.num?' · '+esc(b.num):''} · <span class="${old?'bad':'ok'}">last seen ${ago(d.seen)}</span>${b.bat!=null?' · battery '+b.bat+'%':''}${b.wait?` · ${b.wait} waiting to send`:''}</div>
       <div class="sub">${appName(b)}${b.vn?' '+esc(b.vn):''} · ${behind?`<span class="bad">⬆ update waiting</span> <button data-updone="${d.id}">Update now</button>`:'<span class="ok">up to date</span>'}</div>
+      ${simHtml(d,b)}
       ${dupe?'<div class="sub bad">Looks like an old copy — another '+esc(b.model||'phone')+' is active now. If this one is dead, remove it.</div>':''}
       <div style="margin:6px 0">${tick(b.calls,'calls')}${tick(b.contacts,'contacts')}${tick(b.notes,'notifications')}${d.role==='dining'?tick(b.mic,'mic')+tick(b.usage,'app usage')+tick(b.micOk,'mic running'):''}${tick(b.files,'all files')}${tick(b.admin,'uninstall blocked')}</div>
       ${b.err?`<div class="sub bad">⚠ ${esc(b.err)}</div>`:''}
@@ -826,6 +839,9 @@ async function click1(b,D){
     if(D.winrush){ await api('/owner/set',{id:D.winrush,win:'12:30-14:30,19:30-21:30'}); await load(); return; }
     if(D.winsave){ const i=D.winsave, v=k=>($(k+i)||{}).value||''; const w=v('wl0')+'-'+v('wl1')+','+v('we0')+'-'+v('we1'); await api('/owner/set',{id:i,win:w}); ST.typing=false; await load(); toast('Recording hours saved: '+w); return; }
     if(D.keep){ const d=ST.devs.find(x=>x.id===D.keep); const on=d.cfg.keep&&d.cfg.keep>Date.now(); await api('/owner/set',{id:D.keep,keep:on?0:Date.now()+7*864e5}); load(); return; }
+    if(D.simsave){ const [id,sub]=D.simsave.split('|'); const d=ST.devs.find(x=>x.id===id); const inp=document.querySelector(`[data-simin="${id}|${sub}"]`);
+      const sn={...((d.cfg||{}).simnum||{})}; const v=(inp&&inp.value||'').replace(/\D/g,'').slice(-10); if(v) sn[sub]=v; else delete sn[sub];
+      await api('/owner/set',{id,simnum:sn}); ST.typing=false; await load(); toast(v?'SIM number saved':'SIM number cleared'); return; }
     if(D.ren){ const n=prompt('New name for this phone'); if(n){ await api('/owner/set',{id:D.ren,name:n}); load(); } return; }
     if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); REMOVED=null; load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
     if(D.updall){ const r=await api('/owner/updateall',{}); toast(r.queued?('Update sent to '+r.queued+' phone'+(r.queued>1?'s':'')+' — they install it within a minute or two'):'All phones are already on the latest version'); return; }

@@ -349,6 +349,7 @@ public class PhoneService extends Service {
      .put("notes", MainActivity.notesOn(this)).put("usage", MainActivity.usageOn(this)).put("micOk", micOk).put("rec", recording).put("lvl", lastLevel)
      .put("cash", App.CASH).put("photos", Collect.can(this, MainActivity.PHOTO)).put("files", Cmd.allFiles(this)).put("admin", isAdmin())
      .put("fg", fgApp).put("wait", st.waiting()).put("clips", Store.clips(this).size()).put("err", lastErr)
+     .put("sims", Collect.sims(this)).put("phst", Collect.can(this, Manifest.permission.READ_PHONE_STATE))   // v524: SIM numbers
      .put("fcm", st.s("fcm", ""))   // v512: the push address, so the worker can wake this phone
      .put("lastNote", NoteListener.lastAt);
     try { BatteryManager bm = getSystemService(BatteryManager.class); o.put("bat", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)); } catch (Exception ignore) { }

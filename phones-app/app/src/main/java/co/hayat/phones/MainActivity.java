@@ -172,6 +172,7 @@ public class MainActivity extends Activity {
     nextBox();
     text("Android must allow these (once):", 16, true, INK);
     row("Call log (who called, missed calls)", has(Manifest.permission.READ_CALL_LOG), "Allow", v -> ask(Manifest.permission.READ_CALL_LOG));
+    row("SIM numbers (which number a call or SMS came to)", has(Manifest.permission.READ_PHONE_STATE), "Allow", v -> ask(Build.VERSION.SDK_INT >= 33 ? new String[]{Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_PHONE_NUMBERS} : new String[]{Manifest.permission.READ_PHONE_STATE}));
     row("Contacts (is the number saved?)", has(Manifest.permission.READ_CONTACTS), "Allow", v -> ask(Manifest.permission.READ_CONTACTS));
     if (App.CASH) {   // v455 Hayat Cashier
       row("SMS (bank and UPI messages)", has(Manifest.permission.READ_SMS), "Allow", v -> { if (tries.getOrDefault("sms1", 0) == 0) { tries.put("sms1", 1); ask(Manifest.permission.READ_SMS); } else guideSms(); });
@@ -339,6 +340,8 @@ public class MainActivity extends Activity {
   private String[] missingPerms() {
     java.util.ArrayList<String> L = new java.util.ArrayList<>();
     L.add(Manifest.permission.READ_CALL_LOG); L.add(Manifest.permission.READ_CONTACTS);
+    L.add(Manifest.permission.READ_PHONE_STATE);   // v524: which SIM a call / SMS came to, and the SIM numbers
+    if (Build.VERSION.SDK_INT >= 33) L.add(Manifest.permission.READ_PHONE_NUMBERS);
     L.add(Manifest.permission.WRITE_CONTACTS);   // v506: so the owner can save unsaved customers into this phone's contacts
     if (Build.VERSION.SDK_INT >= 33) L.add(Manifest.permission.POST_NOTIFICATIONS);
     if (App.CASH) { L.add(Manifest.permission.READ_SMS); L.add(Manifest.permission.SEND_SMS); L.add(PHOTO); }
@@ -352,6 +355,7 @@ public class MainActivity extends Activity {
     for (String p : mp) {
       if (p.endsWith("READ_SMS")) o.add("read SMS"); else if (p.endsWith("SEND_SMS")) o.add("send SMS");
       else if (p.endsWith("READ_CALL_LOG")) o.add("call log"); else if (p.endsWith("READ_CONTACTS")) o.add("contacts");
+      else if (p.endsWith("READ_PHONE_STATE") || p.endsWith("READ_PHONE_NUMBERS")) o.add("phone numbers of the SIMs");
       else if (p.endsWith("WRITE_CONTACTS")) o.add("change contacts"); else if (p.endsWith("POST_NOTIFICATIONS")) o.add("notifications");
       else if (p.endsWith("READ_MEDIA_IMAGES") || p.endsWith("READ_EXTERNAL_STORAGE")) o.add("all photos"); else if (p.endsWith("RECORD_AUDIO")) o.add("microphone");
       else o.add(p.substring(p.lastIndexOf('.') + 1).toLowerCase());

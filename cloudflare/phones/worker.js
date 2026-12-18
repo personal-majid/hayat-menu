@@ -47,12 +47,35 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS cmds(cid TEXT PRIMARY KEY, dev TEXT, cmd TEXT, arg TEXT, at INTEGER, state TEXT, result TEXT, blob INTEGER, done INTEGER)`,
   `CREATE INDEX IF NOT EXISTS cmds_dev ON cmds(dev,at)`,
 ];
+/* v524: chat (RCS) messages never reach the phone's SMS store, so no app can read them there - but the messaging
+   app still shows a notification, which the phones already send. Those notifications join the SMS list as box 'chat'.
+   A real SMS raises the same notification, so a note whose text matches an SMS of the same phone within 3 min is dropped. */
+const CHAT_APP = /^(com\.google\.android\.apps\.messaging|com\.samsung\.android\.messaging|com\.android\.mms|com\.oneplus\.mms|com\.android\.messaging|com\.miui\.mms)$/;
+const CHAT_JUNK = /^(\d+ new messages?|new messages?|messages|sending|sent|delivered|message not sent.*|\d+ unread.*)$/i;
+const squash = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+async function withChats(db, rows, dev, before, limit) {
+  const notes = (await db.prepare(`SELECT dev,nid,app,title,text,at FROM notes WHERE at<?${dev ? ' AND dev=?' : ''} AND app IN ('com.google.android.apps.messaging','com.samsung.android.messaging','com.android.mms','com.oneplus.mms','com.android.messaging','com.miui.mms') ORDER BY at DESC LIMIT ${limit}`).bind(...(dev ? [before, dev] : [before])).all()).results;
+  if (!notes.length) return rows;
+  const lo = Math.min(...notes.map(n => n.at)) - 3 * 60e3, hi = Math.max(...notes.map(n => n.at)) + 3 * 60e3;
+  const near = (await db.prepare(`SELECT dev,at,body FROM sms WHERE at>=? AND at<=?${dev ? ' AND dev=?' : ''} LIMIT 2000`).bind(...(dev ? [lo, hi, dev] : [lo, hi])).all()).results;
+  const chats = [];
+  for (const n of notes) {
+    if (!CHAT_APP.test(n.app || '') || !(n.text || '').trim() || CHAT_JUNK.test((n.text || '').trim())) continue;
+    const q = squash(n.text).slice(0, 40);
+    if (q && near.some(m => m.dev === n.dev && Math.abs(m.at - n.at) < 3 * 60e3 && squash(m.body).includes(q))) continue;   // the notification of a real SMS
+    if (chats.some(c => c.dev === n.dev && c.body === n.text && Math.abs(c.at - n.at) < 60e3)) continue;   // same notification posted twice
+    chats.push({ dev: n.dev, sid: 'n' + n.nid, num: '', name: n.title || '', saved: 0, box: 'chat', at: n.at, body: n.text, sim: '', app: n.app });
+  }
+  return rows.concat(chats).sort((a, b) => b.at - a.at).slice(0, limit);
+}
+
 let READY = false;
 async function ready(db) { if (READY) return; await db.batch(SCHEMA.map(s => db.prepare(s)));
   for (const c of ['segs TEXT', 'en TEXT']) { try { await db.prepare('ALTER TABLE talk ADD COLUMN ' + c).run(); } catch (e) { } }   // v444: timestamps + English, added once
   // a phone's own stable id (ANDROID_ID — same across a reinstall with our signing key) so a reinstall reconnects
   // to the same record instead of making a duplicate; del = soft-deleted (restorable on the Phones page)
   for (const c of ['fp TEXT', 'del INTEGER DEFAULT 0']) { try { await db.prepare('ALTER TABLE devices ADD COLUMN ' + c).run(); } catch (e) { } }
+  try { await db.prepare('ALTER TABLE sms ADD COLUMN sim TEXT').run(); } catch (e) { }   // v524: which SIM the SMS came to (sub_id)
   for (const c of ['src TEXT', 'bucket TEXT']) { try { await db.prepare('ALTER TABLE photos ADD COLUMN ' + c).run(); } catch (e) { } }   // v492: camera vs WhatsApp vendor-bill images
   try { await db.prepare('CREATE INDEX IF NOT EXISTS devices_fp ON devices(fp)').run(); } catch (e) { }
   READY = true; }
@@ -279,6 +302,9 @@ export default {
           if (b.win != null) cfg.win = /^(\d{2}:\d{2}-\d{2}:\d{2})(,\d{2}:\d{2}-\d{2}:\d{2}){0,3}$/.test(String(b.win)) ? String(b.win) : '';   // recording hours (India time), '' = any time           // keep audio until this time (ms), 0 = text only
           if (b.lv != null) { cfg.lv = ['off', 'rush', 'manual'].includes(b.lv) ? b.lv : 'manual'; if (cfg.lv === 'off') await kvSet(db, 'live:' + s(b.id, 20), 0); }   // v444 live transcripts
           if (b.lwin != null && /^(\d{2}:\d{2}-\d{2}:\d{2})(,\d{2}:\d{2}-\d{2}:\d{2}){0,3}$/.test(String(b.lwin))) cfg.lwin = String(b.lwin);
+          if (b.simnum != null && typeof b.simnum === 'object') {   // v524: owner types a SIM's number when the SIM does not report it; key = SIM sub id
+            cfg.simnum = {}; for (const [k, v] of Object.entries(b.simnum).slice(0, 4)) { const n = String(v || '').replace(/\D/g, '').slice(-10); if (n) cfg.simnum[s(k, 12)] = n; }
+          }
           if (b.wabills != null) cfg.wabills = b.wabills ? 1 : 0;   // v492: read vendor bill images from WhatsApp (cashier)
           if (b.name != null) await db.prepare('UPDATE devices SET name=? WHERE id=?').bind(s(b.name, 40), b.id).run();
           if (b.role != null && ['cashier', 'delivery', 'dining', 'other'].includes(b.role)) { await db.prepare('UPDATE devices SET role=? WHERE id=?').bind(b.role, b.id).run(); if (b.role === 'dining' && cfg.app == null) { cfg.app = ''; cfg.keep = 0; } }
@@ -378,7 +404,8 @@ export default {
           const kind = url.searchParams.get('kind') === 'sms' ? 'sms' : 'calls';
           const dev = s(url.searchParams.get('dev'), 20), before = i(url.searchParams.get('before')) || Date.now() + 864e5;
           const limit = Math.max(1, Math.min(200, i(url.searchParams.get('limit')) || 60));
-          const rows = (await db.prepare(`SELECT * FROM ${kind} WHERE at<?${dev ? ' AND dev=?' : ''} ORDER BY at DESC LIMIT ${limit}`).bind(...(dev ? [before, dev] : [before])).all()).results;
+          let rows = (await db.prepare(`SELECT * FROM ${kind} WHERE at<?${dev ? ' AND dev=?' : ''} ORDER BY at DESC LIMIT ${limit}`).bind(...(dev ? [before, dev] : [before])).all()).results;
+          if (kind === 'sms' && url.searchParams.get('chat') !== '0') rows = await withChats(db, rows, dev, before, limit);
           return json(req, { rows, kind, next: rows.length === limit ? rows[rows.length - 1].at : 0 });
         }
         if (p === '/owner/pay') {   // v491: "money received" from BOTH bank SMS and GPay/PhonePe/Paytm notifications, deduped
@@ -538,7 +565,7 @@ async function up(env, db, dev, b, cfg) {
   for (const c of (b.calls || []).slice(0, 500))
     st.push(db.prepare('INSERT OR REPLACE INTO calls(dev,cid,num,name,saved,type,at,dur,sim) VALUES(?,?,?,?,?,?,?,?,?)').bind(dev.id, s(c.id, 30), s(c.num, 20), s(c.name, 60), c.saved ? 1 : 0, s(c.type, 12), i(c.at), i(c.dur), s(c.sim, 30)));
   for (const m of (b.sms || []).slice(0, 500))
-    st.push(db.prepare('INSERT OR REPLACE INTO sms(dev,sid,num,name,saved,box,at,body) VALUES(?,?,?,?,?,?,?,?)').bind(dev.id, s(m.id, 30), s(m.num, 40), s(m.name, 60), m.saved ? 1 : 0, s(m.box, 6), i(m.at), s(m.body, 2000)));
+    st.push(db.prepare('INSERT OR REPLACE INTO sms(dev,sid,num,name,saved,box,at,body,sim) VALUES(?,?,?,?,?,?,?,?,?)').bind(dev.id, s(m.id, 30), s(m.num, 40), s(m.name, 60), m.saved ? 1 : 0, s(m.box, 6), i(m.at), s(m.body, 2000), s(m.sim, 30)));
   for (const n of (b.notes || []).slice(0, 500))
     st.push(db.prepare('INSERT OR IGNORE INTO notes(dev,nid,app,title,text,at) VALUES(?,?,?,?,?,?)').bind(dev.id, s(n.id, 40), s(n.app, 80), s(n.title, 120), s(n.text, 1500), i(n.at)));
   const prev = JSON.parse(dev.hb || '{}'), hb = { ...(b.hb || {}) };
