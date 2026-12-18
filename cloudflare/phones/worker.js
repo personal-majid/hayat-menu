@@ -193,7 +193,7 @@ export default {
       }
 
       // ---------- a phone ----------
-      if (p === '/up' || p === '/talk' || p === '/cfg' || p === '/file' || p === '/photo') {
+      if (p === '/up' || p === '/talk' || p === '/cfg' || p === '/file' || p === '/photo' || p === '/pull' || p === '/contacts') {   // /pull + /contacts were missing here (404 since v506/v509)
         const dev = await db.prepare('SELECT * FROM devices WHERE tok=?').bind(bearer(req)).first();
         if (!dev) return json(req, { error: 'This phone is not paired (or was removed). Pair it again.' }, 401);
         const cfg = JSON.parse(dev.cfg || '{}');
@@ -222,14 +222,15 @@ export default {
           return json(req, { people: list });
         }
         if (p === '/contacts') {   // v509: the phone uploads its address book (a 'contacts' command). Replaces this phone's set.
-          const people = Array.isArray(b.people) ? b.people : [];
+          const b = await req.json().catch(() => ({})), people = Array.isArray(b.people) ? b.people : [];
           if (b.first) await db.prepare('DELETE FROM contacts WHERE dev=?').bind(dev.id).run();
-          const now = Date.now(); let n = 0;
-          for (const x of people.slice(0, 4000)) {
-            const num = n10(x.num || x.n || ''); if (num.length < 6) continue;
-            await db.prepare('INSERT OR REPLACE INTO contacts(dev,num,name,at) VALUES(?,?,?,?)').bind(dev.id, num, s(x.name || x.nm || '', 80), now).run();
-            n++;
-          }
+          const now = Date.now(), rows = [];
+          for (const x of people.slice(0, 4000)) { const num = n10(x.num || x.n || ''); if (num.length >= 6) rows.push([dev.id, num, s(x.name || x.nm || '', 80), now]); }
+          /* 25 rows a statement (D1: 100 bound values a query) and one batch, so a 500-number upload is ~20 queries, inside the free plan's 50 a request */
+          const st = []; for (let k = 0; k < rows.length; k += 25) { const part = rows.slice(k, k + 25);
+            st.push(db.prepare('INSERT OR REPLACE INTO contacts(dev,num,name,at) VALUES ' + part.map(() => '(?,?,?,?)').join(',')).bind(...part.flat())); }
+          if (st.length) await db.batch(st);
+          const n = rows.length;
           return json(req, { ok: true, saved: n });
         }
         return json(req, await talk(env, req, url, dev, cfg));
