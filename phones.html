@@ -20,6 +20,8 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 @media (max-width:700px){.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom))}main{padding-bottom:96px}}
 button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}button.dng{color:var(--bad)}
+button.icn{min-height:28px;padding:2px 8px;border-radius:9px;font-size:14px;line-height:1.3;margin:3px 0 0 4px}
+.racts{display:flex;justify-content:flex-end;gap:2px;margin-top:3px}
 main{padding:10px 12px 60px;max-width:1100px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
 .card h2{font-size:16px;margin:0 0 8px}.sub{color:var(--mute);font-size:13px}
@@ -233,10 +235,16 @@ function setupOwner(){
 
 function rowCall(c,extra){
   const t=TYPE[c.type]||[c.type,''];
+  const m=n10(c.num), isMob=/^[6-9]\d{9}$/.test(m);
+  const hasHist=!!(CALL&&m&&CALL[m]);                 // called before (last 14 days) → a small clock to open its log
+  const acts=[
+    hasHist?`<button class="icn" data-num="${esc(c.num)}" title="See this number's call &amp; SMS history">🕘</button>`:'',
+    (!c.saved&&isMob)?`<button class="icn" data-savenum="${esc(m)}" title="Save this number to a phone's contacts">💾</button>`:''
+  ].filter(Boolean).join('');
   return `<div class="row"><div class="t">${tm(c.at)}</div><div class="m"><span class="num"><a href="tel:${esc(c.num)}">${esc(c.num||'hidden number')}</a></span>
    ${c.saved?`<span class="tag ok">${esc(c.name)}</span>`:(c.name?`<span class="tag">${esc(c.name)}</span>`:'<span class="tag warn">not saved</span>')}${repeatTag(c.num)}
    <div class="sub">${esc(devName(c.dev))}${c.dur?' · '+dur(c.dur):''}${extra||''}</div></div>
-   <div class="r"><span class="tag ${t[1]}">${t[0]}</span><br><button data-num="${esc(c.num)}" style="min-height:28px;padding:2px 8px;margin-top:4px">history</button></div></div>`;
+   <div class="r"><span class="tag ${t[1]}">${t[0]}</span>${acts?`<div class="racts">${acts}</div>`:''}</div></div>`;
 }
 
 /* v457: the numbers the cashier never saved — so WhatsApp-status offers never reach these customers.
@@ -704,6 +712,9 @@ async function click1(b,D){
     if(D.wa){ ST.wa=D.wa; draw(); return; }
     if(D.hx){ ST.hist=null; draw(); return; }
     if(D.num){ const r=await api('/owner/number?n='+encodeURIComponent(D.num)); ST.hist={num:D.num,...r}; if(ST.tab==='today') ST.tab='calls'; draw(); const h=$('histCard'); if(h) h.scrollIntoView({behavior:'smooth'}); return; }
+    if(D.savenum){ const phs=ST.devs.filter(x=>!x.del); const id=ST.savePhone||(phs.find(x=>x.role==='cashier')||phs.find(x=>x.role!=='dining')||phs[0]||{}).id;
+      if(!id){ toast('No phone connected to save onto'); return; } ST.savePhone=id; const d=ST.devs.find(x=>x.id===id);
+      await api('/owner/savecontacts',{id,people:[{num:D.savenum}]}); toast('Saving +91'+D.savenum+' onto '+(d?d.name:'the phone')+' — lands within a minute (reopen the app if it is asleep)'); return; }
     if(b.id==='lgGo'){ const r=await fetch(API+'/owner/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({crew:$('lgWho').value,code:$('lgCode').value.trim()})}).then(r=>r.json()); ST.typing=false;
       if(r.tok){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); ST.err=''; load(); } else { ST.err=r.error||'Could not sign in'; draw(); } return; }
     if(b.id==='claim'){ const r=await fetch(API+'/owner/claim',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('ownName').value})}).then(r=>r.json()); if(r.tok){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); ST.tab='phones'; load(); } else { ST.err=r.error||'failed'; draw(); } return; }
