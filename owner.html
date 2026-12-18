@@ -986,7 +986,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v513';
+const BOARD='v515';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3698,7 +3698,7 @@ function sgCard(){ const head=n=>`<div class="card wide"><h2>🔍 What people se
    (collector/hayat-busy.user.js 1.2) goes through every search in that tab (Google local results, udm=local), notes Hayat's
    place among the names Google shows and saves rank_phone/{YYYY-MM} d.{day}.{search-key} = {q, r (0 = not shown, -1 = could
    not read), n, top:[names], at}. Results depend on where the phone is: check from the shop for a fair trend. */
-const RK_Q=['mandi perinthalmanna','kuzhimandi perinthalmanna','mandi malappuram','kuzhimandi malappuram','broast perinthalmanna','alfaham mandi perinthalmanna','fish fry perinthalmanna','restaurant makkaraparamba','restaurant perinthalmanna','mandi near me'];
+const RK_Q=['mandi perinthalmanna','mandhi perinthalmanna','kuzhimandi perinthalmanna','kuzhimanthi perinthalmanna','mandi malappuram','mandhi malappuram','kuzhimandi malappuram','alfaham mandi perinthalmanna','broast perinthalmanna','fish perinthalmanna','fish fry perinthalmanna','king fish perinthalmanna','choorum meenum perinthalmanna','meals perinthalmanna','restaurant makkaraparamba','restaurant perinthalmanna','mandi near me'];
 let RK={d:null,busy:false,at:0,pin:localStorage.getItem('hayat-rkpin')!=='0'};
 const rkKey=q=>q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''), rkUrl=q=>'https://www.google.com/search?q='+encodeURIComponent(q)+'&udm=local&hl=en'+(RK.pin?'&uule='+encodeURIComponent(rkUule()):'');
 /* "search as if at the shop": Google's uule location parameter (text form, base64) at Hayat's map point, so the list does not
@@ -3720,7 +3720,7 @@ function rkCard(){ const head=n=>`<div class="card wide"><h2>🔎 Where Hayat ra
   const rows=RK_Q.map(q=>{ const k=rkKey(q), a=last[k], b=prev[k]; const dl=a&&b&&a.r>0&&b.r>0?b.r-a.r:a&&b&&a.r>0&&b.r===0?1:a&&b&&a.r===0&&b.r>0?-1:0;
     return `<tr><td><a href="${rkUrl(q)}" target="_blank" rel="noopener" data-rank-run='${esc(JSON.stringify([q]))}'>${esc(q)}</a></td><td><b>${pl(a)}</b>${a&&a.n?`<small> of ${a.n}</small>`:''}${dl?` <small class="${dl>0?'up':'dn'}">${dl>0?'▲':'▼'}${b.r>0&&a.r>0?Math.abs(dl):''}</small>`:''}</td><td><small>${a?esc(a.day.slice(5)):''}</small></td><td><small>${a&&a.top?a.top.slice(0,3).map(x=>/hayat/i.test(x)?'<b>'+esc(x)+'</b>':esc(x)).join(' · '):''}</small></td></tr>`; }).join('');
   return head(any?`in Google's list for ${inTop} of ${any} searches`:'not checked yet')+
-    `<p class="note">Tap <b>Check all</b>: one Google tab opens and goes through all ${RK_Q.length} searches by itself (about 30 seconds), then come back here. Free - it is just your phone searching Google. With 📍 on, Google is asked for results as if you stood at the shop, wherever the phone is.</p>${setup}
+    `<p class="note"><b>Automatic:</b> the Busy Board extension in Chrome checks every search once a day on Google Maps (map on the shop) and fills this table by itself. By hand, if you want: tap <b>Check all</b>: one Google tab opens and goes through all ${RK_Q.length} searches by itself (about 30 seconds), then come back here. Free - it is just your phone searching Google. With 📍 on, Google is asked for results as if you stood at the shop, wherever the phone is.</p>${setup}
     <div class="row"><a class="chip" href="${rkUrl(RK_Q[0])}" target="_blank" rel="noopener" data-rank-run='${esc(JSON.stringify(RK_Q))}' style="font-weight:700">▶ Check all ${RK_Q.length}</a><button class="chip${RK.pin?' on':''}" id="rkPin">📍 ${RK.pin?'As if at the shop (Makkaraparamba)':'Where this phone is'}</button>${RK.busy?' <small class="note">loading…</small>':''}</div>
     <div style="overflow-x:auto"><table class="gbrk" style="margin-top:8px"><tr><th>Search</th><th>Hayat</th><th>When</th><th>Top 3</th></tr>${rows}</table></div>
     <p class="note">#1 = first in Google's list of places. “not shown” = Hayat is not among the places Google lists for that search. Google shows each person a slightly different list, so watch the trend week to week. Tap a search to check just that one.</p></div>`; }
