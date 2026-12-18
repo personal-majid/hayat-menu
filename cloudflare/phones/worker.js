@@ -397,7 +397,7 @@ export default {
         }
         if (p === '/owner/unsaved') {   // v457: customer mobile numbers NOT in contacts (so WhatsApp-status offers never reach them)
           const days = Math.max(1, Math.min(180, i(url.searchParams.get('days')) || 90)), from = Date.now() - days * 864e5;
-          const calls = (await db.prepare("SELECT num,name,at,type,dev FROM calls WHERE at>=? AND saved=0 AND type IN ('in','missed','rejected','elsewhere')").bind(from).all()).results;
+          const calls = (await db.prepare("SELECT num,name,at,type,dev FROM calls WHERE at>=? AND saved=0 AND type IN ('in','out','missed','rejected','elsewhere')").bind(from).all()).results;   // v517: dialed (out) numbers are customers too
           const sms = (await db.prepare("SELECT num,at,dev FROM sms WHERE at>=? AND saved=0 AND box='in'").bind(from).all()).results;
           const map = {}, add = (num, at, src, dev) => { const k = n10(num); if (!/^[6-9]\d{9}$/.test(k)) return; const e = map[k] || (map[k] = { num: k, calls: 0, sms: 0, miss: 0, last: 0, first: Infinity, dev }); e[src]++; e.last = Math.max(e.last, at); e.first = Math.min(e.first, at); };
           calls.forEach(c => { add(c.num, c.at, 'calls', c.dev); if (c.type === 'missed' || c.type === 'rejected') { const k = n10(c.num); if (map[k]) map[k].miss++; } });
@@ -414,7 +414,7 @@ export default {
         }
         if (p === '/owner/callers') {   // v489: how often each number called (any phone) — for a "repeat caller" flag
           const days = Math.max(1, Math.min(120, i(url.searchParams.get('days')) || 14)), from = Date.now() - days * 864e5;
-          const C = (await db.prepare("SELECT num,saved,type,at FROM calls WHERE at>=? AND type IN ('in','missed','rejected','elsewhere')").bind(from).all()).results;
+          const C = (await db.prepare("SELECT num,saved,type,at FROM calls WHERE at>=? AND type IN ('in','out','missed','rejected','elsewhere')").bind(from).all()).results;   // v517: count dialed calls too
           const map = {};
           for (const c of C) { const k = n10(c.num); if (k.length < 6) continue; const e = map[k] || (map[k] = { c: 0, miss: 0, first: Infinity, last: 0, saved: 0 }); e.c++; if (c.type === 'missed' || c.type === 'rejected') e.miss++; e.first = Math.min(e.first, c.at); e.last = Math.max(e.last, c.at); if (c.saved) e.saved = 1; }
           const out = {}; for (const [k, e] of Object.entries(map)) if (e.c >= 2) out[k] = e;   // only repeats
