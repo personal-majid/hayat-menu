@@ -63,5 +63,10 @@ PRIVACY
 Chat memory (last 6 turns, seen ids, quiet time) is in Cloudflare KV "hayat-wa-chats", deleted after
 3 days. Nothing from a chat is written to Firestore (its rules are open).
 
+TRY IT ON THIS PC FIRST (no Meta account, no secrets, nothing sent)
+Double-click WA-LOCAL.bat (or: node cloudflare/whatsapp/local.mjs). Type like a customer; a number taps a button.
+Uses the real live menu + config.js. AI is off there, so questions get the buttons (same as when the free AI runs out).
+Set WA_SHOP=1 to pretend the bot is on the shop number (Talk to staff -> bot goes quiet).
+
 TEST
 node cloudflare/whatsapp/test.mjs  -> 34 checks offline (reads the live menu, fakes every write).
