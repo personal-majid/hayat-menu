@@ -120,8 +120,9 @@ function spendTxt(L){ const tender = L.mode === 'split' ? `cash ${rs(L.cash || 0
   return `\u{1F4B8} Spend \u00b7 ${rs(L.amt)} \u00b7 ${L.vendor || '\u2014'}${item ? '\n' + item : ''}\n${tender}${L.by ? ' \u00b7 by ' + L.by : ''}`; }
 function payTxt(p){ const party = p.party || p.from || p.to || p.vpa || '';   // who: payee for money out, sender for money in (bank credits carry none)
   const via = p.via ? ' \u00b7 ' + p.via : '';
+  const bal = p.bal != null ? ' \u00b7 bal ' + rs(p.bal) : '';   // running bank balance from the SMS (the one extra thing a credit carries)
   const how = p.src === 'both' ? '' : (p.src === 'sms' ? ' \u00b7 bank SMS' : p.app ? ' \u00b7 ' + String(p.app).split('.').pop() : '');
-  return p.dir === 'in' ? `\u{1F4B0} Received ${rs(p.amt)}${party ? ' \u00b7 from ' + party : ''}${via}${how}` : `\u{1F4E4} Paid ${rs(p.amt)}${party ? ' \u00b7 to ' + party : ''}${via}${how}`; }
+  return p.dir === 'in' ? `\u{1F4B0} Received ${rs(p.amt)}${party ? ' \u00b7 from ' + party : ''}${via}${bal}${how}` : `\u{1F4E4} Paid ${rs(p.amt)}${party ? ' \u00b7 to ' + party : ''}${via}${bal}${how}`; }
 export async function tgFeed(env, fs, now){
   if(!env.TG_TOKEN) return { off: 'no token' };
   const cfg = (await fs.get('settings/telegram')) || {}; if(!cfg.chat || cfg.on === false) return { off: 'not connected' };
