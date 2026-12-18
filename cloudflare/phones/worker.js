@@ -346,7 +346,7 @@ export default {
         if (p === '/owner/photo') {
           const a = await env.AUD.get('ph/' + s(url.searchParams.get('dev'), 20) + '/' + s(url.searchParams.get('id'), 40), 'arrayBuffer');
           if (!a) return json(req, { error: 'gone (photos are kept 30 days)' }, 404);
-          return new Response(a, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400' } });
+          return new Response(a, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400', ...cors(req) } });
         }
         if (p === '/owner/file') {   // download a file a phone sent back for a command
           const a = await env.AUD.get('file/' + s(url.searchParams.get('cid'), 40), 'arrayBuffer');
