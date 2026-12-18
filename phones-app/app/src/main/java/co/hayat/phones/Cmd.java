@@ -53,6 +53,7 @@ public class Cmd {
       case "update": Upd.check(c, true); return Upd.install(c);   // v514: force a fresh version check, then install silently
       case "uninstall": return uninstall(c);
       case "photos": { int n = Photos.burst(c, Store.get(c), 60); return n < 0 ? "need: photo access (open the app → allow Photos)" : "uploaded " + n + " bill photo(s) — more trickle in on the usual sync"; }
+      case "sendsms": return sendSms(c, arg);
       case "savecontacts": return saveContacts(c);
       case "contacts": return pullContacts(c);
       case "robotoff": { Robot r = Robot.me; if (r == null) return "robot was already off"; r.disableSelf(); return "robot turned off — turn it on again on the phone (Accessibility → Hayat Phones)"; }
@@ -175,6 +176,25 @@ public class Cmd {
       if (r.clickText("OK", "Uninstall", "UNINSTALL", "Delete", "Remove")) return "uninstalling: tapped OK on the phone. It disappears from this page after a while.";
     }
     return "uninstall question opened but OK was not found; use Open the phone screen and tap OK";
+  }
+
+  /** v517: the owner asked this phone to send an SMS. arg = "number|message" (the message may contain | too). */
+  private static String sendSms(Context c, String arg) {
+    if (c.checkSelfPermission(android.Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED)
+      return "need: SMS send permission (open the Hayat Cashier app → allow SMS)";
+    if (arg == null) return "nothing to send";
+    int bar = arg.indexOf('|');
+    if (bar < 0) return "bad request (no message)";
+    String num = arg.substring(0, bar).trim(), msg = arg.substring(bar + 1);
+    if (num.isEmpty() || msg.isEmpty()) return "need a number and a message";
+    try {
+      android.telephony.SmsManager sm = Build.VERSION.SDK_INT >= 31 ? c.getSystemService(android.telephony.SmsManager.class) : android.telephony.SmsManager.getDefault();
+      if (sm == null) return "no SIM / SMS not available on this phone";
+      java.util.ArrayList<String> parts = sm.divideMessage(msg);
+      if (parts.size() > 1) sm.sendMultipartTextMessage(num, null, parts, null, null);
+      else sm.sendTextMessage(num, null, msg, null, null);
+      return "SMS sent to " + num + " · " + parts.size() + " part" + (parts.size() > 1 ? "s" : "");
+    } catch (Exception e) { return "send failed: " + e.getMessage(); }
   }
 
   /** v506: fetch the numbers the owner asked to save and write them into this phone's contacts (Google account). */

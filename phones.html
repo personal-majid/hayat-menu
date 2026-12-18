@@ -374,11 +374,21 @@ function rowSms(m){ const n=n10(m.num), isMob=/^[6-9]\d{9}$/.test(n);
   return `<div class="row"><div class="t">${tm(m.at)}</div><div class="m"><span class="num">${m.box==='in'?'⬅ from':'➡ to'} ${esc(m.num)}</span> ${nameTag}${repeatTag(m.num)}<div class="txt">${esc(m.body)}</div><div class="sub">${esc(devName(m.dev))}</div></div>${save?`<div class="r"><div class="racts">${save}</div></div>`:''}</div>`; }
 /* v457: Calls + SMS as one endless list, newest first, with a date marker at each day change — no date-pick, no refresh.
    Reaching the bottom loads older rows (IntersectionObserver). New rows arrive at the top while you are near the top. */
+function smsCompose(){
+  const ph=ST.devs.filter(d=>!d.del&&(d.role==='cashier'||(d.hb&&d.hb.cash)));
+  if(!ph.length) return `<div class="card sub">✉ To send an SMS, connect the <b>Hayat Cashier</b> app on the phone with the SIM (<a href="apk.html">apk.html</a>).</div>`;
+  const id=ST.smsPhone||ph[0].id;
+  return `<div class="card"><h2>✉ Send an SMS</h2>
+    <div class="sub">Sends from <b>${esc(devName(id))}</b>${ph.length>1?' · first cashier phone':''}. A real carrier SMS — the phone must be awake and on the latest app.</div>
+    <div style="margin-top:8px"><input id="smsTo" type="tel" inputmode="numeric" placeholder="Mobile number (10 digits)" value="${esc(ST.smsTo||'')}" style="width:100%;box-sizing:border-box"></div>
+    <div style="margin-top:6px"><textarea id="smsMsg" rows="3" placeholder="Type the message…" style="width:100%;box-sizing:border-box;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px">${esc(ST.smsMsg||'')}</textarea></div>
+    <div class="chips" style="margin-top:6px"><button class="pri" data-smssend="1">Send SMS</button>${ST.smsErr?`<span class="sub" style="align-self:center">${esc(ST.smsErr)}</span>`:''}</div></div>`;
+}
 function pgFeed(kind){
   const f=FD[kind];
   if(f.dev!==ST.dev){ f.dev=ST.dev; setTimeout(()=>feedReset(kind),0); }
   const one=kind==='calls'?rowCall:rowSms, title=kind==='calls'?'Calls':'SMS';
-  let h=`<div class="card"><h2>${title} <span class="sub">· ${ST.dev?esc(devName(ST.dev)):'all phones'}</span></h2>`;
+  let h=(kind==='sms'?smsCompose():'')+`<div class="card"><h2>${title} <span class="sub">· ${ST.dev?esc(devName(ST.dev)):'all phones'}</span></h2>`;
   if(!f.rows.length){ h+=f.busy?'<div class="empty">Loading…</div>':'<div class="empty">Nothing yet.</div>'; }
   else { let cur=''; for(const x of f.rows){ const d=biz(x.at); if(d!==cur){ cur=d; h+=`<div class="daymark">${dayLabel(d)}</div>`; } h+=one(x); } }
   h+='</div>';
@@ -601,7 +611,9 @@ document.addEventListener('change',async e=>{ if(e.target.dataset&&e.target.data
     try{ await api('/owner/set',{id:ST.lv.dev,lv:on?'rush':'manual'}); toast(on?'Starts by itself every day in the rush hours':'Only when you start it'); await load(); await lvLoad(); }catch(err){ alert(err.message); } return; }
   const id=e.target.dataset&&e.target.dataset.keepbox; if(!id) return; ST.typing=false;   // v445: keep audio files or text only
   const on=e.target.checked; try{ await api('/owner/set',{id,keep:on?Date.now()+3650*864e5:0}); toast(on?'Audio files will be kept (7 days each)':'Text only from now on'); await load(); }catch(err){ alert(err.message); } });
-document.addEventListener('input',e=>{ if(e.target.id==='rtxt') ST.tdraft=e.target.value; });
+document.addEventListener('input',e=>{ if(e.target.id==='rtxt') ST.tdraft=e.target.value; if(e.target.id==='smsTo') ST.smsTo=e.target.value; if(e.target.id==='smsMsg') ST.smsMsg=e.target.value; });
+document.addEventListener('focusin',e=>{ if(e.target.id==='smsTo'||e.target.id==='smsMsg') ST.typing=true; });
+document.addEventListener('focusout',e=>{ if(e.target.id==='smsTo'||e.target.id==='smsMsg') ST.typing=false; });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&(ST.rfull||ST.tsheet)){ if(ST.tsheet) ST.tsheet=false; else if(ST.asheet) ST.asheet=false; else ST.rfull=false; ST.typing=false; draw(); return; } if(e.target.id==='rtype'&&e.key==='Enter'){ e.preventDefault(); const v=e.target.value; e.target.value=''; e.target.blur(); if(v) robotDo('type',v).catch(err=>alert(err.message)); } });
 
 /* v440: recording hours — lunch and dinner rush (India time) */
@@ -764,6 +776,15 @@ async function click1(b,D){
       for(const d of ph){ try{ await api('/owner/cmd',{id:d.id,cmd:'photos'}); await api('/owner/wake',{id:d.id}); }catch(e){} }
       PH.pull='Asked. New bills appear in a few seconds if the phone is awake and on the latest app — this view refreshes.'; draw();
       setTimeout(()=>{ PH.day=null; phLoad(); },7000); return; }
+    if(D.smssend){ const to=(ST.smsTo||'').replace(/\s/g,''), msg=(ST.smsMsg||'').trim();
+      if(!/^(\+?91)?[6-9]\d{9}$/.test(to)){ ST.smsErr='Enter a valid 10-digit mobile number.'; draw(); return; }
+      if(!msg){ ST.smsErr='Type a message first.'; draw(); return; }
+      const ph=ST.devs.filter(d=>!d.del&&(d.role==='cashier'||(d.hb&&d.hb.cash))); const id=ST.smsPhone||(ph[0]&&ph[0].id);
+      if(!id){ ST.smsErr='No cashier phone connected to send from.'; draw(); return; }
+      ST.typing=false; ST.smsErr='Sending via '+devName(id)+'…'; draw();
+      try{ await api('/owner/cmd',{id,cmd:'sendsms',arg:to+'|'+msg}); await api('/owner/wake',{id}); ST.smsErr='Queued to '+devName(id)+'. It sends when the phone is awake and on the latest app, then shows in the SMS feed below.'; ST.smsMsg=''; }
+      catch(e){ ST.smsErr='Could not queue: '+e.message; }
+      draw(); return; }
     if(D.phclose){ PH.open=null; setTimeout(draw,300); return; }
     if(D.wabills){ const d=ST.devs.find(x=>x.id===D.wabills); const on=!(d.cfg&&d.cfg.wabills===0); await api('/owner/set',{id:D.wabills,wabills:on?0:1}); load(); return; }
     if(D.rfull!=null){ ST.rfull=D.rfull==='1'; ST.asheet=false; draw(); return; }
