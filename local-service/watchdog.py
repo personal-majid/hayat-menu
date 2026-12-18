@@ -308,6 +308,31 @@ def keep_awake():
     return "power: never sleep" if done else ""
 
 
+def busy_chrome(fix, actions):
+    """make sure the 'Hayat Busy Chrome' task exists for the signed-in user; never marks the PC unhealthy"""
+    if not (HERE / "chrome_busy.py").exists():
+        return {"ok": True, "note": "chrome_busy.py missing"}
+    exists, status = task_state("Hayat Busy Chrome")
+    stamp = HERE / "logs" / "busychrome.stamp"
+    old = (not stamp.exists()) or (dt.datetime.now() - dt.datetime.fromtimestamp(stamp.stat().st_mtime)).total_seconds() > 6 * 3600
+    note = status.lower() or "?"
+    if fix and (not exists or old):
+        try:
+            r = subprocess.run([str(PY), str(HERE / "chrome_busy.py"), "install"], capture_output=True, text=True, timeout=120)
+            out = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()
+            res = out[-1] if out else f"exit {r.returncode}"
+            if r.returncode == 0:
+                stamp.parent.mkdir(exist_ok=True)
+                stamp.write_text(res)
+            if not exists:
+                actions.append("busy chrome: " + res[:120])
+            note = res[:120]
+        except Exception as e:
+            note = f"install failed: {e}"[:120]
+    lf = "logs/chrome_busy.log"
+    return {"ok": True, "note": note, "logAge": (lambda a: None if a is None else round(a, 1))(log_age_min(lf)), "last": last_line(lf)[-160:]}
+
+
 def round_once(fix=True):
     actions, tasks = [], {}
     publish_on = has_publish_token()
@@ -343,6 +368,12 @@ def round_once(fix=True):
                 rc, _ = sch("/Run", "/TN", name)
                 actions.append(f"kicked {name} ({note})" if rc == 0 else f"could not run {name}")
         tasks[name] = {"ok": ok, "note": note, "logAge": None if age is None else round(age, 1), "last": last_line(logf)[-160:] if logf else ""}
+
+    # Busy Board: a task as the signed-in Windows user opens Chrome each hour if it is closed (chrome_busy.py)
+    try:
+        tasks["Hayat Busy Chrome"] = busy_chrome(fix, actions)
+    except Exception as e:
+        tasks["Hayat Busy Chrome"] = {"ok": True, "note": f"check failed: {e}"[:120]}
 
     # once an hour: the last 14 days must match Firebase, else rebuild from VMENU
     integrity = None
