@@ -364,7 +364,10 @@ function pgToday(){
   return h+unsavedCard();
 }
 
-function rowSms(m){ return `<div class="row"><div class="t">${tm(m.at)}</div><div class="m"><span class="num">${m.box==='in'?'⬅ from':'➡ to'} ${esc(m.num)}</span> ${m.saved?`<span class="tag ok">${esc(m.name)}</span>`:(m.name?`<span class="tag">${esc(m.name)}</span>`:'')}<div class="txt">${esc(m.body)}</div><div class="sub">${esc(devName(m.dev))}</div></div></div>`; }
+function rowSms(m){ const n=n10(m.num), isMob=/^[6-9]\d{9}$/.test(n);
+  const nameTag=m.saved?`<span class="tag ok">${esc(m.name)}</span>`:(m.name?`<span class="tag">${esc(m.name)}</span>`:(isMob?'<span class="tag warn">not saved</span>':''));
+  const save=(!m.saved&&isMob)?`<button class="icn" data-savenum="${esc(n)}" title="Save this number to a phone's contacts">💾</button>`:'';
+  return `<div class="row"><div class="t">${tm(m.at)}</div><div class="m"><span class="num">${m.box==='in'?'⬅ from':'➡ to'} ${esc(m.num)}</span> ${nameTag}${repeatTag(m.num)}<div class="txt">${esc(m.body)}</div><div class="sub">${esc(devName(m.dev))}</div></div>${save?`<div class="r"><div class="racts">${save}</div></div>`:''}</div>`; }
 /* v457: Calls + SMS as one endless list, newest first, with a date marker at each day change — no date-pick, no refresh.
    Reaching the bottom loads older rows (IntersectionObserver). New rows arrive at the top while you are near the top. */
 function pgFeed(kind){
@@ -422,7 +425,7 @@ function pgWa(){
 
 function pgSms(){
   const M=ST.data.sms.filter(m=>devOk(m.dev));
-  return `<div class="card"><h2>SMS (${M.length})</h2>${M.length?M.map(m=>`<div class="row"><div class="t">${tm(m.at)}</div><div class="m"><span class="num">${m.box==='in'?'⬅ from':'➡ to'} ${esc(m.num)}</span> ${m.saved?`<span class="tag ok">${esc(m.name)}</span>`:''}<div class="txt">${esc(m.body)}</div><div class="sub">${esc(devName(m.dev))}</div></div></div>`).join(''):'<div class="empty">No SMS this day.</div>'}</div>`+histCard();
+  return `<div class="card"><h2>SMS (${M.length})</h2>${M.length?M.map(rowSms).join(''):'<div class="empty">No SMS this day.</div>'}</div>`+histCard();
 }
 
 const LANG={ml:'Malayalam',en:'English',hi:'Hindi',ta:'Tamil',bn:'Bengali',mni:'Manipuri',ne:'Nepali',ur:'Urdu',ar:'Arabic'};
