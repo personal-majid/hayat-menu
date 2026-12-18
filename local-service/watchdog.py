@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import logging
 import logging.handlers
 import os
@@ -115,6 +116,15 @@ def has_publish_token():
 UPD_URLS = ["https://personal-majid.github.io/hayat-menu/local-service/",
             "https://raw.githubusercontent.com/personal-majid/hayat-menu/main/local-service/"]
 UPD_FILES = {"daylog.py", "vmenu_sync.py", "watchdog.py", "probe_spend.py", "probe-spend.bat", "publish.py", "probe_today.py"}
+# v505: ANY program file the manifest lists is deployed (Majid: change any PC program from anywhere).
+# Plain names in this folder or web/, program-type endings only; secrets and settings are never touched.
+UPD_OK = re.compile(r"^(web/)?[A-Za-z0-9_.-]+\.(py|bat|cmd|ps1|txt|html|js|css|json)$")
+UPD_NEVER = {"config.ini", "firebase-key.json", "update.json", "setup_readonly_user.sql"}
+UPD_EVERY = 600          # seconds between checks (10 min); the first run after the PC starts always checks
+
+
+def upd_allowed(k):
+    return (k in UPD_FILES or bool(UPD_OK.match(k))) and k not in UPD_NEVER and ".." not in k and not k.startswith("/")
 UPD_STATE = HERE / "logs" / "update.json"
 
 
@@ -169,9 +179,11 @@ def restore(backup_dir):
     b = Path(backup_dir)
     if not b.exists():
         return False
-    for f in b.iterdir():
-        if f.name in UPD_FILES:
-            shutil.copy2(f, HERE / f.name)
+    for f in b.rglob("*"):
+        if f.is_file():
+            k = f.relative_to(b).as_posix()
+            if upd_allowed(k):
+                shutil.copy2(f, HERE / k)
     return True
 
 
@@ -184,7 +196,7 @@ def auto_update(force=False):
         if not upd_on():
             return ""
         last = st.get("checked")
-        if last and (now - dt.datetime.fromisoformat(last)).total_seconds() < 3600:
+        if last and (now - dt.datetime.fromisoformat(last)).total_seconds() < UPD_EVERY:
             return ""
     st["checked"] = now.isoformat(timespec="seconds")
     try:
@@ -197,7 +209,7 @@ def auto_update(force=False):
     if v in (st.get("bad") or []) and not force:
         upd_save(st)
         return ""
-    files = {k: h for k, h in (man.get("files") or {}).items() if k in UPD_FILES}
+    files = {k: h for k, h in (man.get("files") or {}).items() if upd_allowed(k)}
     todo = {k: h for k, h in files.items() if not (HERE / k).exists() or sha((HERE / k).read_bytes()) != h}
     if not todo:
         st.update({"v": max(v, int(st.get("v") or 0)), "err": ""})
@@ -207,7 +219,7 @@ def auto_update(force=False):
     for k, h in todo.items():
         b = fetch(k)
         if sha(b) != h:
-            st["err"] = f"{k}: download does not match update.json (site still publishing?) - try again next hour"
+            st["err"] = f"{k}: download does not match update.json (site still publishing?) - try again in 10 min"
             upd_save(st)
             return ""
         if k.endswith(".py"):
@@ -222,11 +234,20 @@ def auto_update(force=False):
     bdir.mkdir(parents=True, exist_ok=True)
     for k in new:
         if (HERE / k).exists():
+            (bdir / k).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(HERE / k, bdir / k)
     for k, b in new.items():
+        (HERE / k).parent.mkdir(parents=True, exist_ok=True)
         tmp = HERE / (k + ".new")
         tmp.write_bytes(b)
         os.replace(tmp, HERE / k)
+    if "requirements.txt" in new:
+        # a new Python package: install it into the service's own Python before the import test
+        try:
+            subprocess.run([str(PY), "-m", "pip", "install", "-q", "-r", str(HERE / "requirements.txt")],
+                           cwd=str(HERE), capture_output=True, text=True, timeout=600)
+        except Exception:
+            pass
     ok, out = import_ok()
     if not ok:
         restore(bdir)
