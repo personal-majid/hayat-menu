@@ -164,7 +164,7 @@ public class Collect {
         String[] w = who(c, num);
         JSONObject o = new JSONObject();
         o.put("id", String.valueOf(id)).put("num", num == null ? "" : num).put("name", w[0]).put("saved", "1".equals(w[1]))
-         .put("box", t == 1 ? "in" : "out").put("at", k.getLong(3)).put("body", k.getString(4) == null ? "" : k.getString(4))
+         .put("box", t == 1 ? "in" : "out").put("at", k.getLong(3)).put("body", k.getString(4) == null ? "" : k.getString(4));
         if (hasSub && !k.isNull(5)) o.put("sim", String.valueOf(k.getInt(5)));
         st.add("sms", o); n++;
       }
