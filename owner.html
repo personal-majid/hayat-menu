@@ -987,7 +987,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v519';
+const BOARD='v520';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3836,12 +3836,12 @@ function wstWire(){ if(TAB!=='gbiz'&&TAB!=='around') return;
   const go=document.getElementById('wstGo'); if(go) go.onclick=wstShare; }
 /* v509 GOOGLE PROFILE LINKS: the pages Majid uses to run the Google profile (owner = Zaman's Google account). */
 const GB_LOC='8011079074330531994', GB_FID='6866265905315816486';
-function gbLinksCard(){ const S='https://www.google.com/search?q=Hayat+Fish+and+Mandi#mpd=~'+GB_LOC, L=[
-  ['⭐','Reply to reviews',S+'/customers/reviews','every review, Unreplied tab'],
-  ['📈','Performance',S+'/promote/performance','calls, chats, directions, views by day'],
-  ['📝','Posts & offers',S+'/promote/posts','add a post, see the live offers'],
-  ['✏️','Edit profile',S+'/editprofile/info','hours, categories, chat link, description'],
-  ['🍽','Google menu (dish names)',S+'/editprofile/foodmenu','names only, never prices'],
+function gbLinksCard(){ const S='https://business.google.com/n/'+GB_LOC, F='?fid='+GB_FID, L=[
+  ['⭐','Reply to reviews',S+'/customers/reviews'+F,'every review, Unreplied tab'],
+  ['📈','Performance',S+'/promote/performance'+F,'calls, chats, directions, views by day'],
+  ['📝','Posts & offers',S+'/promote/updates'+F,'add a post, see the live offers'],
+  ['✏️','Edit profile',S+'/editprofile/info'+F,'hours, categories, chat link, description'],
+  ['🍽','Google menu (dish names)',S+'/editprofile/foodmenu'+F,'names only, never prices'],
   ['🏪','Business Profile Manager','https://business.google.com/locations','both profiles (Irumbuzhi = permanently closed)'],
   ['📍','Hayat on Google Maps',GO_MAPS,'what customers see'],
   ['📧','Google support emails','https://mail.google.com/mail/u/0/#search/googlebusinessprofile-support','case replies (open in the Zaman Gmail)'],
@@ -3851,7 +3851,7 @@ function gbLinksCard(){ const S='https://www.google.com/search?q=Hayat+Fish+and+
   ['🥾','FavHiker · our page','https://www.favhiker.com/city/perinthalmanna-686/restaurants/hayat-fish-and-mandi-perinthalmanna-6a875dbe3ddd1e09e9250bb4','dish list, hours, table booking (not claimed)'],
   ['📸','Instagram','https://www.instagram.com/hayat_fish_n_mandi/','@hayat_fish_n_mandi'],
   ['🍴','Our menu site','./','what the Google and Guru links point to']];
-  return `<div class="card wide" data-ck="gbLinksCard"><h2>🔗 Google, Restaurant Guru & our pages</h2><p class="note">Google links: open signed in with Zaman's Google account (it owns the profile).</p><div class="gblinks">${L.map(([i,t,u,w])=>`<a href="${u}" target="_blank" rel="noopener"><span>${i}</span><b>${t}</b><small>${w}</small></a>`).join('')}</div>
+  return `<div class="card wide" data-ck="gbLinksCard"><h2>🔗 Google, Restaurant Guru & our pages</h2><p class="note">Google links need Zaman's Google account (zamanyemenmandhi@gmail.com, it owns the profile). If a link opens a plain Google search or a sign-in page, switch to that account in the browser or the Google app.</p><div class="gblinks">${L.map(([i,t,u,w])=>`<a href="${u}" target="_blank" rel="noopener"><span>${i}</span><b>${t}</b><small>${w}</small></a>`).join('')}</div>
   <p class="note">✍️ <b>Review link for customers</b> — do not open it yourself (it opens your own review). Copy and send it: <button class="chip" data-gocopy="https://search.google.com/local/writereview?placeid=${HAYAT_PID}">Copy review link</button></p></div>`; }
 /* v518: WHERE HAYAT IS MENTIONED. "Look for new" asks the hayat-traffic Worker (/mentions: Google News + Bing News for Hayat's
    name) and Reddit straight from this browser (reddit.com search.json - Reddit refuses cloud servers). Instagram, Facebook groups
