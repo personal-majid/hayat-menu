@@ -39,6 +39,7 @@ export default {
   async fetch(req, env){ const J = o => new Response(JSON.stringify(o, null, 1), { headers: { 'content-type': 'application/json' } });
     if(new URL(req.url).pathname === '/ai') return ai(req, env);   /* v323: Ask Gemini from the owner app */
     if(new URL(req.url).pathname === '/tg') return tgPull(req, env);   /* v429: "Check now" from the owner app */
+    if(new URL(req.url).pathname === '/mentions') return mentionsPull(req, env);   /* v518: articles that name Hayat */
     try{ const site = await siteKeys(env), h = await firestore(Object.assign({}, env, { FIREBASE_API_KEY: env.FIREBASE_API_KEY || site.fb })).get('settings/trf_health');
       if(h && h.at && Date.now() - new Date(h.at).getTime() < 10 * 60000) return J(Object.assign({ note: 'last run (runs by itself every 15 minutes)' }, h)); }catch(e){}
     return J(await run(env)); }
@@ -280,6 +281,37 @@ export async function news(fs, now){ const { day } = slotOf(now), have = ((await
         if(have[id] || add[id]) continue; const cr = CAT_RULES.find(([k, f]) => f(it.t)); if(!cr) continue; const c = cr[0]; const w = why(c, it.t); add[id] = { t: it.t.slice(0, 220), l: it.l, s: it.s.slice(0, 60), p: pt ? new Date(pt).toISOString() : '', c, q: q0, seen, imp: w ? 1 : 0, why: w }; n++; } }catch(e){ err++; if(why0.length < 3) why0.push(q0 + ' ' + String(e.message || e).slice(0, 80)); } }
   const ids = Object.keys(add); if(ids.length) await fs.patch('news/' + day, { items: add, day }, ids.map(k => 'items.`' + k + '`').concat(['day']));
   await fs.patch('settings/news_health', { at: seen, n: Object.keys(have).length + ids.length, new: ids.length, err, bing, why: why0.join(' · ') }); return { new: ids.length, err }; }
+/* v518: ARTICLES THAT NAME HAYAT - the owner taps "Look for new articles": Google News + Bing News (RSS; Bing's web search RSS returned unrelated / adult pages, so it is not used) for
+   Hayat's name; a result counts only when it says Hayat AND mandi / mandhi / fish / Makkaraparamba / Perinthalmanna. Kept in
+   settings/mentions {items:{id:{t,l,s,p,d,first}}, at, n}; the reply lists the ids that are new this time. */
+const MENTION_Q = ['"Hayat Fish and Mandi"', 'Hayat mandi Makkaraparamba', 'Hayat mandhi Perinthalmanna', 'Hayat restaurant Makkaraparamba', 'hayat_fish_n_mandi', 'ഹയാത്ത് മന്തി'];
+let MN_LAST = 0;
+export function mentionOk(t){ const T = String(t || '').toLowerCase(); return /hayat|ഹയാത്ത്/.test(T) && /mandi|mandhi|manthi|fish|makkaraparamba|perinthalmanna|malappuram|മന്തി|മക്കരപ്പറമ്പ/.test(T); }
+async function mentionsPull(req, env){
+  const origin = req.headers.get('origin') || '', ok = AI_ORIGINS.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin);
+  const H = { 'content-type': 'application/json', 'access-control-allow-origin': ok ? origin : AI_ORIGINS[0], 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'vary': 'origin' };
+  if(req.method === 'OPTIONS') return new Response(null, { headers: H });
+  if(req.method !== 'POST') return new Response(JSON.stringify({ error: 'POST only' }), { status: 405, headers: H });
+  if(Date.now() - MN_LAST < 30000) return new Response(JSON.stringify({ busy: 'looked a moment ago' }), { headers: H });
+  MN_LAST = Date.now();
+  const site = await siteKeys(env), fs = firestore(Object.assign({}, env, { FIREBASE_API_KEY: env.FIREBASE_API_KEY || site.fb }));
+  return new Response(JSON.stringify(await mentions(fs, new Date())), { headers: H }); }
+export async function mentions(fs, now){ const cur = (await fs.get('settings/mentions')) || {}, have = cur.items || {}, add = {}, at = now.toISOString(); let err = 0, got = 0;
+  const UA = { headers: { 'user-agent': 'Mozilla/5.0 (hayat-mentions)' } }; let gNo = 0;   /* Google News often answers 503 to Cloudflare: after one refusal, Bing only */
+  for(const q of MENTION_Q){ const ml = /[\u0D00-\u0D7F]/.test(q), urls = [
+      'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + (ml ? '&hl=ml&gl=IN&ceid=IN:ml' : '&hl=en-IN&gl=IN&ceid=IN:en'),
+      'https://www.bing.com/news/search?format=rss&q=' + encodeURIComponent(q) ];
+    for(const u of urls){ if(gNo && /news\.google/.test(u)) continue; try{ const r = await fetch(u, UA); if(!r.ok){ err++; if(/news\.google/.test(u)) gNo++; continue; } const xml = await r.text(); const L = parseRss(xml);
+        const D = []; const re = /<item>([\s\S]*?)<\/item>/g; let m; while((m = re.exec(xml))){ const x = /<description[^>]*>([\s\S]*?)<\/description>/.exec(m[1]); D.push(x ? ent(x[1]) : ''); }
+        L.forEach((it, i) => { got++; const d = (D[i] || '').slice(0, 300); if(!it.l || !mentionOk(it.t + ' ' + d)) return;
+          let host = ''; try{ host = new URL(it.l).hostname.replace(/^www\./, ''); }catch(e){}
+          if(/restaurant-guru|google\.|instagram\.com\/hayat_fish_n_mandi|personal-majid\.github\.io/.test(it.l)) return;   /* our own pages */
+          const id = hid(it.l.replace(/[?#].*$/, '').toLowerCase()); if(have[id] || add[id]) return;
+          const pt = new Date(it.p).getTime(); add[id] = { t: it.t.slice(0, 220), l: it.l, s: (it.s || host).slice(0, 60), p: pt ? new Date(pt).toISOString() : '', d, first: at, q }; });
+      }catch(e){ err++; } } }
+  const ids = Object.keys(add);
+  await fs.patch('settings/mentions', { items: add, at, n: Object.keys(have).length + ids.length, err }, ids.map(k => 'items.`' + k + '`').concat(['at', 'n', 'err']));
+  return { new: ids, n: Object.keys(have).length + ids.length, seen: got, err }; }
 /* the public site config: firebase apiKey and traffic.tomtomKey (both already visible to anyone who opens the site) */
 async function siteKeys(env){ if(env.FIREBASE_API_KEY && env.TOMTOM_KEY) return {}; try{
     const t = await (await fetch(env.SITE_CONFIG || 'https://personal-majid.github.io/hayat-menu/config.js', { cf: { cacheTtl: 3600 } })).text();

@@ -819,6 +819,7 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .cmpact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px}.spk{vertical-align:middle}
 .tbcmp1{display:flex;gap:8px;align-items:center;list-style:none;cursor:pointer;font-size:13.5px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft2,var(--soft))} .tbcmp1::-webkit-details-marker{display:none} .tbcmp1 span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .tbcmp1 em{font-style:normal;font-weight:700} .tbcmp1 i{font-style:normal;color:var(--muted);font-size:12px} details.tbcmp[open] .tbcmp1 i{visibility:hidden} .tbcmp .tbcs{margin-top:6px} .tbcmp .tbc{padding:4px 8px} .tbcmp .tbc small{font-size:11px} .tbcmp .tbc b{font-size:14px}
 .tillcard .tillbig{font-size:22px;font-weight:800;margin:2px 0 4px} .tillcard .tillbig.dn{color:var(--bad)} .tillcard .tillbig.up{color:var(--good)} .tillcard table{width:100%} .tillcard td{padding:5px 8px} .tillcard td.r{text-align:right;font-variant-numeric:tabular-nums} .tillcard .up{color:var(--good);font-weight:700} .tillcard .dn{color:var(--bad);font-weight:700}
+.mnrow{display:block;padding:8px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}.mnrow b{display:block;font-size:14px}.mnrow small{color:var(--muted,#888)}.mnrow span{display:block;font-size:12px;opacity:.8}.mnnew{display:inline-block!important;background:#c0392b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-right:6px}.mnadd{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.mnadd input{flex:1 1 200px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}
 .gobars{display:flex;gap:3px;align-items:flex-end;height:90px;margin:6px 0 10px}.gobars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}.gobars i{display:block;width:100%;background:var(--s1,#12805d);border-radius:3px 3px 0 0;min-height:1px}.gobars small{font-size:10px}.gobars em{font-size:10px;font-style:normal;color:var(--muted,#777)}
 .gblinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.gblinks a{display:grid;grid-template-columns:28px 1fr;gap:0 8px;padding:10px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit}.gblinks a span{grid-row:span 2;font-size:20px}.gblinks a small{color:var(--muted,#777)}
 .bkt,.bkl{width:100%;border-collapse:collapse;font-size:13px}.bkt td,.bkt th,.bkl td,.bkl th{padding:6px 7px;border-bottom:1px solid var(--line);white-space:nowrap}.bkrow{cursor:pointer}.bkrow:hover,.bkrow.on{background:var(--bg)}.bkdet>td{padding:4px 0 10px!important;white-space:normal!important}.bksum{font-size:12.5px;margin:4px 6px 6px;line-height:1.5}.bkl td{font-size:12.5px}.bkt small{color:var(--mute,#777)}.kpis.bnkk{grid-template-columns:repeat(3,1fr)}@media(max-width:640px){.kpis.bnkk{grid-template-columns:1fr 1fr}.bkt>tbody>tr>td:nth-child(2),.bkt>tbody>tr>th:nth-child(2){display:none}.bkt>tbody>tr>td,.bkt>tbody>tr>th{padding:6px 4px}}
@@ -986,7 +987,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v517';
+const BOARD='v518';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3627,7 +3628,7 @@ function bbhCard(){ const head=n=>`<div class="card wide"><h2>📈 Past busyness
 function aroundPage(){ const sec=(b,t)=>`<div class="pghead"><b>${b}</b><span>${t}</span></div>`;
   let W=[]; try{ W=weeksData(60).filter(w=>!w.part); }catch(e){ W=[]; }
   const C=SAFE(compPage,'compPage')(true), cTop=typeof C==='string'?C:C.now+C.est, cMore=typeof C==='string'?'':C.cmp+C.sg;
-  return `${sec('Promote','make a WhatsApp Status poster')}<div class="grid">${SAFE(stStatusCard,'stStatusCard')()}</div><div class="grid">${cTop}</div>${sec('Past busyness','what Busy Board saved, by weekday and hour')}<div class="grid">${SAFE(crowdAll,'crowdAll')()}${SAFE(bbhCard,'bbhCard')()}</div>${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(goCard,'goCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>${cMore?sec('Competitors over time','us vs them, crowd signals')+`<div class="grid">${cMore}</div>`:''}${typeof C==='string'?'':C.setup}`; }
+  return `${sec('Promote','make a WhatsApp Status poster')}<div class="grid">${SAFE(stStatusCard,'stStatusCard')()}</div><div class="grid">${cTop}</div>${sec('Past busyness','what Busy Board saved, by weekday and hour')}<div class="grid">${SAFE(crowdAll,'crowdAll')()}${SAFE(bbhCard,'bbhCard')()}</div>${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>${cMore?sec('Competitors over time','us vs them, crowd signals')+`<div class="grid">${cMore}</div>`:''}${typeof C==='string'?'':C.setup}`; }
 async function compSave(list){ COMPS={list}; render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','competitors'),{list,at:new Date().toISOString()}); }catch(e){ alert('Could not save: '+(e.code||e)); } }
 /* v400 GOOGLE & INSTAGRAM (Insights). Rank: gbiz_rank/{month} written once a day by the hayat-traffic Worker when its PLACES_KEY
    secret is set (place IDs only). Jobs: settings/gbiz_todo {done:{id:iso}, wk:{monday:{id:iso}}}. Reviews are typed by hand
@@ -3851,6 +3852,39 @@ function gbLinksCard(){ const S='https://www.google.com/search?q=Hayat+Fish+and+
   ['🍴','Our menu site','./','what the Google and Guru links point to']];
   return `<div class="card wide" data-ck="gbLinksCard"><h2>🔗 Google, Restaurant Guru & our pages</h2><p class="note">Google links: open signed in with Zaman's Google account (it owns the profile).</p><div class="gblinks">${L.map(([i,t,u,w])=>`<a href="${u}" target="_blank" rel="noopener"><span>${i}</span><b>${t}</b><small>${w}</small></a>`).join('')}</div>
   <p class="note">✍️ <b>Review link for customers</b> — do not open it yourself (it opens your own review). Copy and send it: <button class="chip" data-gocopy="https://search.google.com/local/writereview?placeid=${HAYAT_PID}">Copy review link</button></p></div>`; }
+/* v518: WHERE HAYAT IS MENTIONED. "Look for new" asks the hayat-traffic Worker (/mentions: Google News + Bing News for Hayat's
+   name) and Reddit straight from this browser (reddit.com search.json - Reddit refuses cloud servers). Instagram, Facebook groups
+   and local forums cannot be searched by a program, so links found by hand are pasted in. All kept in settings/mentions
+   {items:{id:{t,l,s,p,d,first,q|by}}}; NEW = first seen after this device last looked (localStorage hayat-mnseen). */
+const MN_W='https://hayat-traffic.majidkhn.workers.dev/mentions';
+let MN={d:null,at:0,busy:false,msg:'',seen:+(localStorage.getItem('hayat-mnseen')||0),open:false};
+const mnId=u=>{ let h=2166136261; const t=String(u).replace(/[?#].*$/,'').toLowerCase(); for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36); };
+async function mnLoad(){ try{ const sn=await FB.fs.getDoc(FB.fs.doc(FB.db,'settings','mentions')); MN.d=sn.exists()?sn.data():{items:{}}; }catch(e){ MN.d=MN.d||{items:{}}; } MN.at=Date.now(); render(); }
+async function mnSave(add){ if(!Object.keys(add).length) return; await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','mentions'),{items:add,at:new Date().toISOString()},{merge:true}); }
+const mnOk=t=>/hayat|ഹയാത്ത്/i.test(t)&&/mandi|mandhi|manthi|fish|makkaraparamba|perinthalmanna|malappuram|മന്തി/i.test(t);
+async function mnLook(){ if(MN.busy) return; MN.busy=true; MN.msg='Looking…'; render(); let nw=0; const parts=[];
+  try{ const r=await fetch(MN_W,{method:'POST'}); const j=await r.json(); if(j.busy) parts.push('news: '+j.busy); else { nw+=(j.new||[]).length; parts.push(`news ${j.seen||0} results read`); } }catch(e){ parts.push('news search failed'); }
+  MN.msg=(nw?`✓ ${nw} new`:'Nothing new')+' · '+parts.join(' · '); MN.busy=false; await mnLoad(); }
+function mentionsCard(){ if(!FB) return '';
+  if(!MN.d||Date.now()-MN.at>10*60000){ mnLoad(); if(!MN.d) return `<div class="card wide" data-ck="mentionsCard"><h2>📰 Where Hayat is mentioned <span class="n">loading…</span></h2></div>`; }
+  const L=Object.entries(MN.d.items||{}).map(([id,v])=>Object.assign({id},v)).sort((a,b)=>String(b.first||'').localeCompare(String(a.first||''))), seen=MN.seen;
+  const nNew=L.filter(x=>new Date(x.first||0).getTime()>seen).length;
+  const row=x=>{ const nw=new Date(x.first||0).getTime()>seen, dt=x.p?new Date(x.p).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''; return `<a class="mnrow" href="${esc(x.l)}" target="_blank" rel="noopener">${nw?'<b class="mnnew">NEW</b>':''}<b>${esc(x.t||x.l)}</b><small>${esc(x.s||'')}${dt?' · '+dt:''}${x.by?' · added by hand':''}</small>${x.d?`<span>${esc(x.d.slice(0,160))}</span>`:''}</a>`; };
+  return `<div class="card wide" data-ck="mentionsCard"><h2>📰 Where Hayat is mentioned <span class="n">${L.length} saved${nNew?` · <b class="mnnew">${nNew} NEW</b>`:''}</span></h2>
+    <p class="note">The button looks in Google News and Bing News for "Hayat" with mandi / mandhi / fish / Makkaraparamba and saves anything new. Instagram, Reddit, Facebook and local forums don't let a program search them — the buttons below open each search; paste anything you find.</p>
+    <div class="chips"><button class="chip on" data-mn="look"${MN.busy?' disabled':''}>🔎 Look for new mentions</button>${nNew?'<button class="chip" data-mn="seen">✓ Mark all seen</button>':''}</div>
+    <div class="chips">${[['Google','https://www.google.com/search?q=%22Hayat+Fish+and+Mandi%22+-site%3Arestaurant-guru.in'],['Google, past week','https://www.google.com/search?tbs=qdr:w&q=%22Hayat%22+mandi+Makkaraparamba'],['Instagram #tag','https://www.instagram.com/explore/tags/hayatfishandmandi/'],['Instagram mentions','https://www.instagram.com/hayat_fish_n_mandi/tagged/'],['Reddit','https://www.reddit.com/search/?q=hayat%20mandi%20makkaraparamba&sort=new'],['Facebook','https://www.facebook.com/search/posts/?q=hayat%20mandi%20makkaraparamba'],['YouTube','https://www.youtube.com/results?search_query=hayat+mandi+makkaraparamba&sp=CAI%253D']].map(([n,u])=>`<a class="chip" href="${u}" target="_blank" rel="noopener">↗ ${n}</a>`).join('')}</div>
+    ${MN.msg?`<p class="note">${esc(MN.msg)}</p>`:''}
+    <div class="mnlist">${L.length?L.slice(0,MN.open?200:12).map(row).join(''):'<p class="note">Nothing found yet. Most small restaurants have no news articles; reviews, reels and forum posts are where Hayat shows up.</p>'}</div>
+    ${L.length>12&&!MN.open?`<button class="chip" data-mn="all">Show all ${L.length}</button>`:''}
+    <div class="mnadd"><input id="mnUrl" placeholder="Paste a link (Instagram post, Facebook, forum, blog…)"><input id="mnTitle" placeholder="What is it? (optional)"><button class="chip on" data-mn="add">＋ Save link</button></div></div>`; }
+document.addEventListener('click',async ev=>{ const b=ev.target.closest('[data-mn]'); if(!b) return; const k=b.dataset.mn;
+  if(k==='look') return mnLook();
+  if(k==='all'){ MN.open=true; return render(); }
+  if(k==='seen'){ MN.seen=Date.now(); localStorage.setItem('hayat-mnseen',String(MN.seen)); return render(); }
+  if(k==='add'){ const u=($('mnUrl').value||'').trim(), t=($('mnTitle').value||'').trim(); if(!/^https?:\/\//.test(u)){ alert('Paste a full link starting with http'); return; }
+    let host=''; try{ host=new URL(u).hostname.replace(/^www\./,''); }catch(e){}
+    try{ await mnSave({[mnId(u)]:{t:t||host,l:u,s:host,p:'',d:'',first:new Date().toISOString(),by:'hand'}}); MN.msg='✓ Saved'; await mnLoad(); }catch(e){ alert('Could not save: '+(e.code||e)); } } });
 /* v513: counted share links (go.html) */
 const GO_MAPS='https://www.google.com/maps/search/?api=1&query=Hayat+Fish+and+Mandi&query_place_id='+HAYAT_PID;
 const GO_BASE=location.origin+location.pathname.replace(/[^/]*$/,'')+'go.html';
