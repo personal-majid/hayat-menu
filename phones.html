@@ -376,7 +376,7 @@ function mcRow(e){ const nm=e.name?`<span class="tag ${e.saved?'ok':''}">${esc(e
     <div class="r"><a href="https://wa.me/91${esc(e.num)}" target="_blank" style="color:var(--wa);text-decoration:none">WhatsApp ›</a></div></div>`; }
 
 /* ===== v509: contacts from all phones ===== */
-const CT={data:null,busy:false,q:''};
+const CT={data:null,busy:false,q:'',show:200};
 async function ctLoad(){ CT.busy=true; try{ CT.data=await api('/owner/contacts'); }catch(e){ CT.data={error:e.message}; } CT.busy=false; if(ST.tab==='contacts') draw(); }
 /* Saved onto phones: each "save" run with what the phone answered (names it stored + numbers) */
 const SV={data:null,busy:false};
@@ -401,16 +401,19 @@ function pgContacts(){
   if(CT.busy||CT.data===null) return h+`<div class="card"><div class="empty">Loading contacts…</div></div>`;
   if(CT.data.error) return h+`<div class="card"><div class="empty">${esc(CT.data.error)}</div></div>`;
   const d=CT.data, per=d.perPhone||[];
-  if(per.length) h+=`<div class="card"><h2>By phone</h2>${per.map(p=>`<div class="row"><div class="m"><b>${esc(p.dev)}</b></div><div class="r">${p.n} contacts${p.at?` · ${ago(p.at)}`:''}</div></div>`).join('')}</div>`;
-  if(!d.total) return h+`<div class="card"><div class="empty">No contacts uploaded yet. Tap “Pull contacts from all phones”, then wait for the phones to check in.</div></div>`;
+  if(!d.total) return h+(per.length?`<div class="card"><h2>By phone</h2>${per.map(p=>`<div class="row"><div class="m"><b>${esc(p.dev)}</b></div><div class="r">${p.n} contacts${p.at?` · ${ago(p.at)}`:''}</div></div>`).join('')}</div>`:'')+`<div class="card"><div class="empty">No contacts uploaded yet. Tap “Pull contacts from all phones”, then wait for the phones to check in.</div></div>`;
   const q=(CT.q||'').toLowerCase();
   let list=d.people||[]; if(q) list=list.filter(p=>(p.name||'').toLowerCase().includes(q)||p.num.includes(q));
-  h+=`<div class="card"><h2>${d.total} contacts</h2>
-   <input type="search" data-ctq value="${esc(CT.q||'')}" placeholder="Search name or number…" style="width:100%;min-height:34px;margin-bottom:8px">
-   ${list.slice(0,300).map(p=>`<div class="row"><div class="m"><b>${esc(p.name||'(no name)')}</b> <span class="num"><a href="tel:+91${esc(p.num)}">${esc(p.num)}</a></span>
+  const show=CT.show||200, shown=list.slice(0,show);
+  // search + list first (what Majid came for); the per-phone breakdown sits at the bottom
+  h+=`<div class="card"><h2>📒 ${d.total} contacts</h2>
+   <input type="search" data-ctq value="${esc(CT.q||'')}" placeholder="🔍 Search name or number…" style="width:100%;min-height:38px;font-size:16px;padding:0 10px;margin-bottom:8px;border-radius:8px">
+   <div class="sub" style="margin-bottom:6px">${q?`${list.length} match${list.length===1?'':'es'} for “${esc(CT.q)}”`:`showing ${Math.min(show,list.length)} of ${list.length}`}</div>
+   ${shown.map(p=>`<div class="row"><div class="m"><b>${esc(p.name||'(not saved)')}</b> <span class="num"><a href="tel:+91${esc(p.num)}">${esc(p.num)}</a></span>
      <div class="sub">on ${p.phones.map(x=>esc(x)).join(', ')}</div></div>
-     <div class="r"><a href="https://wa.me/91${esc(p.num)}" target="_blank" style="color:var(--wa);text-decoration:none">WhatsApp ›</a></div></div>`).join('')}
-   ${list.length>300?`<div class="feedend sub">showing 300 of ${list.length}</div>`:''}</div>`;
+     <div class="r"><a href="https://wa.me/91${esc(p.num)}" target="_blank" style="color:var(--wa);text-decoration:none">WhatsApp ›</a></div></div>`).join('')||'<div class="empty">No match.</div>'}
+   ${list.length>show?`<div class="saverow"><button data-ctmore="1" class="pri" style="min-height:32px">Show more (${list.length-show} left)</button></div>`:''}</div>`;
+  if(per.length) h+=`<div class="card"><h2>By phone</h2>${per.map(p=>`<div class="row"><div class="m"><b>${esc(p.dev)}</b></div><div class="r">${p.n} contacts${p.at?` · ${ago(p.at)}`:''}</div></div>`).join('')}</div>`;
   return h;
 }
 function pgToday(){
@@ -817,6 +820,7 @@ async function click1(b,D){
     if(D.unsall){ ST.unsAll=true; draw(); return; }
     if(D.mcr){ MC.range=D.mcr; MC.data=null; draw(); if(D.mcr!=='custom') mcLoad(); return; }
     if(D.ctpull){ SY.data=null; const r=await api('/owner/pullcontacts',{}); toast('Asked '+(r.queued||0)+' phones to upload contacts — lands when they check in.'); return; }
+    if(D.ctmore){ CT.show=(CT.show||200)+300; draw(); return; }
     if(D.d){ const t=Date.parse(ST.day+'T12:00:00Z')+(+D.d)*864e5; ST.day=new Date(t).toISOString().slice(0,10); load(); return; }
     if(b.id==='reload'){ load(); return; }
     if(D.wa){ ST.wa=D.wa; draw(); return; }
@@ -915,7 +919,7 @@ document.addEventListener('change',async e=>{
   else if(t.dataset.mct!==undefined){ MC.to=Date.parse(t.value+'T23:59:59'); MC.data=null; draw(); mcLoad(); }
 });
 document.addEventListener('input',e=>{ if(e.target.dataset&&e.target.dataset.bnq!==undefined){ BN.q=e.target.value; draw(); const n=document.querySelector('[data-bnq]'); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } return; }
-  if(e.target.dataset&&e.target.dataset.ctq!==undefined){ CT.q=e.target.value; const c=document.querySelector('[data-ctq]'); CT._f=c&&document.activeElement===c; draw(); const n=document.querySelector('[data-ctq]'); if(n&&CT._f){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } } });
+  if(e.target.dataset&&e.target.dataset.ctq!==undefined){ CT.q=e.target.value; CT.show=200; const c=document.querySelector('[data-ctq]'); CT._f=c&&document.activeElement===c; draw(); const n=document.querySelector('[data-ctq]'); if(n&&CT._f){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } } });
 document.addEventListener('focusin',e=>{ if(e.target.matches('input,textarea')) ST.typing=true; });
 document.addEventListener('focusout',()=>{ ST.typing=false; });
 setInterval(()=>{ if(TOK&&ST.liveTo&&Date.now()<ST.liveTo&&document.visibilityState==='visible'&&!ST.typing&&!ST.busy){ load(); if(ST.tab==='remote') remoteLoad(); } },10000);

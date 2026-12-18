@@ -127,7 +127,7 @@ export async function tgFeed(env, fs, now){
   if(!env.TG_TOKEN) return { off: 'no token' };
   const cfg = (await fs.get('settings/telegram')) || {}; if(!cfg.chat || cfg.on === false) return { off: 'not connected' };
   const kinds = Object.assign({}, TG_KINDS0, cfg.kinds || {});
-  if(!kinds.spend && !kinds.payin && !kinds.payout && !kinds.pc && !kinds.billpic) return { off: 'all off' };
+  if(!kinds.spend && !kinds.payin && !kinds.payout && !kinds.pc && !kinds.billpic && !kinds.missnow) return { off: 'all off' };
   const day = slotOf(now).day, nowMs = now.getTime();
   const st = (await fs.get('settings/tg_feed')) || {}; const ev = []; const pics = []; let dirty = false;
   /* cashier spends (cash_exp/{business day}.lines) */
@@ -152,6 +152,12 @@ export async function tgFeed(env, fs, now){
     if(first){ st.picSince = nowMs; st.picInit = 1; dirty = true; }   // baseline: only bills that arrive from now on
     else { const res = await env.PHONESPAY.picsSince(st.picSince || nowMs); for(const pic of (res.pics || [])){ pics.push(pic); } if(res.maxGot && res.maxGot > (st.picSince || 0)){ st.picSince = res.maxGot; dirty = true; } }
   }catch(e){ st.picErr = String(e.message || e).slice(0, 80); dirty = true; } }
+  /* v527: immediate missed-call heads-up — every new missed/rejected call the moment the phones sync it (the "calls" kind
+     is the 10-min "nobody returned" escalation; this is the instant ping). First run baselines so history never floods. */
+  if(kinds.missnow && env.PHONES){ try{
+    if(!st.missInit){ st.missSince = nowMs; st.missInit = 1; dirty = true; }
+    else { const res = await env.PHONES.since(st.missSince || nowMs); for(const it of (res.items || [])){ ev.push(it.text); } if(res.maxAt && res.maxAt > (st.missSince || 0)){ st.missSince = res.maxAt; dirty = true; } }
+  }catch(e){ st.missErr = String(e.message || e).slice(0, 80); dirty = true; } }
   /* v498: shop PC watchdog (vm_meta/health) — one alert per incident so Majid can watch the shop PC from away.
      Silence is held back during the shut hours (01:00-10:30 IST), when the PC may be off on purpose. */
   if(kinds.pc){ try{
@@ -177,9 +183,13 @@ export async function tgFeed(env, fs, now){
   }catch(e){ st.pcErr = String(e.message || e).slice(0, 80); } }
   let sent = 0;
   for(const m of ev){ const r = await tgSend(env.TG_TOKEN, cfg.chat, m); if(r === 'ok') sent++; else if(r === 'retry') break; }
-  /* bill photos: fetch each image from the phones Worker and post it with a caption naming the phone */
+  /* bill photos: fetch each image from the phones Worker and post it with a caption naming the phone.
+     cfg.billpicSrc (set in the owner app): 'both' (default) | 'cam' (counter camera bills) | 'wa' (WhatsApp vendor bills). */
+  const picSrc = cfg.billpicSrc || 'both';
   let picsSent = 0;
   for(const pic of pics){ try{
+    if(picSrc === 'cam' && pic.src === 'wa') continue;
+    if(picSrc === 'wa' && pic.src !== 'wa') continue;
     const buf = await env.PHONESPAY.picBytes(pic.dev, pic.id); if(!buf) continue;
     const t = new Date(pic.at + 5.5 * 3600e3), hh = t.getUTCHours(), mm = String(t.getUTCMinutes()).padStart(2, '0'), ap = hh >= 12 ? 'pm' : 'am', h12 = hh % 12 || 12;
     const cap = `\u{1F9FE} Bill \u00b7 ${pic.phone || 'phone'}${pic.src === 'wa' ? ' \u00b7 WhatsApp' : ''} \u00b7 ${h12}:${mm} ${ap}`;

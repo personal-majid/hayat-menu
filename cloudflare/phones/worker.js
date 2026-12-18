@@ -733,9 +733,26 @@ export async function missedDone(db, day, keys) {
   await kvSet(db, 'tga:' + day, sent);
   return { ok: true };
 }
+// v527: immediate heads-up — every NEW missed/rejected call since the cursor (only the last 2 h, so a fresh install's
+// history backfill never floods). Cursor by `at`; the Telegram worker baselines on its first run.
+export async function missSince(db, cur) {
+  await ready(db);
+  const from = Number(cur) || 0, atMin = Date.now() - 2 * 3600e3;
+  const devs = {}; (await db.prepare('SELECT id,name FROM devices WHERE COALESCE(del,0)=0').all()).results.forEach(d => devs[d.id] = d.name);
+  const C = (await db.prepare("SELECT dev,cid,num,name,saved,type,at FROM calls WHERE at>? AND at>? AND (type='missed' OR type='rejected') ORDER BY at ASC LIMIT 25").bind(from, atMin).all()).results;
+  let maxAt = from; const items = [];
+  for (const c of C) {
+    if (c.at > maxAt) maxAt = c.at;
+    const num = String(c.num || '').trim(); if (n10(num).length < 6) continue;
+    const who = c.name ? c.name : 'not saved';
+    items.push({ at: c.at, text: `\u{1F4DE} Missed call \u00b7 ${tmIst(c.at)}\n${num} \u00b7 ${who}\non ${devs[c.dev] || c.dev}\nCall back: tel:${num.replace(/\s/g, '')}` });
+  }
+  return { items, maxAt };
+}
 export class Calls extends WorkerEntrypoint {
   async pending() { return missedPending(this.env.DB); }
   async done(day, keys) { return missedDone(this.env.DB, day, keys); }
+  async since(cur) { return missSince(this.env.DB, cur); }
 }
 /* v497: the Telegram worker pulls new payments from here over a second service binding (entrypoint "Pays").
    v520: it also pulls new bill photos (picsSince / picBytes) to post them to Telegram, tagged with the phone. */

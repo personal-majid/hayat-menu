@@ -991,7 +991,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v526';
+const BOARD='v527';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5599,7 +5599,7 @@ function hoursSheet(){ const old=document.getElementById('drill'); if(old) old.r
 /* v410: TELEGRAM ALERTS settings. The hayat-traffic Worker (cloudflare/traffic/telegram.js; v429: bills once an hour, missed calls every 15 min, POST /tg = check now) sends the messages, so they
    arrive with this app closed. settings/telegram {chat, chatName, on, kinds:{bill,addon,void,web,staff}, test}; settings/tg_health = last run. */
 const TG_URL='https://hayat-traffic.majidkhn.workers.dev/tg';
-const TG_KINDS=[['bill','🧾 New bills'],['addon','➕ Add-ons (more items on a bill)'],['void','✂ Voids'],['web','🌐 Online orders (website)'],['staff','🍛 Staff food (off = left out)'],['calls','📞 Missed calls nobody returned (shop phones)'],['spend','💸 Cashier spends — instant'],['payin','💰 Payments received — instant'],['payout','📤 Payments paid out — instant'],['pc','🖥 Shop PC down / task failing — instant'],['billpic','🧾 Bill photos (cashier phone) — instant']], TG_DEF={bill:true,addon:true,void:true,web:true,staff:false,calls:true,spend:true,payin:true,payout:true,pc:true,billpic:true};
+const TG_KINDS=[['bill','🧾 New bills'],['addon','➕ Add-ons (more items on a bill)'],['void','✂ Voids'],['web','🌐 Online orders (website)'],['staff','🍛 Staff food (off = left out)'],['missnow','📞 Missed call — the moment it happens'],['calls','📞 Missed call still not returned (after 10 min)'],['spend','💸 Cashier spends — instant'],['payin','💰 Payments received — instant'],['payout','📤 Payments paid out — instant'],['pc','🖥 Shop PC down / task failing — instant'],['billpic','🧾 Bill photos (cashier phone) — instant']], TG_DEF={bill:true,addon:true,void:true,web:true,staff:false,missnow:true,calls:true,spend:true,payin:true,payout:true,pc:true,billpic:true};
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-tgset]'); if(b){ e.preventDefault(); tgSheet(); } });   /* page-wide: the morning screen does not run the usual wiring */
 async function tgSheet(){ const old=document.getElementById('drill'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='drill';
   box.innerHTML=`<div class="sheet"><h2>📨 Telegram alerts <button class="x" id="drillX">✕</button></h2><p class="sub">Loading…</p></div>`; document.body.appendChild(box);
@@ -5613,7 +5613,7 @@ async function tgSheet(){ const old=document.getElementById('drill'); if(old) ol
     <p class="sub">New bills, add-on KOTs, voids and online orders, even with this app closed. Checked <b>once an hour</b> (more than 5 come as one list); missed calls nobody returned every 15 minutes. Tap <b>Check now</b> to get what is new straight away.</p>
     <div class="tabs" style="margin:8px 0"><button class="tab on" id="tgNow">🔄 Check now</button></div><p class="sub" id="tgNowR"></p>
     ${C.chat?`<label style="display:block;margin:8px 0"><input type="checkbox" id="tgOn" ${C.on!==false?'checked':''}> <b>Send alerts</b></label>
-    ${TG_KINDS.map(([k,n])=>`<label style="display:block;margin:4px 0 4px 18px"><input type="checkbox" data-tgk="${k}" ${K[k]?'checked':''}> ${n}</label>`).join('')}
+    ${TG_KINDS.map(([k,n])=>`<label style="display:block;margin:4px 0 4px 18px"><input type="checkbox" data-tgk="${k}" ${K[k]?'checked':''}> ${n}</label>${k==='billpic'?`<div style="margin:2px 0 4px 38px"><select id="tgPicSrc" style="min-height:30px">${[['both','Both: counter camera + WhatsApp vendor bills'],['cam','Counter camera bills only'],['wa','WhatsApp vendor bills only']].map(([v,t])=>`<option value="${v}" ${(C.billpicSrc||'both')===v?'selected':''}>${t}</option>`).join('')}</select></div>`:''}`).join('')}
     <div class="tabs" style="margin-top:10px"><button class="tab on" id="tgSave">Save</button><button class="tab" id="tgTest">🔔 Send a test</button></div>`:''}
     <details ${C.chat?'':'open'} style="margin-top:12px"><summary><b>How to set it up (once, free)</b></summary><ol style="padding-left:18px;line-height:1.5">
       <li>In Telegram open <b>@BotFather</b>, send <code>/newbot</code>, give it a name (e.g. Hayat Alerts) and a username ending in <code>bot</code>. Copy the token it gives you and keep it private.</li>
@@ -5621,8 +5621,8 @@ async function tgSheet(){ const old=document.getElementById('drill'); if(old) ol
       <li>Open your new bot in Telegram and send it any message, e.g. “hi”. Then tap <b>🔄 Check now</b> here: it answers “✅ Hayat alerts connected”.</li></ol>
       <p class="sub">The token lives only on Cloudflare, never in this app.</p></details>`;
   $('drillX').onclick=()=>box.remove();
-  const save=async extra=>{ const kinds={}; $$('[data-tgk]',box).forEach(i=>kinds[i.dataset.tgk]=i.checked);
-    try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','telegram'),Object.assign({on:$('tgOn').checked,kinds},extra||{}),{merge:true}); return true; }catch(e){ alert('Could not save: '+(e.code||e)); return false; } };
+  const save=async extra=>{ const kinds={}; $$('[data-tgk]',box).forEach(i=>kinds[i.dataset.tgk]=i.checked); const ps=$('tgPicSrc');
+    try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','telegram'),Object.assign({on:$('tgOn').checked,kinds},ps?{billpicSrc:ps.value}:{},extra||{}),{merge:true}); return true; }catch(e){ alert('Could not save: '+(e.code||e)); return false; } };
   if($('tgSave')) $('tgSave').onclick=async()=>{ if(await save()){ $('tgSave').textContent='✓ Saved'; setTimeout(()=>{ const b=$('tgSave'); if(b) b.textContent='Save'; },2000); } };
   const now=async()=>{ const o=$('tgNowR'); if(o) o.textContent='Checking…'; let j={}; try{ j=await (await fetch(TG_URL,{method:'POST'})).json(); }catch(e){ j={err:'could not reach the Worker'}; }
     const t=j.busy?'Checked a moment ago - try again in 20 s.':j.off?'Not set up yet (no bot token on the Worker).':j.connected?'✅ Connected to '+j.connected+'.':j.err?'⚠ '+j.err:'✓ Checked · '+(j.sent?j.sent+' message'+(j.sent>1?'s':'')+' sent':'nothing new');
