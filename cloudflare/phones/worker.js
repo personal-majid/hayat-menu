@@ -384,11 +384,12 @@ export default {
             db.prepare('SELECT dev,nid,app,title,text,at FROM notes WHERE at>=? AND at<? ORDER BY at DESC LIMIT 2000').bind(from, to).all(),
           ]);
           const raw = [];
-          for (const m of sms.results) { const pi = payInfo(m.body); if (pi && (pi.dir === 'in' || (all && pi.dir === 'out'))) raw.push({ ...pi, at: m.at, dev: m.dev, num: m.num, name: m.name, body: m.body, src: 'sms' }); }
+          for (const m of sms.results) { const bi = bankInfo(m.body), pi = bi || payInfo(m.body); if (pi && (pi.dir === 'in' || (all && pi.dir === 'out'))) raw.push({ ...pi, to: (bi && bi.to) || '', via: (bi && bi.via) || '', at: m.at, dev: m.dev, num: m.num, name: m.name, body: m.body, src: 'sms' }); }
           for (const n of notes.results) { if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' · ' + (n.text || '')); if (pi && (pi.dir === 'in' || (all && pi.dir === 'out'))) raw.push({ ...pi, at: n.at, dev: n.dev, body: ((n.title || '') + ' · ' + (n.text || '')).slice(0, 300), src: 'app', app: n.app }); }
           raw.sort((a, b) => b.at - a.at);
           const pays = [];   // one payment per (amount, ~3 min): a bank SMS and the app's notification are the same money
-          for (const r of raw) { const d = pays.find(p => p.dir === r.dir && Math.abs(p.amt - r.amt) < 0.5 && Math.abs(p.at - r.at) < 3 * 60e3); if (d) { if (!d.upi && r.upi) d.upi = r.upi; if (!d.vpa && r.vpa) d.vpa = r.vpa; if (!d.from && r.from) d.from = r.from; if (d.src !== r.src) d.src = 'both'; continue; } pays.push(r); }
+          for (const r of raw) { const d = pays.find(p => p.dir === r.dir && Math.abs(p.amt - r.amt) < 0.5 && Math.abs(p.at - r.at) < 3 * 60e3); if (d) { if (!d.upi && r.upi) d.upi = r.upi; if (!d.vpa && r.vpa) d.vpa = r.vpa; if (!d.from && r.from) d.from = r.from; if (!d.to && r.to) d.to = r.to; if (!d.via && r.via) d.via = r.via; if (d.src !== r.src) d.src = 'both'; continue; } pays.push(r); }
+          for (const p of pays) p.party = (p.dir === 'out' ? (p.to || p.vpa) : (p.from || p.vpa || (p.name && !/^\d+$/.test(p.name) ? p.name : ''))) || '';   // ready "who": payee out / sender in (incoming bank credits carry none)
           return json(req, { pays });
         }
         if (p === '/owner/bank') {   // v511: the shop's bank account from its own bank SMS: every credit / debit with the balance after it
