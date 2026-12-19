@@ -2389,3 +2389,7 @@ Majid, 17 Dec (the APK three of the six).
 - BharatPe pays a CALENDAR day's card bills the next morning (checked: 14 Dec 780+1,760+400 → ₹2,937.96 at 5:38 am 15 Dec; 15 Dec 1,195 → 1,163.34; 17 Dec 00:10 910 + 13:36 460 → 1,356.79 at 6:06 am 18 Dec). Note: no card money if nothing lands by noon of that morning → "most likely paid another way".
 - The Federal Bank SMS has NO payer name, and the cashier phone has no GPay/PhonePe app notifications (all 179 pays in 3 days = src sms), so the sender is looked up in the GPay / bank app by time + amount.
 - Tested: harness with real day logs and the real bank feed (routed), 19/18/17/16 Dec, 390 + 1200 px, smoke ALL GREEN.
+
+## v570 kitchen.html (step 4: fridge steps + take-out taps)
+- kind 'move' (step in | out | mar), one entry per tap (no merge), lines [{k,n,q,u,step}]. fridgeOf(m) = CFG.fridge[m] or FRIDGE0; marinate button for alfaham / mandi / shawarma / fried. Added item gravy-base.
+- fridgeBal: last Stock update (≤2 days old) + in − out today. Master screen fridgeCard (＋ / − / 🔥). Owner takeoutCard: taken out vs useAdj (bills × portion guess × calib), red when >30% over.
