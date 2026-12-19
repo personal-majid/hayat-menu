@@ -363,7 +363,7 @@ function dishUse(n){ const u=String(n||'').toUpperCase().replace(/\s+/g,' ').tri
   const alf=/ALFAHAM|ALFAM|SHAWAYA/.test(u), shw=/SHAWARMA/.test(u)&&!/SAUCE/.test(u), fried=/BROAST|FRIED CHICKEN|WINGS|LOLLIPOP|NUGGET|STRIPS|POPCORN/.test(u);
   if(alf) add('alfaham','alf-chicken',f==null?.5:f);
   if(shw) add('shawarma','shawarma-chicken',/JUMBO|PLATE|SPECIAL/.test(u)?.15:.1);
-  if(mandi){ add('mandi','mandi-rice',.65*(f||1));
+  if(mandi){ add('mandi','mandi-rice',(/^TAKEAWAY:/.test(u)?MANDI_KG_TAKE():MANDI_KG())*(f||1));
     if(beef) add('mandi','beef',.3*(f||1)); else if(!fish&&!alf&&!/VEG|PANEER|EGG/.test(u)) add('mandi','chicken-birds',f==null?.25:f); }
   if(fried&&!alf&&!mandi){ if(/WINGS/.test(u)) add('fried','wings',.25*(f||1)); else add('fried','chicken',1.1*(f==null?.5:f)); }
   if(!alf&&!shw&&!mandi&&!fried&&!fish){ if(beef) add('chinese','beef',.25); else if(/CHICKEN|\b65\b|KEBAB|TIKKA|CHILLI CHK|PEPPER CHK/.test(u)&&!/SOUP|EGG|VEG/.test(u)) add('chinese','chicken',f!=null?1.1*f:.25); }
@@ -385,13 +385,13 @@ function saleFc(m,k,day){ const wd=dayDate(day).getDay(), past=Object.keys(SALES
   const v=d=>useAdj(m,k,d)||0, l7=past.slice(-7), a7=l7.length?l7.reduce((t,d)=>t+v(d),0)/l7.length:null, w=past.filter(d=>dayDate(d).getDay()===wd);
   if(a7==null) return null; const aw=w.length?w.reduce((t,d)=>t+v(d),0)/w.length:a7; return {q:.5*aw+.5*a7,a7,aw,nw:w.length}; }
 const ymdOf=d=>d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8);
-function compactDay(doc){ const o={}; Object.values((doc&&doc.records)||{}).forEach(r=>{ if(!r||!(r.status==='settled'||r.status==='open'||r.status==='due')) return; (r.items||[]).forEach(i=>{ const n=String(i.n||'').trim().toUpperCase(); if(n&&+i.q>0) o[n]=(o[n]||0)+(+i.q); }); }); return o; }
+function compactDay(doc){ const o={}; Object.values((doc&&doc.records)||{}).forEach(r=>{ if(!r||!(r.status==='settled'||r.status==='open'||r.status==='due')) return; const take=r.kind!=='dine'||/^(d\.?m+\w*|hd|h\.d|deliver\w*|home ?del\w*|zomato|swiggy)\b/i.test(String(r.remarks||'').trim()); (r.items||[]).forEach(i=>{ let n=String(i.n||'').trim().toUpperCase(); if(take&&isMandiDish(n)) n='TAKEAWAY:'+n; if(n&&+i.q>0) o[n]=(o[n]||0)+(+i.q); }); }); return o; }
 async function loadSales(force){ if(!DB||!DB.day) return; const age=VIEW&&VIEW.v==='m'&&VIEW.id==='mandi'?2*60e3:10*60e3; if(!force&&Date.now()-SALES_AT<age) return; SALES_AT=Date.now();
   const today=bizDay(), days=[]; for(let i=14;i>=0;i--) days.push(dayAdd(today,-i)); let got=0;
-  for(const d of days){ const key='sales-'+d; let c=d<today?P.get(key,null):null;
+  for(const d of days){ const key='sales2-'+d; let c=d<today?P.get(key,null):null;
     if(!c){ try{ const doc=await DB.day(ymdOf(d)); c=doc?compactDay(doc):null; if(c&&d<today&&Object.keys(c).length) P.set(key,c); }catch(e){ c=null; } }
     if(c&&Object.keys(c).length){ SALES[d]=c; got++; } }
-  try{ Object.keys(localStorage).filter(k=>k.startsWith('hk-sales-')&&k.slice(9)<dayAdd(today,-20)).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  try{ Object.keys(localStorage).filter(k=>(k.startsWith('hk-sales-')||(k.startsWith('hk-sales2-')&&k.slice(10)<dayAdd(today,-20)))).forEach(k=>localStorage.removeItem(k)); }catch(e){}
   if(got){ bump(); if(SH) drawSheet(); else draw(); } }
 
 /* ================== storage: Firebase or demo ================== */
@@ -407,7 +407,7 @@ const demoDB=()=>{ const K='hk-demo'; let S=P.get('demo',null)||{msgs:{},cfg:{},
 };
 /* demo only: a made-up bill day so the sales-based numbers can be seen (real mode reads VMENU) */
 function demoDay(id){ const d=new Date(id+'T12:00:00'), w=d.getDay(), k=(w===5||w===6||w===0)?1.4:1, it=(n,q)=>({n,q:Math.round(q*k)});
-  return {records:{a:{status:'settled',items:[it('ALFAHAM FULL',9),it('ALFAHAM HALF',14),it('MASALA SHAWAYA QTR',10),it('CHICKEN MANDI FULL',6),it('CHICKEN MANDI HALF',12),it('BEEF MANDI HALF',5),it('CHICKEN SHAWARMA',30),it('JUMBO SHAWARMA',8),it('CHILLI CHICKEN',7),it('BEEF FRY',6),it('BROASTED CHICKEN HALF',8),it('CHICKEN WINGS',4),it('MEALS',25),it('FISH MEALS',6)]}}}; }
+  return {records:{b:{status:'settled',kind:'delivery',items:[it('CHICKEN MANDI FULL',3)]},a:{status:'settled',kind:'dine',items:[it('ALFAHAM FULL',9),it('ALFAHAM HALF',14),it('MASALA SHAWAYA QTR',10),it('CHICKEN MANDI FULL',6),it('CHICKEN MANDI HALF',12),it('BEEF MANDI HALF',5),it('CHICKEN SHAWARMA',30),it('JUMBO SHAWARMA',8),it('CHILLI CHICKEN',7),it('BEEF FRY',6),it('BROASTED CHICKEN HALF',8),it('CHICKEN WINGS',4),it('MEALS',25),it('FISH MEALS',6)]}}}; }
 function deep(a,b){ if(Array.isArray(b)||typeof b!=='object'||b===null) return b; const o=Object.assign({},a&&typeof a==='object'&&!Array.isArray(a)?a:{}); Object.keys(b).forEach(k=>o[k]=deep(o[k],b[k])); return o; }
 async function fireDB(){ const C=await HayatAuth.start({cache:true}); const fs=C.fs, db=C.db;
   return {name:'fire',
@@ -467,7 +467,7 @@ const TX={
  sug_waste:['Tick what was thrown away and pick why.','जो फेंका उसे टिक करें और कारण चुनें।','കളഞ്ഞത് ടിക്ക് ചെയ്ത് കാരണം തിരഞ്ഞെടുക്കുക.'],
  w1:['Spoiled','खराब हुआ','കേടായി'], w2:['Excess / left over','ज़्यादा बचा','കൂടുതൽ ബാക്കി'], w3:['Burnt','जल गया','കരിഞ്ഞു'], w4:['Returned by guest','ग्राहक ने लौटाया','കസ്റ്റമർ തിരിച്ചയച്ചു'],
  saved:['saved','सेव हो गया','സേവ് ആയി'], postwa:['Also post in the WhatsApp group','WhatsApp ग्रुप में भी भेजें','WhatsApp ഗ്രൂപ്പിലും ഇടുക'], posttg:['Post in the Telegram channel','Telegram चैनल में भेजें','Telegram ചാനലിൽ ഇടുക'], done:['Done','ठीक है','ശരി'],
- auto:['auto','अपने आप','തനിയെ'], usual:['usual','रोज़ का','പതിവ്'], left:['left','बचा','ബാക്കി'], w_title:['Wastage','खराब / बेकार','വേസ്റ്റ്'], w_sub:['end of day: type exact amounts','दिन के अंत में: सही मात्रा लिखें','ദിവസാവസാനം: കൃത്യമായ അളവ്'], w_from:['From','कहाँ से','എവിടെ നിന്ന്'], b_sub:['rice put in, lunch + evening','चावल डाला, दोपहर + शाम','ഇട്ട അരി, ഉച്ച + വൈകിട്ട്'], b_mandi:['Mandi rice','मंडी चावल','മന്തി അരി'], b_meals:['Meals','मील्स','മീൽസ്'], b_rice:['rice','चावल','അരി'], b_lunch:['Lunch','दोपहर','ഉച്ച'], b_eve:['Evening','शाम','വൈകിട്ട്'], b_sold:['Sold on the bills','बिल में बिका','ബില്ലിൽ വിറ്റത്'], b_left:['Left now','अभी बचा','ഇപ്പോൾ ബാക്കി'], b_none:['No rice entered today yet.','आज अभी चावल नहीं लिखा।','ഇന്ന് അരി എഴുതിയിട്ടില്ല.'], b_nobills:['Bills not loaded yet.','बिल अभी नहीं आए।','ബില്ലുകൾ ഇതുവരെ വന്നില്ല.'], b_how:['1 Full plate = {kg} kg rice · 1 kg rice = {mpk} meals (settings).','1 फुल = {kg} kg चावल · 1 kg चावल = {mpk} मील्स।','1 ഫുൾ = {kg} kg അരി · 1 kg അരി = {mpk} മീൽസ്.'], lastNight:['last night','कल रात','ഇന്നലെ'], editing:['Edit today\'s entry','आज की एंट्री बदलें','ഇന്നത്തെ എൻട്രി മാറ്റുക'], update:['Update','अपडेट करें','അപ്ഡേറ്റ്'], edited:['edited','बदला','മാറ്റി'], editBtn:['✏️ Edit','✏️ बदलें','✏️ മാറ്റുക'], tapEdit:['tap to change','बदलने के लिए दबाएं','മാറ്റാൻ തൊടുക'], salesSays:['bills say tomorrow','बिल से कल','ബില്ല് പ്രകാരം നാളെ'], forTomorrow:['for tomorrow','कल के लिए','നാളേക്ക്'],
+ auto:['auto','अपने आप','തനിയെ'], usual:['usual','रोज़ का','പതിവ്'], left:['left','बचा','ബാക്കി'], w_title:['Wastage','खराब / बेकार','വേസ്റ്റ്'], w_sub:['end of day: type exact amounts','दिन के अंत में: सही मात्रा लिखें','ദിവസാവസാനം: കൃത്യമായ അളവ്'], w_from:['From','कहाँ से','എവിടെ നിന്ന്'], b_sub:['rice put in, lunch + evening','चावल डाला, दोपहर + शाम','ഇട്ട അരി, ഉച്ച + വൈകിട്ട്'], b_mandi:['Mandi rice','मंडी चावल','മന്തി അരി'], b_meals:['Meals','मील्स','മീൽസ്'], b_rice:['rice','चावल','അരി'], b_lunch:['Lunch','दोपहर','ഉച്ച'], b_eve:['Evening','शाम','വൈകിട്ട്'], b_sold:['Sold on the bills','बिल में बिका','ബില്ലിൽ വിറ്റത്'], b_left:['Left now','अभी बचा','ഇപ്പോൾ ബാക്കി'], b_none:['No rice entered today yet.','आज अभी चावल नहीं लिखा।','ഇന്ന് അരി എഴുതിയിട്ടില്ല.'], b_nobills:['Bills not loaded yet.','बिल अभी नहीं आए।','ബില്ലുകൾ ഇതുവരെ വന്നില്ല.'], b_how:['1 Full plate = {kg} kg rice dine-in, 0.9 kg delivery / counter · 1 kg rice = {mpk} meals.','1 फुल = {kg} kg चावल (अंदर), 0.9 kg (डिलीवरी / काउंटर) · 1 kg चावल = {mpk} मील्स।','1 ഫുൾ = {kg} kg അരി (ഉള്ളിൽ), 0.9 kg (ഡെലിവറി / കൗണ്ടർ) · 1 kg അരി = {mpk} മീൽസ്.'], lastNight:['last night','कल रात','ഇന്നലെ'], editing:['Edit today\'s entry','आज की एंट्री बदलें','ഇന്നത്തെ എൻട്രി മാറ്റുക'], update:['Update','अपडेट करें','അപ്ഡേറ്റ്'], edited:['edited','बदला','മാറ്റി'], editBtn:['✏️ Edit','✏️ बदलें','✏️ മാറ്റുക'], tapEdit:['tap to change','बदलने के लिए दबाएं','മാറ്റാൻ തൊടുക'], salesSays:['bills say tomorrow','बिल से कल','ബില്ല് പ്രകാരം നാളെ'], forTomorrow:['for tomorrow','कल के लिए','നാളേക്ക്'],
  to:['Release to','किसको दिया','ആർക്ക് നൽകി'], pickto:['First pick who gets it','पहले चुनें किसको देना है','ആദ്യം ആർക്ക് എന്ന് തിരഞ്ഞെടുക്കുക'],
  s_recv:['Came from vendor','वेंडर से आया','വെണ്ടറിൽ നിന്ന് വന്നു'], s_issue:['Release to kitchen','किचन को दिया','അടുക്കളയ്ക്ക് നൽകി'], s_count:['Store stock count','स्टोर स्टॉक गिनती','സ്റ്റോർ സ്റ്റോക്ക് എണ്ണം'],
  s_sub_recv:['last night\'s order is ticked','कल रात का ऑर्डर टिक है','ഇന്നലത്തെ ഓർഡർ ടിക്ക് ചെയ്തിട്ടുണ്ട്'], s_sub_issue:['pick master, items are ticked','मास्टर चुनें, आइटम टिक हैं','മാസ്റ്ററെ തിരഞ്ഞെടുക്കുക'], s_sub_count:['auto-filled · fix if different','अपने आप भरा · अलग हो तो बदलें','തനിയെ നിറയും · വ്യത്യാസമെങ്കിൽ മാറ്റുക'],
@@ -526,19 +526,19 @@ function openWasterSheet(editId){ const ED=editId?msgs().find(x=>x.id===editId):
 /* ================== v554: MANDI + MEALS (rice cooked in two batches) ==================
    Mandi master writes the rice put in for the lunch and the evening batch (mandi rice, meals rice).
    Plates = rice kg / kg per Full plate (Half = 1/2, Qtr = 1/4); meals = rice kg x meals per kg. Sold = today's bills. Left = cooked - sold. */
-const MANDI_KG=()=>+((CFG.calc||{}).mandiKgFull)||.65, MEALS_PER_KG=()=>+((CFG.calc||{}).mealsPerKg)||6;
+const MANDI_KG=()=>+((CFG.calc||{}).mandiKgFull)||.65, MANDI_KG_TAKE=()=>+((CFG.calc||{}).mandiKgTake)||.9, MEALS_PER_KG=()=>+((CFG.calc||{}).mealsPerKg)||6;
 const isMandiDish=u=>/MANDH?I|KABSA|MAJBOOS/.test(u), isMealDish=u=>/\bMEALS?\b|THALI|SADHYA|OONU/.test(u)&&!isMandiDish(u);
 function batchOf(day){ return msgs().filter(x=>x.m==='mandi'&&x.kind==='batch'&&x.day===day).pop()||null; }
 function riceIn(day,k){ const b=batchOf(day); const o={lunch:0,eve:0}; if(b) (b.lines||[]).forEach(l=>{ if(l.k===k) o[l.slot==='eve'?'eve':'lunch']+=+l.q||0; }); o.all=o.lunch+o.eve; return o; }
-function soldToday(day){ const S=SALES[day]||{}; let fe=0,full=0,half=0,qtr=0,meals=0; Object.entries(S).forEach(([n,q])=>{ const u=n.toUpperCase();
-  if(isMandiDish(u)){ const f=sizeF(u)||1; fe+=q*f; if(f===1) full+=q; else if(f===.5) half+=q; else qtr+=q; } else if(isMealDish(u)) meals+=q; }); return {fe,full,half,qtr,meals,has:!!SALES[day]}; }
+function soldToday(day){ const S=SALES[day]||{}; let fe=0,kg=0,full=0,half=0,qtr=0,meals=0; Object.entries(S).forEach(([n,q])=>{ const u=n.toUpperCase();
+  if(isMandiDish(u)){ const f=sizeF(u)||1; fe+=q*f; kg+=q*f*(/^TAKEAWAY:/.test(u)?MANDI_KG_TAKE():MANDI_KG()); if(f===1) full+=q; else if(f===.5) half+=q; else qtr+=q; } else if(isMealDish(u)) meals+=q; }); return {fe,kg,full,half,qtr,meals,has:!!SALES[day]}; }
 function mandiPanel(day,staff){ const R=riceIn(day,'mandi-rice'), MR=riceIn(day,'meal-rice'); const S=soldToday(day), kg=MANDI_KG(), mpk=MEALS_PER_KG();
   if(!R.all&&!MR.all) return staff?'':`<div class="card"><div class="cb" style="padding-top:14px">${esc(t('b_none'))}</div></div>`;
-  const plates=R.all/kg, leftFE=Math.max(0,plates-S.fe), leftKg=leftFE*kg, meals=Math.round(MR.all*mpk), leftMeals=Math.max(0,meals-S.meals);
+  const plates=R.all/kg, leftKg=Math.max(0,R.all-S.kg), leftFE=leftKg/kg, meals=Math.round(MR.all*mpk), leftMeals=Math.max(0,meals-S.meals);
   const ln=(a,b,c)=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${a}</b>${c?'<small>'+c+'</small>':''}</div><div class="q">${b}</div></div>`;
   let h='<div class="card"><div class="cb" style="padding-top:4px">';
   if(R.all){ h+=ln('🍚 '+esc(t('b_mandi')),esc(fmtQ(r1(R.all),'kg')),esc(t('b_lunch'))+' '+esc(fmtQ(R.lunch,'kg'))+' · '+esc(t('b_eve'))+' '+esc(fmtQ(R.eve,'kg'))+' · ≈'+Math.round(plates)+' Full');
-    if(S.has){ h+=ln(esc(t('b_sold')),'≈'+Math.round(S.fe)+' Full',S.full+' Full · '+S.half+' Half · '+S.qtr+' Qtr');
+    if(S.has){ h+=ln(esc(t('b_sold')),'≈'+esc(fmtQ(r1(S.kg),'kg')),S.full+' Full · '+S.half+' Half · '+S.qtr+' Qtr');
       h+=ln('<span style="color:var(--acc)">'+esc(t('b_left'))+'</span>','<b>≈'+esc(fmtQ(r1(leftKg),'kg'))+'</b>','≈'+Math.round(leftFE)+' Full · '+Math.round(leftFE*2)+' Half · '+Math.round(leftFE*4)+' Qtr'); } }
   if(MR.all){ h+=ln('🍛 '+esc(t('b_meals')),'≈'+meals,esc(fmtQ(r1(MR.all),'kg'))+' '+esc(t('b_rice'))+' · '+esc(t('b_lunch'))+' '+esc(fmtQ(MR.lunch,'kg'))+' · '+esc(t('b_eve'))+' '+esc(fmtQ(MR.eve,'kg')));
     if(S.has){ h+=ln(esc(t('b_sold')),String(S.meals)); h+=ln('<span style="color:var(--acc)">'+esc(t('b_left'))+'</span>','<b>≈'+leftMeals+'</b>',''); } }
