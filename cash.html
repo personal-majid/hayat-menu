@@ -100,7 +100,7 @@ const $=id=>document.getElementById(id), esc=HayatAuth.esc;
 const ROLES=['office','cashier'];
 const DEMO=new URLSearchParams(location.search).has('demo');
 /* v558 languages for the cashier (saved on this phone) */
-let LANG=(()=>{ try{ return localStorage.getItem('hcash-lang')||'en'; }catch(e){ return 'en'; } })();
+let LANG='en';   /* v559 (Majid): cashier page in English only */
 const TXC={home:['Day close','दिन का हिसाब','ദിവസ കണക്ക്'],close:['Day close','दिन का हिसाब','ദിവസ കണക്ക്'],close_sub:['cash + GPay + photo of the page','कैश + GPay + पेज की फोटो','ക്യാഷ് + GPay + പേജിന്റെ ഫോട്ടോ'],
  spend:['Add a spend','खर्च जोड़ें','ചെലവ് ചേർക്കുക'],spend_sub:['who you paid, what, how much','किसे, क्या, कितना','ആർക്ക്, എന്ത്, എത്ര'],bal:['Balance','बैलेंस','ബാലൻസ്'],bal_sub:['money with us, day by day','हमारे पास पैसा, रोज़ का','നമ്മുടെ കയ്യിലെ പണം, ദിവസേന'],
  done_at:['Saved {t} · tap to change','{t} सेव हुआ · बदलने के लिए दबाएं','{t} സേവ് ചെയ്തു · മാറ്റാൻ തൊടുക'],n_sp:['{n} spends today · {a}','आज {n} खर्च · {a}','ഇന്ന് {n} ചെലവ് · {a}'],
@@ -267,7 +267,7 @@ function balanceTab(){ const ds=Object.keys(CB).filter(d=>CB[d]&&CB[d].cash!=nul
 
 function homeTab(){ const d=bizDay(), c=CB[d], ex=EXP[d]||{}, L=Object.values(ex.lines||{}), tot=L.reduce((a,l)=>a+(+l.amt||0),0);
   const hm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
-  return `${DEMO?'<div><span class="demo">DEMO · nothing is saved to the Hayat database</span></div>':''}${langBar()}
+  return `${DEMO?'<div><span class="demo">DEMO · nothing is saved to the Hayat database</span></div>':''}
   <div class="big3"><button class="bx wide${c&&c.cash!=null?' done':''}" data-tab="close"><i>💵</i>${esc(T('close'))}<small>${c&&c.cash!=null?esc(T('done_at',{t:hm(c.at||Date.now())})):esc(T('close_sub'))}</small>${c&&c.cash!=null?'<em>✓</em>':''}</button>
   <button class="bx${L.length?' done':''}" data-tab="exp"><i>🧾</i>${esc(T('spend'))}<small>${L.length?esc(T('n_sp',{n:L.length,a:rs(tot)})):esc(T('spend_sub'))}</small></button>
   <button class="bx" data-tab="bal"><i>📊</i>${esc(T('bal'))}<small>${esc(T('bal_sub'))}</small></button></div>`; }
