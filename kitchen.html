@@ -309,7 +309,7 @@ function bump(){ MC=null; MEMO={}; }
 function msgs(){ if(MC) return MC; const live=LIVE.filter(x=>!LOCAL[x.id]).concat(Object.values(LOCAL)); const seed=SHOWSEED?(window.KSEED&&KSEED.hist||[]).map(x=>Object.assign({src:'wa'},x)):[]; return MC=seed.concat(live).sort((a,b)=>a.at-b.at); }
 const memo=(k,f)=>k in MEMO?MEMO[k]:(MEMO[k]=f());
 function linesTxt(x){ return (x.lines||[]).map(l=>{ const i=item(l.k); return '• '+(l.n||i.n)+' — '+fmtQ(l.q,l.u||i.u)+(l.w?' ('+fmtQ(l.w,'kg')+')':''); }).join('\n'); }
-function shareText(x){ const m=M(x.m), k=KINDS[x.kind]; let t=x.kind==='text'?'':(k.ic+' *'+k.en+'*'+(k[LANG]&&LANG!=='en'?' ('+k[LANG]+')':'')+(x.kind==='need'?' for '+dayName(dayAdd(x.day,1)):'')+(x.kind==='issue'&&x.to?' → '+M(x.to).n:'')+'\n'); t+='— '+m.n+' ('+m.role+')\n'+linesTxt(x); if(x.text) t+='\n'+x.text; const fl=x.kind==='close'?flagsFor(x).filter(f=>f.bad):[]; if(fl.length) t+='\n⚠ '+fl.map(f=>f.txt).join('\n⚠ '); return t.trim()+'\n_Hayat Kitchen app_'; }
+function shareText(x){ const m=M(x.m), k=KINDS[x.kind]; let t=x.kind==='text'?'':(k.ic+' *'+k.en+'*'+(k[LANG]&&LANG!=='en'?' ('+k[LANG]+')':'')+(x.kind==='need'?' for '+dayName(dayAdd(x.day,1)):'')+(x.kind==='issue'&&x.to?' → '+M(x.to).n:'')+'\n'); t+='— '+m.n+' ('+m.role+')\n'+linesTxt(x); if(x.text) t+='\n'+x.text; return t.trim()+'\n_Hayat Kitchen app_'; }
 
 /* usual items + usual qty per master and kind (last 30 days) */
 function usual(m,kind){ return memo('u|'+m+'|'+kind+'|'+bizDay(),()=>usual0(m,kind)); }
@@ -332,7 +332,7 @@ function expect0(m,k,day){ const C=closeSer(m,k), days=Object.keys(C).filter(d=>
   const prev=days[days.length-1], lvl=median(days.slice(-7).map(d=>C[d]));
   if(!hasFeed(m,k,day)) return {exp:r1(lvl),prev,prevQ:C[prev],R:0,n:days.length,lvl:1,how:'usual closing count (last '+Math.min(7,days.length)+' nights)'};
   let R=0, as=false; for(let d=dayAdd(prev,1);d<=day;d=dayAdd(d,1)){ const c=cameOn(m,k,d); R+=c.q; as=as||c.as; }
-  if(hasSale(m,k)){ let S=0, ok=true; for(let d=dayAdd(prev,1);d<=day;d=dayAdd(d,1)){ const v=saleUse(m,k,d); if(v==null){ ok=false; break; } S+=v; }
+  if(trusted(m,k)){ let S=0, ok=true; for(let d=dayAdd(prev,1);d<=day;d=dayAdd(d,1)){ const v=useAdj(m,k,d); if(v==null){ ok=false; break; } S+=v; }
     if(ok){ let W=0; for(let d=dayAdd(prev,1);d<=day;d=dayAdd(d,1)) W+=wasteOn(m,k,d); const exp=Math.max(0,C[prev]+R-S-W);
       return {exp:r1(exp),prev,prevQ:C[prev],R:r1(R),W:r1(W),S:r1(S),n:Math.max(5,days.length),as,sale:true,how:'left '+r1(C[prev])+' + came '+r1(R)+(as?' (as asked)':'')+' − sold ≈'+r1(S)+' (bills)'+(W?' − wastage '+r1(W):'')}; } }
   const U=[]; for(let i=1;i<days.length;i++){ const a=days[i-1],b=days[i]; if(dayAdd(a,1)!==b) continue; const u=C[a]+cameOn(m,k,b).q-C[b]; if(u>=0) U.push(u); }
@@ -340,8 +340,13 @@ function expect0(m,k,day){ const C=closeSer(m,k), days=Object.keys(C).filter(d=>
   const uu=median(u10); let W=0; for(let d=dayAdd(prev,1);d<=day;d=dayAdd(d,1)) W+=wasteOn(m,k,d); const exp=Math.max(0,C[prev]+R-uu-W);
   return {exp:r1(exp),prev,prevQ:C[prev],R:r1(R),W:r1(W),n:u10.length,as,how:'left '+r1(C[prev])+' + came '+r1(R)+(as?' (as asked)':'')+' − usual use '+r1(uu)+(W?' − wastage '+r1(W):'')}; }
 function tolOf(exp,u,e){ return Math.max(.35*Math.max(exp,1),u==='kg'?1.5:3)*(e&&e.as?1.5:1)*(e&&e.lvl?1.6:1)*(e&&e.sale?1.3:1); }
+/* v552 trust: has the stock estimate for this master + item been right? (last 10 counted nights with an estimate;
+   ok = at least 5 and the typical miss <= 20 %). Only then the count is pre-filled and the office sees a difference. */
+function estRec(m,k,day){ return memo('er|'+m+'|'+k+'|'+(day||bizDay()),()=>{ const C=closeSer(m,k), D=Object.keys(C).filter(d=>d<(day||bizDay())).sort().slice(-10), E=[];
+  D.forEach(d=>{ const e=expect(m,k,d); if(e&&e.n>=5) E.push(Math.abs(C[d]-e.exp)/Math.max(C[d],e.exp,1)); });
+  const err=median(E); return {n:E.length,err,ok:E.length>=5&&err<=.2}; }); }
 function isBad(q,e,u){ return !!e&&e.n>=5&&Math.abs(q-e.exp)>tolOf(e.exp,u,e); }
-function flagsFor(x){ if(x.kind!=='close') return []; return (x.lines||[]).filter(l=>!l.auto).map(l=>{ const i=item(l.k), e=expect(x.m,l.k,x.day); if(!e) return null; const d=l.q-e.exp, bad=isBad(l.q,e,i.u); return {k:l.k,bad,d,e,txt:i.n+': '+fmtQ(l.q,i.u)+' left, expected ≈'+fmtQ(e.exp,i.u)+(bad?(d<0?' (less — more used / missing?)':' (more — less sold?)'):'')}; }).filter(Boolean); }
+function flagsFor(x){ if(x.kind!=='close') return []; return (x.lines||[]).filter(l=>!l.auto).map(l=>{ const i=item(l.k), e=expect(x.m,l.k,x.day); if(!e) return null; const d=l.q-e.exp, bad=estRec(x.m,l.k,x.day).ok&&isBad(l.q,e,i.u); return {k:l.k,bad,d,e,txt:i.n+': counted '+fmtQ(l.q,i.u)+', estimate ≈'+fmtQ(e.exp,i.u)}; }).filter(Boolean); }
 function lastClose(m,k,day){ const C=closeSer(m,k); const d=Object.keys(C).filter(x=>x<=day).sort().pop(); return d?{day:d,q:C[d]}:null; }
 
 
@@ -365,9 +370,17 @@ const DUSE={}; const duse=n=>DUSE[n]||(DUSE[n]=dishUse(n));
 function saleUse(m,k,day){ const S=SALES[day]; if(!S) return null; let t=0; Object.entries(S).forEach(([n,q])=>duse(n).forEach(([mm,kk,per])=>{ if(mm===m&&kk===k) t+=q*per; })); return t; }
 function saleKeys(m){ const o={}; Object.values(SALES).forEach(S=>Object.keys(S).forEach(n=>duse(n).forEach(([mm,kk])=>{ if(mm===m) o[kk]=1; }))); return Object.keys(o); }
 const hasSale=(m,k)=>saleKeys(m).includes(k);
+/* v552 trust: the sales estimate checks itself against the masters' own counts. For each night pair with a count
+   (used = last night + came - tonight - wastage) it compares with sold-by-bills; factor = median(used / sold) learns the real
+   portion. Used to pre-fill only when >= 4 such days AND the typical miss is <= 20 %. Otherwise the master's own usual numbers. */
+function calib(m,k){ return memo('cal|'+m+'|'+k,()=>{ const C=closeSer(m,k), P=[]; Object.keys(SALES).filter(d=>d<bizDay()).sort().forEach(d=>{ const p=dayAdd(d,-1); if(C[d]==null||C[p]==null) return; const sold=saleUse(m,k,d); if(!(sold>0)) return; const used=C[p]+cameOn(m,k,d).q-C[d]-wasteOn(m,k,d); if(used<0) return; P.push({used,sold}); });
+  if(P.length<4) return {n:P.length,ok:false,f:1,err:null}; const f=median(P.map(p=>p.used/p.sold)); const err=median(P.map(p=>Math.abs(p.used-f*p.sold)/Math.max(p.used,1)));
+  return {n:P.length,ok:err<=.2&&f>.3&&f<3,f,err}; }); }
+const useAdj=(m,k,d)=>{ const v=saleUse(m,k,d); return v==null?null:v*calib(m,k).f; };
+const trusted=(m,k)=>hasSale(m,k)&&calib(m,k).ok;
 /* forecast for a day: same weekday in what is loaded (half weight) + the last 7 full days average */
 function saleFc(m,k,day){ const wd=dayDate(day).getDay(), past=Object.keys(SALES).filter(d=>d<bizDay()).sort();
-  const v=d=>saleUse(m,k,d)||0, l7=past.slice(-7), a7=l7.length?l7.reduce((t,d)=>t+v(d),0)/l7.length:null, w=past.filter(d=>dayDate(d).getDay()===wd);
+  const v=d=>useAdj(m,k,d)||0, l7=past.slice(-7), a7=l7.length?l7.reduce((t,d)=>t+v(d),0)/l7.length:null, w=past.filter(d=>dayDate(d).getDay()===wd);
   if(a7==null) return null; const aw=w.length?w.reduce((t,d)=>t+v(d),0)/w.length:a7; return {q:.5*aw+.5*a7,a7,aw,nw:w.length}; }
 const ymdOf=d=>d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8);
 function compactDay(doc){ const o={}; Object.values((doc&&doc.records)||{}).forEach(r=>{ if(!r||!(r.status==='settled'||r.status==='open'||r.status==='due')) return; (r.items||[]).forEach(i=>{ const n=String(i.n||'').trim().toUpperCase(); if(n&&+i.q>0) o[n]=(o[n]||0)+(+i.q); }); }); return o; }
@@ -438,7 +451,7 @@ function doneState(ok){ const s=$('dst'); if(s) s.textContent=ok?(DB&&DB.name===
 /* ================== languages (per person) ================== */
 const TX={
  request:['Request','कल का सामान','നാളത്തെ ആവശ്യം'], stock:['Stock update','स्टॉक अपडेट','സ്റ്റോക്ക് അപ്ഡേറ്റ്'], recv:['Received','माल आया','സാധനം വന്നു'], waste:['Wastage','खराब / बेकार','വേസ്റ്റ്'],
- sub_need:['what you need tomorrow','कल क्या चाहिए','നാളെ എന്ത് വേണം'], sub_close:['auto-filled · update anytime','अपने आप भरा · कभी भी बदलें','തനിയെ നിറയും · എപ്പോഴും മാറ്റാം'], sub_recv:['weight + photo','वज़न + फोटो','തൂക്കം + ഫോട്ടോ'], sub_waste:['spoiled / thrown','खराब / फेंका','കേടായത് / കളഞ്ഞത്'],
+ sub_need:['what you need tomorrow','कल क्या चाहिए','നാളെ എന്ത് വേണം'], sub_close:['update anytime','कभी भी बदलें','എപ്പോഴും മാറ്റാം'], sub_recv:['weight + photo','वज़न + फोटो','തൂക്കം + ഫോട്ടോ'], sub_waste:['spoiled / thrown','खराब / फेंका','കേടായത് / കളഞ്ഞത്'],
  all4:['All 4 sent today','आज चारों भेज दिए','ഇന്ന് നാലും അയച്ചു'], nof4:['{n} of 4 sent today','आज 4 में से {n} भेजे','ഇന്ന് 4-ൽ {n} അയച്ചു'], none:['Nothing sent yet today','आज अभी कुछ नहीं भेजा','ഇന്ന് ഒന്നും അയച്ചിട്ടില്ല'],
  savedb:['Saved to the database the moment you tap Save','सेव दबाते ही सेव हो जाता है','സേവ് അമർത്തിയാൽ ഉടൻ സേവ് ആകും'],
  due_close:['Stock update is due tonight','आज रात स्टॉक अपडेट करना है','ഇന്ന് രാത്രി സ്റ്റോക്ക് അപ്ഡേറ്റ് ചെയ്യണം'], due_need:['Tomorrow\'s request is due tonight','आज रात कल का सामान भेजना है','ഇന്ന് രാത്രി നാളത്തെ ആവശ്യം അയക്കണം'], due_recv:['Log what came today (weight + photo)','आज जो माल आया लिखें (वज़न + फोटो)','ഇന്ന് വന്ന സാധനം രേഖപ്പെടുത്തുക (തൂക്കം + ഫോട്ടോ)'],
@@ -452,7 +465,7 @@ const TX={
  sug_waste:['Tick what was thrown away and pick why.','जो फेंका उसे टिक करें और कारण चुनें।','കളഞ്ഞത് ടിക്ക് ചെയ്ത് കാരണം തിരഞ്ഞെടുക്കുക.'],
  w1:['Spoiled','खराब हुआ','കേടായി'], w2:['Excess / left over','ज़्यादा बचा','കൂടുതൽ ബാക്കി'], w3:['Burnt','जल गया','കരിഞ്ഞു'], w4:['Returned by guest','ग्राहक ने लौटाया','കസ്റ്റമർ തിരിച്ചയച്ചു'],
  saved:['saved','सेव हो गया','സേവ് ആയി'], postwa:['Also post in the WhatsApp group','WhatsApp ग्रुप में भी भेजें','WhatsApp ഗ്രൂപ്പിലും ഇടുക'], posttg:['Post in the Telegram channel','Telegram चैनल में भेजें','Telegram ചാനലിൽ ഇടുക'], done:['Done','ठीक है','ശരി'],
- auto:['auto','अपने आप','തനിയെ'], usual:['usual','रोज़ का','പതിവ്'], left:['left','बचा','ബാക്കി'], editing:['Edit today\'s entry','आज की एंट्री बदलें','ഇന്നത്തെ എൻട്രി മാറ്റുക'], update:['Update','अपडेट करें','അപ്ഡേറ്റ്'], edited:['edited','बदला','മാറ്റി'], editBtn:['✏️ Edit','✏️ बदलें','✏️ മാറ്റുക'], tapEdit:['tap to change','बदलने के लिए दबाएं','മാറ്റാൻ തൊടുക'], salesSays:['bills say tomorrow','बिल से कल','ബില്ല് പ്രകാരം നാളെ'], forTomorrow:['for tomorrow','कल के लिए','നാളേക്ക്'],
+ auto:['auto','अपने आप','തനിയെ'], usual:['usual','रोज़ का','പതിവ്'], left:['left','बचा','ബാക്കി'], lastNight:['last night','कल रात','ഇന്നലെ'], editing:['Edit today\'s entry','आज की एंट्री बदलें','ഇന്നത്തെ എൻട്രി മാറ്റുക'], update:['Update','अपडेट करें','അപ്ഡേറ്റ്'], edited:['edited','बदला','മാറ്റി'], editBtn:['✏️ Edit','✏️ बदलें','✏️ മാറ്റുക'], tapEdit:['tap to change','बदलने के लिए दबाएं','മാറ്റാൻ തൊടുക'], salesSays:['bills say tomorrow','बिल से कल','ബില്ല് പ്രകാരം നാളെ'], forTomorrow:['for tomorrow','कल के लिए','നാളേക്ക്'],
  to:['Release to','किसको दिया','ആർക്ക് നൽകി'], pickto:['First pick who gets it','पहले चुनें किसको देना है','ആദ്യം ആർക്ക് എന്ന് തിരഞ്ഞെടുക്കുക'],
  s_recv:['Came from vendor','वेंडर से आया','വെണ്ടറിൽ നിന്ന് വന്നു'], s_issue:['Release to kitchen','किचन को दिया','അടുക്കളയ്ക്ക് നൽകി'], s_count:['Store stock count','स्टोर स्टॉक गिनती','സ്റ്റോർ സ്റ്റോക്ക് എണ്ണം'],
  s_sub_recv:['last night\'s order is ticked','कल रात का ऑर्डर टिक है','ഇന്നലത്തെ ഓർഡർ ടിക്ക് ചെയ്തിട്ടുണ്ട്'], s_sub_issue:['pick master, items are ticked','मास्टर चुनें, आइटम टिक हैं','മാസ്റ്ററെ തിരഞ്ഞെടുക്കുക'], s_sub_count:['auto-filled · fix if different','अपने आप भरा · अलग हो तो बदलें','തനിയെ നിറയും · വ്യത്യാസമെങ്കിൽ മാറ്റുക'],
@@ -510,7 +523,7 @@ const avm=(m,sz)=>`<div class="av"${sz?` style="width:${sz}px;height:${sz}px;fon
 function ring(v,max,col,size=44){ const r=(size-6)/2, c=2*Math.PI*r, p=max?Math.min(1,v/max):0, s=size/2; return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${s}" cy="${s}" r="${r}" fill="none" stroke="var(--surf2)" stroke-width="5"/><circle cx="${s}" cy="${s}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${s} ${s})"/><text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle">${v}/${max}</text></svg>`; }
 const ab=n=>`<div class="ab${n?' bad':''}">${n?'⚠'+n:'✓'}</div>`;
 function todayOf(mid,d=bizDay()){ const L=msgs().filter(x=>x.m===mid&&x.day===d); const o={}; KORDER.forEach(k=>o[k]=L.filter(x=>x.kind===k).pop()||null); return o; }
-function stChips(mid){ const t=todayOf(mid); const bad=t.close?flagsFor(t.close).filter(f=>f.bad).length:0;
+function stChips(mid){ const t=todayOf(mid); const bad=0;   /* v552: staff never see mismatch marks */
   return `<span class="sts">${t.need?'<span class="sc ok">🛒 ✓</span>':'<span class="sc">🛒</span>'}${t.close?(bad?`<span class="sc bad">📦 ⚠${bad}</span>`:'<span class="sc ok">📦 ✓</span>'):'<span class="sc">📦</span>'}</span>`; }
 /* reminders: what is due now for one master (in-app) */
 function dueFor(mid){ const td=todayOf(mid), h=new Date().getHours(), o=[]; const L=k=>listOf(mid,k).length;
@@ -527,11 +540,11 @@ function addReminder(mid){ const a=document.createElement('a'); a.href='data:tex
 
 function homeView(){ const ms=masters(), d=bizDay(); const nNeed=ms.filter(m=>todayOf(m.id).need).length, nClose=ms.filter(m=>todayOf(m.id).close).length, al=supFlags(d);
   let h=topBar('Hayat Kitchen'+demoTag(), esc(dayName(d)), `<button class="ib" data-menu aria-label="Menu">⋯</button>`);
-  h+=`<div class="glance"><div class="gc">${ring(nNeed,ms.length,'#00a884')}<b>Requests</b><small>for ${esc(dayName(dayAdd(d,1)))}</small></div><div class="gc">${ring(nClose,ms.length,'#3b82f6')}<b>Closing stock</b><small>tonight</small></div><button class="gc" data-go="sup">${ab(al)}<b>Alerts</b><small>${al?'stock mismatch':'all fine'}</small></button></div>`;
+  h+=`<div class="glance" style="grid-template-columns:1fr 1fr"><div class="gc">${ring(nNeed,ms.length,'#00a884')}<b>Requests</b><small>for ${esc(dayName(dayAdd(d,1)))}</small></div><div class="gc">${ring(nClose,ms.length,'#3b82f6')}<b>Closing stock</b><small>tonight</small></div></div>`;
   h+='<div class="sect">Masters · tap your name</div><div class="list" style="padding-bottom:8px">';
   ms.forEach(m=>{ const l=msgs().filter(x=>x.m===m.id&&x.kind!=='text').pop(); h+=`<div class="row" data-go="m:${esc(m.id)}">${avm(m)}<div class="mid"><div class="t1"><b>${esc(m.n)}</b><small>${l?(l.day===d?hm(l.at):esc(dayTalk(l.day))):''}</small></div><div class="t2"><span>${esc(m.role)}</span>${stChips(m.id)}</div></div></div>`; });
   h+='<div class="sect">Office</div>';
-  h+=`<div class="row" data-go="sup"><div class="av" style="background:#37474f22">📋</div><div class="mid"><div class="t1"><b>Supervisor</b></div><div class="t2"><span>Order list by vendor · verify · stock</span>${al?`<span class="badge red">${al}</span>`:''}</div></div></div>`;
+  h+=`<div class="row" data-go="sup"><div class="av" style="background:#37474f22">📋</div><div class="mid"><div class="t1"><b>Supervisor</b></div><div class="t2"><span>Order list by vendor · verify · stock</span></div></div></div>`;
   h+=`<div class="row" data-go="store"><div class="av" style="background:#8d6e6322">🏪</div><div class="mid"><div class="t1"><b>Store</b></div><div class="t2"><span>Came from vendor · release to kitchen · store stock</span></div></div></div>`;
   h+=`<div class="row" data-go="hist"><div class="av" style="background:#00a88422">💬</div><div class="mid"><div class="t1"><b>Kitchen history</b></div><div class="t2"><span>Every entry + the old WhatsApp group</span><span class="sc">${msgs().length}</span></div></div></div>`;
   h+=`<div class="hint">${DB&&DB.name==='demo'?'🧪 Demo mode: entries stay on this phone.':'☁ Every entry is saved in the Hayat database.'} Prototype: no PIN.</div></div>`;
@@ -555,7 +568,7 @@ function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!==
   if(x.photos&&x.photos.length) h+=`<div class="ph">${x.photos.map(p=>`<div class="pp" data-ph="${esc(p)}">📷</div>`).join('')}</div>`;
   if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i></li>`; }).join('')+'</ul>';
   if(x.text) h+=`<div class="tx">${esc(x.text)}</div>`;
-  if(x.kind==='close'){ const F=flagsFor(x), bad=F.filter(f=>f.bad); if(bad.length) h+=bad.map(f=>`<div class="fl">⚠ ${esc(f.txt)}</div>`).join(''); else if(F.length) h+=`<div class="fl ok">✓ Matches the predicted stock</div>`; }
+  if(x.kind==='close'){ const F=flagsFor(x), bad=F.filter(f=>f.bad); if(bad.length&&(VIEW.v==='sup'||VIEW.v==='own')) h+=bad.map(f=>`<div class="fl">ℹ ${esc(f.txt)}</div>`).join(''); else if(F.length) h+=`<div class="fl ok">✓ Matches the predicted stock</div>`; }
   return h+'</div>'; }
 
 function histView(){ const f=VIEW.f||'all', mf=VIEW.mf||''; let L=msgs().filter(x=>(f==='all'||x.kind===f)&&(!mf||x.m===mf)).slice().reverse(); const tot=L.length; L=L.slice(0,VIEW.more||60);
@@ -568,7 +581,7 @@ function histView(){ const f=VIEW.f||'all', mf=VIEW.mf||''; let L=msgs().filter(
 
 function meterRow(r,sub){ const e=r.e, ex=e?e.exp:0, max=Math.max(r.q,ex,.0001)*1.15; const cls=r.bad?(r.q<ex?'mb':'mw'):'';
   const ms=[]; if(r.used!=null) ms.push(`<span class="sc">last night ${esc(fmtQ(r.prev.q,r.i.u))}</span>`); if(r.R) ms.push(`<span class="sc blue">came ${esc(fmtQ(r.R,r.i.u))}${r.as?'*':''}</span>`); if(r.used!=null) ms.push(r.used>=0?`<span class="sc">used ${esc(fmtQ(r.used,r.i.u))}</span>`:`<span class="sc blue">made ${esc(fmtQ(-r.used,r.i.u))}</span>`); if(r.W) ms.push(`<span class="sc bad">waste ${esc(fmtQ(r.W,r.i.u))}</span>`); if(r.auto) ms.push('<span class="sc">🤖 auto, not counted</span>');
-  ms.push(r.bad?`<span class="sc ${r.q<ex?'bad':'warn'}">${r.q<ex?'⚠ less than predicted':'⚠ more than predicted'}</span>`:e?(e.n>=5?'<span class="sc ok">✓ as predicted</span>':'<span class="sc">learning</span>'):'<span class="sc">no prediction yet</span>');
+  ms.push(r.bad?`<span class="sc warn">${r.q<ex?'count lower than estimate':'count higher than estimate'}</span>`:e?(e.n>=5?'<span class="sc ok">✓ as predicted</span>':'<span class="sc">learning</span>'):'<span class="sc">no prediction yet</span>');
   return `<div class="meter ${cls}"><div class="mt"><b>${esc(r.i.n)}${sub?` <small style="color:var(--mut);font-weight:500">· ${esc(sub)}</small>`:''}</b><span>${esc(fmtQ(r.q,r.i.u))}${e?` <small style="color:var(--mut);font-weight:500">/ ≈${esc(fmtQ(ex,r.i.u))}</small>`:''}</span></div><div class="tr"><i style="width:${(100*r.q/max).toFixed(1)}%"></i>${e?`<u style="left:${(100*ex/max).toFixed(1)}%" title="predicted"></u>`:''}</div><div class="ms">${ms.join('')}</div></div>`; }
 function verifyRows(day){ const o={}, mk=k=>o[k]=o[k]||{k,i:item(k),ask:0,got:0,w:0,who:new Set(),ph:[]};
   needsOf(dayAdd(day,-1)).forEach(x=>x.lines.forEach(l=>{ const r=mk(l.k); r.ask+=+l.q; r.who.add(M(x.m).n.split(' ')[0]); }));
@@ -590,20 +603,20 @@ function wasteCard(day){ const since=dayAdd(day,-6), by={}; let n=0, tot=0; msgs
 function dayPills(fmt){ let h='<div class="days">'; for(let i=0;i>=-6;i--){ const d=dayAdd(bizDay(),i); h+=`<button class="pill sm${d===SUPDAY?' on':''}" data-day="${d}">${esc(fmt(d,i))}</button>`; } return h+'</div>'; }
 /* used by the bills (dishes sold x portion guess) vs used by the counts (last night + came - tonight - wastage) */
 function salesCard(day){ if(!Object.keys(SALES).length) return `<div class="card"><div class="cb" style="padding-top:14px">Loading sales from the bills…</div></div>`;
-  const rows=[]; masters().forEach(m=>saleKeys(m.id).forEach(k=>{ const C=closeSer(m.id,k), prev=dayAdd(day,-1); const sold=saleUse(m.id,k,day); if(sold==null) return; const i=item(k);
+  const rows=[]; masters().forEach(m=>saleKeys(m.id).forEach(k=>{ const C=closeSer(m.id,k), prev=dayAdd(day,-1); const sold=useAdj(m.id,k,day); if(sold==null) return; const i=item(k), cal=calib(m.id,k);
     let used=null; if(C[day]!=null&&C[prev]!=null) used=C[prev]+cameOn(m.id,k,day).q-C[day]-wasteOn(m.id,k,day);
-    const fc=saleFc(m.id,k,dayAdd(day,1)); rows.push({m,k,i,sold,used,fc}); }));
+    const fc=saleFc(m.id,k,dayAdd(day,1)); rows.push({m,k,i,sold,used,fc,cal}); }));
   if(!rows.length) return `<div class="card"><div class="cb" style="padding-top:14px">No bills for ${esc(dayTalk(day))} yet.</div></div>`;
   return `<div class="card"><div class="cb" style="padding-top:2px">${rows.map(r=>{ const gap=r.used==null?null:r.used-r.sold, big=gap!=null&&Math.abs(gap)>tolOf(r.sold,r.i.u,{sale:true});
-    return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b><small>${esc(r.m.n)}${r.fc?' · tomorrow ≈'+esc(fmtQ(autoQ(r.fc.q,r.i.u),r.i.u)):''}</small></div><div class="q">sold ≈${esc(fmtQ(autoQ(r.sold,r.i.u),r.i.u))}<small>${r.used==null?'no count both nights':'used by count '+esc(fmtQ(r1(r.used),r.i.u))+(big?' ⚠ gap '+(gap>0?'+':'')+esc(fmtQ(r1(gap),r.i.u)):' ✓')}</small></div></div>`; }).join('')}
-  <p class="hint">Sold = dishes on the bills × a portion guess (Full 1 bird, Half ½, Qtr ¼; mandi rice 0.65 kg a Full; shawarma 100 g chicken). A big plus gap = used more than sold (waste, staff, bigger portions, missing).</p></div></div>`; }
+    return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b><small>${esc(r.m.n)} · ${r.cal.ok?'estimate within ±'+Math.round(r.cal.err*100)+'% ('+r.cal.n+' days) · used for the request':r.cal.n>=4?'estimate off by ±'+Math.round((r.cal.err||0)*100)+'% · not used yet':'learning '+r.cal.n+'/4 days'}</small></div><div class="q">sold ≈${esc(fmtQ(autoQ(r.sold,r.i.u),r.i.u))}<small>${r.used==null?'no count both nights':'used by count '+esc(fmtQ(r1(r.used),r.i.u))+(big?' ⚠ gap '+(gap>0?'+':'')+esc(fmtQ(r1(gap),r.i.u)):' ✓')}</small></div></div>`; }).join('')}
+  <p class="hint">Sold = dishes on the bills × a portion guess (Full 1 bird, Half ½, Qtr ¼; mandi rice 0.65 kg a Full; shawarma 100 g chicken). The app learns the real portion from the counts and uses the bills for a master only after 4 days within ±20 %. Until then masters see their own usual numbers.</p></div></div>`; }
 function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters();
   let h=hd('<div class="av" style="background:#b8860b22">👑</div>','Owner',esc(dayTalk(day))+' · predict and verify','<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
   h+='<div class="sup" style="padding-bottom:40px">'+dayPills(d=>dayTalk(d));
   const S=stockRows(day), flags=[]; S.forEach(s=>s.rows.forEach(r=>{ if(r.bad) flags.push({m:s.m,r}); }));
   const V=verifyRows(day), short=V.filter(r=>vStat(r).t==='bad'), nNeed=ms.filter(m=>needsOf(day).some(x=>x.m===m.id)).length, nClose=S.filter(s=>s.c).length;
   h+=`<div class="glance" style="grid-template-columns:1fr 1fr"><div class="gc">${ring(nNeed,ms.length,'#00a884')}<b>Requests sent</b><small>for ${esc(dayName(dayAdd(day,1)))}</small></div><div class="gc">${ring(nClose,ms.length,'#3b82f6')}<b>Closing stock</b><small>${esc(dayTalk(day))}</small></div><div class="gc">${ab(flags.length)}<b>Stock alerts</b><small>count far from predicted</small></div><div class="gc">${ab(short.length)}<b>Short deliveries</b><small>got less than asked</small></div></div>`;
-  h+='<div class="sect">⚠ Stock: predicted vs counted</div>';
+  h+='<div class="sect">📦 Stock: estimate vs count</div>';
   h+=flags.length?`<div class="card"><div class="cb" style="padding-top:2px">${flags.map(f=>meterRow(f.r,f.m.n)).join('')}<div class="btns"><button class="btn wa" data-alert>📣 Share alert on WhatsApp</button></div></div></div>`:`<div class="card"><div class="cb" style="padding-top:14px">${nClose?'✓ Every count is close to the prediction.':'No closing stock sent yet.'}</div></div>`;
   const VV=V.filter(r=>r.ask||r.got); h+='<div class="sect">🚚 Deliveries: asked vs received</div>';
   h+=VV.length?`<div class="card"><div class="cb" style="padding-top:2px">${VV.slice(0,8).map(r=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b>${tagOf(vStat(r))}</div><div class="q">${r.got?esc(fmtQ(r.got,r.i.u)):'—'}<small>asked ${r.ask?esc(fmtQ(r.ask,r.i.u)):'—'}</small></div></div>`).join('')}<div class="btns"><button class="btn" data-gotab="verify">Open all ${VV.length} in Verify ›</button></div></div></div>`:'<div class="card"><div class="cb" style="padding-top:14px">Nothing asked or received for this day.</div></div>';
@@ -626,7 +639,7 @@ function openSheet(m,kind,editId){ const U=usual(m,kind), base=listOf(m,kind); c
   const keys=Array.from(new Set(base.concat(Object.keys(U.items),ED?(ED.lines||[]).map(l=>l.k):[])));
   let draft=P.get('draft-'+m+'-'+kind,null); if(draft&&(draft.ed||null)!==(ED?ED.id:null)) draft=null; const rows={};
   keys.forEach(k=>{ const u=U.items[k], i=item(k); let on=false,q=null;
-    if(kind==='close'){ const e=expect(m,k,bizDay()); on=!!(u||base.includes(k)); q=null; rows[k]={on,q:e?autoQ(e.exp,i.u):null,e,auto:!!e}; return; }
+    if(kind==='close'){ const e0=expect(m,k,bizDay()), good=!!e0&&estRec(m,k).ok, e=good?e0:null, lc=lastClose(m,k,dayAdd(bizDay(),-1)); on=!!(u||base.includes(k)); q=null; rows[k]={on,q:e?autoQ(e.exp,i.u):null,e,auto:!!e,lc:lc?lc.q:null}; return; }
     if(u&&(u.share>=.45||u.wd>=.67)){ on=true; q=u.mode; }
     const sg=kind==='need'?saleSug(m,k):null; if(sg){ q=sg.q; on=sg.q>0||on; }
     rows[k]={on,q,sg}; });
@@ -635,10 +648,10 @@ function openSheet(m,kind,editId){ const U=usual(m,kind), base=listOf(m,kind); c
   if(draft&&draft.day===bizDay()) Object.entries(draft.rows||{}).forEach(([k,v])=>{ rows[k]=Object.assign(rows[k]||{},v); });
   SH={m,kind,rows,U,ed:ED?ED.id:null,open:kind==='close'&&!ED?undefined:null,photos:[],note:draft&&draft.day===bizDay()?draft.note||'':(ED?ED.text||'':''),find:'',adding:false,why:''}; drawSheet(); }
 /* tomorrow's need from sales: forecast use − what will be left tonight (≥ 0) */
-function saleSug(m,k){ if(!hasSale(m,k)) return null; const fc=saleFc(m,k,dayAdd(bizDay(),1)); if(!fc) return null; const e=expect(m,k,bizDay()), lc=lastClose(m,k,bizDay()), fresh=lc&&lc.day>=dayAdd(bizDay(),-2), left=fresh?(e?e.exp:lc.q):0, i=item(k);
+function saleSug(m,k){ if(!trusted(m,k)) return null; const fc=saleFc(m,k,dayAdd(bizDay(),1)); if(!fc) return null; const e=expect(m,k,bizDay()), lc=lastClose(m,k,bizDay()), fresh=lc&&lc.day>=dayAdd(bizDay(),-2), left=fresh?(e?e.exp:lc.q):0, i=item(k);
   const raw=Math.max(0,fc.q-left), q=i.u==='kg'||i.u==='L'?Math.ceil(raw*2)/2:Math.ceil(raw); return {q,fc:fc.q,left,fresh:!!fresh}; }
 function autoQ(x,u){ return u==='kg'||u==='L'?Math.round(x*10)/10:Math.round(x); }
-function saveDraft(){ if(!SH) return; const r={}; Object.entries(SH.rows).forEach(([k,v])=>{ r[k]={on:v.on,q:v.q,w:v.w,auto:v.auto}; }); P.set('draft-'+SH.m+'-'+SH.kind,{day:bizDay(),rows:r,note:SH.note,ed:SH.ed||null}); }
+function saveDraft(){ if(!SH||!SH.touched) return; const r={}; Object.entries(SH.rows).forEach(([k,v])=>{ r[k]={on:v.on,q:v.q,w:v.w,auto:v.auto}; }); P.set('draft-'+SH.m+'-'+SH.kind,{day:bizDay(),rows:r,note:SH.note,ed:SH.ed||null}); }
 function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCase();
   let keys=Object.keys(rows); if(f){ keys=allItems().map(i=>i.k).filter(k=>item(k).n.toLowerCase().includes(f)||k.includes(f)||iname(k).toLowerCase().includes(f)); keys.forEach(k=>{ if(!rows[k]) rows[k]={on:false,q:null}; }); }
   const base=listOf(m,kind), rank=k=>{ const i=base.indexOf(k); return i<0?0:50*(1-i/base.length); };
@@ -652,6 +665,7 @@ function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCa
     const chips=CHIPS[i.u]||CHIPS.pcs; let ch='';
     if(r.on&&SH.open===k){ ch='<div class="chips">';
       if(kind==='close'&&r.e) ch+=`<button class="ex${r.q===r.e.exp?' on':''}" data-q="${k}|${r.e.exp}">≈${esc(chipLbl(r.e.exp,i.u))}</button><button data-q="${k}|0"${r.q===0?' class="on"':''}>0</button>`;
+      else if(kind==='close'&&r.lc!=null) ch+=`<button class="ex${r.q===r.lc?' on':''}" data-q="${k}|${r.lc}">${esc(t('lastNight'))} ${esc(chipLbl(r.lc,i.u))}</button><button data-q="${k}|0"${r.q===0?' class="on"':''}>0</button>`;
       ch+=chips.map(q=>`<button data-q="${k}|${q}"${r.q===q?' class="on"':''}>${esc(chipLbl(q,i.u))}</button>`).join('');
       ch+=`${r.edit?`<input id="qe-${esc(k)}" type="number" inputmode="decimal" step="any" placeholder="${esc(i.u)}" value="${r.q==null?'':(i.u==='kg'?r.q:r.q)}" data-qe="${esc(k)}">`:`<button data-edit="${k}">✎</button>`}</div>`;
       if(kind==='recv'&&i.u!=='kg') ch+=`<div class="wt">⚖ weight <input type="number" inputmode="decimal" step="any" placeholder="kg" value="${r.w==null?'':r.w}" data-w="${esc(k)}"> kg (optional)</div>`; }
@@ -676,7 +690,7 @@ function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$(
   h+=`<div class="sfoot"><button class="ph${needPh?' need':''}" data-shph>📷 ${SH.photos.length||''}${needPh?' Photo':''}</button><button class="go" data-go-send ${ready.length?'':'disabled'}>${esc(t(SH.ed?'update':'save'))} ✓ ${ready.length} ${esc(t('items'))}${miss?` <small style="opacity:.85">(${miss} ${esc(t('needqty'))})</small>`:''}</button></div>`; }
   el.innerHTML=h; const i2=el.querySelector('.its'); if(i2) i2.scrollTop=sc;
   if(keepF&&$(keepF)){ const x=$(keepF); x.focus(); try{ const v=x.value; x.value=''; x.value=v; }catch(e){} }
-  wireSheet(el); saveDraft(); }
+  wireSheet(el); if(SH.touched) saveDraft(); }
 function addForm(){ const nm=SH.find.trim(); const gc=window.StockRead?StockRead.guessCat(nm,'kg'):'Other';
   return `<div class="its"><div class="form"><b>New item for ${esc(M(SH.m).n)}</b>
   <input id="anm" placeholder="Item name (e.g. Mint leaves)" value="${esc(nm)}">
@@ -693,7 +707,8 @@ function anyOv(){ return !!(SH||MENU||$('dsheet')||$('msheet')); }
 function closeOv(){ if(SH){ saveDraft(); SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); }); if(MENU) MENU=false; draw(); }
 window.addEventListener('popstate',e=>{ if(OVSKIP){ OVSKIP=false; return; } if(anyOv()) closeOv(); });
 function closeSheet(){ if(SH) saveDraft(); SH=null; drawSheet(); draw(); if(!anyOv()) ovPop(); }
-function wireSheet(el){
+function wireSheet(el){ if(!el._tw&&el.addEventListener){ el._tw=1; const tch=()=>{ if(SH) SH.touched=true; }; el.addEventListener('click',tch,true); el.addEventListener('input',tch,true); }
+ 
   el.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);
   el.querySelectorAll('[data-tick]').forEach(b=>b.onclick=()=>{ const k=b.dataset.tick, r=SH.rows[k]; r.on=!r.on; try{ navigator.vibrate&&navigator.vibrate(8); }catch(e){} if(r.on){ SH.open=k; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=u?u.mode:null; } } else if(SH.open===k) SH.open=null; drawSheet(); });
   el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ const k=b.dataset.open, r=SH.rows[k]; if(!r.on){ r.on=true; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=u?u.mode:null; } } SH.open=SH.open===k?null:k; drawSheet(); });
@@ -760,13 +775,13 @@ function supList(day){ const {by,came}=consolidated(day); const V=vendors(); con
   return h; }
 function vendText(day,vid){ const {by}=consolidated(day); const L=Object.values(by[vid]||{}); const v=vendors().find(x=>x.id===vid)||{n:vid}; return `🛒 *Hayat — ${v.n}* for ${dayName(dayAdd(day,1))}\n`+L.map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n'); }
 function allText(day){ const {by}=consolidated(day); return `🛒 *Hayat kitchen — need list for ${dayName(dayAdd(day,1))}*\n\n`+vendors().filter(v=>by[v.id]).map(v=>'*'+v.n+'*\n'+Object.values(by[v.id]).map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n')).join('\n\n')+'\n_Hayat Kitchen app_'; }
-function stockRows(day){ const out=[]; masters().forEach(m=>{ const c=msgs().filter(x=>x.m===m.id&&x.kind==='close'&&x.day===day).pop(); const keys=c?c.lines.map(l=>l.k):[]; const rows=keys.map(k=>{ const i=item(k), q=c.lines.find(l=>l.k===k).q, e=expect(m.id,k,day); const prev=lastClose(m.id,k,dayAdd(day,-1)); const c2=cameOn(m.id,k,day), R=c2.q, W=wasteOn(m.id,k,day); const used=prev&&prev.day===dayAdd(day,-1)?r1(prev.q+R-q):null; const auto=!!c.lines.find(l=>l.k===k).auto; const bad=!auto&&isBad(q,e,i.u); return {k,i,q,e,prev,R,W,used,bad,as:c2.as,auto}; }); out.push({m,c,rows}); }); return out; }
+function stockRows(day){ const out=[]; masters().forEach(m=>{ const c=msgs().filter(x=>x.m===m.id&&x.kind==='close'&&x.day===day).pop(); const keys=c?c.lines.map(l=>l.k):[]; const rows=keys.map(k=>{ const i=item(k), q=c.lines.find(l=>l.k===k).q, e=expect(m.id,k,day); const prev=lastClose(m.id,k,dayAdd(day,-1)); const c2=cameOn(m.id,k,day), R=c2.q, W=wasteOn(m.id,k,day); const used=prev&&prev.day===dayAdd(day,-1)?r1(prev.q+R-q):null; const auto=!!c.lines.find(l=>l.k===k).auto; const bad=!auto&&estRec(m.id,k,day).ok&&isBad(q,e,i.u); return {k,i,q,e,prev,R,W,used,bad,as:c2.as,auto}; }); out.push({m,c,rows}); }); return out; }
 function supStock(day){ const S=stockRows(day); const flags=[]; S.forEach(s=>s.rows.forEach(r=>{ if(r.bad) flags.push({m:s.m,r}); }));
   const late=S.filter(s=>!s.c&&listOf(s.m.id,'close').length);
   let h=`<div class="kpi"><div><b>${S.filter(s=>s.c).length}/${S.length}</b><small>stock sent</small></div><div><b style="color:${flags.length?'var(--bad)':'var(--acc)'}">${flags.length}</b><small>far from predicted</small></div><div><b>${msgs().filter(x=>x.kind==='waste'&&x.day===day).length}</b><small>wastage entries</small></div></div>`;
   if(late.length&&day===bizDay()){ const est=late.map(s=>({m:s.m,L:listOf(s.m.id,'close').map(k=>({i:item(k),e:expect(s.m.id,k,day)})).filter(x=>x.e)})).filter(x=>x.L.length); if(est.length) h+=`<div class="card"><div class="ch" style="cursor:default"><div class="vi">🤖</div><div class="sp"><b>App estimate (not counted yet)</b><small>last night + what came − usual use − wastage</small></div></div><div class="cb">${est.map(x=>x.L.map(y=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(y.i.n)}</b><small>${esc(x.m.n)}</small></div><div class="q">≈${esc(fmtQ(y.e.exp,y.i.u))}</div></div>`).join('')).join('')}</div></div>`; }
   if(late.length&&day===bizDay()) h+=`<div class="wait">⏳ No closing stock yet: ${late.map(s=>esc(s.m.n)).join(', ')}<button class="lnk" data-nudge style="margin-left:auto;padding:0;color:inherit">📣 Remind</button></div>`;
-  if(flags.length) h+=`<div class="card"><div class="ch" style="cursor:default"><div class="vi" style="background:var(--badbg)">⚠</div><div class="sp"><b>Check these</b><small>count is far from the prediction</small></div></div><div class="cb">${flags.map(f=>meterRow(f.r,f.m.n)).join('')}<div class="btns"><button class="btn wa" data-alert>📣 Send alert to owners</button></div></div></div>`;
+  if(flags.length) h+=`<div class="card"><div class="ch" style="cursor:default"><div class="vi" style="background:var(--badbg)">⚠</div><div class="sp"><b>Worth a look</b><small>count differs from the estimate</small></div></div><div class="cb">${flags.map(f=>meterRow(f.r,f.m.n)).join('')}<div class="btns"><button class="btn wa" data-alert>📣 Send alert to owners</button></div></div></div>`;
   S.filter(s=>s.c).forEach(s=>{ const shut=OPEN['s-'+s.m.id]===false; h+=`<div class="card${shut?' shut':''}"><div class="ch" data-tog-card="s-${esc(s.m.id)}">${avm(s.m,40)}<div class="sp"><b>${esc(s.m.n)}</b><small>sent ${hm(s.c.at)}${s.c.src==='wa'?' · from WhatsApp':''} · ${s.rows.length} items</small></div>${s.rows.some(r=>r.bad)?'<span class="sc bad">⚠</span>':'<span class="sc ok">✓</span>'}<span class="chev">▾</span></div><div class="cb">${s.rows.map(r=>meterRow(r)).join('')}</div></div>`; });
   const W=msgs().filter(x=>x.kind==='waste'&&x.day===day); if(W.length){ h+='<div class="sect">Wastage</div>'; W.forEach(x=>h+=entryCard(x,true)); }
   h+=`<p class="hint">The bar is what is left; the dark tick is the prediction (last night + what came − usual daily use, last 10 days). * = delivery not logged, so the request was used. Flags start once an item has 5+ days of history.</p>`;
@@ -840,7 +855,7 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-copyv]').forEach(b=>b.onclick=()=>copyTxt(vendText(SUPDAY,b.dataset.copyv)));
   A.querySelectorAll('[data-shareall]').forEach(b=>b.onclick=()=>shareTxt(allText(SUPDAY)));
   A.querySelectorAll('[data-tgall]').forEach(b=>b.onclick=()=>shareTg(allText(SUPDAY)));
-  A.querySelectorAll('[data-alert]').forEach(b=>b.onclick=()=>{ const S=stockRows(SUPDAY); const t='📣 *Hayat stock check — '+dayName(SUPDAY)+'*\n'+S.flatMap(s=>s.rows.filter(r=>r.bad).map(r=>'⚠ '+s.m.n+': '+r.i.n+' '+fmtQ(r.q,r.i.u)+' left, expected ≈'+fmtQ(r.e.exp,r.i.u))).join('\n')+'\n_Hayat Kitchen app_'; shareTxt(t); });
+  A.querySelectorAll('[data-alert]').forEach(b=>b.onclick=()=>{ const S=stockRows(SUPDAY); const t='📣 *Hayat stock check — '+dayName(SUPDAY)+'*\n'+S.flatMap(s=>s.rows.filter(r=>r.bad).map(r=>'• '+s.m.n+': '+r.i.n+' counted '+fmtQ(r.q,r.i.u)+', estimate ≈'+fmtQ(r.e.exp,r.i.u))).join('\n')+'\n_Hayat Kitchen app_'; shareTxt(t); });
   A.querySelectorAll('[data-ved]').forEach(b=>b.onclick=()=>{ VIEW.ev=b.dataset.ved||null; VIEW.vc=null; draw(); });
   A.querySelectorAll('[data-vcat]').forEach(b=>b.onclick=()=>{ b.classList.toggle('on'); });
   A.querySelectorAll('[data-vsave]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.vsave; const cats=[...A.querySelectorAll('[data-vcat].on')].map(x=>x.dataset.vcat); const n=$('vn').value.trim(); if(!n){ toast('Name?'); return; } try{ await DB.mergeCfg({vendors:{[id]:{n,ph:$('vp').value.trim(),cats,off:false}}}); VIEW.ev=null; toast('Saved'); }catch(e){ toast('Could not save'); } });
