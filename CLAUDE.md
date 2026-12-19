@@ -2325,3 +2325,4 @@ Majid, 17 Dec (the APK three of the six).
 ## v546 kitchen -> Telegram (backend)
 - tgFeed (cloudflare/traffic/worker.js) posts every new kitchen.html Request (kchat_msgs kind need) to the Telegram chat. Cursor settings/tg_feed.kitAt, silent baseline on first run. Off: settings/telegram.kinds.kitchen=false.
 - In-app Telegram buttons removed (backend posts). Deploy: DEPLOY-TELEGRAM.bat.
+- v547: Switch person clears hk-role/hk-me and always redraws home; back arrow returns to the saved person; no Owner row, no other-apps link; masters/store menu = language, switch, history only. Owner opens #/o from his own link.

@@ -484,13 +484,12 @@ function addReminder(mid){ const a=document.createElement('a'); a.href='data:tex
 
 function homeView(){ const ms=masters(), d=bizDay(); const nNeed=ms.filter(m=>todayOf(m.id).need).length, nClose=ms.filter(m=>todayOf(m.id).close).length, al=supFlags(d);
   let h=topBar('Hayat Kitchen'+demoTag(), esc(dayName(d)), `<button class="ib" data-menu aria-label="Menu">⋯</button>`);
-  h+=`<div class="glance"><div class="gc">${ring(nNeed,ms.length,'#00a884')}<b>Requests</b><small>for ${esc(dayName(dayAdd(d,1)))}</small></div><div class="gc">${ring(nClose,ms.length,'#3b82f6')}<b>Closing stock</b><small>tonight</small></div><button class="gc" data-go="own">${ab(al)}<b>Alerts</b><small>${al?'stock mismatch':'all fine'}</small></button></div>`;
+  h+=`<div class="glance"><div class="gc">${ring(nNeed,ms.length,'#00a884')}<b>Requests</b><small>for ${esc(dayName(dayAdd(d,1)))}</small></div><div class="gc">${ring(nClose,ms.length,'#3b82f6')}<b>Closing stock</b><small>tonight</small></div><button class="gc" data-go="sup">${ab(al)}<b>Alerts</b><small>${al?'stock mismatch':'all fine'}</small></button></div>`;
   h+='<div class="sect">Masters · tap your name</div><div class="list" style="padding-bottom:8px">';
   ms.forEach(m=>{ const l=msgs().filter(x=>x.m===m.id&&x.kind!=='text').pop(); h+=`<div class="row" data-go="m:${esc(m.id)}">${avm(m)}<div class="mid"><div class="t1"><b>${esc(m.n)}</b><small>${l?(l.day===d?hm(l.at):esc(dayTalk(l.day))):''}</small></div><div class="t2"><span>${esc(m.role)}</span>${stChips(m.id)}</div></div></div>`; });
   h+='<div class="sect">Office</div>';
   h+=`<div class="row" data-go="sup"><div class="av" style="background:#37474f22">📋</div><div class="mid"><div class="t1"><b>Supervisor</b></div><div class="t2"><span>Order list by vendor · verify · stock</span>${al?`<span class="badge red">${al}</span>`:''}</div></div></div>`;
   h+=`<div class="row" data-go="store"><div class="av" style="background:#8d6e6322">🏪</div><div class="mid"><div class="t1"><b>Store</b></div><div class="t2"><span>Came from vendor · release to kitchen · store stock</span></div></div></div>`;
-  h+=`<div class="row" data-go="own"><div class="av" style="background:#b8860b22">👑</div><div class="mid"><div class="t1"><b>Owner</b></div><div class="t2"><span>Predicted vs actual · wastage · alerts</span></div></div></div>`;
   h+=`<div class="row" data-go="hist"><div class="av" style="background:#00a88422">💬</div><div class="mid"><div class="t1"><b>Kitchen history</b></div><div class="t2"><span>Every entry + the old WhatsApp group</span><span class="sc">${msgs().length}</span></div></div></div>`;
   h+=`<div class="hint">${DB&&DB.name==='demo'?'🧪 Demo mode: entries stay on this phone.':'☁ Every entry is saved in the Hayat database.'} Prototype: no PIN.</div></div>`;
   return h; }
@@ -561,11 +560,11 @@ function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters(
   return h+'<p class="hint">Predicted stock = last night + what came − usual daily use (last 10 days). Predicted request = what this master asks for most days (last 30 days).</p></div>'; }
 function menuView(){ return `<div class="scrim" data-menu style="background:transparent;animation:none"></div><div class="menu">
   <div class="lg">${[['en','English'],['hi','हिंदी'],['ml','മലയാളം']].map(([k,n])=>`<button class="pill sm${LANG===k?' on':''}" data-lang="${k}">${n}</button>`).join('')}</div>
-  <button data-go="home">👥 Switch person</button><button data-go="sup">📋 Supervisor</button><button data-go="own">👑 Owner</button><button data-go="store">🏪 Store</button><button data-go="hist">💬 Kitchen history</button>
-  <button data-tog="wa">${SHAREWA?'✅':'⬜'} Offer WhatsApp post after Save</button>
+  <button data-go="switch">👥 Switch person</button><button data-go="hist">💬 Kitchen history</button>
+  ${VIEW.v==='sup'||VIEW.v==='own'?`<button data-go="sup">📋 Supervisor</button><button data-go="store">🏪 Store</button>`:''}
+  ${VIEW.v==='m'||VIEW.v==='store'?'':`<button data-tog="wa">${SHAREWA?'✅':'⬜'} Offer WhatsApp post after Save</button>
   <button data-tog="seed">${SHOWSEED?'✅':'⬜'} Use old WhatsApp history</button>
-  ${DEMO?'<button data-real>🔗 Leave demo (real data)</button><button data-wipe>🧹 Clear demo data</button>':'<button data-demo>🧪 Demo mode (nothing saved)</button>'}
-  <button data-hub>🏠 All Hayat apps</button></div>`; }
+  ${DEMO?'<button data-real>🔗 Leave demo (real data)</button><button data-wipe>🧹 Clear demo data</button>':'<button data-demo>🧪 Demo mode (nothing saved)</button>'}`}</div>`; }
 
 /* ================== item sheet ================== */
 function openSheet(m,kind){ const U=usual(m,kind), base=listOf(m,kind); const keys=Array.from(new Set(base.concat(Object.keys(U.items))));
@@ -728,7 +727,7 @@ function supTeam(){ let h=''; const ed=VIEW.em;
   return h; }
 
 /* ================== wiring ================== */
-function go(to){ location.hash=to==='store'?'#/st':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
+function go(to){ if(to==='home'||to==='switch'){ P.set('role',''); P.set('me',''); MENU=false; if(location.hash==='#/'||location.hash===''){ route(); return; } location.hash='#/'; return; } location.hash=to==='store'?'#/st':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
 function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); });
   if(h.startsWith('#/c/')){ location.hash='#/m/'+h.slice(4); return; }
   if(h.startsWith('#/m/')) VIEW={v:'m',id:decodeURIComponent(h.slice(4))}; else if(h.startsWith('#/st')) VIEW={v:'store'}; else if(h.startsWith('#/s')) VIEW={v:'sup'}; else if(h.startsWith('#/o')) VIEW={v:'own'}; else if(h.startsWith('#/h')||h==='#/g') VIEW={v:'hist'}; else VIEW={v:'home'};
@@ -739,7 +738,7 @@ function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(
 window.addEventListener('hashchange',route);
 function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
-  A.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>go('home'));
+  A.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{ const r=P.get('role',''); location.hash=(r&&location.hash!==r)?r:'#/'; });
   A.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{ MENU=!MENU; draw(); });
   A.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ LANG=b.dataset.lang; const who=b.dataset.lfor||(VIEW.v==='m'?VIEW.id:VIEW.v==='store'?'store':VIEW.v==='home'?'home':'office'); P.set('lang-'+who,LANG); MENU=false; draw(); });
   A.querySelectorAll('[data-sact]').forEach(b=>b.onclick=()=>openStoreSheet(b.dataset.sact,null));
@@ -747,7 +746,7 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{ location.href=location.pathname+'?demo'+location.hash; });
   A.querySelectorAll('[data-real]').forEach(b=>b.onclick=()=>{ location.href=location.pathname+location.hash; });
   A.querySelectorAll('[data-wipe]').forEach(b=>b.onclick=()=>{ P.set('demo',null); location.reload(); });
-  A.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{ location.href='./hub.html'; });
+  
   A.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{ VIEW.more=(VIEW.more||60)+100; draw(); });
   A.querySelectorAll('[data-hf]').forEach(b=>b.onclick=()=>{ VIEW.f=b.dataset.hf; VIEW.more=0; draw(); });
   A.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>{ VIEW.mf=b.dataset.hm; VIEW.more=0; draw(); });
