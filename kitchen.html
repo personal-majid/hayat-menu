@@ -413,6 +413,7 @@ const TX={
  to:['Release to','किसको दिया','ആർക്ക് നൽകി'], pickto:['First pick who gets it','पहले चुनें किसको देना है','ആദ്യം ആർക്ക് എന്ന് തിരഞ്ഞെടുക്കുക'],
  s_recv:['Came from vendor','वेंडर से आया','വെണ്ടറിൽ നിന്ന് വന്നു'], s_issue:['Release to kitchen','किचन को दिया','അടുക്കളയ്ക്ക് നൽകി'], s_count:['Store stock count','स्टोर स्टॉक गिनती','സ്റ്റോർ സ്റ്റോക്ക് എണ്ണം'],
  s_sub_recv:['last night\'s order is ticked','कल रात का ऑर्डर टिक है','ഇന്നലത്തെ ഓർഡർ ടിക്ക് ചെയ്തിട്ടുണ്ട്'], s_sub_issue:['pick master, items are ticked','मास्टर चुनें, आइटम टिक हैं','മാസ്റ്ററെ തിരഞ്ഞെടുക്കുക'], s_sub_count:['auto-filled · fix if different','अपने आप भरा · अलग हो तो बदलें','തനിയെ നിറയും · വ്യത്യാസമെങ്കിൽ മാറ്റുക'],
+ sug_srecv:['✓ Last night\'s order is ticked. Change only what actually came.','✓ कल रात का ऑर्डर टिक है। जो असल में आया वही बदलें।','✓ ഇന്നലത്തെ ഓർഡർ ടിക്ക് ചെയ്തിട്ടുണ്ട്. ശരിക്കും വന്നത് മാത്രം മാറ്റുക.'], sug_sissue:['✓ This master\'s request is ticked. Change only what you actually give.','✓ इस मास्टर का ऑर्डर टिक है। जो असल में दे रहे हैं वही बदलें।','✓ ഈ മാസ്റ്ററുടെ ആവശ്യം ടിക്ക് ചെയ്തിട്ടുണ്ട്. ശരിക്കും നൽകുന്നത് മാത്രം മാറ്റുക.'],
  s_now:['Store stock now','स्टोर में अभी','സ്റ്റോറിൽ ഇപ്പോൾ'], s_recent:['Recent store entries','स्टोर की पिछली एंट्री','സ്റ്റോറിലെ പഴയ എൻട്രികൾ']
 };
 const LIDX={en:0,hi:1,ml:2};
@@ -508,7 +509,7 @@ function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); P.set('
   return h+'<div style="height:30px"></div>'; }
 function saveTag(x){ return x.src==='wa'?'<span class="sc">WhatsApp</span>':x.pending?'<span class="sc warn">🕓 saving</span>':'<span class="sc ok">☁ saved</span>'; }
 function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!=='text';
-  let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${x.kind==='issue'&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}</small></div>${saveTag(x)}</div>`;
+  let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(x.m==='store'&&x.kind==='recv'?t('s_recv'):lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${x.kind==='issue'&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}</small></div>${saveTag(x)}</div>`;
   if(x.photos&&x.photos.length) h+=`<div class="ph">${x.photos.map(p=>`<div class="pp" data-ph="${esc(p)}">📷</div>`).join('')}</div>`;
   if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i></li>`; }).join('')+'</ul>';
   if(x.text) h+=`<div class="tx">${esc(x.text)}</div>`;
@@ -605,7 +606,7 @@ function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$(
   if(SH.adding) h+=addForm(); else {
   h+=`<div class="tools"><input class="find" id="find" placeholder="${esc(t('find'))}" value="${esc(SH.find)}">${U.last?'<button class="pill" data-same>'+esc(t('same'))+'</button>':''}<button class="pill" data-clear>${esc(t('clear'))}</button></div>`;
   if(kind==='issue') h+=`<div class="tools"><b style="font-size:14px">${esc(t('to'))}:</b>${masters().map(x=>`<button class="pill sm${SH.to===x.id?' on':''}" data-to="${esc(x.id)}">${esc(x.emo+' '+x.n.split(' ')[0])}</button>`).join('')}</div>`;
-  h+=`<div class="sug">${esc(kind==='issue'&&!SH.to?t('pickto'):kind==='close'||kind==='scount'?t('sug_close'):kind==='waste'?t('sug_waste'):U.n||on.length?t('sug_usual'):t('sug_new'))}</div>`;
+  h+=`<div class="sug">${esc(kind==='issue'&&!SH.to?t('pickto'):kind==='issue'?t('sug_sissue'):m==='store'&&kind==='recv'?t('sug_srecv'):kind==='close'||kind==='scount'?t('sug_close'):kind==='waste'?t('sug_waste'):U.n||on.length?t('sug_usual'):t('sug_new'))}</div>`;
   if(kind==='waste') h+=`<div class="tools">${[['Spoiled','w1'],['Excess / left over','w2'],['Burnt','w3'],['Returned by guest','w4']].map(([w,key])=>`<button class="pill${SH.why===w?' on':''}" data-why="${esc(w)}">${esc(t(key))}</button>`).join('')}</div>`;
   h+=`<div class="its">${sheetRows()}${SH.find.trim()&&!allItems().some(i=>i.n.toLowerCase()===SH.find.trim().toLowerCase())?`<div class="addit" data-add>＋ Add “${esc(SH.find.trim())}” as a new item</div>`:`<div class="addit" data-add>${esc(t('add'))}</div>`}
     <textarea class="note" id="note" rows="2" placeholder="${esc(t('note'))}">${esc(SH.note)}</textarea>
