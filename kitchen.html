@@ -496,6 +496,7 @@ const TX={
  w_what:['What was thrown?','क्या फेंका?','എന്താണ് കളഞ്ഞത്?'], w_other:['Other item','दूसरा आइटम','മറ്റ് ഐറ്റം'], w_pick:['Pick the item','आइटम चुनें','ഐറ്റം തിരഞ്ഞെടുക്കുക'],
  w_howmuch:['How much?','कितना?','എത്ര?'], w_why:['Why?','क्यों?','എന്തുകൊണ്ട്?'], w_addline:['Add, then the next food','जोड़ें, फिर अगला','ചേർക്കുക, അടുത്തത്'], w_list:['In this entry','इस एंट्री में','ഈ എൻട്രിയിൽ'],
  w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
+ mb_sub:['tap when a pot goes on','बर्तन चढ़ाते ही दबाएं','പാത്രം അടുപ്പത്ത് വെക്കുമ്പോൾ അമർത്തുക'], mb_day:['whole day','पूरा दिन','ദിവസം മുഴുവൻ'],
  mb_start:['Start a batch','नया बैच शुरू','പുതിയ ബാച്ച്'], mb_end:['Left at closing','बंद करते समय बचा','അടയ്ക്കുമ്പോൾ ബാക്കി'], mb_endsub:['kept / thrown, kg','रखा / फेंका, किलो','വെച്ചത് / കളഞ്ഞത്, കിലോ'],
  mb_count:['{n} today · tap for the next','आज {n} · अगले के लिए दबाएं','ഇന്ന് {n} · അടുത്തതിന് അമർത്തുക'], mb_n:['Batch {n}','बैच {n}','ബാച്ച് {n}'], mb_rice:['Rice in','चावल डाला','അരി ഇട്ടത്'], mb_opt:['if any','अगर है','ഉണ്ടെങ്കിൽ'],
  mb_kept:['kept','रखा','വെച്ചു'], mb_thrown:['thrown','फेंका','കളഞ്ഞു'], mb_lastq:['Left from the {t} batch','{t} बैच से बचा','{t} ബാച്ചിൽ നിന്ന് ബാക്കി'], mb_lastq0:['Left from the last batch','पिछले बैच से बचा','കഴിഞ്ഞ ബാച്ചിൽ നിന്ന് ബാക്കി'],
@@ -648,11 +649,12 @@ function mandiPanel(day,staff){ const R=riceIn(day,'mandi-rice'), MR=riceIn(day,
   const plates=R.all/kg, leftKg=Math.max(0,R.all-S.kg), leftFE=leftKg/kg, meals=Math.round(MR.all*mpk), leftMeals=Math.max(0,meals-S.meals);
   const ln=(a,b,c)=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${a}</b>${c?'<small>'+c+'</small>':''}</div><div class="q">${b}</div></div>`;
   let h='<div class="card"><div class="cb" style="padding-top:4px">'+batchList(day,staff);
-  if(R.all){ h+=ln('🍚 '+esc(t('b_mandi')),esc(fmtQ(r1(R.all),'kg')),esc(t('b_lunch'))+' '+esc(fmtQ(R.lunch,'kg'))+' · '+esc(t('b_eve'))+' '+esc(fmtQ(R.eve,'kg'))+' · ≈'+Math.round(plates)+' Full');
+  const NB=mbatches(day).filter(x=>!x.end).length;
+  if(R.all){ h+=ln('🍚 '+esc(t('b_mandi'))+(NB?' · '+esc(t('mb_day')):''),esc(fmtQ(r1(R.all),'kg')),(NB?'':esc(t('b_lunch'))+' '+esc(fmtQ(R.lunch,'kg'))+' · '+esc(t('b_eve'))+' '+esc(fmtQ(R.eve,'kg'))+' · ')+'≈'+Math.round(plates)+' Full');
     if(S.has){ h+=ln(esc(t('b_sold')),'≈'+esc(fmtQ(r1(S.kg),'kg')),S.full+' Full · '+S.half+' Half · '+S.qtr+' Qtr');
-      h+=ln('<span style="color:var(--acc)">'+esc(t('b_left'))+'</span>','<b>≈'+esc(fmtQ(r1(leftKg),'kg'))+'</b>','≈'+Math.round(leftFE)+' Full · '+Math.round(leftFE*2)+' Half · '+Math.round(leftFE*4)+' Qtr'); } }
+      if(!NB) h+=ln('<span style="color:var(--acc)">'+esc(t('b_left'))+'</span>','<b>≈'+esc(fmtQ(r1(leftKg),'kg'))+'</b>','≈'+Math.round(leftFE)+' Full · '+Math.round(leftFE*2)+' Half · '+Math.round(leftFE*4)+' Qtr'); } }
   if(MR.all){ h+=ln('🍛 '+esc(t('b_meals')),'≈'+meals,esc(fmtQ(r1(MR.all),'kg'))+' '+esc(t('b_rice'))+' · '+esc(t('b_lunch'))+' '+esc(fmtQ(MR.lunch,'kg'))+' · '+esc(t('b_eve'))+' '+esc(fmtQ(MR.eve,'kg')));
-    if(S.has){ h+=ln(esc(t('b_sold')),String(S.meals)); h+=ln('<span style="color:var(--acc)">'+esc(t('b_left'))+'</span>','<b>≈'+leftMeals+'</b>',''); } }
+    if(S.has){ h+=ln(esc(t('b_sold')),String(S.meals)); if(!NB) h+=ln('<span style="color:var(--acc)">'+esc(t('b_left'))+'</span>','<b>≈'+leftMeals+'</b>',''); } }
   if(!S.has) h+=`<div class="hint">${esc(t('b_nobills'))}</div>`;
   return h+`<p class="hint">${esc(t('b_how',{kg,mpk}))}</p></div></div>`; }
 function openBatch(){ const b=batchOf(bizDay()), v=(k,slot)=>{ const l=b&&(b.lines||[]).find(l=>l.k===k&&(l.slot||'lunch')===slot); return l?l.q:''; };
@@ -777,7 +779,7 @@ function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); P.set('
   due.forEach(x=>h+=`<div class="wait" data-act="${x.k}" style="cursor:pointer">⏰ ${esc(x.t)} <b style="margin-left:auto;white-space:nowrap">${esc(t('open'))}</b></div>`);
   h+='<div class="big4">'+KORDER.map(k=>{ const x=t0[k], kk=KINDS[k]; return `<button class="bt ${KC[k]}${hot===k?' hot':''}${x?' sent':''}" data-act="${k}"><i>${kk.ic}</i><span>${esc(lbl(k))}</span><small>${x?esc(t('sent_at',{t:hm(x.at),n:x.lines.length}))+(k==='need'||k==='close'?' · '+esc(t('tapEdit')):''):esc(t('sub_'+k))}</small>${x?'<em>✓</em>':''}</button>`; }).join('')+'</div>';
   if(m.id==='mandi'){ const ob=openBatchOf(d), nb=mbatches(d).filter(x=>!x.end).length;
-    h+=`<div class="big4" style="padding-top:0${ob?'':';grid-template-columns:1fr'}"><button class="bt k-close${nb?' sent':''}" data-mb="start" style="min-height:104px"><i>🍚</i><span>${esc(t('mb_start'))}</span><small>${nb?esc(t('mb_count',{n:nb})):esc(t('b_sub'))}</small></button>${ob?`<button class="bt k-waste" data-mb="end" style="min-height:104px"><i>🌙</i><span>${esc(t('mb_end'))}</span><small>${esc(t('mb_endsub'))}</small></button>`:''}</div>`+mandiPanel(d,true); }
+    h+=`<div class="big4" style="padding-top:0${ob?'':';grid-template-columns:1fr'}"><button class="bt k-close${nb?' sent':''}" data-mb="start" style="min-height:104px"><i>🍚</i><span>${esc(t('mb_start'))}</span><small>${nb?esc(t('mb_count',{n:nb})):esc(t('mb_sub'))}</small></button>${ob?`<button class="bt k-waste" data-mb="end" style="min-height:104px"><i>🌙</i><span>${esc(t('mb_end'))}</span><small>${esc(t('mb_endsub'))}</small></button>`:''}</div>`+mandiPanel(d,true); }
   h+=`<div style="padding:4px 16px"><button class="lnk" data-remind="${esc(m.id)}">${esc(t('remind'))}</button></div>`;
   const L=msgs().filter(x=>(x.m===m.id||(x.kind==='issue'&&x.to===m.id))&&x.kind!=='text').slice(-10).reverse();
   h+=`<div class="sect">${esc(t('recent'))}</div>`; if(!L.length) h+=`<div class="empty">${esc(t('empty'))}</div>`; L.forEach(x=>h+=entryCard(x,x.m!==m.id));

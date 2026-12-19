@@ -2380,3 +2380,4 @@ Majid, 17 Dec (the APK three of the six).
 - Owner: wasteTodayCard(day) = per food today vs average of last 4 same weekdays, ₹ only where the Stock app has a rate for that unit, station totals.
 - Mandi: kind 'mbatch', one doc per batch (t0 = start), lines mandi-rice / meal-rice, prev {kept,thrown,mkept,mthrown} = leftover of the batch before; end:true = night close. Thrown leftover also saved as a waste entry id <batch>-w (fromBatch), quiet send. Sold per batch from bills createdAt between batch starts (MTIMED, cached as mt-<day>). Old one-a-day 'batch' still counted by riceIn.
 - Tests: ktest/run.js STEP3 block.
+- v568: with batches today, the day panel shows whole-day rice + sold only; 'left' is per batch.
