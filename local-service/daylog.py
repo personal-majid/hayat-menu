@@ -473,6 +473,58 @@ def read_balances(src, m: Masters, day: str, start_hour: int) -> dict:
 
 DRAFT_DIAG = {}
 
+# v537 VMENU ENTRY WATCH. Every live tick: every VMENU table whose name says purchase / store / expense / stock / temp_
+# (sales tables left out) - row count and highest key. A table that grew gets its new rows copied (max 20 a table a tick,
+# fields trimmed) into doc.vmWatch (last 60 events). So wherever the cashier's entry screen writes, it is seen within a
+# minute, even in a table nobody knew about. Read-only. State (counts / keys) kept in doc._watch on the PC only.
+WATCH_SKIP = ("act_paymentorrecipt", "ord_", "svr_inv_stock_flow", "kot", "invoice", "sync", "log")
+
+
+def watch_entries(src, doc, now):
+    q = src.q
+    st = doc.setdefault("_watch", {})
+    try:
+        tabs = [r["t"] for r in q("SELECT table_name AS t FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' "
+                                  "AND (table_name LIKE '%purchase%' OR table_name LIKE '%store%' OR table_name LIKE '%expense%' "
+                                  "OR table_name LIKE '%stock%' OR table_name LIKE 'temp\\_%' OR table_name LIKE '%supplier%' OR table_name LIKE '%suppler%')")]
+    except Exception as e:
+        LOG.warning("watch: table list failed: %s", e)
+        return False
+    tabs = [t for t in tabs if not any(x in t.lower() for x in WATCH_SKIP)][:80]
+    first = not st
+    events = []
+    for t in tabs:
+        try:
+            pk = st.get(t, {}).get("pk")
+            if pk is None:
+                r = q("SELECT column_name AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = %s AND column_key = 'PRI' LIMIT 1", (t,))
+                pk = r[0]["c"] if r else ""
+            row = q(f"SELECT COUNT(*) AS n{', MAX(`' + pk + '`) AS mx' if pk else ''} FROM `{t}`")[0]
+            cnt, mx = int(row["n"] or 0), (row.get("mx") if pk else None)
+            old = st.get(t)
+            st[t] = {"pk": pk, "n": cnt, "mx": str(mx) if mx is not None else None}
+            if first or not old:
+                continue
+            grew = cnt > old.get("n", 0) or (mx is not None and str(mx) != str(old.get("mx")))
+            if not grew:
+                if cnt < old.get("n", 0):
+                    events.append({"at": now, "t": t, "what": f"rows {old.get('n')} -> {cnt}"})
+                continue
+            if pk and old.get("mx") is not None:
+                rows = q(f"SELECT * FROM `{t}` WHERE `{pk}` > %s ORDER BY `{pk}` LIMIT 20", (old.get("mx"),))
+            else:
+                rows = q(f"SELECT * FROM `{t}` LIMIT 20")
+            for r in rows[:20]:
+                events.append({"at": now, "t": t, "row": {k: (str(v)[:40] if not isinstance(v, (int, float)) else v)
+                                                          for k, v in r.items() if v not in (None, "", 0, 0.0, "0")}})
+        except Exception as e:
+            st.setdefault(t, {})["err"] = str(e)[:80]
+    if events:
+        doc["vmWatch"] = (doc.get("vmWatch") or []) + events
+        doc["vmWatch"] = doc["vmWatch"][-60:]
+        return True
+    return False
+
 
 def read_drafts(src, m: Masters) -> dict:
     """A purchase still on the entry screen - typed, not yet saved with a
@@ -727,9 +779,9 @@ def run_day(cfg, src, m, day: str, db, with_open: bool) -> dict:
     havep = doc.setdefault("purchases", {})
     havet = doc.setdefault("payments", {})
     changedp, changedt = {}, {}
-    # spends move slowly: read them every 5 minutes on the live tick, always on a rebuild
+    # v537 (Majid, 19 Dec: "pull the entries as and when they are in the db"): spends on EVERY live tick (was every 5 min)
     last_spend = doc.get("spendAt")
-    spend_due = (not with_open) or not last_spend or (dt.datetime.now() - dt.datetime.strptime(last_spend, "%Y-%m-%d %H:%M:%S")).total_seconds() >= 270
+    spend_due = True
     purchases = read_purchases(src, m, day, cfg.getint("vmenu", "day_start_hour", fallback=5)) if spend_due else dict(havep)
     payments = read_payments(src, m, day, cfg.getint("vmenu", "day_start_hour", fallback=5)) if spend_due else {k: v for k, v in havet.items() if not v.get("deleted")}
     drafts = read_drafts(src, m) if (spend_due and with_open) else None
@@ -740,6 +792,12 @@ def run_day(cfg, src, m, day: str, db, with_open: bool) -> dict:
         doc["drafts"] = drafts
         doc["draftTotal"] = round(sum((d.get("total") or 0) for d in drafts.values()), 2)
         changedp["_drafts"] = True                                  # flag: the drafts map goes up with this tick
+    if with_open:
+        try:
+            if watch_entries(src, doc, now):
+                changedp["_drafts"] = True
+        except Exception as e:
+            LOG.warning("watch failed: %s", e)
     if drafts is not None and DRAFT_DIAG and DRAFT_DIAG != doc.get("draftDiag", {}):
         doc["draftDiag"] = dict(DRAFT_DIAG)
         changedp["_drafts"] = True
@@ -825,6 +883,8 @@ def run_day(cfg, src, m, day: str, db, with_open: bool) -> dict:
             paths["draftTotal"] = doc.get("draftTotal", 0)
             if doc.get("draftDiag"):
                 paths["draftDiag"] = doc.get("draftDiag")
+            if doc.get("vmWatch"):
+                paths["vmWatch"] = VS.jsonable(doc.get("vmWatch"))
         for coll, items in (("records", changed), ("purchases", changedp), ("payments", changedt)):
             for key, r in items.items():
                 paths[f"{coll}.{key}"] = r

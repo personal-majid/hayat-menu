@@ -1002,7 +1002,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v559';
+const BOARD='v560';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5149,9 +5149,13 @@ function purchaseSheet(key){
   { const h=box.querySelector('.sheet h2'); const b=document.createElement('button'); b.className='sh'; b.textContent='📤'; b.title='share on WhatsApp'; b.onclick=e=>{ e.stopPropagation(); const sh=box.querySelector('.sheet'); shareText([ '*'+txt(h).replace('✕','').replace('📤','').trim()+'*', txt(sh.querySelector('.sub')||{innerText:''}), cardText(sh) ].filter(Boolean).join('\n'),''); }; h.insertBefore(b,h.querySelector('.x')); }
   fitTables();
 }
+/* v560: raw entries the shop PC saw land in VMENU's purchase / store / expense / scratch tables this minute (daylog watch_entries) */
+function vmWatchCard(){ const W=((DOC&&DOC.vmWatch)||[]).filter(e=>e.row).slice(-15).reverse(); if(!W.length) return '';
+  const show=r=>Object.entries(r).filter(([k])=>!/^(sync|LastUpdated|id)$/i.test(k)).slice(0,8).map(([k,v])=>`<b>${esc(k)}</b> ${esc(v)}`).join(' · ');
+  return `<div class="card wide"><h2>Entered in VMENU just now <span class="n">read straight from VMENU's database every minute · newest first</span></h2><div class="scroll"><table><tr><th>Seen</th><th>Where</th><th>Entry</th></tr>${W.map(e=>`<tr><td>${esc(String(e.at||'').slice(11,16))}</td><td><small>${esc(e.t)}</small></td><td><small>${show(e.row)}</small></td></tr>`).join('')}</table></div><p class="note">Raw rows as VMENU stores them. Once we see which table the spend screen writes to, these turn into named lines with amounts in "Being entered now".</p></div>`; }
 function drafts(){
-  const D=Object.values((DOC&&DOC.drafts)||{}); if(!D.length) return '';
-  return `<div class="card wide" style="border-color:var(--s3)"><h2>Being entered now <span class="n">on the VMENU purchase screen · not saved yet · ${rs(DOC.draftTotal||0)}</span></h2><table><tr><th>Since</th><th>Supplier</th><th>By</th><th class="r">Lines</th><th class="r">Total</th><th>Items</th></tr>${D.map(d=>`<tr class="rowlink" data-pur="${esc(d.key)}"><td>${hm(d.at)}</td><td>${esc(d.supplier||'—')}</td><td>${esc(d.by||'')}</td><td class="r">${d.lines}</td><td class="r">${rs(d.total)}</td><td>${(d.items||[]).map(i=>esc(i.n)+' '+(i.q||'')+(i.unit?' '+esc(i.unit):'')+(i.cost?' @'+rs(i.cost):'')+(i.total?' = '+rs(i.total):'')).join(', ')}</td></tr>`).join('')}</table><p class="note">Updates about every 5 minutes while the cashier types; disappears once the bill is saved (then it is under Spends · day by day).</p></div>`;
+  const D=Object.values((DOC&&DOC.drafts)||{}); if(!D.length) return vmWatchCard();
+  return vmWatchCard()+`<div class="card wide" style="border-color:var(--s3)"><h2>Being entered now <span class="n">on the VMENU purchase screen · not saved yet · ${rs(DOC.draftTotal||0)}</span></h2><table><tr><th>Since</th><th>Supplier</th><th>By</th><th class="r">Lines</th><th class="r">Total</th><th>Items</th></tr>${D.map(d=>`<tr class="rowlink" data-pur="${esc(d.key)}"><td>${hm(d.at)}</td><td>${esc(d.supplier||'—')}</td><td>${esc(d.by||'')}</td><td class="r">${d.lines}</td><td class="r">${rs(d.total)}</td><td>${(d.items||[]).map(i=>esc(i.n)+' '+(i.q||'')+(i.unit?' '+esc(i.unit):'')+(i.cost?' @'+rs(i.cost):'')+(i.total?' = '+rs(i.total):'')).join(', ')}</td></tr>`).join('')}</table><p class="note">Updates about every 5 minutes while the cashier types; disappears once the bill is saved (then it is under Spends · day by day).</p></div>`;
 }
 /* purchases() removed in v292: supplier bills + item-wise purchases repeated the day's spend lines (Majid, Oct 2026 + 15 Oct) */
 
