@@ -1003,7 +1003,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v562';
+const BOARD='v563';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5711,14 +5711,18 @@ async function tgSheet(){ const old=document.getElementById('drill'); if(old) ol
 const SHP_APK='https://personal-majid.github.io/hayat-menu/apk/hayat-phones.apk', SHP_API='https://hayat-phones.majidkhn.workers.dev', SHP_ROLE={cashier:'Cashier',delivery:'Delivery orders',dining:'Dining area',other:'Other'};
 const SHP={day:'',at:0,busy:false,devs:null,calls:[],pay:null,callers:null,err:'',qr:false};
 /* v431: get the phone app (APK) from here: link + QR to scan with the shop phone, and what to do on the phone */
-function shpGet(){ let q=''; try{ q=SHP.qr&&window.qrSvg?window.qrSvg(SHP_APK,180):''; }catch(e){}
-  return `<details class="shpget"><summary>⬇ Get the phone app (Hayat Phones APK)</summary><p class="sub">One app for every shop phone. The pairing code decides what it is: <b>Cashier</b>, <b>Delivery orders</b> (the order-taking phone) or <b>Dining area</b>. Make the code in <a href="phones.html">📞 Phones</a> → Phones & setup.</p>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="chip" href="${SHP_APK}">⬇ Download APK</a><button class="chip" type="button" data-shpqr>${SHP.qr?'Hide QR':'▦ QR for the phone'}</button><button class="chip" type="button" data-shpcopy>⧉ Copy link</button></div>
+/* v563: two apps - Hayat Phones (dining / delivery) and Hayat Cashier (cashier phones: also SMS, bill photos). Pick one; download, QR and copy follow it. */
+const SHP_APKS={phones:'https://personal-majid.github.io/hayat-menu/apk/hayat-phones.apk',cashier:'https://personal-majid.github.io/hayat-menu/apk/hayat-cashier.apk'};
+const shpApk=()=>SHP_APKS[SHP.app||'cashier'];
+function shpGet(){ let q=''; try{ q=SHP.qr&&window.qrSvg?window.qrSvg(shpApk(),180):''; }catch(e){}
+  return `<details class="shpget"><summary>⬇ Get the phone app (Hayat Cashier / Hayat Phones)</summary>
+    <div class="chips" style="margin:6px 0"><button class="chip${(SHP.app||'cashier')==='cashier'?' on':''}" type="button" data-shpapp="cashier">💵 Hayat Cashier · cashier phones</button><button class="chip${SHP.app==='phones'?' on':''}" type="button" data-shpapp="phones">📞 Hayat Phones · dining / delivery</button></div><p class="sub">One app for every shop phone. The pairing code decides what it is: <b>Cashier</b>, <b>Delivery orders</b> (the order-taking phone) or <b>Dining area</b>. Make the code in <a href="phones.html">📞 Phones</a> → Phones & setup.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="chip" href="${shpApk()}">⬇ Download ${(SHP.app||'cashier')==='cashier'?'Hayat Cashier':'Hayat Phones'}</a><button class="chip" type="button" data-shpqr>${SHP.qr?'Hide QR':'▦ QR for the phone'}</button><button class="chip" type="button" data-shpcopy>⧉ Copy link</button></div>
     ${q?`<p><img src="${q}" alt="APK QR" style="width:180px;height:180px;background:#fff;padding:6px;border-radius:8px"></p>`:''}
     <ol class="sub" style="padding-left:18px;line-height:1.5"><li>On the shop phone open the link (or scan the QR) in Chrome and download.</li><li>Open the file → Install. If Android asks, allow <i>Install unknown apps</i> for Chrome.</li><li>Open Hayat Phones. No code: it shows up here by itself. Pick what it is for in 📞 Phones → Phones &amp; setup. Allow every line the app lists.</li><li>Tap <b>📖 How this app runs</b> in the app and do the battery steps for that brand.</li><li>Android 13+: if a tick says “Restricted setting”: App info → ⋮ → Allow restricted settings.</li><li>Updates: the phone shows “⬆ update ready” in its notification — open the app → Download the update → Update.</li></ol></details>`; }
-document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-shpqr],[data-shpcopy]'); if(!t) return; e.preventDefault();
-  if(t.dataset.shpcopy!==undefined){ try{ navigator.clipboard.writeText(SHP_APK); t.textContent='✓ Copied'; }catch(x){} return; }
-  SHP.qr=!SHP.qr; const d=t.closest('details'); if(d) d.outerHTML=shpGet().replace('<details class="shpget">','<details class="shpget" open>'); });
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-shpqr],[data-shpcopy],[data-shpapp]'); if(!t) return; e.preventDefault();
+  if(t.dataset.shpcopy!==undefined){ try{ navigator.clipboard.writeText(shpApk()); t.textContent='✓ Copied'; }catch(x){} return; }
+  if(t.dataset.shpapp){ SHP.app=t.dataset.shpapp; } else SHP.qr=!SHP.qr; const d=t.closest('details'); if(d) d.outerHTML=shpGet().replace('<details class="shpget">','<details class="shpget" open>'); });
 let SHP_AUTO=false;
 async function shpAuto(){ if(SHP_AUTO) return; SHP_AUTO=true; const me=ownMe(); if(!me||!me.crew||!me.code) return;   /* v436: same office sign-in opens the phone logs */
   try{ const r=await fetch(SHP_API+'/owner/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({crew:me.crew,code:me.code})}).then(r=>r.json()); if(r.tok){ localStorage.setItem('hayat-phones-own',r.tok); SHP.at=0; render(); } }catch(e){} }
