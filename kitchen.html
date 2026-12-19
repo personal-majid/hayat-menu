@@ -189,7 +189,8 @@ const VEND0={
  veg:{n:'Veg shop',cats:['Vegetables']},fruit:{n:'Fruit shop',cats:['Fruit']},
  chicken:{n:'Chicken supplier',items:['chicken','chicken-birds','wings','alf-chicken','shawarma-chicken']},beef:{n:'Beef / meat',items:['beef']},
  fish:{n:'Fish market',cats:['Fish']},dairy:{n:'Milk & dairy',cats:['Dairy & eggs']},
- store:{n:'Store / grocery',cats:['Grocery','Spices','Oil & ghee','Rice & flour','Other','Meat']}
+ store:{n:'Store / grocery',cats:['Grocery','Spices','Oil & ghee','Rice & flour','Other','Meat']},
+ kitchen:{n:'Made in our kitchen (not bought)',items:['masala-full','roast-full','roast-pcs','cooked-rice','aila-pcs','prawn-portion','king-fish-pcs','pu-mint-pcs']}
 };
 const CATS=['Vegetables','Fruit','Meat','Fish','Dairy & eggs','Grocery','Spices','Oil & ghee','Rice & flour','Other'];
 const UNITS=['kg','pcs','pkt','L','portion','box'];
@@ -390,7 +391,7 @@ function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCa
   const score=k=>(rows[k].on?1000:0)+((U.items[k]||{}).share||0)*100;
   keys.sort((a,b)=>score(b)-score(a)||item(a).n.localeCompare(item(b).n)); SH.order=keys; if(SH.open===undefined) SH.open=keys.find(k=>rows[k].on&&rows[k].q==null)||null;
   return keys.map(k=>{ const r=rows[k], i=item(k), u=U.items[k]; let sub=[];
-    if(u) sub.push((u.share>=.5?'⭐ ':'')+ui('usual','usual')+' '+fmtQ(u.mode,i.u)+' · '+u.times+'×');
+    if(u&&kind!=='close') sub.push((u.share>=.5?'⭐ ':'')+ui('usual','usual')+' '+fmtQ(u.mode,i.u)+' · '+u.times+'×');
     if(kind==='need'||kind==='recv'){ const lc=lastClose(m,k,bizDay())||masters().map(x=>lastClose(x.id,k,bizDay())).find(Boolean); if(lc&&lc.day>=dayAdd(bizDay(),-1)) sub.push(`<span class="lo">${esc(ui('left','left'))} ${esc(fmtQ(lc.q,i.u))}</span>`); }
     if(kind==='close'&&r.e) sub.push('expected ≈'+fmtQ(r.e.exp,i.u)+' · last '+fmtQ(r.e.prevQ,i.u));
     const chips=CHIPS[i.u]||CHIPS.pcs; let ch='';
@@ -469,7 +470,7 @@ function consolidated(day){ const by={}; needsOf(day).forEach(x=>x.lines.forEach
 function supView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY;
   let h=head(`<button class="ib" data-back>←</button>`,`<div class="av" style="background:#37474f">📋</div><div class="who"><b>Supervisor</b><small>${esc(['Need list','Stock check','Vendors','Items','Team'][['list','stock','vend','items','team'].indexOf(SUPTAB)])}</small></div>`,`${demoTag()}<button class="ib" data-menu>⋮</button>`);
   h+='<div class="sup">';
-  if(SUPTAB==='list'||SUPTAB==='stock'){ h+='<div class="days">'; for(let i=-6;i<=0;i++){ const d=dayAdd(bizDay(),i); h+=`<button class="pill${d===day?' on':''}" data-day="${d}">${SUPTAB==='list'?'for '+esc(i===0?dayTalk(dayAdd(d,1)):dayName(dayAdd(d,1))):esc(dayTalk(d))}</button>`; } h+='</div>'; }
+  if(SUPTAB==='list'||SUPTAB==='stock'){ h+='<div class="days">'; for(let i=0;i>=-6;i--){ const d=dayAdd(bizDay(),i); h+=`<button class="pill${d===day?' on':''}" data-day="${d}">${SUPTAB==='list'?(i===0?'Tonight · for '+esc(dayName(dayAdd(d,1))):'for '+esc(dayName(dayAdd(d,1)))):esc(dayTalk(d))}</button>`; } h+='</div>'; }
   if(SUPTAB==='list') h+=supList(day); else if(SUPTAB==='stock') h+=supStock(day); else if(SUPTAB==='vend') h+=supVend(); else if(SUPTAB==='items') h+=supItems(); else h+=supTeam();
   h+='</div><div class="tabs">'+[['list','🛒','List'],['stock','📦','Stock'],['vend','🚚','Vendors'],['items','🧾','Items'],['team','👥','Team']].map(([k,i,n])=>`<button class="${SUPTAB===k?'on':''}" data-tab="${k}"><b>${i}</b>${n}${k==='stock'&&supFlags(bizDay())?' <span class="badge red" style="min-width:17px;height:17px;font-size:11px">'+supFlags(bizDay())+'</span>':''}</button>`).join('')+'</div>';
   return h; }
