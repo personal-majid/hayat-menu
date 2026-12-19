@@ -784,7 +784,7 @@ function wireSheet(el){ if(!el._tw&&el.addEventListener){ el._tw=1; const tch=()
   el.querySelectorAll('[data-unph]').forEach(b=>b.onclick=()=>{ SH.photos.splice(+b.dataset.unph,1); drawSheet(); });
   el.querySelectorAll('[data-shph]').forEach(b=>b.onclick=()=>pickPhoto('sheet',true));
   el.querySelectorAll('[data-go-send]').forEach(b=>b.onclick=sendSheet);
-  el.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>openStoreSheet('issue',b.dataset.to));
+  el.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{ if(SH&&SH.m==='waster'){ SH.to=SH.to===b.dataset.to?null:b.dataset.to; drawSheet(); } else openStoreSheet('issue',b.dataset.to); });
 }
 async function addItem(){ const n=$('anm').value.trim(); if(!n){ toast('Type the item name'); return; } const u=SH.au||'kg', c=$('acat').value; let k=slug(n); if(ITEM0[k]&&ITEM0[k][0].toLowerCase()!==n.toLowerCase()) k=k+'-2';
   const m=SH.m, lists={}; ['need','recv','close'].forEach(kd=>{ const L=listOf(m,kd); lists[kd]=L.includes(k)?L:L.concat(k); });
