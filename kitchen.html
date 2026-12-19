@@ -198,6 +198,7 @@ button:active{transform:scale(.96)}
 .au{font-style:normal;font-size:10.5px;font-weight:800;color:var(--blue);background:var(--bluebg);border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:1px}
 .lgbar{display:flex;gap:8px;padding:10px 16px 0;overflow-x:auto}
 .lnk{border:0;background:none;color:var(--acc2);font-weight:700;font-size:14.5px;padding:10px 0}
+.bin{display:flex;align-items:center;gap:10px;margin:8px 0}.bin span{width:84px;font-weight:600}.bin input{flex:1;font-size:20px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.bin em{font-style:normal;color:var(--mut)}
 </style></head>
 <body>
 <div id="app"><div class="empty">Opening…</div></div>
@@ -216,6 +217,7 @@ const KINDS={
   scount:{ic:'🧮',en:'Store stock count',hi:'स्टोर स्टॉक गिनती',ml:'സ്റ്റോർ സ്റ്റോക്ക് എണ്ണം',sh:'Store stock',col:'#1565c0'},
   recv:{ic:'🚚',en:'Received',hi:'माल आया',ml:'സാധനം വന്നു',sh:'Received',col:'#6a1b9a'},
   waste:{ic:'🗑',en:'Wastage',hi:'खराब / बेकार',ml:'വേസ്റ്റ്',sh:'Wastage',col:'#c62828'},
+  batch:{ic:'🍚',en:'Rice cooked',hi:'चावल पकाया',ml:'അരി വേവിച്ചു',sh:'Rice',col:'#00897b'},
   text:{ic:'',en:'',hi:'',ml:''}
 };
 const UI={send:{hi:'सेव',ml:'സേവ്'},photo:{hi:'फोटो',ml:'ഫോട്ടോ'},usual:{hi:'रोज़ का',ml:'പതിവ്'},add:{hi:'नया आइटम',ml:'പുതിയ ഐറ്റം'},left:{hi:'बचा',ml:'ബാക്കി'}};
@@ -231,7 +233,7 @@ const ITEM0={
  'coconut-oil':['Coconut oil','pkt','Oil & ghee'],'ghee':['Ghee','kg','Oil & ghee'],'red-colour':['Red colour','pcs','Grocery'],'cornflour':['Cornflour','pkt','Grocery'],'noodles':['Noodles','pkt','Grocery'],
  'kuboos':['Kuboos','pkt','Grocery'],'mayonnaise':['Mayonnaise','kg','Grocery'],'pickle-cucumber':['Pickled cucumber','kg','Grocery'],
  'kasuri-methi':['Kasuri methi','kg','Spices'],'chilli-powder':['Chilli powder','kg','Spices'],'mandi-masala':['Mandi masala','kg','Spices'],
- 'mandi-rice':['Mandi rice','kg','Rice & flour'],'fry-flour':['Broasted flour','kg','Rice & flour'],'gg-paste':['Ginger-garlic paste','kg','Grocery'],'peri-peri':['Peri peri sauce','kg','Grocery'],'soy-sauce':['Soy sauce','pcs','Grocery'],'chilli-sauce':['Chilli sauce','pcs','Grocery'],'vinegar':['Vinegar','pcs','Grocery'],'sugar':['Sugar','kg','Grocery'],'fries':['French fries','kg','Grocery'],'raisins':['Raisins','kg','Grocery'],'cashew':['Cashew','kg','Grocery'],'alfaham-masala':['Alfaham masala','kg','Spices'],'kashmiri-chilli':['Kashmiri chilli powder','kg','Spices'],'pepper':['Pepper powder','kg','Spices'],'sunflower-oil':['Sunflower oil','L','Oil & ghee'],'cheese':['Cheese','kg','Dairy & eggs'],'egg':['Egg','pcs','Dairy & eggs'],'ice-cream':['Ice cream','L','Dairy & eggs'],'cucumber':['Cucumber','kg','Vegetables'],'mint':['Mint leaves','kg','Vegetables'],'orange':['Orange','kg','Fruit'],'apple':['Apple','kg','Fruit'],'banana':['Banana','kg','Fruit'],'mango':['Mango','kg','Fruit'],'charcoal':['Charcoal','kg','Other'],'foil':['Foil roll','pcs','Other'],'wrap-paper':['Butter paper','pkt','Other'],
+ 'mandi-rice':['Mandi rice','kg','Rice & flour'],'meal-rice':['Meals rice','kg','Rice & flour'],'fry-flour':['Broasted flour','kg','Rice & flour'],'gg-paste':['Ginger-garlic paste','kg','Grocery'],'peri-peri':['Peri peri sauce','kg','Grocery'],'soy-sauce':['Soy sauce','pcs','Grocery'],'chilli-sauce':['Chilli sauce','pcs','Grocery'],'vinegar':['Vinegar','pcs','Grocery'],'sugar':['Sugar','kg','Grocery'],'fries':['French fries','kg','Grocery'],'raisins':['Raisins','kg','Grocery'],'cashew':['Cashew','kg','Grocery'],'alfaham-masala':['Alfaham masala','kg','Spices'],'kashmiri-chilli':['Kashmiri chilli powder','kg','Spices'],'pepper':['Pepper powder','kg','Spices'],'sunflower-oil':['Sunflower oil','L','Oil & ghee'],'cheese':['Cheese','kg','Dairy & eggs'],'egg':['Egg','pcs','Dairy & eggs'],'ice-cream':['Ice cream','L','Dairy & eggs'],'cucumber':['Cucumber','kg','Vegetables'],'mint':['Mint leaves','kg','Vegetables'],'orange':['Orange','kg','Fruit'],'apple':['Apple','kg','Fruit'],'banana':['Banana','kg','Fruit'],'mango':['Mango','kg','Fruit'],'charcoal':['Charcoal','kg','Other'],'foil':['Foil roll','pcs','Other'],'wrap-paper':['Butter paper','pkt','Other'],
 'cooked-rice':['Cooked rice','kg','Other'],
  'aila':['Aila (mackerel)','kg','Fish'],'prawn':['Prawn','kg','Fish'],'king-fish':['King fish','pcs','Fish'],'avoli':['Avoli (pomfret)','pcs','Fish'],'pu-mint':['Pu mint (fish)','kg','Fish'],
  'mandal':['Mandal (fish)','pcs','Fish'],'chemmeen':['Chemmeen','kg','Fish'],'aila-pcs':['Aila pieces','pcs','Fish'],'prawn-portion':['Prawn portions','portion','Fish'],
@@ -294,7 +296,7 @@ function ui(key,en){ return LANG!=='en'&&UI[key]&&UI[key][LANG]?UI[key][LANG]:en
 
 /* config with defaults underneath */
 function masters(){ const o={}; MASTER0.forEach((m,i)=>o[m.id]=Object.assign({ord:i},m)); Object.entries(CFG.masters||{}).forEach(([k,v])=>o[k]=Object.assign({id:k,ord:50,emo:'👨‍🍳',col:'#546e7a',role:''},o[k]||{},v)); return Object.values(o).filter(m=>!m.off).sort((a,b)=>a.ord-b.ord); }
-const M=id=>id==='store'?STORE:masters().find(m=>m.id===id)||{id,n:id,role:'',emo:'👨‍🍳',col:'#546e7a'};
+const M=id=>id==='store'?STORE:id==='waster'?WASTER:masters().find(m=>m.id===id)||{id,n:id,role:'',emo:'👨‍🍳',col:'#546e7a'};
 function item(k){ const b=ITEM0[k]; const c=(CFG.items||{})[k]||{}; return {k,n:c.n||(b?b[0]:k),u:c.u||(b?b[1]:'kg'),c:c.c||(b?b[2]:'Other'),v:c.v||'',off:c.off}; }
 function allItems(){ return Array.from(new Set(Object.keys(ITEM0).concat(Object.keys(CFG.items||{})))).map(item).filter(i=>!i.off); }
 function listOf(m,kind){ const c=((CFG.lists||{})[m]||{})[kind]; const b=((LIST0[m]||{})[kind])||[]; return Array.from(new Set((c||b).concat(c?[]:[]))); }
@@ -322,7 +324,7 @@ function closeSer(m,k){ return memo('c|'+m+'|'+k,()=>closeSer0(m,k)); }
 function closeSer0(m,k){ const o={}; msgs().forEach(x=>{ if(x.m===m&&x.kind==='close') (x.lines||[]).forEach(l=>{ if(l.k===k) o[x.day]=+l.q; }); }); return o; }
 function recvOn(m,k,day){ return memo('r|'+m+'|'+k+'|'+day,()=>recvOn0(m,k,day)); }
 function recvOn0(m,k,day){ let s=0; msgs().forEach(x=>{ if(x.day!==day||!((x.m===m&&x.kind==='recv')||(x.kind==='issue'&&x.to===m))) return; (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; (CONV[k]||[]).forEach(([kk,f])=>{ if(l.k===kk) s+=l.q*f; }); }); }); return s; }
-function wasteOn(m,k,day){ let s=0; msgs().forEach(x=>{ if(x.m===m&&x.kind==='waste'&&x.day===day) (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; }); }); return s; }
+function wasteOn(m,k,day){ let s=0; msgs().forEach(x=>{ if((x.m===m||(x.m==='waster'&&x.to===m))&&x.kind==='waste'&&x.day===day) (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; }); }); return s; }
 function expect(m,k,day){ return memo('e|'+m+'|'+k+'|'+day,()=>expect0(m,k,day)); }
 function needOn(m,k,day){ return memo('n|'+m+'|'+k+'|'+day,()=>{ let s=0; msgs().forEach(x=>{ if(x.m!==m||x.kind!=='need'||x.day!==day) return; (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; (CONV[k]||[]).forEach(([kk,f])=>{ if(l.k===kk) s+=l.q*f; }); }); }); return s; }); }
 /* what came on a day: logged "Received", else what this master asked for the night before (most deliveries are never logged) */
@@ -384,7 +386,7 @@ function saleFc(m,k,day){ const wd=dayDate(day).getDay(), past=Object.keys(SALES
   if(a7==null) return null; const aw=w.length?w.reduce((t,d)=>t+v(d),0)/w.length:a7; return {q:.5*aw+.5*a7,a7,aw,nw:w.length}; }
 const ymdOf=d=>d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8);
 function compactDay(doc){ const o={}; Object.values((doc&&doc.records)||{}).forEach(r=>{ if(!r||!(r.status==='settled'||r.status==='open'||r.status==='due')) return; (r.items||[]).forEach(i=>{ const n=String(i.n||'').trim().toUpperCase(); if(n&&+i.q>0) o[n]=(o[n]||0)+(+i.q); }); }); return o; }
-async function loadSales(force){ if(!DB||!DB.day) return; if(!force&&Date.now()-SALES_AT<10*60e3) return; SALES_AT=Date.now();
+async function loadSales(force){ if(!DB||!DB.day) return; const age=VIEW&&VIEW.v==='m'&&VIEW.id==='mandi'?2*60e3:10*60e3; if(!force&&Date.now()-SALES_AT<age) return; SALES_AT=Date.now();
   const today=bizDay(), days=[]; for(let i=14;i>=0;i--) days.push(dayAdd(today,-i)); let got=0;
   for(const d of days){ const key='sales-'+d; let c=d<today?P.get(key,null):null;
     if(!c){ try{ const doc=await DB.day(ymdOf(d)); c=doc?compactDay(doc):null; if(c&&d<today&&Object.keys(c).length) P.set(key,c); }catch(e){ c=null; } }
@@ -405,7 +407,7 @@ const demoDB=()=>{ const K='hk-demo'; let S=P.get('demo',null)||{msgs:{},cfg:{},
 };
 /* demo only: a made-up bill day so the sales-based numbers can be seen (real mode reads VMENU) */
 function demoDay(id){ const d=new Date(id+'T12:00:00'), w=d.getDay(), k=(w===5||w===6||w===0)?1.4:1, it=(n,q)=>({n,q:Math.round(q*k)});
-  return {records:{a:{status:'settled',items:[it('ALFAHAM FULL',9),it('ALFAHAM HALF',14),it('MASALA SHAWAYA QTR',10),it('CHICKEN MANDI FULL',6),it('CHICKEN MANDI HALF',12),it('BEEF MANDI HALF',5),it('CHICKEN SHAWARMA',30),it('JUMBO SHAWARMA',8),it('CHILLI CHICKEN',7),it('BEEF FRY',6),it('BROASTED CHICKEN HALF',8),it('CHICKEN WINGS',4)]}}}; }
+  return {records:{a:{status:'settled',items:[it('ALFAHAM FULL',9),it('ALFAHAM HALF',14),it('MASALA SHAWAYA QTR',10),it('CHICKEN MANDI FULL',6),it('CHICKEN MANDI HALF',12),it('BEEF MANDI HALF',5),it('CHICKEN SHAWARMA',30),it('JUMBO SHAWARMA',8),it('CHILLI CHICKEN',7),it('BEEF FRY',6),it('BROASTED CHICKEN HALF',8),it('CHICKEN WINGS',4),it('MEALS',25),it('FISH MEALS',6)]}}}; }
 function deep(a,b){ if(Array.isArray(b)||typeof b!=='object'||b===null) return b; const o=Object.assign({},a&&typeof a==='object'&&!Array.isArray(a)?a:{}); Object.keys(b).forEach(k=>o[k]=deep(o[k],b[k])); return o; }
 async function fireDB(){ const C=await HayatAuth.start({cache:true}); const fs=C.fs, db=C.db;
   return {name:'fire',
@@ -465,7 +467,7 @@ const TX={
  sug_waste:['Tick what was thrown away and pick why.','जो फेंका उसे टिक करें और कारण चुनें।','കളഞ്ഞത് ടിക്ക് ചെയ്ത് കാരണം തിരഞ്ഞെടുക്കുക.'],
  w1:['Spoiled','खराब हुआ','കേടായി'], w2:['Excess / left over','ज़्यादा बचा','കൂടുതൽ ബാക്കി'], w3:['Burnt','जल गया','കരിഞ്ഞു'], w4:['Returned by guest','ग्राहक ने लौटाया','കസ്റ്റമർ തിരിച്ചയച്ചു'],
  saved:['saved','सेव हो गया','സേവ് ആയി'], postwa:['Also post in the WhatsApp group','WhatsApp ग्रुप में भी भेजें','WhatsApp ഗ്രൂപ്പിലും ഇടുക'], posttg:['Post in the Telegram channel','Telegram चैनल में भेजें','Telegram ചാനലിൽ ഇടുക'], done:['Done','ठीक है','ശരി'],
- auto:['auto','अपने आप','തനിയെ'], usual:['usual','रोज़ का','പതിവ്'], left:['left','बचा','ബാക്കി'], lastNight:['last night','कल रात','ഇന്നലെ'], editing:['Edit today\'s entry','आज की एंट्री बदलें','ഇന്നത്തെ എൻട്രി മാറ്റുക'], update:['Update','अपडेट करें','അപ്ഡേറ്റ്'], edited:['edited','बदला','മാറ്റി'], editBtn:['✏️ Edit','✏️ बदलें','✏️ മാറ്റുക'], tapEdit:['tap to change','बदलने के लिए दबाएं','മാറ്റാൻ തൊടുക'], salesSays:['bills say tomorrow','बिल से कल','ബില്ല് പ്രകാരം നാളെ'], forTomorrow:['for tomorrow','कल के लिए','നാളേക്ക്'],
+ auto:['auto','अपने आप','തനിയെ'], usual:['usual','रोज़ का','പതിവ്'], left:['left','बचा','ബാക്കി'], w_title:['Wastage','खराब / बेकार','വേസ്റ്റ്'], w_sub:['end of day: type exact amounts','दिन के अंत में: सही मात्रा लिखें','ദിവസാവസാനം: കൃത്യമായ അളവ്'], w_from:['From','कहाँ से','എവിടെ നിന്ന്'], b_sub:['rice put in, lunch + evening','चावल डाला, दोपहर + शाम','ഇട്ട അരി, ഉച്ച + വൈകിട്ട്'], b_mandi:['Mandi rice','मंडी चावल','മന്തി അരി'], b_meals:['Meals','मील्स','മീൽസ്'], b_rice:['rice','चावल','അരി'], b_lunch:['Lunch','दोपहर','ഉച്ച'], b_eve:['Evening','शाम','വൈകിട്ട്'], b_sold:['Sold on the bills','बिल में बिका','ബില്ലിൽ വിറ്റത്'], b_left:['Left now','अभी बचा','ഇപ്പോൾ ബാക്കി'], b_none:['No rice entered today yet.','आज अभी चावल नहीं लिखा।','ഇന്ന് അരി എഴുതിയിട്ടില്ല.'], b_nobills:['Bills not loaded yet.','बिल अभी नहीं आए।','ബില്ലുകൾ ഇതുവരെ വന്നില്ല.'], b_how:['1 Full plate = {kg} kg rice · 1 kg rice = {mpk} meals (settings).','1 फुल = {kg} kg चावल · 1 kg चावल = {mpk} मील्स।','1 ഫുൾ = {kg} kg അരി · 1 kg അരി = {mpk} മീൽസ്.'], lastNight:['last night','कल रात','ഇന്നലെ'], editing:['Edit today\'s entry','आज की एंट्री बदलें','ഇന്നത്തെ എൻട്രി മാറ്റുക'], update:['Update','अपडेट करें','അപ്ഡേറ്റ്'], edited:['edited','बदला','മാറ്റി'], editBtn:['✏️ Edit','✏️ बदलें','✏️ മാറ്റുക'], tapEdit:['tap to change','बदलने के लिए दबाएं','മാറ്റാൻ തൊടുക'], salesSays:['bills say tomorrow','बिल से कल','ബില്ല് പ്രകാരം നാളെ'], forTomorrow:['for tomorrow','कल के लिए','നാളേക്ക്'],
  to:['Release to','किसको दिया','ആർക്ക് നൽകി'], pickto:['First pick who gets it','पहले चुनें किसको देना है','ആദ്യം ആർക്ക് എന്ന് തിരഞ്ഞെടുക്കുക'],
  s_recv:['Came from vendor','वेंडर से आया','വെണ്ടറിൽ നിന്ന് വന്നു'], s_issue:['Release to kitchen','किचन को दिया','അടുക്കളയ്ക്ക് നൽകി'], s_count:['Store stock count','स्टोर स्टॉक गिनती','സ്റ്റോർ സ്റ്റോക്ക് എണ്ണം'],
  s_sub_recv:['last night\'s order is ticked','कल रात का ऑर्डर टिक है','ഇന്നലത്തെ ഓർഡർ ടിക്ക് ചെയ്തിട്ടുണ്ട്'], s_sub_issue:['pick master, items are ticked','मास्टर चुनें, आइटम टिक हैं','മാസ്റ്ററെ തിരഞ്ഞെടുക്കുക'], s_sub_count:['auto-filled · fix if different','अपने आप भरा · अलग हो तो बदलें','തനിയെ നിറയും · വ്യത്യാസമെങ്കിൽ മാറ്റുക'],
@@ -487,6 +489,7 @@ function langBar(id){ return `<div class="lgbar">${[['en','English'],['hi','ह�
 
 /* ================== store room ================== */
 const STORE={id:'store',n:'Store',role:'Store room',emo:'🏪',col:'#8d6e63'};
+const WASTER={id:'waster',n:'Wastage',role:'End-of-day wastage',emo:'🗑',col:'#c62828'};
 const SKIND=['recv','issue','scount'];
 function storeBal(){ return memo('sb',()=>{ const b={}; msgs().forEach(x=>{ if(x.m!=='store'&&!(x.kind==='issue')) return; (x.lines||[]).forEach(l=>{ const r=b[l.k]=b[l.k]||{k:l.k,q:0,inQ:0,outQ:0,at:0}; if(x.kind==='scount'){ r.q=+l.q; r.counted=x.at; } else if(x.kind==='recv'&&x.m==='store'){ r.q+=+l.q; r.inQ+=+l.q; } else if(x.kind==='issue'){ r.q-=+l.q; r.outQ+=+l.q; } r.at=x.at; }); }); return b; }); }
 function storeView(){ const d=bizDay(); const L=msgs().filter(x=>x.m==='store'&&x.day===d); const T={}; SKIND.forEach(k=>T[k]=L.filter(x=>x.kind===k).pop()||null);
@@ -505,15 +508,62 @@ function openStoreSheet(kind,to){ const rows={}, d=bizDay();
   else if(kind==='scount'){ Object.values(storeBal()).forEach(b=>{ const i=item(b.k); rows[b.k]={on:true,q:Math.max(0,autoQ(b.q,i.u)),auto:true}; }); }
   SH={m:'store',kind,to:to||null,rows,U:{items:{},n:0},open:null,photos:[],note:'',find:'',adding:false,why:''}; drawSheet(); }
 
+
+/* ================== v554: WASTAGE PERSON (end of day) ==================
+   One person throws what is left at the end of the day. Own screen: pick the station (optional), tick items, type the exact amount. */
+function wasterItems(){ const o=new Set(); masters().forEach(m=>listOf(m.id,'waste').forEach(k=>o.add(k))); ['masala-full','roast-full','roast-pcs','cooked-rice','aila-pcs','prawn-portion','king-fish-pcs','pu-mint-pcs'].forEach(k=>o.add(k));
+  msgs().filter(x=>x.kind==='waste'&&x.day>=dayAdd(bizDay(),-30)).forEach(x=>(x.lines||[]).forEach(l=>o.add(l.k))); return Array.from(o).filter(k=>ITEM0[k]||(CFG.items||{})[k]); }
+function wasterView(){ const d=bizDay(), L=msgs().filter(x=>x.m==='waster'&&x.day===d);
+  let h=hd('<div class="av" style="background:#c6282822">🗑</div>',esc(t('w_title')),esc(dayTalk(d)),'<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
+  h+=langBar('waster');
+  h+=`<div class="big4" style="grid-template-columns:1fr"><button class="bt k-waste${L.length?' sent':''}" data-wact="1" style="min-height:120px"><i>🗑</i><span>${esc(lbl('waste'))}</span><small>${L.length?esc(t('sent_at',{t:hm(L[L.length-1].at),n:L.reduce((n,x)=>n+x.lines.length,0)})):esc(t('w_sub'))}</small>${L.length?'<em>✓</em>':''}</button></div>`;
+  const R=msgs().filter(x=>x.m==='waster').slice(-10).reverse(); h+=`<div class="sect">${esc(t('recent'))}</div>`; if(!R.length) h+=`<div class="empty">${esc(t('empty'))}</div>`; R.forEach(x=>h+=entryCard(x,false));
+  return h+'<div style="height:30px"></div>'; }
+function openWasterSheet(editId){ const ED=editId?msgs().find(x=>x.id===editId):null, rows={};
+  wasterItems().forEach(k=>rows[k]={on:false,q:null,edit:true}); if(ED) (ED.lines||[]).forEach(l=>rows[l.k]={on:true,q:+l.q,edit:true});
+  SH={m:'waster',kind:'waste',to:ED?ED.to||null:null,rows,U:{items:{},n:0},ed:ED?ED.id:null,open:null,photos:[],note:ED?ED.text||'':'',find:'',adding:false,why:'',typed:true}; drawSheet(); }
+
+/* ================== v554: MANDI + MEALS (rice cooked in two batches) ==================
+   Mandi master writes the rice put in for the lunch and the evening batch (mandi rice, meals rice).
+   Plates = rice kg / kg per Full plate (Half = 1/2, Qtr = 1/4); meals = rice kg x meals per kg. Sold = today's bills. Left = cooked - sold. */
+const MANDI_KG=()=>+((CFG.calc||{}).mandiKgFull)||.65, MEALS_PER_KG=()=>+((CFG.calc||{}).mealsPerKg)||6;
+const isMandiDish=u=>/MANDH?I|KABSA|MAJBOOS/.test(u), isMealDish=u=>/\bMEALS?\b|THALI|SADHYA|OONU/.test(u)&&!isMandiDish(u);
+function batchOf(day){ return msgs().filter(x=>x.m==='mandi'&&x.kind==='batch'&&x.day===day).pop()||null; }
+function riceIn(day,k){ const b=batchOf(day); const o={lunch:0,eve:0}; if(b) (b.lines||[]).forEach(l=>{ if(l.k===k) o[l.slot==='eve'?'eve':'lunch']+=+l.q||0; }); o.all=o.lunch+o.eve; return o; }
+function soldToday(day){ const S=SALES[day]||{}; let fe=0,full=0,half=0,qtr=0,meals=0; Object.entries(S).forEach(([n,q])=>{ const u=n.toUpperCase();
+  if(isMandiDish(u)){ const f=sizeF(u)||1; fe+=q*f; if(f===1) full+=q; else if(f===.5) half+=q; else qtr+=q; } else if(isMealDish(u)) meals+=q; }); return {fe,full,half,qtr,meals,has:!!SALES[day]}; }
+function mandiPanel(day,staff){ const R=riceIn(day,'mandi-rice'), MR=riceIn(day,'meal-rice'); const S=soldToday(day), kg=MANDI_KG(), mpk=MEALS_PER_KG();
+  if(!R.all&&!MR.all) return staff?'':`<div class="card"><div class="cb" style="padding-top:14px">${esc(t('b_none'))}</div></div>`;
+  const plates=R.all/kg, leftFE=Math.max(0,plates-S.fe), leftKg=leftFE*kg, meals=Math.round(MR.all*mpk), leftMeals=Math.max(0,meals-S.meals);
+  const ln=(a,b,c)=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${a}</b>${c?'<small>'+c+'</small>':''}</div><div class="q">${b}</div></div>`;
+  let h='<div class="card"><div class="cb" style="padding-top:4px">';
+  if(R.all){ h+=ln('🍚 '+esc(t('b_mandi')),esc(fmtQ(r1(R.all),'kg')),esc(t('b_lunch'))+' '+esc(fmtQ(R.lunch,'kg'))+' · '+esc(t('b_eve'))+' '+esc(fmtQ(R.eve,'kg'))+' · ≈'+Math.round(plates)+' Full');
+    if(S.has){ h+=ln(esc(t('b_sold')),'≈'+Math.round(S.fe)+' Full',S.full+' Full · '+S.half+' Half · '+S.qtr+' Qtr');
+      h+=ln('<span style="color:var(--acc)">'+esc(t('b_left'))+'</span>','<b>≈'+esc(fmtQ(r1(leftKg),'kg'))+'</b>','≈'+Math.round(leftFE)+' Full · '+Math.round(leftFE*2)+' Half · '+Math.round(leftFE*4)+' Qtr'); } }
+  if(MR.all){ h+=ln('🍛 '+esc(t('b_meals')),'≈'+meals,esc(fmtQ(r1(MR.all),'kg'))+' '+esc(t('b_rice'))+' · '+esc(t('b_lunch'))+' '+esc(fmtQ(MR.lunch,'kg'))+' · '+esc(t('b_eve'))+' '+esc(fmtQ(MR.eve,'kg')));
+    if(S.has){ h+=ln(esc(t('b_sold')),String(S.meals)); h+=ln('<span style="color:var(--acc)">'+esc(t('b_left'))+'</span>','<b>≈'+leftMeals+'</b>',''); } }
+  if(!S.has) h+=`<div class="hint">${esc(t('b_nobills'))}</div>`;
+  return h+`<p class="hint">${esc(t('b_how',{kg,mpk}))}</p></div></div>`; }
+function openBatch(){ const b=batchOf(bizDay()), v=(k,slot)=>{ const l=b&&(b.lines||[]).find(l=>l.k===k&&(l.slot||'lunch')===slot); return l?l.q:''; };
+  const old=$('bsheet'); if(old){ old.remove(); $('bscrim').remove(); }
+  const inp=(id,k,slot)=>`<label class="bin"><span>${esc(t('b_'+slot))}</span><input id="${id}" type="number" inputmode="decimal" step="any" placeholder="kg" value="${v(k,slot)}"><em>kg</em></label>`;
+  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="bscrim"></div><div class="sheet k-close" id="bsheet"><div class="grab"></div><div class="sh"><div class="ki">🍚</div><h2>${b?'✏️ ':''}${esc(lbl('batch'))}<small>${esc(dayTalk(bizDay()))}</small></h2><button class="ib" id="bx" aria-label="Close">✕</button></div>
+    <div class="form" style="padding:6px 16px 18px"><b>🍚 ${esc(t('b_mandi'))}</b>${inp('bm1','mandi-rice','lunch')}${inp('bm2','mandi-rice','eve')}<b style="margin-top:10px">🍛 ${esc(t('b_meals'))} (${esc(t('b_rice'))})</b>${inp('bk1','meal-rice','lunch')}${inp('bk2','meal-rice','eve')}
+    <button class="btn wide" id="bsave" style="margin-top:12px;background:var(--acc);color:#fff">${esc(t(b?'update':'save'))} ✓</button></div></div>`);
+  ovPush(); const close=()=>{ const a=$('bsheet'),c=$('bscrim'); if(a) a.remove(); if(c) c.remove(); if(!anyOv()) ovPop(); }; $('bscrim').onclick=close; $('bx').onclick=close;
+  $('bsave').onclick=()=>{ const g=id=>{ const x=+$(id).value; return x>0?x:0; }; const lines=[['mandi-rice','lunch','bm1'],['mandi-rice','eve','bm2'],['meal-rice','lunch','bk1'],['meal-rice','eve','bk2']].map(([k,slot,id])=>({k,n:item(k).n,q:g(id),u:'kg',slot})).filter(l=>l.q>0);
+    if(!lines.length){ toast(t('needqty')); return; } const x={id:b?b.id:bizDay()+'-mandi-batch',m:'mandi',kind:'batch',lines,text:''}; if(b){ x.edited=true; x.firstAt=b.firstAt||b.at; x.photos=(b.photos||[]).slice(); }
+    $('bsheet').remove(); $('bscrim').remove(); send(x,[]); }; }
+
 /* ================== render ================== */
-const KC={need:'k-need',close:'k-close',recv:'k-recv',waste:'k-waste',issue:'k-need',scount:'k-close'};
+const KC={need:'k-need',close:'k-close',recv:'k-recv',waste:'k-waste',issue:'k-need',scount:'k-close',batch:'k-close'};
 const KORDER=['need','close','recv','waste'];
 const KSUB={need:'what you need tomorrow',close:'what is left tonight',recv:'weight + photo',waste:'spoiled / thrown'};
 const VICON={veg:'🥬',fruit:'🍉',chicken:'🐔',beef:'🥩',fish:'🐟',dairy:'🥛',store:'🏪',kitchen:'🍳'};
 const vIcon=v=>VICON[v.id]||'🚚';
 const APPURL=()=>location.origin+location.pathname;
 function draw(){ const app=$('app'); const keep=document.activeElement&&document.activeElement.id;
-  app.innerHTML=VIEW.v==='m'?masterView():VIEW.v==='store'?storeView():VIEW.v==='sup'?supView():VIEW.v==='own'?ownerView():VIEW.v==='hist'?histView():homeView();
+  app.innerHTML=VIEW.v==='m'?masterView():VIEW.v==='store'?storeView():VIEW.v==='waster'?wasterView():VIEW.v==='sup'?supView():VIEW.v==='own'?ownerView():VIEW.v==='hist'?histView():homeView();
   if(MENU) app.insertAdjacentHTML('beforeend',menuView());
   wire(); if(keep&&$(keep)&&keep==='ifind'){ const n=$(keep); n.focus(); } loadPhotos(); }
 function demoTag(){ return DEMO?' <span class="demo">DEMO</span>':''; }
@@ -546,6 +596,7 @@ function homeView(){ const ms=masters(), d=bizDay(); const nNeed=ms.filter(m=>to
   h+='<div class="sect">Office</div>';
   h+=`<div class="row" data-go="sup"><div class="av" style="background:#37474f22">📋</div><div class="mid"><div class="t1"><b>Supervisor</b></div><div class="t2"><span>Order list by vendor · verify · stock</span></div></div></div>`;
   h+=`<div class="row" data-go="store"><div class="av" style="background:#8d6e6322">🏪</div><div class="mid"><div class="t1"><b>Store</b></div><div class="t2"><span>Came from vendor · release to kitchen · store stock</span></div></div></div>`;
+  h+=`<div class="row" data-go="waste"><div class="av" style="background:#c6282822">🗑</div><div class="mid"><div class="t1"><b>Wastage</b></div><div class="t2"><span>End of day: what is thrown, exact amounts</span></div></div></div>`;
   h+=`<div class="row" data-go="hist"><div class="av" style="background:#00a88422">💬</div><div class="mid"><div class="t1"><b>Kitchen history</b></div><div class="t2"><span>Every entry + the old WhatsApp group</span><span class="sc">${msgs().length}</span></div></div></div>`;
   h+=`<div class="hint">${DB&&DB.name==='demo'?'🧪 Demo mode: entries stay on this phone.':'☁ Every entry is saved in the Hayat database.'} Prototype: no PIN.</div></div>`;
   return h; }
@@ -558,13 +609,14 @@ function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); P.set('
   h+=`<div class="prog">${ring(n,4,'#00a884',56)}<div><b>${esc(n===4?t('all4'):n?t('nof4',{n}):t('none'))}</b><small>${esc(t('savedb'))}</small></div></div>`;
   due.forEach(x=>h+=`<div class="wait" data-act="${x.k}" style="cursor:pointer">⏰ ${esc(x.t)} <b style="margin-left:auto;white-space:nowrap">${esc(t('open'))}</b></div>`);
   h+='<div class="big4">'+KORDER.map(k=>{ const x=t0[k], kk=KINDS[k]; return `<button class="bt ${KC[k]}${hot===k?' hot':''}${x?' sent':''}" data-act="${k}"><i>${kk.ic}</i><span>${esc(lbl(k))}</span><small>${x?esc(t('sent_at',{t:hm(x.at),n:x.lines.length}))+(k==='need'||k==='close'?' · '+esc(t('tapEdit')):''):esc(t('sub_'+k))}</small>${x?'<em>✓</em>':''}</button>`; }).join('')+'</div>';
+  if(m.id==='mandi'){ const b=batchOf(d); h+=`<div class="big4" style="grid-template-columns:1fr;padding-top:0"><button class="bt k-close${b?' sent':''}" data-batch="1" style="min-height:84px;flex-direction:row;gap:12px;justify-content:flex-start"><i>🍚</i><span>${esc(lbl('batch'))}</span><small style="margin-left:auto">${b?esc(t('tapEdit')):esc(t('b_sub'))}</small>${b?'<em>✓</em>':''}</button></div>`+mandiPanel(d,true); }
   h+=`<div style="padding:4px 16px"><button class="lnk" data-remind="${esc(m.id)}">${esc(t('remind'))}</button></div>`;
   const L=msgs().filter(x=>(x.m===m.id||(x.kind==='issue'&&x.to===m.id))&&x.kind!=='text').slice(-10).reverse();
   h+=`<div class="sect">${esc(t('recent'))}</div>`; if(!L.length) h+=`<div class="empty">${esc(t('empty'))}</div>`; L.forEach(x=>h+=entryCard(x,x.m!==m.id));
   return h+'<div style="height:30px"></div>'; }
 function saveTag(x){ return x.src==='wa'?'<span class="sc">WhatsApp</span>':x.pending?'<span class="sc warn">🕓 saving</span>':'<span class="sc ok">☁ saved</span>'; }
 function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!=='text';
-  let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(x.m==='store'&&x.kind==='recv'?t('s_recv'):lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${x.kind==='issue'&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}${x.edited?' · ✏️ '+esc(t('edited')):''}</small></div>${saveTag(x)}</div>`;
+  let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(x.m==='store'&&x.kind==='recv'?t('s_recv'):lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${(x.kind==='issue'||x.kind==='waste')&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}${x.edited?' · ✏️ '+esc(t('edited')):''}</small></div>${saveTag(x)}</div>`;
   if(x.photos&&x.photos.length) h+=`<div class="ph">${x.photos.map(p=>`<div class="pp" data-ph="${esc(p)}">📷</div>`).join('')}</div>`;
   if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i></li>`; }).join('')+'</ul>';
   if(x.text) h+=`<div class="tx">${esc(x.text)}</div>`;
@@ -620,6 +672,7 @@ function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters(
   h+=flags.length?`<div class="card"><div class="cb" style="padding-top:2px">${flags.map(f=>meterRow(f.r,f.m.n)).join('')}<div class="btns"><button class="btn wa" data-alert>📣 Share alert on WhatsApp</button></div></div></div>`:`<div class="card"><div class="cb" style="padding-top:14px">${nClose?'✓ Every count is close to the prediction.':'No closing stock sent yet.'}</div></div>`;
   const VV=V.filter(r=>r.ask||r.got); h+='<div class="sect">🚚 Deliveries: asked vs received</div>';
   h+=VV.length?`<div class="card"><div class="cb" style="padding-top:2px">${VV.slice(0,8).map(r=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b>${tagOf(vStat(r))}</div><div class="q">${r.got?esc(fmtQ(r.got,r.i.u)):'—'}<small>asked ${r.ask?esc(fmtQ(r.ask,r.i.u)):'—'}</small></div></div>`).join('')}<div class="btns"><button class="btn" data-gotab="verify">Open all ${VV.length} in Verify ›</button></div></div></div>`:'<div class="card"><div class="cb" style="padding-top:14px">Nothing asked or received for this day.</div></div>';
+  h+='<div class="sect">🍚 Mandi & meals</div>'+mandiPanel(day,false);
   h+='<div class="sect">🧾 Sales vs stock count</div>'+salesCard(day);
   h+='<div class="sect">🔮 Tomorrow: predicted vs requested</div>'+predictCards(day);
   h+='<div class="sect">🗑 Wastage: last 7 days</div>'+wasteCard(day);
@@ -663,7 +716,8 @@ function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCa
     if(kind==='need'||kind==='recv'){ const lc=lastClose(m,k,bizDay())||masters().map(x=>lastClose(x.id,k,bizDay())).find(Boolean); if(lc&&lc.day>=dayAdd(bizDay(),-1)) sub.push(`<span class="lo">${esc(t('left'))} ${esc(fmtQ(lc.q,i.u))}</span>`); }
     if(kind==='close'&&r.e) sub.push(r.auto?'🤖 '+esc(LANG==='en'?r.e.how:t('auto')+' ≈'+fmtQ(r.e.exp,i.u)):'≈'+fmtQ(r.e.exp,i.u));
     const chips=CHIPS[i.u]||CHIPS.pcs; let ch='';
-    if(r.on&&SH.open===k){ ch='<div class="chips">';
+    if(r.on&&SH.typed){ ch=`<div class="chips"><input id="qe-${esc(k)}" type="number" inputmode="decimal" step="any" placeholder="${esc(i.u)}" value="${r.q==null?'':r.q}" data-qe="${esc(k)}" style="flex:1;font-size:18px"><b style="align-self:center">${esc(i.u)}</b></div>`; }
+    else if(r.on&&SH.open===k){ ch='<div class="chips">';
       if(kind==='close'&&r.e) ch+=`<button class="ex${r.q===r.e.exp?' on':''}" data-q="${k}|${r.e.exp}">≈${esc(chipLbl(r.e.exp,i.u))}</button><button data-q="${k}|0"${r.q===0?' class="on"':''}>0</button>`;
       else if(kind==='close'&&r.lc!=null) ch+=`<button class="ex${r.q===r.lc?' on':''}" data-q="${k}|${r.lc}">${esc(t('lastNight'))} ${esc(chipLbl(r.lc,i.u))}</button><button data-q="${k}|0"${r.q===0?' class="on"':''}>0</button>`;
       ch+=chips.map(q=>`<button data-q="${k}|${q}"${r.q===q?' class="on"':''}>${esc(chipLbl(q,i.u))}</button>`).join('');
@@ -680,6 +734,7 @@ function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$(
   let h=`<div class="grab"></div><div class="sh"><div class="ki">${KINDS[kind].ic}</div><h2>${SH.ed?'✏️ ':''}${esc(m==='store'?t({recv:'s_recv',issue:'s_issue',scount:'s_count'}[kind]||'x'):lbl(kind))}<small>${esc(mm.n)} · ${kind==='need'?esc(t('forTomorrow'))+', '+esc(dayName(dayAdd(bizDay(),1))):esc(dayTalk(bizDay()))}</small></h2><button class="ib" data-close aria-label="Close">✕</button></div>`;
   if(SH.adding) h+=addForm(); else {
   h+=`<div class="tools"><input class="find" id="find" placeholder="${esc(t('find'))}" value="${esc(SH.find)}">${U.last?'<button class="pill" data-same>'+esc(t('same'))+'</button>':''}<button class="pill" data-clear>${esc(t('clear'))}</button></div>`;
+  if(m==='waster') h+=`<div class="tools"><b style="font-size:14px">${esc(t('w_from'))}:</b>${masters().map(x=>`<button class="pill sm${SH.to===x.id?' on':''}" data-to="${esc(x.id)}">${esc(x.emo+' '+x.n.split(' ')[0])}</button>`).join('')}</div>`;
   if(kind==='issue') h+=`<div class="tools"><b style="font-size:14px">${esc(t('to'))}:</b>${masters().map(x=>`<button class="pill sm${SH.to===x.id?' on':''}" data-to="${esc(x.id)}">${esc(x.emo+' '+x.n.split(' ')[0])}</button>`).join('')}</div>`;
   h+=`<div class="sug">${esc(kind==='issue'&&!SH.to?t('pickto'):kind==='issue'?t('sug_sissue'):m==='store'&&kind==='recv'?t('sug_srecv'):kind==='close'||kind==='scount'?t('sug_close'):kind==='waste'?t('sug_waste'):U.n||on.length?t('sug_usual'):t('sug_new'))}</div>`;
   if(kind==='waste') h+=`<div class="tools">${[['Spoiled','w1'],['Excess / left over','w2'],['Burnt','w3'],['Returned by guest','w4']].map(([w,key])=>`<button class="pill${SH.why===w?' on':''}" data-why="${esc(w)}">${esc(t(key))}</button>`).join('')}</div>`;
@@ -703,8 +758,8 @@ function addForm(){ const nm=SH.find.trim(); const gc=window.StockRead?StockRead
 let OVSKIP=false;
 function ovPush(){ try{ if(!(history.state&&history.state.ov)) history.pushState({ov:1},'',location.href); }catch(e){} }
 function ovPop(){ try{ if(history.state&&history.state.ov){ OVSKIP=true; history.back(); } }catch(e){} }
-function anyOv(){ return !!(SH||MENU||$('dsheet')||$('msheet')); }
-function closeOv(){ if(SH){ saveDraft(); SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); }); if(MENU) MENU=false; draw(); }
+function anyOv(){ return !!(SH||MENU||$('dsheet')||$('msheet')||$('bsheet')); }
+function closeOv(){ if(SH){ saveDraft(); SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim','bsheet','bscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); }); if(MENU) MENU=false; draw(); }
 window.addEventListener('popstate',e=>{ if(OVSKIP){ OVSKIP=false; return; } if(anyOv()) closeOv(); });
 function closeSheet(){ if(SH) saveDraft(); SH=null; drawSheet(); draw(); if(!anyOv()) ovPop(); }
 function wireSheet(el){ if(!el._tw&&el.addEventListener){ el._tw=1; const tch=()=>{ if(SH) SH.touched=true; }; el.addEventListener('click',tch,true); el.addEventListener('input',tch,true); }
@@ -815,12 +870,12 @@ function supTeam(){ let h=''; const ed=VIEW.em;
   return h; }
 
 /* ================== wiring ================== */
-function go(to){ if(to==='home'||to==='switch'){ P.set('role',''); P.set('me',''); MENU=false; if(location.hash==='#/'||location.hash===''){ route(); return; } location.hash='#/'; return; } location.hash=to==='store'?'#/st':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
-function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); });
+function go(to){ if(to==='home'||to==='switch'){ P.set('role',''); P.set('me',''); MENU=false; if(location.hash==='#/'||location.hash===''){ route(); return; } location.hash='#/'; return; } location.hash=to==='store'?'#/st':to==='waste'?'#/w':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
+function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim','bsheet','bscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); });
   if(h.startsWith('#/c/')){ location.hash='#/m/'+h.slice(4); return; }
-  if(h.startsWith('#/m/')) VIEW={v:'m',id:decodeURIComponent(h.slice(4))}; else if(h.startsWith('#/st')) VIEW={v:'store'}; else if(h.startsWith('#/s')) VIEW={v:'sup'}; else if(h.startsWith('#/o')) VIEW={v:'own'}; else if(h.startsWith('#/h')||h==='#/g') VIEW={v:'hist'}; else VIEW={v:'home'};
-  if(VIEW.v==='m'||VIEW.v==='sup'||VIEW.v==='own'||VIEW.v==='store') P.set('role',h);
-  LANG=VIEW.v==='m'?langOf(VIEW.id):VIEW.v==='store'?langOf('store'):VIEW.v==='home'?P.get('lang-home','en'):P.get('lang-office','en');
+  if(h.startsWith('#/m/')) VIEW={v:'m',id:decodeURIComponent(h.slice(4))}; else if(h.startsWith('#/st')) VIEW={v:'store'}; else if(h.startsWith('#/w')) VIEW={v:'waster'}; else if(h.startsWith('#/s')) VIEW={v:'sup'}; else if(h.startsWith('#/o')) VIEW={v:'own'}; else if(h.startsWith('#/h')||h==='#/g') VIEW={v:'hist'}; else VIEW={v:'home'};
+  if(VIEW.v==='m'||VIEW.v==='sup'||VIEW.v==='own'||VIEW.v==='store'||VIEW.v==='waster') P.set('role',h);
+  LANG=VIEW.v==='m'?langOf(VIEW.id):VIEW.v==='store'?langOf('store'):VIEW.v==='waster'?langOf('waster'):VIEW.v==='home'?P.get('lang-home','en'):P.get('lang-office','en');
   if((VIEW.v==='sup'||VIEW.v==='own')&&DB){ DB.orders(SUPDAY||bizDay(),o=>{ ORD=o; if(VIEW.v==='sup') draw(); }); }
   draw(); window.scrollTo(0,0); loadSales(); }
 window.addEventListener('hashchange',route);
@@ -830,6 +885,8 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{ MENU=!MENU; draw(); if(MENU) ovPush(); else ovPop(); });
   A.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ LANG=b.dataset.lang; const who=b.dataset.lfor||(VIEW.v==='m'?VIEW.id:VIEW.v==='store'?'store':VIEW.v==='home'?'home':'office'); P.set('lang-'+who,LANG); MENU=false; draw(); });
   A.querySelectorAll('[data-sact]').forEach(b=>b.onclick=()=>openStoreSheet(b.dataset.sact,null));
+  A.querySelectorAll('[data-wact]').forEach(b=>b.onclick=()=>openWasterSheet());
+  A.querySelectorAll('[data-batch]').forEach(b=>b.onclick=()=>openBatch());
   A.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{ if(b.dataset.tog==='wa'){ SHAREWA=!SHAREWA; P.set('wa',SHAREWA); } else if(b.dataset.tog==='tg'){ SHARETG=!SHARETG; P.set('tg',SHARETG); } else { SHOWSEED=!SHOWSEED; P.set('seed',SHOWSEED); bump(); } draw(); });
   A.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{ location.href=location.pathname+'?demo'+location.hash; });
   A.querySelectorAll('[data-real]').forEach(b=>b.onclick=()=>{ location.href=location.pathname+location.hash; });
@@ -873,9 +930,9 @@ function shareTg(t){ window.open('https://t.me/share/url?url='+encodeURIComponen
 function shareTxt(t){ if(navigator.share) navigator.share({text:t}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); }
 function copyTxt(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied')).catch(()=>{ prompt('Copy:',t); }); }
 function msgMenu(id){ const x=msgs().find(m=>m.id===id); if(!x) return; const mine=x.src!=='wa';
-  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="mscrim"></div><div class="sheet" id="msheet"><div class="grab"></div><div class="form" style="padding:6px 14px 18px"><b>${esc(M(x.m).n)} · ${hm(x.at)}</b>${mine&&x.day===bizDay()&&x.m!=='store'&&['need','close','recv','waste'].includes(x.kind)?'<button class="btn" data-m="edit">'+esc(t('editBtn'))+'</button>':''}<button class="btn wa" data-m="share">Share to WhatsApp again</button><button class="btn" data-m="copy">Copy text</button>${mine?'<button class="btn red" data-m="del">Delete message</button>':''}<button class="btn" data-m="x">Close</button></div></div>`);
+  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="mscrim"></div><div class="sheet" id="msheet"><div class="grab"></div><div class="form" style="padding:6px 14px 18px"><b>${esc(M(x.m).n)} · ${hm(x.at)}</b>${mine&&x.day===bizDay()&&x.m!=='store'&&['need','close','recv','waste','batch'].includes(x.kind)?'<button class="btn" data-m="edit">'+esc(t('editBtn'))+'</button>':''}<button class="btn wa" data-m="share">Share to WhatsApp again</button><button class="btn" data-m="copy">Copy text</button>${mine?'<button class="btn red" data-m="del">Delete message</button>':''}<button class="btn" data-m="x">Close</button></div></div>`);
   ovPush(); const close=()=>{ $('mscrim').remove(); $('msheet').remove(); if(!anyOv()) ovPop(); }; $('mscrim').onclick=close;
-  $('msheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.m; if(a==='x') return close(); if(a==='edit'){ $('mscrim').remove(); $('msheet').remove(); openSheet(x.m,x.kind,x.id); return; } if(a==='copy'){ copyTxt(shareText(x)); return close(); } if(a==='share'){ shareTxt(shareText(x)); return close(); }
+  $('msheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.m; if(a==='x') return close(); if(a==='edit'){ $('mscrim').remove(); $('msheet').remove(); if(x.m==='waster') openWasterSheet(x.id); else if(x.kind==='batch') openBatch(); else openSheet(x.m,x.kind,x.id); return; } if(a==='copy'){ copyTxt(shareText(x)); return close(); } if(a==='share'){ shareTxt(shareText(x)); return close(); }
     if(a==='del'){ if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='Tap again to delete'; return; } close(); delete LOCAL[id]; bump(); try{ await DB.delMsg(id); toast('Deleted'); }catch(e){ toast('Could not delete'); } } }); }
 let PHL=false;
 async function loadPhotos(){ if(PHL||!DB) return; PHL=true; try{ for(const el of document.querySelectorAll('.pp[data-ph]')){ const d=await DB.photo(el.dataset.ph); if(d&&el.isConnected){ const im=document.createElement('img'); im.src=d; im.dataset.ph=el.dataset.ph; im.onclick=el.onclick; el.replaceWith(im); } } }finally{ PHL=false; } }
