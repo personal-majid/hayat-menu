@@ -196,6 +196,7 @@ button:active{transform:scale(.96)}
 .btn.wide{height:56px;border-radius:18px;font-size:16.5px;width:100%}
 .btn.tg{background:#229ED9;color:#fff;box-shadow:0 6px 14px rgba(34,158,217,.3)}
 .au{font-style:normal;font-size:10.5px;font-weight:800;color:var(--blue);background:var(--bluebg);border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:1px}
+.lgbar{display:flex;gap:8px;padding:10px 16px 0;overflow-x:auto}
 .lnk{border:0;background:none;color:var(--acc2);font-weight:700;font-size:14.5px;padding:10px 0}
 </style></head>
 <body>
@@ -209,8 +210,10 @@ const DEMO=/[?&]demo\b/.test(location.search);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KINDS={
-  need:{ic:'🛒',en:'Request',hi:'कल चाहिए',ml:'നാളെ വേണം',sh:'Request',col:'#0b7a5e'},
-  close:{ic:'📦',en:'Closing stock',hi:'बचा स्टॉक',ml:'ബാക്കി സ്റ്റോക്ക്',sh:'Stock',col:'#1565c0'},
+  need:{ic:'🛒',en:'Request',hi:'कल का सामान',ml:'നാളത്തെ ആവശ്യം',sh:'Request',col:'#0b7a5e'},
+  close:{ic:'📦',en:'Stock update',hi:'स्टॉक अपडेट',ml:'സ്റ്റോക്ക് അപ്ഡേറ്റ്',sh:'Stock',col:'#1565c0'},
+  issue:{ic:'📤',en:'Released to kitchen',hi:'किचन को दिया',ml:'അടുക്കളയ്ക്ക് നൽകി',sh:'Release',col:'#0b7a5e'},
+  scount:{ic:'🧮',en:'Store stock count',hi:'स्टोर स्टॉक गिनती',ml:'സ്റ്റോർ സ്റ്റോക്ക് എണ്ണം',sh:'Store stock',col:'#1565c0'},
   recv:{ic:'🚚',en:'Received',hi:'माल आया',ml:'സാധനം വന്നു',sh:'Received',col:'#6a1b9a'},
   waste:{ic:'🗑',en:'Wastage',hi:'खराब / बेकार',ml:'വേസ്റ്റ്',sh:'Wastage',col:'#c62828'},
   text:{ic:'',en:'',hi:'',ml:''}
@@ -285,12 +288,12 @@ function fmtQ(q,u){ if(q==null||q==='') return ''; q=+q; if(u==='kg'&&q<1&&q>0) 
 function chipLbl(q,u){ return u==='kg'&&q<1?Math.round(q*1000)+'g':q+(u==='kg'?'kg':''); }
 const median=a=>{if(!a.length)return null;const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2;};
 function toast(t,ms=2600){ const o=document.querySelector('.toast'); if(o) o.remove(); const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),ms); }
-function lbl(kind){ const k=KINDS[kind]; return k.en+(LANG!=='en'&&k[LANG]?' · '+k[LANG]:''); }
-function ui(key,en){ return en+(LANG!=='en'&&UI[key]&&UI[key][LANG]?' · '+UI[key][LANG]:''); }
+function lbl(kind){ const k=KINDS[kind]||{}; return LANG!=='en'&&k[LANG]?k[LANG]:(k.en||''); }
+function ui(key,en){ return LANG!=='en'&&UI[key]&&UI[key][LANG]?UI[key][LANG]:en; }
 
 /* config with defaults underneath */
 function masters(){ const o={}; MASTER0.forEach((m,i)=>o[m.id]=Object.assign({ord:i},m)); Object.entries(CFG.masters||{}).forEach(([k,v])=>o[k]=Object.assign({id:k,ord:50,emo:'👨‍🍳',col:'#546e7a',role:''},o[k]||{},v)); return Object.values(o).filter(m=>!m.off).sort((a,b)=>a.ord-b.ord); }
-const M=id=>masters().find(m=>m.id===id)||{id,n:id,role:'',emo:'👨‍🍳',col:'#546e7a'};
+const M=id=>id==='store'?STORE:masters().find(m=>m.id===id)||{id,n:id,role:'',emo:'👨‍🍳',col:'#546e7a'};
 function item(k){ const b=ITEM0[k]; const c=(CFG.items||{})[k]||{}; return {k,n:c.n||(b?b[0]:k),u:c.u||(b?b[1]:'kg'),c:c.c||(b?b[2]:'Other'),v:c.v||'',off:c.off}; }
 function allItems(){ return Array.from(new Set(Object.keys(ITEM0).concat(Object.keys(CFG.items||{})))).map(item).filter(i=>!i.off); }
 function listOf(m,kind){ const c=((CFG.lists||{})[m]||{})[kind]; const b=((LIST0[m]||{})[kind])||[]; return Array.from(new Set((c||b).concat(c?[]:[]))); }
@@ -305,7 +308,7 @@ function bump(){ MC=null; MEMO={}; }
 function msgs(){ if(MC) return MC; const live=LIVE.concat(Object.values(LOCAL).filter(l=>!LIVE.find(x=>x.id===l.id))); const seed=SHOWSEED?(window.KSEED&&KSEED.hist||[]).map(x=>Object.assign({src:'wa'},x)):[]; return MC=seed.concat(live).sort((a,b)=>a.at-b.at); }
 const memo=(k,f)=>k in MEMO?MEMO[k]:(MEMO[k]=f());
 function linesTxt(x){ return (x.lines||[]).map(l=>{ const i=item(l.k); return '• '+(l.n||i.n)+' — '+fmtQ(l.q,l.u||i.u)+(l.w?' ('+fmtQ(l.w,'kg')+')':''); }).join('\n'); }
-function shareText(x){ const m=M(x.m), k=KINDS[x.kind]; let t=x.kind==='text'?'':(k.ic+' *'+k.en+'*'+(k[LANG]&&LANG!=='en'?' ('+k[LANG]+')':'')+(x.kind==='need'?' for '+dayName(dayAdd(x.day,1)):'')+'\n'); t+='— '+m.n+' ('+m.role+')\n'+linesTxt(x); if(x.text) t+='\n'+x.text; const fl=x.kind==='close'?flagsFor(x).filter(f=>f.bad):[]; if(fl.length) t+='\n⚠ '+fl.map(f=>f.txt).join('\n⚠ '); return t.trim()+'\n_Hayat Kitchen app_'; }
+function shareText(x){ const m=M(x.m), k=KINDS[x.kind]; let t=x.kind==='text'?'':(k.ic+' *'+k.en+'*'+(k[LANG]&&LANG!=='en'?' ('+k[LANG]+')':'')+(x.kind==='need'?' for '+dayName(dayAdd(x.day,1)):'')+(x.kind==='issue'&&x.to?' → '+M(x.to).n:'')+'\n'); t+='— '+m.n+' ('+m.role+')\n'+linesTxt(x); if(x.text) t+='\n'+x.text; const fl=x.kind==='close'?flagsFor(x).filter(f=>f.bad):[]; if(fl.length) t+='\n⚠ '+fl.map(f=>f.txt).join('\n⚠ '); return t.trim()+'\n_Hayat Kitchen app_'; }
 
 /* usual items + usual qty per master and kind (last 30 days) */
 function usual(m,kind){ return memo('u|'+m+'|'+kind+'|'+bizDay(),()=>usual0(m,kind)); }
@@ -317,13 +320,13 @@ function usual0(m,kind){ const since=dayAdd(bizDay(),-30), wd=dayDate(bizDay()).
 function closeSer(m,k){ return memo('c|'+m+'|'+k,()=>closeSer0(m,k)); }
 function closeSer0(m,k){ const o={}; msgs().forEach(x=>{ if(x.m===m&&x.kind==='close') (x.lines||[]).forEach(l=>{ if(l.k===k) o[x.day]=+l.q; }); }); return o; }
 function recvOn(m,k,day){ return memo('r|'+m+'|'+k+'|'+day,()=>recvOn0(m,k,day)); }
-function recvOn0(m,k,day){ let s=0; msgs().forEach(x=>{ if(x.m!==m||x.kind!=='recv'||x.day!==day) return; (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; (CONV[k]||[]).forEach(([kk,f])=>{ if(l.k===kk) s+=l.q*f; }); }); }); return s; }
+function recvOn0(m,k,day){ let s=0; msgs().forEach(x=>{ if(x.day!==day||!((x.m===m&&x.kind==='recv')||(x.kind==='issue'&&x.to===m))) return; (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; (CONV[k]||[]).forEach(([kk,f])=>{ if(l.k===kk) s+=l.q*f; }); }); }); return s; }
 function wasteOn(m,k,day){ let s=0; msgs().forEach(x=>{ if(x.m===m&&x.kind==='waste'&&x.day===day) (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; }); }); return s; }
 function expect(m,k,day){ return memo('e|'+m+'|'+k+'|'+day,()=>expect0(m,k,day)); }
 function needOn(m,k,day){ return memo('n|'+m+'|'+k+'|'+day,()=>{ let s=0; msgs().forEach(x=>{ if(x.m!==m||x.kind!=='need'||x.day!==day) return; (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; (CONV[k]||[]).forEach(([kk,f])=>{ if(l.k===kk) s+=l.q*f; }); }); }); return s; }); }
 /* what came on a day: logged "Received", else what this master asked for the night before (most deliveries are never logged) */
 function cameOn(m,k,day){ const r=recvOn(m,k,day); if(r>0) return {q:r,as:false}; const n=needOn(m,k,dayAdd(day,-1)); return {q:n,as:n>0}; }
-function hasFeed(m,k,day){ return memo('f|'+m+'|'+k+'|'+day,()=>{ const since=dayAdd(day,-30); return msgs().some(x=>x.m===m&&(x.kind==='recv'||x.kind==='need')&&x.day>=since&&x.day<=day&&(x.lines||[]).some(l=>l.k===k||(CONV[k]||[]).some(([kk])=>kk===l.k))); }); }
+function hasFeed(m,k,day){ return memo('f|'+m+'|'+k+'|'+day,()=>{ const since=dayAdd(day,-30); return msgs().some(x=>((x.m===m&&(x.kind==='recv'||x.kind==='need'))||(x.kind==='issue'&&x.to===m))&&x.day>=since&&x.day<=day&&(x.lines||[]).some(l=>l.k===k||(CONV[k]||[]).some(([kk])=>kk===l.k))); }); }
 function expect0(m,k,day){ const C=closeSer(m,k), days=Object.keys(C).filter(d=>d<day).sort(); if(!days.length) return null;
   const prev=days[days.length-1], lvl=median(days.slice(-7).map(d=>C[d]));
   if(!hasFeed(m,k,day)) return {exp:r1(lvl),prev,prevQ:C[prev],R:0,n:days.length,lvl:1,how:'usual closing count (last '+Math.min(7,days.length)+' nights)'};
@@ -383,21 +386,77 @@ function send(x,photos){ /* save to the database first; WhatsApp is an optional 
   (async()=>{ try{ for(let i=0;i<photos.length;i++) await DB.savePhoto(x.photos[i],photos[i].d,x.id); await DB.saveMsg(x); delete LOCAL[x.id]; bump(); draw(); doneState(true); }catch(e){ doneState(false); } })();
 }
 function doneSheet(x,photos){ const k=KINDS[x.kind]; const old=$('dsheet'); if(old){ old.remove(); $('dscrim').remove(); }
-  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="dscrim"></div><div class="sheet ${KC[x.kind]||''}" id="dsheet"><div class="grab"></div><div class="done"><div class="dok">✓</div><h2>${esc(k.en)} saved</h2><p id="dst">${x.lines.length} item${x.lines.length===1?'':'s'}${photos.length?' · '+photos.length+' photo'+(photos.length===1?'':'s'):''} · saving to the Hayat database…</p>${SHAREWA?'<button class="btn wa wide" id="dwa">Also post in the WhatsApp group</button>':''}${SHARETG&&x.kind==='need'?'<button class="btn tg wide" id="dtg">Post in the Telegram channel</button>':''}<button class="btn wide" id="dx">Done</button></div></div>`);
+  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="dscrim"></div><div class="sheet ${KC[x.kind]||''}" id="dsheet"><div class="grab"></div><div class="done"><div class="dok">✓</div><h2>${esc(lbl(x.kind))} · ${esc(t('saved'))}</h2><p id="dst">${x.lines.length} item${x.lines.length===1?'':'s'}${photos.length?' · '+photos.length+' photo'+(photos.length===1?'':'s'):''} · saving to the Hayat database…</p>${SHAREWA?'<button class="btn wa wide" id="dwa">'+esc(t('postwa'))+'</button>':''}${SHARETG&&x.kind==='need'?'<button class="btn tg wide" id="dtg">'+esc(t('posttg'))+'</button>':''}<button class="btn wide" id="dx">${esc(t('done'))}</button></div></div>`);
   const close=()=>{ const a=$('dsheet'), b=$('dscrim'); if(a) a.remove(); if(b) b.remove(); };
   $('dscrim').onclick=close; $('dx').onclick=close; if($('dwa')) $('dwa').onclick=()=>{ share(x,photos.map(p=>p.file)); close(); }; if($('dtg')) $('dtg').onclick=()=>{ shareTg(shareText(x)); close(); };
   try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){} }
 function doneState(ok){ const s=$('dst'); if(s) s.textContent=ok?(DB&&DB.name==='demo'?'Saved on this phone (demo).':'✓ Saved in the Hayat database.'):'No signal — saved on this phone, it will upload when online.'; }
 
+/* ================== languages (per person) ================== */
+const TX={
+ request:['Request','कल का सामान','നാളത്തെ ആവശ്യം'], stock:['Stock update','स्टॉक अपडेट','സ്റ്റോക്ക് അപ്ഡേറ്റ്'], recv:['Received','माल आया','സാധനം വന്നു'], waste:['Wastage','खराब / बेकार','വേസ്റ്റ്'],
+ sub_need:['what you need tomorrow','कल क्या चाहिए','നാളെ എന്ത് വേണം'], sub_close:['auto-filled · update anytime','अपने आप भरा · कभी भी बदलें','തനിയെ നിറയും · എപ്പോഴും മാറ്റാം'], sub_recv:['weight + photo','वज़न + फोटो','തൂക്കം + ഫോട്ടോ'], sub_waste:['spoiled / thrown','खराब / फेंका','കേടായത് / കളഞ്ഞത്'],
+ all4:['All 4 sent today','आज चारों भेज दिए','ഇന്ന് നാലും അയച്ചു'], nof4:['{n} of 4 sent today','आज 4 में से {n} भेजे','ഇന്ന് 4-ൽ {n} അയച്ചു'], none:['Nothing sent yet today','आज अभी कुछ नहीं भेजा','ഇന്ന് ഒന്നും അയച്ചിട്ടില്ല'],
+ savedb:['Saved to the database the moment you tap Save','सेव दबाते ही सेव हो जाता है','സേവ് അമർത്തിയാൽ ഉടൻ സേവ് ആകും'],
+ due_close:['Stock update is due tonight','आज रात स्टॉक अपडेट करना है','ഇന്ന് രാത്രി സ്റ്റോക്ക് അപ്ഡേറ്റ് ചെയ്യണം'], due_need:['Tomorrow\'s request is due tonight','आज रात कल का सामान भेजना है','ഇന്ന് രാത്രി നാളത്തെ ആവശ്യം അയക്കണം'], due_recv:['Log what came today (weight + photo)','आज जो माल आया लिखें (वज़न + फोटो)','ഇന്ന് വന്ന സാധനം രേഖപ്പെടുത്തുക (തൂക്കം + ഫോട്ടോ)'],
+ open:['Open ›','खोलें ›','തുറക്കുക ›'], remind:['⏰ Add a daily reminder to my phone','⏰ फोन में रोज़ का रिमाइंडर लगाएं','⏰ ഫോണിൽ ദിവസേന റിമൈൻഡർ ഇടുക'], recent:['Your recent entries','आपकी पिछली एंट्री','നിങ്ങളുടെ പഴയ എൻട്രികൾ'],
+ empty:['Nothing yet. Tap a box above.','अभी कुछ नहीं। ऊपर एक बॉक्स दबाएं।','ഒന്നുമില്ല. മുകളിലെ ഒരു ബോക്സ് അമർത്തുക.'], sent_at:['Sent {t} · {n} items','{t} भेजा · {n} आइटम','{t} അയച്ചു · {n} ഐറ്റം'],
+ find:['🔍 Find or add item','🔍 आइटम खोजें या जोड़ें','🔍 ഐറ്റം തിരയുക / ചേർക്കുക'], same:['↺ Same as last','↺ पिछली बार जैसा','↺ കഴിഞ്ഞ തവണ പോലെ'], clear:['Clear','हटाएं','മായ്ക്കുക'],
+ note:['Note (optional)','नोट (ज़रूरी नहीं)','കുറിപ്പ് (വേണമെങ്കിൽ)'], add:['＋ Add new item','＋ नया आइटम','＋ പുതിയ ഐറ്റം'], save:['Save','सेव करें','സേവ് ചെയ്യുക'], items:['items','आइटम','ഐറ്റം'], needqty:['need qty','मात्रा डालें','അളവ് വേണം'],
+ sug_close:['🤖 Filled in for you. Change only what is different, then Save.','🤖 अपने आप भरा है। जो अलग है सिर्फ वही बदलें, फिर सेव करें।','🤖 തനിയെ നിറച്ചിട്ടുണ്ട്. വ്യത്യാസമുള്ളത് മാത്രം മാറ്റി സേവ് ചെയ്യുക.'],
+ sug_usual:['✨ Your usual items are ticked. Tap a number to change it.','✨ रोज़ के आइटम टिक हैं। मात्रा बदलने के लिए दबाएं।','✨ പതിവ് ഐറ്റങ്ങൾ ടിക്ക് ചെയ്തിട്ടുണ്ട്. അളവ് മാറ്റാൻ അമർത്തുക.'],
+ sug_new:['Tick what you need. Next time your usual items are ticked for you.','जो चाहिए टिक करें। अगली बार रोज़ के आइटम अपने आप टिक होंगे।','വേണ്ടത് ടിക്ക് ചെയ്യുക. അടുത്ത തവണ പതിവുള്ളവ തനിയെ ടിക്ക് ആകും.'],
+ sug_waste:['Tick what was thrown away and pick why.','जो फेंका उसे टिक करें और कारण चुनें।','കളഞ്ഞത് ടിക്ക് ചെയ്ത് കാരണം തിരഞ്ഞെടുക്കുക.'],
+ w1:['Spoiled','खराब हुआ','കേടായി'], w2:['Excess / left over','ज़्यादा बचा','കൂടുതൽ ബാക്കി'], w3:['Burnt','जल गया','കരിഞ്ഞു'], w4:['Returned by guest','ग्राहक ने लौटाया','കസ്റ്റമർ തിരിച്ചയച്ചു'],
+ saved:['saved','सेव हो गया','സേവ് ആയി'], postwa:['Also post in the WhatsApp group','WhatsApp ग्रुप में भी भेजें','WhatsApp ഗ്രൂപ്പിലും ഇടുക'], posttg:['Post in the Telegram channel','Telegram चैनल में भेजें','Telegram ചാനലിൽ ഇടുക'], done:['Done','ठीक है','ശരി'],
+ auto:['auto','अपने आप','തനിയെ'], usual:['usual','रोज़ का','പതിവ്'], left:['left','बचा','ബാക്കി'], forTomorrow:['for tomorrow','कल के लिए','നാളേക്ക്'],
+ to:['Release to','किसको दिया','ആർക്ക് നൽകി'], pickto:['First pick who gets it','पहले चुनें किसको देना है','ആദ്യം ആർക്ക് എന്ന് തിരഞ്ഞെടുക്കുക'],
+ s_recv:['Came from vendor','वेंडर से आया','വെണ്ടറിൽ നിന്ന് വന്നു'], s_issue:['Release to kitchen','किचन को दिया','അടുക്കളയ്ക്ക് നൽകി'], s_count:['Store stock count','स्टोर स्टॉक गिनती','സ്റ്റോർ സ്റ്റോക്ക് എണ്ണം'],
+ s_sub_recv:['last night\'s order is ticked','कल रात का ऑर्डर टिक है','ഇന്നലത്തെ ഓർഡർ ടിക്ക് ചെയ്തിട്ടുണ്ട്'], s_sub_issue:['pick master, items are ticked','मास्टर चुनें, आइटम टिक हैं','മാസ്റ്ററെ തിരഞ്ഞെടുക്കുക'], s_sub_count:['auto-filled · fix if different','अपने आप भरा · अलग हो तो बदलें','തനിയെ നിറയും · വ്യത്യാസമെങ്കിൽ മാറ്റുക'],
+ s_now:['Store stock now','स्टोर में अभी','സ്റ്റോറിൽ ഇപ്പോൾ'], s_recent:['Recent store entries','स्टोर की पिछली एंट्री','സ്റ്റോറിലെ പഴയ എൻട്രികൾ']
+};
+const LIDX={en:0,hi:1,ml:2};
+function t(k,v){ const a=TX[k]; let s=a?(a[LIDX[LANG]||0]||a[0]):k; if(v) Object.entries(v).forEach(([x,y])=>{ s=s.split('{'+x+'}').join(y); }); return s; }
+/* item names in Hindi / Malayalam (saved data stays English) */
+const ITR={coriander:['धनिया','മല്ലിയില'],'curry-leaves':['करी पत्ता','കറിവേപ്പില'],'spring-onion':['हरा प्याज़','സ്പ്രിംഗ് ഒനിയൻ'],carrot:['गाजर','കാരറ്റ്'],beans:['बीन्स','ബീൻസ്'],capsicum:['शिमला मिर्च','കാപ്സിക്കം'],'red-capsicum':['लाल शिमला मिर्च','ചുവന്ന കാപ്സിക്കം'],'yellow-capsicum':['पीली शिमला मिर्च','മഞ്ഞ കാപ്സിക്കം'],gobi:['फूलगोभी','കോളിഫ്ലവർ'],ginger:['अदरक','ഇഞ്ചി'],garlic:['लहसुन (छिला)','വെളുത്തുള്ളി'],'green-chilli':['हरी मिर्च','പച്ചമുളക്'],potato:['आलू','ഉരുളക്കിഴങ്ങ്'],onion:['प्याज़','സവാള'],tomato:['टमाटर','തക്കാളി'],cabbage:['पत्तागोभी','കാബേജ്'],
+ 'chicken-birds':['चिकन (पूरा)','ചിക്കൻ (മുഴുവൻ)'],chicken:['चिकन','ചിക്കൻ'],beef:['बीफ़','ബീഫ്'],wings:['चिकन विंग्स','ചിക്കൻ വിംഗ്സ്'],'shawarma-chicken':['बोनलेस चिकन','ബോൺലെസ് ചിക്കൻ'],'alf-chicken':['अल्फाहम चिकन','അൽഫഹം ചിക്കൻ'],'masala-full':['मसाला चिकन (पूरा)','മസാല ചിക്കൻ (മുഴുവൻ)'],'roast-full':['हाफ रोस्ट (पूरा)','ഹാഫ് റോസ്റ്റ് (മുഴുവൻ)'],'roast-pcs':['हाफ रोस्ट (टुकड़े)','ഹാഫ് റോസ്റ്റ് (കഷണം)'],
+ paneer:['पनीर','പനീർ'],butter:['मक्खन','ബട്ടർ'],'fresh-cream':['फ्रेश क्रीम','ഫ്രഷ് ക്രീം'],milk:['दूध','പാൽ'],curd:['दही','തൈര്'],'coconut-oil':['नारियल तेल','വെളിച്ചെണ്ണ'],ghee:['घी','നെയ്യ്'],'red-colour':['लाल रंग','ചുവന്ന കളർ'],cornflour:['कॉर्नफ्लोर','കോൺഫ്ലോർ'],noodles:['नूडल्स','നൂഡിൽസ്'],kuboos:['कुबूस','കുബൂസ്'],mayonnaise:['मेयोनेज़','മയോണൈസ്'],'pickle-cucumber':['खीरे का अचार','കുക്കുമ്പർ അച്ചാർ'],
+ 'kasuri-methi':['कसूरी मेथी','കസൂരി മേത്തി'],'chilli-powder':['मिर्च पाउडर','മുളകുപൊടി'],'mandi-masala':['मंडी मसाला','മന്തി മസാല'],'mandi-rice':['मंडी चावल','മന്തി അരി'],'cooked-rice':['पका चावल','ചോറ്'],
+ aila:['बांगड़ा मछली','അയല'],prawn:['झींगा','ചെമ്മീൻ'],'king-fish':['सुरमई','നെയ്മീൻ'],avoli:['पॉम्फ्रेट','ആവോലി'],'pu-mint':['पू मिंट मछली','പൂമീൻ'],mandal:['मंडल मछली','മാന്തൾ'],chemmeen:['झींगा (छोटा)','ചെമ്മീൻ (ചെറുത്)'],'aila-pcs':['बांगड़ा टुकड़े','അയല കഷണം'],'prawn-portion':['झींगा पोर्शन','ചെമ്മീൻ പോർഷൻ'],'king-fish-pcs':['सुरमई टुकड़े','നെയ്മീൻ കഷണം'],'pu-mint-pcs':['पू मिंट टुकड़े','പൂമീൻ കഷണം'],
+ pineapple:['अनानास','കൈതച്ചക്ക'],watermelon:['तरबूज़','തണ്ണിമത്തൻ'],anar:['अनार','മാതളം'],grapes:['अंगूर','മുന്തിരി'],lemon:['नींबू','ചെറുനാരങ്ങ']};
+function iname(k,fallback){ const tr=ITR[k]; if(LANG!=='en'&&tr) return tr[LANG==='hi'?0:1]; return fallback||item(k).n; }
+const langOf=id=>P.get('lang-'+id,null)||P.get('lang','hi');
+function langBar(id){ return `<div class="lgbar">${[['en','English'],['hi','हिंदी'],['ml','മലയാളം']].map(([k,n])=>`<button class="fc${LANG===k?' on':''}" data-lang="${k}" data-lfor="${esc(id)}">${n}</button>`).join('')}</div>`; }
+
+/* ================== store room ================== */
+const STORE={id:'store',n:'Store',role:'Store room',emo:'🏪',col:'#8d6e63'};
+const SKIND=['recv','issue','scount'];
+function storeBal(){ return memo('sb',()=>{ const b={}; msgs().forEach(x=>{ if(x.m!=='store'&&!(x.kind==='issue')) return; (x.lines||[]).forEach(l=>{ const r=b[l.k]=b[l.k]||{k:l.k,q:0,inQ:0,outQ:0,at:0}; if(x.kind==='scount'){ r.q=+l.q; r.counted=x.at; } else if(x.kind==='recv'&&x.m==='store'){ r.q+=+l.q; r.inQ+=+l.q; } else if(x.kind==='issue'){ r.q-=+l.q; r.outQ+=+l.q; } r.at=x.at; }); }); return b; }); }
+function storeView(){ const d=bizDay(); const L=msgs().filter(x=>x.m==='store'&&x.day===d); const T={}; SKIND.forEach(k=>T[k]=L.filter(x=>x.kind===k).pop()||null);
+  let h=hd('<div class="av" style="background:#8d6e6322">🏪</div>',esc(LANG==='hi'?'स्टोर':LANG==='ml'?'സ്റ്റോർ':'Store'),esc(dayTalk(d)),'<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
+  h+=langBar('store');
+  const sub={recv:'s_sub_recv',issue:'s_sub_issue',scount:'s_sub_count'}, nm={recv:'s_recv',issue:'s_issue',scount:'s_count'}, cls={recv:'k-recv',issue:'k-need',scount:'k-close'};
+  h+='<div class="big4" style="grid-template-columns:1fr 1fr 1fr">'+SKIND.map(k=>{ const x=T[k]; const n=L.filter(y=>y.kind===k).length; return `<button class="bt ${cls[k]}${x?' sent':''}" data-sact="${k}" style="min-height:120px;padding:14px 10px"><i>${KINDS[k].ic}</i><span style="font-size:15px">${esc(t(nm[k]))}</span><small>${x?n+' × · '+hm(x.at):esc(t(sub[k]))}</small>${x?'<em>✓</em>':''}</button>`; }).join('')+'</div>';
+  const B=Object.values(storeBal()).filter(r=>r.inQ||r.outQ||r.counted).sort((a,b)=>item(a.k).n.localeCompare(item(b.k).n));
+  h+=`<div class="sect">${esc(t('s_now'))}</div>`;
+  h+=B.length?`<div class="card"><div class="cb" style="padding-top:4px">${B.map(r=>{ const i=item(r.k); return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(iname(r.k))}</b><small>in ${esc(fmtQ(r.inQ,i.u))} · out ${esc(fmtQ(r.outQ,i.u))}${r.counted?' · counted':''}</small></div><div class="q"${r.q<0?' style="color:var(--bad)"':''}>${esc(fmtQ(r1(r.q),i.u))}</div></div>`; }).join('')}</div></div>`:'<div class="empty">Nothing in the store yet. Tap “Came from vendor” when a delivery arrives.</div>';
+  const R=msgs().filter(x=>x.m==='store'||x.kind==='issue').slice(-8).reverse(); if(R.length){ h+=`<div class="sect">${esc(t('s_recent'))}</div>`; R.forEach(x=>h+=entryCard(x,false)); }
+  return h+'<div style="height:30px"></div>'; }
+function openStoreSheet(kind,to){ const rows={}, d=bizDay();
+  if(kind==='recv'){ needsOf(dayAdd(d,-1)).forEach(x=>x.lines.forEach(l=>{ if(vendorOf(l.k)==='kitchen') return; const r=rows[l.k]=rows[l.k]||{on:true,q:0}; r.q=r1(r.q+(+l.q)); })); }
+  else if(kind==='issue'&&to){ needsOf(dayAdd(d,-1)).filter(x=>x.m===to).forEach(x=>x.lines.forEach(l=>{ const r=rows[l.k]=rows[l.k]||{on:true,q:0}; r.q=r1(r.q+(+l.q)); })); Object.values(storeBal()).forEach(b=>{ if(b.q>0&&!rows[b.k]) rows[b.k]={on:false,q:null}; }); }
+  else if(kind==='scount'){ Object.values(storeBal()).forEach(b=>{ const i=item(b.k); rows[b.k]={on:true,q:Math.max(0,autoQ(b.q,i.u)),auto:true}; }); }
+  SH={m:'store',kind,to:to||null,rows,U:{items:{},n:0},open:null,photos:[],note:'',find:'',adding:false,why:''}; drawSheet(); }
+
 /* ================== render ================== */
-const KC={need:'k-need',close:'k-close',recv:'k-recv',waste:'k-waste'};
+const KC={need:'k-need',close:'k-close',recv:'k-recv',waste:'k-waste',issue:'k-need',scount:'k-close'};
 const KORDER=['need','close','recv','waste'];
 const KSUB={need:'what you need tomorrow',close:'what is left tonight',recv:'weight + photo',waste:'spoiled / thrown'};
 const VICON={veg:'🥬',fruit:'🍉',chicken:'🐔',beef:'🥩',fish:'🐟',dairy:'🥛',store:'🏪',kitchen:'🍳'};
 const vIcon=v=>VICON[v.id]||'🚚';
 const APPURL=()=>location.origin+location.pathname;
 function draw(){ const app=$('app'); const keep=document.activeElement&&document.activeElement.id;
-  app.innerHTML=VIEW.v==='m'?masterView():VIEW.v==='sup'?supView():VIEW.v==='own'?ownerView():VIEW.v==='hist'?histView():homeView();
+  app.innerHTML=VIEW.v==='m'?masterView():VIEW.v==='store'?storeView():VIEW.v==='sup'?supView():VIEW.v==='own'?ownerView():VIEW.v==='hist'?histView():homeView();
   if(MENU) app.insertAdjacentHTML('beforeend',menuView());
   wire(); if(keep&&$(keep)&&keep==='ifind'){ const n=$(keep); n.focus(); } loadPhotos(); }
 function demoTag(){ return DEMO?' <span class="demo">DEMO</span>':''; }
@@ -410,10 +469,10 @@ function todayOf(mid,d=bizDay()){ const L=msgs().filter(x=>x.m===mid&&x.day===d)
 function stChips(mid){ const t=todayOf(mid); const bad=t.close?flagsFor(t.close).filter(f=>f.bad).length:0;
   return `<span class="sts">${t.need?'<span class="sc ok">🛒 ✓</span>':'<span class="sc">🛒</span>'}${t.close?(bad?`<span class="sc bad">📦 ⚠${bad}</span>`:'<span class="sc ok">📦 ✓</span>'):'<span class="sc">📦</span>'}</span>`; }
 /* reminders: what is due now for one master (in-app) */
-function dueFor(mid){ const t=todayOf(mid), h=new Date().getHours(), o=[]; const L=k=>listOf(mid,k).length;
-  if((h>=21||h<4)&&!t.close&&L('close')) o.push({k:'close',t:'Closing stock is due tonight'});
-  if((h>=20||h<4)&&!t.need&&L('need')) o.push({k:'need',t:'Tomorrow\'s request is due tonight'});
-  if(h>=10&&h<20&&!t.recv&&needsOf(dayAdd(bizDay(),-1)).some(x=>x.m===mid)) o.push({k:'recv',t:'Log what came today (weight + photo)'});
+function dueFor(mid){ const td=todayOf(mid), h=new Date().getHours(), o=[]; const L=k=>listOf(mid,k).length;
+  if((h>=21||h<4)&&!td.close&&L('close')) o.push({k:'close',t:t('due_close')});
+  if((h>=20||h<4)&&!td.need&&L('need')) o.push({k:'need',t:t('due_need')});
+  if(h>=10&&h<20&&!td.recv&&needsOf(dayAdd(bizDay(),-1)).some(x=>x.m===mid)) o.push({k:'recv',t:t('due_recv')});
   return o; }
 function lateList(kind,d=bizDay()){ return masters().filter(m=>listOf(m.id,kind).length&&!msgs().some(x=>x.m===m.id&&x.kind===kind&&x.day===d)); }
 function nudgeText(){ const a=lateList('close'), b=lateList('need'); return `⏰ *Hayat kitchen reminder*\n`+(a.length?`📦 Closing stock not sent: ${a.map(m=>m.n).join(', ')}\n`:'')+(b.length?`🛒 Tomorrow's request not sent: ${b.map(m=>m.n).join(', ')}\n`:'')+(a.length||b.length?'':'✓ Everyone has sent today.\n')+`Open the app: ${APPURL()}`; }
@@ -429,27 +488,29 @@ function homeView(){ const ms=masters(), d=bizDay(); const nNeed=ms.filter(m=>to
   ms.forEach(m=>{ const l=msgs().filter(x=>x.m===m.id&&x.kind!=='text').pop(); h+=`<div class="row" data-go="m:${esc(m.id)}">${avm(m)}<div class="mid"><div class="t1"><b>${esc(m.n)}</b><small>${l?(l.day===d?hm(l.at):esc(dayTalk(l.day))):''}</small></div><div class="t2"><span>${esc(m.role)}</span>${stChips(m.id)}</div></div></div>`; });
   h+='<div class="sect">Office</div>';
   h+=`<div class="row" data-go="sup"><div class="av" style="background:#37474f22">📋</div><div class="mid"><div class="t1"><b>Supervisor</b></div><div class="t2"><span>Order list by vendor · verify · stock</span>${al?`<span class="badge red">${al}</span>`:''}</div></div></div>`;
+  h+=`<div class="row" data-go="store"><div class="av" style="background:#8d6e6322">🏪</div><div class="mid"><div class="t1"><b>Store</b></div><div class="t2"><span>Came from vendor · release to kitchen · store stock</span></div></div></div>`;
   h+=`<div class="row" data-go="own"><div class="av" style="background:#b8860b22">👑</div><div class="mid"><div class="t1"><b>Owner</b></div><div class="t2"><span>Predicted vs actual · wastage · alerts</span></div></div></div>`;
   h+=`<div class="row" data-go="hist"><div class="av" style="background:#00a88422">💬</div><div class="mid"><div class="t1"><b>Kitchen history</b></div><div class="t2"><span>Every entry + the old WhatsApp group</span><span class="sc">${msgs().length}</span></div></div></div>`;
   h+=`<div class="hint">${DB&&DB.name==='demo'?'🧪 Demo mode: entries stay on this phone.':'☁ Every entry is saved in the Hayat database.'} Prototype: no PIN.</div></div>`;
   return h; }
 
-function masterView(){ const m=M(VIEW.id), d=bizDay(), t=todayOf(m.id); P.set('me',m.id);
+function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); P.set('me',m.id);
   let h=hd(avm(m,40), esc(m.n), esc(m.role)+' · '+esc(dayTalk(d)), `<button class="ib ghost" data-menu aria-label="Menu">⋯</button>`);
+  h+=langBar(m.id);
   const due=dueFor(m.id), hot=due.length?due[0].k:'';
-  const n=KORDER.filter(k=>t[k]).length;
-  h+=`<div class="prog">${ring(n,4,'#00a884',56)}<div><b>${n===4?'All 4 sent today':n?n+' of 4 sent today':'Nothing sent yet today'}</b><small>Saved to the database the moment you tap Save</small></div></div>`;
-  due.forEach(x=>h+=`<div class="wait" data-act="${x.k}" style="cursor:pointer">⏰ ${esc(x.t)} <b style="margin-left:auto">Open ›</b></div>`);
-  h+='<div class="big4">'+KORDER.map(k=>{ const x=t[k], kk=KINDS[k]; return `<button class="bt ${KC[k]}${hot===k?' hot':''}${x?' sent':''}" data-act="${k}"><i>${kk.ic}</i><span>${esc(kk.en)}</span><small>${x?'Sent '+hm(x.at)+' · '+x.lines.length+' item'+(x.lines.length===1?'':'s'):esc(LANG!=='en'&&kk[LANG]?kk[LANG]:KSUB[k])}</small>${x?'<em>✓</em>':''}</button>`; }).join('')+'</div>';
-  h+=`<div style="padding:4px 16px"><button class="lnk" data-remind="${esc(m.id)}">⏰ Add a daily reminder to my phone</button></div>`;
-  const L=msgs().filter(x=>x.m===m.id&&x.kind!=='text').slice(-10).reverse();
-  h+='<div class="sect">Your recent entries</div>'; if(!L.length) h+='<div class="empty">Nothing yet. Tap a box above. Your usual items are ticked for you.</div>'; L.forEach(x=>h+=entryCard(x,false));
+  const n=KORDER.filter(k=>t0[k]).length;
+  h+=`<div class="prog">${ring(n,4,'#00a884',56)}<div><b>${esc(n===4?t('all4'):n?t('nof4',{n}):t('none'))}</b><small>${esc(t('savedb'))}</small></div></div>`;
+  due.forEach(x=>h+=`<div class="wait" data-act="${x.k}" style="cursor:pointer">⏰ ${esc(x.t)} <b style="margin-left:auto;white-space:nowrap">${esc(t('open'))}</b></div>`);
+  h+='<div class="big4">'+KORDER.map(k=>{ const x=t0[k], kk=KINDS[k]; return `<button class="bt ${KC[k]}${hot===k?' hot':''}${x?' sent':''}" data-act="${k}"><i>${kk.ic}</i><span>${esc(lbl(k))}</span><small>${x?esc(t('sent_at',{t:hm(x.at),n:x.lines.length})):esc(t('sub_'+k))}</small>${x?'<em>✓</em>':''}</button>`; }).join('')+'</div>';
+  h+=`<div style="padding:4px 16px"><button class="lnk" data-remind="${esc(m.id)}">${esc(t('remind'))}</button></div>`;
+  const L=msgs().filter(x=>(x.m===m.id||(x.kind==='issue'&&x.to===m.id))&&x.kind!=='text').slice(-10).reverse();
+  h+=`<div class="sect">${esc(t('recent'))}</div>`; if(!L.length) h+=`<div class="empty">${esc(t('empty'))}</div>`; L.forEach(x=>h+=entryCard(x,x.m!==m.id));
   return h+'<div style="height:30px"></div>'; }
 function saveTag(x){ return x.src==='wa'?'<span class="sc">WhatsApp</span>':x.pending?'<span class="sc warn">🕓 saving</span>':'<span class="sc ok">☁ saved</span>'; }
 function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!=='text';
-  let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(k.en):'Message'}${x.kind==='need'?' · for '+esc(dayName(dayAdd(x.day,1))):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}</small></div>${saveTag(x)}</div>`;
+  let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${x.kind==='issue'&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}</small></div>${saveTag(x)}</div>`;
   if(x.photos&&x.photos.length) h+=`<div class="ph">${x.photos.map(p=>`<div class="pp" data-ph="${esc(p)}">📷</div>`).join('')}</div>`;
-  if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(l.n||i.n)}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i></li>`; }).join('')+'</ul>';
+  if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i></li>`; }).join('')+'</ul>';
   if(x.text) h+=`<div class="tx">${esc(x.text)}</div>`;
   if(x.kind==='close'){ const F=flagsFor(x), bad=F.filter(f=>f.bad); if(bad.length) h+=bad.map(f=>`<div class="fl">⚠ ${esc(f.txt)}</div>`).join(''); else if(F.length) h+=`<div class="fl ok">✓ Matches the predicted stock</div>`; }
   return h+'</div>'; }
@@ -499,7 +560,7 @@ function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters(
   return h+'<p class="hint">Predicted stock = last night + what came − usual daily use (last 10 days). Predicted request = what this master asks for most days (last 30 days).</p></div>'; }
 function menuView(){ return `<div class="scrim" data-menu style="background:transparent;animation:none"></div><div class="menu">
   <div class="lg">${[['en','English'],['hi','हिंदी'],['ml','മലയാളം']].map(([k,n])=>`<button class="pill sm${LANG===k?' on':''}" data-lang="${k}">${n}</button>`).join('')}</div>
-  <button data-go="home">👥 Switch person</button><button data-go="sup">📋 Supervisor</button><button data-go="own">👑 Owner</button><button data-go="hist">💬 Kitchen history</button>
+  <button data-go="home">👥 Switch person</button><button data-go="sup">📋 Supervisor</button><button data-go="own">👑 Owner</button><button data-go="store">🏪 Store</button><button data-go="hist">💬 Kitchen history</button>
   <button data-tog="wa">${SHAREWA?'✅':'⬜'} Offer WhatsApp post after Save</button>
   <button data-tog="tg">${SHARETG?'✅':'⬜'} Offer Telegram post after a request</button>
   <button data-tog="seed">${SHOWSEED?'✅':'⬜'} Use old WhatsApp history</button>
@@ -519,20 +580,20 @@ function openSheet(m,kind){ const U=usual(m,kind), base=listOf(m,kind); const ke
 function autoQ(x,u){ return u==='kg'||u==='L'?Math.round(x*10)/10:Math.round(x); }
 function saveDraft(){ if(!SH) return; const r={}; Object.entries(SH.rows).forEach(([k,v])=>{ r[k]={on:v.on,q:v.q,w:v.w,auto:v.auto}; }); P.set('draft-'+SH.m+'-'+SH.kind,{day:bizDay(),rows:r,note:SH.note}); }
 function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCase();
-  let keys=Object.keys(rows); if(f){ keys=allItems().map(i=>i.k).filter(k=>item(k).n.toLowerCase().includes(f)||k.includes(f)); keys.forEach(k=>{ if(!rows[k]) rows[k]={on:false,q:null}; }); }
+  let keys=Object.keys(rows); if(f){ keys=allItems().map(i=>i.k).filter(k=>item(k).n.toLowerCase().includes(f)||k.includes(f)||iname(k).toLowerCase().includes(f)); keys.forEach(k=>{ if(!rows[k]) rows[k]={on:false,q:null}; }); }
   const score=k=>(rows[k].on?1000:0)+((U.items[k]||{}).share||0)*100;
   keys.sort((a,b)=>score(b)-score(a)||item(a).n.localeCompare(item(b).n)); SH.order=keys; if(SH.open===undefined) SH.open=keys.find(k=>rows[k].on&&rows[k].q==null)||null;
   return keys.map(k=>{ const r=rows[k], i=item(k), u=U.items[k]; let sub=[];
-    if(u&&kind!=='close') sub.push((u.share>=.5?'⭐ ':'')+ui('usual','usual')+' '+fmtQ(u.mode,i.u)+' · '+u.times+'×');
-    if(kind==='need'||kind==='recv'){ const lc=lastClose(m,k,bizDay())||masters().map(x=>lastClose(x.id,k,bizDay())).find(Boolean); if(lc&&lc.day>=dayAdd(bizDay(),-1)) sub.push(`<span class="lo">${esc(ui('left','left'))} ${esc(fmtQ(lc.q,i.u))}</span>`); }
-    if(kind==='close'&&r.e) sub.push(r.auto?'🤖 auto: '+esc(r.e.how):'app says ≈'+fmtQ(r.e.exp,i.u));
+    if(u&&kind!=='close') sub.push((u.share>=.5?'⭐ ':'')+t('usual')+' '+fmtQ(u.mode,i.u)+' · '+u.times+'×');
+    if(kind==='need'||kind==='recv'){ const lc=lastClose(m,k,bizDay())||masters().map(x=>lastClose(x.id,k,bizDay())).find(Boolean); if(lc&&lc.day>=dayAdd(bizDay(),-1)) sub.push(`<span class="lo">${esc(t('left'))} ${esc(fmtQ(lc.q,i.u))}</span>`); }
+    if(kind==='close'&&r.e) sub.push(r.auto?'🤖 '+esc(LANG==='en'?r.e.how:t('auto')+' ≈'+fmtQ(r.e.exp,i.u)):'≈'+fmtQ(r.e.exp,i.u));
     const chips=CHIPS[i.u]||CHIPS.pcs; let ch='';
     if(r.on&&SH.open===k){ ch='<div class="chips">';
       if(kind==='close'&&r.e) ch+=`<button class="ex${r.q===r.e.exp?' on':''}" data-q="${k}|${r.e.exp}">≈${esc(chipLbl(r.e.exp,i.u))}</button><button data-q="${k}|0"${r.q===0?' class="on"':''}>0</button>`;
       ch+=chips.map(q=>`<button data-q="${k}|${q}"${r.q===q?' class="on"':''}>${esc(chipLbl(q,i.u))}</button>`).join('');
       ch+=`${r.edit?`<input id="qe-${esc(k)}" type="number" inputmode="decimal" step="any" placeholder="${esc(i.u)}" value="${r.q==null?'':(i.u==='kg'?r.q:r.q)}" data-qe="${esc(k)}">`:`<button data-edit="${k}">✎</button>`}</div>`;
       if(kind==='recv'&&i.u!=='kg') ch+=`<div class="wt">⚖ weight <input type="number" inputmode="decimal" step="any" placeholder="kg" value="${r.w==null?'':r.w}" data-w="${esc(k)}"> kg (optional)</div>`; }
-    return `<div class="it${r.on?' on':''}"><div class="ck" data-tick="${esc(k)}">${r.on?'✓':''}</div><div class="nm" data-tick="${esc(k)}"><b>${esc(i.n)}</b>${sub.length?'<small>'+sub.join(' · ')+'</small>':''}</div>${r.on?`<div class="stp"><button data-step="${k}|-1" aria-label="Less">−</button><b class="${r.q==null?'no':''}" data-open="${esc(k)}">${r.q==null?'qty':esc(fmtQ(r.q,i.u))}${r.auto?'<em class="au">auto</em>':''}</b><button data-step="${k}|1" aria-label="More">+</button></div>`:'<div></div>'}${ch}</div>`; }).join('');
+    return `<div class="it${r.on?' on':''}"><div class="ck" data-tick="${esc(k)}">${r.on?'✓':''}</div><div class="nm" data-tick="${esc(k)}"><b>${esc(iname(k))}</b>${LANG!=='en'&&ITR[k]?'<small>'+esc(i.n)+'</small>':''}${sub.length?'<small>'+sub.join(' · ')+'</small>':''}</div>${r.on?`<div class="stp"><button data-step="${k}|-1" aria-label="Less">−</button><b class="${r.q==null?'no':''}" data-open="${esc(k)}">${r.q==null?'—':esc(fmtQ(r.q,i.u))}${r.auto?'<em class="au">'+esc(t('auto'))+'</em>':''}</b><button data-step="${k}|1" aria-label="More">+</button></div>`:'<div></div>'}${ch}</div>`; }).join('');
 }
 function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$('scrim'); if(s) s.remove(); return; }
   const {m,kind}=SH, mm=M(m); const on=Object.entries(SH.rows).filter(([k,r])=>r.on);
@@ -540,16 +601,17 @@ function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$(
   if(!el){ document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="scrim"></div><div class="sheet" id="sheet"></div>'); el=$('sheet'); $('scrim').onclick=closeSheet; } el.className='sheet '+(KC[kind]||'');
   const keepF=document.activeElement&&document.activeElement.id; const its=el.querySelector('.its'), sc=its?its.scrollTop:0;
   const U=SH.U; const nUs=on.length;
-  let h=`<div class="grab"></div><div class="sh"><div class="ki">${KINDS[kind].ic}</div><h2>${esc(KINDS[kind].en)}${KINDS[kind][LANG]&&LANG!=='en'?' · '+esc(KINDS[kind][LANG]):''}<small>${esc(mm.n)} · ${kind==='need'?'for tomorrow, '+esc(dayName(dayAdd(bizDay(),1))):esc(dayTalk(bizDay()))}</small></h2><button class="ib" data-close aria-label="Close">✕</button></div>`;
+  let h=`<div class="grab"></div><div class="sh"><div class="ki">${KINDS[kind].ic}</div><h2>${esc(m==='store'?t({recv:'s_recv',issue:'s_issue',scount:'s_count'}[kind]||'x'):lbl(kind))}<small>${esc(mm.n)} · ${kind==='need'?esc(t('forTomorrow'))+', '+esc(dayName(dayAdd(bizDay(),1))):esc(dayTalk(bizDay()))}</small></h2><button class="ib" data-close aria-label="Close">✕</button></div>`;
   if(SH.adding) h+=addForm(); else {
-  h+=`<div class="tools"><input class="find" id="find" placeholder="🔍 Find or add item" value="${esc(SH.find)}">${U.last?'<button class="pill" data-same>↺ Same as last</button>':''}<button class="pill" data-clear>Clear</button></div>`;
-  h+=`<div class="sug">${kind==='close'?'🤖 Filled in for you: last night + what came − usual use − wastage. Change only what is different, then Save.':U.n?`✨ ${nUs} usual item${nUs===1?'':'s'} ticked (from your last ${U.n} ${KINDS[kind].sh.toLowerCase()} messages). Tap a quantity to change it.`:kind==='waste'?'Tick what was thrown away and pick why.':'Tick what you need. Next time your usual items are ticked for you.'}</div>`;
-  if(kind==='waste') h+=`<div class="tools">${['Spoiled','Excess / left over','Burnt','Returned by guest'].map(w=>`<button class="pill${SH.why===w?' on':''}" data-why="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
-  h+=`<div class="its">${sheetRows()}${SH.find.trim()&&!allItems().some(i=>i.n.toLowerCase()===SH.find.trim().toLowerCase())?`<div class="addit" data-add>＋ Add “${esc(SH.find.trim())}” as a new item</div>`:`<div class="addit" data-add>＋ ${esc(ui('add','Add new item'))}</div>`}
-    <textarea class="note" id="note" rows="2" placeholder="Note (optional)">${esc(SH.note)}</textarea>
+  h+=`<div class="tools"><input class="find" id="find" placeholder="${esc(t('find'))}" value="${esc(SH.find)}">${U.last?'<button class="pill" data-same>'+esc(t('same'))+'</button>':''}<button class="pill" data-clear>${esc(t('clear'))}</button></div>`;
+  if(kind==='issue') h+=`<div class="tools"><b style="font-size:14px">${esc(t('to'))}:</b>${masters().map(x=>`<button class="pill sm${SH.to===x.id?' on':''}" data-to="${esc(x.id)}">${esc(x.emo+' '+x.n.split(' ')[0])}</button>`).join('')}</div>`;
+  h+=`<div class="sug">${esc(kind==='issue'&&!SH.to?t('pickto'):kind==='close'||kind==='scount'?t('sug_close'):kind==='waste'?t('sug_waste'):U.n||on.length?t('sug_usual'):t('sug_new'))}</div>`;
+  if(kind==='waste') h+=`<div class="tools">${[['Spoiled','w1'],['Excess / left over','w2'],['Burnt','w3'],['Returned by guest','w4']].map(([w,key])=>`<button class="pill${SH.why===w?' on':''}" data-why="${esc(w)}">${esc(t(key))}</button>`).join('')}</div>`;
+  h+=`<div class="its">${sheetRows()}${SH.find.trim()&&!allItems().some(i=>i.n.toLowerCase()===SH.find.trim().toLowerCase())?`<div class="addit" data-add>＋ Add “${esc(SH.find.trim())}” as a new item</div>`:`<div class="addit" data-add>${esc(t('add'))}</div>`}
+    <textarea class="note" id="note" rows="2" placeholder="${esc(t('note'))}">${esc(SH.note)}</textarea>
     ${SH.photos.length?'<div class="pend" style="padding:8px 0">'+SH.photos.map((p,i)=>`<div class="pt"><img src="${p.d}"><button class="x" data-unph="${i}">✕</button></div>`).join('')+'</div>':''}</div>`;
   const needPh=kind==='recv'&&!SH.photos.length;
-  h+=`<div class="sfoot"><button class="ph${needPh?' need':''}" data-shph>📷 ${SH.photos.length||''}${needPh?' Photo':''}</button><button class="go" data-go-send ${ready.length?'':'disabled'}>${esc(ui('send','Save'))} ✓ ${ready.length} item${ready.length===1?'':'s'}${miss?` <small style="opacity:.85">(${miss} need qty)</small>`:''}</button></div>`; }
+  h+=`<div class="sfoot"><button class="ph${needPh?' need':''}" data-shph>📷 ${SH.photos.length||''}${needPh?' Photo':''}</button><button class="go" data-go-send ${ready.length?'':'disabled'}>${esc(t('save'))} ✓ ${ready.length} ${esc(t('items'))}${miss?` <small style="opacity:.85">(${miss} ${esc(t('needqty'))})</small>`:''}</button></div>`; }
   el.innerHTML=h; const i2=el.querySelector('.its'); if(i2) i2.scrollTop=sc;
   if(keepF&&$(keepF)){ const x=$(keepF); x.focus(); try{ const v=x.value; x.value=''; x.value=v; }catch(e){} }
   wireSheet(el); saveDraft(); }
@@ -582,15 +644,16 @@ function wireSheet(el){
   el.querySelectorAll('[data-unph]').forEach(b=>b.onclick=()=>{ SH.photos.splice(+b.dataset.unph,1); drawSheet(); });
   el.querySelectorAll('[data-shph]').forEach(b=>b.onclick=()=>pickPhoto('sheet',true));
   el.querySelectorAll('[data-go-send]').forEach(b=>b.onclick=sendSheet);
+  el.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>openStoreSheet('issue',b.dataset.to));
 }
 async function addItem(){ const n=$('anm').value.trim(); if(!n){ toast('Type the item name'); return; } const u=SH.au||'kg', c=$('acat').value; let k=slug(n); if(ITEM0[k]&&ITEM0[k][0].toLowerCase()!==n.toLowerCase()) k=k+'-2';
   const m=SH.m, lists={}; ['need','recv','close'].forEach(kd=>{ const L=listOf(m,kd); lists[kd]=L.includes(k)?L:L.concat(k); });
   try{ await DB.mergeCfg({items:{[k]:{n,u,c,by:M(m).n,at:Date.now()}},lists:{[m]:lists}}); }catch(e){ toast('Could not save the item'); return; }
   SH.adding=false; SH.find=''; SH.rows[k]={on:true,q:SH.kind==='close'?null:(CHIPS[u]||[1])[u==='kg'?2:0]}; toast('Added: '+n); setTimeout(drawSheet,50); }
 function sendSheet(){ const {m,kind}=SH; const lines=Object.entries(SH.rows).filter(([k,r])=>r.on&&r.q!=null&&r.q!=='').map(([k,r])=>{ const i=item(k); const o={k,n:i.n,q:+r.q,u:i.u}; if(r.w) o.w=+r.w; if(kind==='close'&&r.auto) o.auto=true; return o; });
-  if(!lines.length){ toast('Pick a quantity'); return; }
+  if(!lines.length){ toast('Pick a quantity'); return; } if(kind==='issue'&&!SH.to){ toast(t('pickto')); return; }
   const text=[SH.why,SH.note.trim()].filter(Boolean).join(' — ');
-  const x={id:newId(m,kind),m,kind,lines,text}; const ph=SH.photos.slice();
+  const x={id:newId(m,kind),m,kind,lines,text}; if(SH.to) x.to=SH.to; const ph=SH.photos.slice();
   P.set('draft-'+m+'-'+kind,null); SH=null; drawSheet(); send(x,ph); }
 
 /* ================== supervisor ================== */
@@ -665,11 +728,12 @@ function supTeam(){ let h=''; const ed=VIEW.em;
   return h; }
 
 /* ================== wiring ================== */
-function go(to){ location.hash=to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
+function go(to){ location.hash=to==='store'?'#/st':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
 function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); });
   if(h.startsWith('#/c/')){ location.hash='#/m/'+h.slice(4); return; }
-  if(h.startsWith('#/m/')) VIEW={v:'m',id:decodeURIComponent(h.slice(4))}; else if(h.startsWith('#/s')) VIEW={v:'sup'}; else if(h.startsWith('#/o')) VIEW={v:'own'}; else if(h.startsWith('#/h')||h==='#/g') VIEW={v:'hist'}; else VIEW={v:'home'};
-  if(VIEW.v==='m'||VIEW.v==='sup'||VIEW.v==='own') P.set('role',h);
+  if(h.startsWith('#/m/')) VIEW={v:'m',id:decodeURIComponent(h.slice(4))}; else if(h.startsWith('#/st')) VIEW={v:'store'}; else if(h.startsWith('#/s')) VIEW={v:'sup'}; else if(h.startsWith('#/o')) VIEW={v:'own'}; else if(h.startsWith('#/h')||h==='#/g') VIEW={v:'hist'}; else VIEW={v:'home'};
+  if(VIEW.v==='m'||VIEW.v==='sup'||VIEW.v==='own'||VIEW.v==='store') P.set('role',h);
+  LANG=VIEW.v==='m'?langOf(VIEW.id):VIEW.v==='store'?langOf('store'):VIEW.v==='home'?P.get('lang-home','en'):P.get('lang-office','en');
   if((VIEW.v==='sup'||VIEW.v==='own')&&DB){ DB.orders(SUPDAY||bizDay(),o=>{ ORD=o; if(VIEW.v==='sup') draw(); }); }
   draw(); window.scrollTo(0,0); }
 window.addEventListener('hashchange',route);
@@ -677,7 +741,8 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   A.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>go('home'));
   A.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{ MENU=!MENU; draw(); });
-  A.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ LANG=b.dataset.lang; P.set('lang',LANG); MENU=false; draw(); });
+  A.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ LANG=b.dataset.lang; const who=b.dataset.lfor||(VIEW.v==='m'?VIEW.id:VIEW.v==='store'?'store':VIEW.v==='home'?'home':'office'); P.set('lang-'+who,LANG); MENU=false; draw(); });
+  A.querySelectorAll('[data-sact]').forEach(b=>b.onclick=()=>openStoreSheet(b.dataset.sact,null));
   A.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{ if(b.dataset.tog==='wa'){ SHAREWA=!SHAREWA; P.set('wa',SHAREWA); } else if(b.dataset.tog==='tg'){ SHARETG=!SHARETG; P.set('tg',SHARETG); } else { SHOWSEED=!SHOWSEED; P.set('seed',SHOWSEED); bump(); } draw(); });
   A.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{ location.href=location.pathname+'?demo'+location.hash; });
   A.querySelectorAll('[data-real]').forEach(b=>b.onclick=()=>{ location.href=location.pathname+location.hash; });
