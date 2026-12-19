@@ -85,7 +85,7 @@ button{font:inherit;color:inherit}
 .it .nm small .lo{color:var(--warn);font-weight:700}
 .it .qv{font-weight:700;font-size:16px;min-width:64px;text-align:right;cursor:pointer}.it .qv.no{color:var(--mut);font-weight:500}
 .it .chips{grid-column:2/-1;display:flex;gap:5px;flex-wrap:wrap}
-.it .chips button{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:7px 10px;font-size:14px;font-weight:600;min-width:42px;cursor:pointer}
+.it .chips button{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 9px;font-size:14px;font-weight:600;min-width:40px;cursor:pointer}
 .it .chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .it .chips button.ex{border-color:var(--acc);color:var(--acc)}
 .it .chips input{width:76px;border:1px solid var(--acc);border-radius:14px;padding:6px 8px;font:inherit;font-size:15px;background:var(--bg);color:var(--ink)}
@@ -193,7 +193,7 @@ const VEND0={
 };
 const CATS=['Vegetables','Fruit','Meat','Fish','Dairy & eggs','Grocery','Spices','Oil & ghee','Rice & flour','Other'];
 const UNITS=['kg','pcs','pkt','L','portion','box'];
-const CHIPS={kg:[.2,.5,1,2,3,5],pcs:[1,2,3,5,10,20,30],pkt:[1,2,5,10],L:[1,2,5,10],portion:[1,2,4,8],box:[1,2,5]};
+const CHIPS={kg:[.2,.5,1,2,5],pcs:[1,2,3,5,10,30],pkt:[1,2,5],L:[1,2,5,10],portion:[1,2,4,8],box:[1,2,5]};
 const STEP={kg:.5,pcs:1,pkt:1,L:1,portion:1,box:1};
 const CONV={chicken:[['chicken-birds',1.1]]};   /* received birds count toward Chicken kg (1.1 kg a bird - owner app's weight) */
 
@@ -383,34 +383,34 @@ function openSheet(m,kind){ const U=usual(m,kind), base=listOf(m,kind); const ke
     rows[k]={on,q}; });
   if(kind==='close') keys.forEach(k=>{ rows[k].on=!!(U.items[k])||base.includes(k); });
   if(draft&&draft.day===bizDay()) Object.entries(draft.rows||{}).forEach(([k,v])=>{ rows[k]=Object.assign(rows[k]||{},v); });
-  SH={m,kind,rows,U,photos:[],note:draft&&draft.day===bizDay()?draft.note||'':'',find:'',adding:false,why:''}; drawSheet(); }
+  SH={m,kind,rows,U,open:kind==='close'?undefined:null,photos:[],note:draft&&draft.day===bizDay()?draft.note||'':'',find:'',adding:false,why:''}; drawSheet(); }
 function saveDraft(){ if(!SH) return; const r={}; Object.entries(SH.rows).forEach(([k,v])=>{ r[k]={on:v.on,q:v.q,w:v.w}; }); P.set('draft-'+SH.m+'-'+SH.kind,{day:bizDay(),rows:r,note:SH.note}); }
 function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCase();
   let keys=Object.keys(rows); if(f){ keys=allItems().map(i=>i.k).filter(k=>item(k).n.toLowerCase().includes(f)||k.includes(f)); keys.forEach(k=>{ if(!rows[k]) rows[k]={on:false,q:null}; }); }
   const score=k=>(rows[k].on?1000:0)+((U.items[k]||{}).share||0)*100;
-  keys.sort((a,b)=>score(b)-score(a)||item(a).n.localeCompare(item(b).n));
+  keys.sort((a,b)=>score(b)-score(a)||item(a).n.localeCompare(item(b).n)); SH.order=keys; if(SH.open===undefined) SH.open=keys.find(k=>rows[k].on&&rows[k].q==null)||null;
   return keys.map(k=>{ const r=rows[k], i=item(k), u=U.items[k]; let sub=[];
     if(u) sub.push((u.share>=.5?'⭐ ':'')+ui('usual','usual')+' '+fmtQ(u.mode,i.u)+' · '+u.times+'×');
     if(kind==='need'||kind==='recv'){ const lc=lastClose(m,k,bizDay())||masters().map(x=>lastClose(x.id,k,bizDay())).find(Boolean); if(lc&&lc.day>=dayAdd(bizDay(),-1)) sub.push(`<span class="lo">${esc(ui('left','left'))} ${esc(fmtQ(lc.q,i.u))}</span>`); }
     if(kind==='close'&&r.e) sub.push('expected ≈'+fmtQ(r.e.exp,i.u)+' · last '+fmtQ(r.e.prevQ,i.u));
     const chips=CHIPS[i.u]||CHIPS.pcs; let ch='';
-    if(r.on){ ch='<div class="chips">';
+    if(r.on&&SH.open===k){ ch='<div class="chips">';
       if(kind==='close'&&r.e) ch+=`<button class="ex${r.q===r.e.exp?' on':''}" data-q="${k}|${r.e.exp}">≈${esc(chipLbl(r.e.exp,i.u))}</button><button data-q="${k}|0"${r.q===0?' class="on"':''}>0</button>`;
       ch+=chips.map(q=>`<button data-q="${k}|${q}"${r.q===q?' class="on"':''}>${esc(chipLbl(q,i.u))}</button>`).join('');
       ch+=`<button data-step="${k}|-1">−</button><button data-step="${k}|1">+</button>${r.edit?`<input id="qe-${esc(k)}" type="number" inputmode="decimal" step="any" placeholder="${esc(i.u)}" value="${r.q==null?'':(i.u==='kg'?r.q:r.q)}" data-qe="${esc(k)}">`:`<button data-edit="${k}">✎</button>`}</div>`;
       if(kind==='recv'&&i.u!=='kg') ch+=`<div class="wt">⚖ weight <input type="number" inputmode="decimal" step="any" placeholder="kg" value="${r.w==null?'':r.w}" data-w="${esc(k)}"> kg (optional)</div>`; }
-    return `<div class="it${r.on?' on':''}"><div class="ck" data-tick="${esc(k)}">${r.on?'✓':''}</div><div class="nm" data-tick="${esc(k)}"><b>${esc(i.n)}</b>${sub.length?'<small>'+sub.join(' · ')+'</small>':''}</div><div class="qv${r.q==null?' no':''}" data-tick="${esc(k)}">${r.on?(r.q==null?'tap qty':esc(fmtQ(r.q,i.u))):''}</div>${ch}</div>`; }).join('');
+    return `<div class="it${r.on?' on':''}"><div class="ck" data-tick="${esc(k)}">${r.on?'✓':''}</div><div class="nm" data-tick="${esc(k)}"><b>${esc(i.n)}</b>${sub.length?'<small>'+sub.join(' · ')+'</small>':''}</div><div class="qv${r.q==null?' no':''}" data-open="${esc(k)}">${r.on?(r.q==null?'tap qty ▾':esc(fmtQ(r.q,i.u))+(SH.open===k?'':' ▾')):''}</div>${ch}</div>`; }).join('');
 }
 function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$('scrim'); if(s) s.remove(); return; }
   const {m,kind}=SH, mm=M(m); const on=Object.entries(SH.rows).filter(([k,r])=>r.on);
   const ready=on.filter(([k,r])=>r.q!=null&&r.q!==''), miss=on.length-ready.length;
   if(!el){ document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="scrim"></div><div class="sheet" id="sheet"></div>'); el=$('sheet'); $('scrim').onclick=closeSheet; }
   const keepF=document.activeElement&&document.activeElement.id; const its=el.querySelector('.its'), sc=its?its.scrollTop:0;
-  const U=SH.U; const nUs=Object.values(U.items).filter(u=>u.share>=.5).length;
+  const U=SH.U; const nUs=on.length;
   let h=`<div class="grab"></div><div class="sh"><h2>${KINDS[kind].ic} ${esc(KINDS[kind].en)}${KINDS[kind][LANG]&&LANG!=='en'?' · '+esc(KINDS[kind][LANG]):''}<small>${esc(mm.n)} · ${kind==='need'?'for '+esc(dayName(dayAdd(bizDay(),1))):esc(dayTalk(bizDay()))}</small></h2><button class="ib" data-close>✕</button></div>`;
   if(SH.adding) h+=addForm(); else {
   h+=`<div class="tools"><input class="find" id="find" placeholder="🔍 Find or add item" value="${esc(SH.find)}">${U.last?'<button class="pill" data-same>↺ Same as last</button>':''}<button class="pill" data-clear>Clear</button></div>`;
-  h+=`<div class="sug">${kind==='close'?'✨ Expected numbers come from yesterday + what came − usual use. Tap ≈ if it matches.':U.n?`✨ ${nUs} usual items ticked from your last ${U.n} ${KINDS[kind].sh.toLowerCase()} messages`:'Tick what you need. Next time your usual items are ticked for you.'}</div>`;
+  h+=`<div class="sug">${kind==='close'?'✨ Expected numbers come from yesterday + what came − usual use. Tap ≈ if it matches.':U.n?`✨ ${nUs} usual item${nUs===1?'':'s'} ticked (from your last ${U.n} ${KINDS[kind].sh.toLowerCase()} messages). Tap a quantity to change it.`:'Tick what you need. Next time your usual items are ticked for you.'}</div>`;
   if(kind==='waste') h+=`<div class="tools">${['Spoiled','Excess / left over','Burnt','Returned by guest'].map(w=>`<button class="pill${SH.why===w?' on':''}" data-why="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
   h+=`<div class="its">${sheetRows()}${SH.find.trim()&&!allItems().some(i=>i.n.toLowerCase()===SH.find.trim().toLowerCase())?`<div class="addit" data-add>＋ Add “${esc(SH.find.trim())}” as a new item</div>`:`<div class="addit" data-add>＋ ${esc(ui('add','Add new item'))}</div>`}
     <textarea class="note" id="note" rows="2" placeholder="Note (optional)">${esc(SH.note)}</textarea>
@@ -430,8 +430,9 @@ function addForm(){ const nm=SH.find.trim(); const gc=window.StockRead?StockRead
 function closeSheet(){ SH=null; drawSheet(); draw(); }
 function wireSheet(el){
   el.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);
-  el.querySelectorAll('[data-tick]').forEach(b=>b.onclick=()=>{ const k=b.dataset.tick, r=SH.rows[k]; r.on=!r.on; if(r.on&&r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=u?u.mode:null; } drawSheet(); });
-  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const [k,q]=b.dataset.q.split('|'); SH.rows[k].q=+q; SH.rows[k].edit=false; drawSheet(); });
+  el.querySelectorAll('[data-tick]').forEach(b=>b.onclick=()=>{ const k=b.dataset.tick, r=SH.rows[k]; r.on=!r.on; if(r.on){ SH.open=k; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=u?u.mode:null; } } else if(SH.open===k) SH.open=null; drawSheet(); });
+  el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ const k=b.dataset.open, r=SH.rows[k]; if(!r.on){ r.on=true; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=u?u.mode:null; } } SH.open=SH.open===k?null:k; drawSheet(); });
+  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const [k,q]=b.dataset.q.split('|'); SH.rows[k].q=+q; SH.rows[k].edit=false; const nx=(SH.order||Object.keys(SH.rows)).find(x=>x!==k&&SH.rows[x].on&&SH.rows[x].q==null); SH.open=nx||null; drawSheet(); });
   el.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{ const [k,s]=b.dataset.step.split('|'); const r=SH.rows[k], u=item(k).u; const st=u==='kg'&&(r.q||0)<1?.1:(STEP[u]||1); r.q=Math.max(0,r1((r.q||0)+st*s)); drawSheet(); });
   el.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{ SH.rows[b.dataset.edit].edit=true; drawSheet(); const i=$('qe-'+b.dataset.edit); if(i) i.focus(); });
   el.querySelectorAll('[data-qe]').forEach(i=>{ i.oninput=()=>{ const v=i.value.trim(); SH.rows[i.dataset.qe].q=v===''?null:+v; saveDraft(); const r=Object.values(SH.rows).filter(r=>r.on&&r.q!=null).length; const g=el.querySelector('.go'); if(g){ g.disabled=!r; } }; i.onblur=()=>{ SH.rows[i.dataset.qe].edit=false; setTimeout(()=>{ if(SH&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.qe)) drawSheet(); },120); }; i.onkeydown=e=>{ if(e.key==='Enter') i.blur(); }; });
@@ -578,7 +579,7 @@ let PHL=false;
 async function loadPhotos(){ if(PHL||!DB) return; PHL=true; try{ for(const el of document.querySelectorAll('.pp[data-ph]')){ const d=await DB.photo(el.dataset.ph); if(d&&el.isConnected){ const im=document.createElement('img'); im.src=d; im.dataset.ph=el.dataset.ph; im.onclick=el.onclick; el.replaceWith(im); } } }finally{ PHL=false; } }
 
 /* ================== start ================== */
-(async function(){ if(!P.get('dev','')) P.set('dev',Math.random().toString(36).slice(2,10));
+(async function(){ if(!P.get('dev','')){ P.set('dev',Math.random().toString(36).slice(2,10)); const now=Date.now(), sn={group:now}; MASTER0.forEach(m=>sn[m.id]=now); P.set('seen',sn); }
   try{ DB=DEMO?demoDB():await fireDB(); }catch(e){ $('app').innerHTML=`<div class="empty">Could not reach the Hayat database (${esc(e.message||e)}).<br><br><a href="?demo">Open in demo mode</a></div>`; return; }
   let ready=0; const kick=()=>{ if(++ready===2) route(); };
   let t=null; const later=()=>{ clearTimeout(t); t=setTimeout(()=>{ if(SH) drawSheet(); else if(!($('tx')&&document.activeElement===$('tx'))&&!document.querySelector('#ifind:focus')) draw(); },60); };
