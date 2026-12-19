@@ -2326,3 +2326,4 @@ Majid, 17 Dec (the APK three of the six).
 - tgFeed (cloudflare/traffic/worker.js) posts every new kitchen.html Request (kchat_msgs kind need) to the Telegram chat. Cursor settings/tg_feed.kitAt, silent baseline on first run. Off: settings/telegram.kinds.kitchen=false.
 - In-app Telegram buttons removed (backend posts). Deploy: DEPLOY-TELEGRAM.bat.
 - v547: Switch person clears hk-role/hk-me and always redraws home; back arrow returns to the saved person; no Owner row, no other-apps link; masters/store menu = language, switch, history only. Owner opens #/o from his own link.
+- v548: full item list per station (LIST0) ordered most used / most sold first; sheet sorts ticked, then usual share, then that order. New items: sauces, spices, oil, cheese, egg, fruit, charcoal, foil etc. with Hindi/Malayalam names.
