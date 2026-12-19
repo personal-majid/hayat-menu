@@ -471,6 +471,9 @@ def read_balances(src, m: Masters, day: str, start_hour: int) -> dict:
     return bal
 
 
+DRAFT_DIAG = {}
+
+
 def read_drafts(src, m: Masters) -> dict:
     """A purchase still on the entry screen - typed, not yet saved with a
     supplier and due date. VMENU parks it in temp tables; we show it at once."""
@@ -486,12 +489,52 @@ def read_drafts(src, m: Masters) -> dict:
                                                                      "donetime": h.get("LastUpdated") or h.get("date"), "bill_no": h.get("bill_no"),
                                                                      "Bill_total": h.get("bill_amount") or h.get("net_amount"), "remarks": h.get("description"), "duedate": h.get("duedate")})
     lines = {}
+    DRAFT_DIAG.clear()
+    # v536: what each scratch table holds right now (rows + column names) - goes up as draftDiag, so a screen that
+    # parks its typed lines somewhere new can be seen from the owner side without anyone at the shop PC.
+    for t in ("temp_purchase", "temp_inv_purchase_item_parent", "temp_inv_purchase_item_details", "temp_purchase_data_parent",
+              "temp_purchase_data_child", "temp_kitchen_purchase", "temp_store"):
+        if not src.has(t):
+            continue
+        try:
+            r1 = q(f"SELECT * FROM `{t}` LIMIT 1")
+            cnt = q(f"SELECT COUNT(*) AS n FROM `{t}`")[0]["n"]
+            DRAFT_DIAG[t] = {"rows": int(cnt or 0), "cols": sorted(r1[0].keys()) if r1 else []}
+        except Exception as e:
+            DRAFT_DIAG[t] = {"err": str(e)[:120]}
     if src.has("temp_purchase"):
         for l in q("SELECT * FROM temp_purchase"):
             k = str(l.get("purchaseid") or l.get("doneid") or l.get("userid") or 0)
             lines.setdefault(k, []).append({"id": l.get("itemid"), "n": (l.get("itemname") or m.pitem(l.get("itemid"))["n"]),
                                             "unit": m.units.get(str(l.get("baseunitid"))), "q": n(l.get("qty")), "cost": n(l.get("unitprice")),
                                             "total": round(n(l.get("qty")) * n(l.get("unitprice")), 2), "foc": n(l.get("foc")), "by": m.who(l.get("userid"))})
+    # v536 (Majid, 19 Dec: "from tomorrow we need the entry as it happens"): the Store and Kitchen purchase screens park
+    # their typed lines in other scratch tables that were never read - the cashier works in "Store" mode now and the
+    # "Being entered now" card stayed empty. Column names differ per screen, so take the first name that exists.
+    def pick(r, *names):
+        for nm in names:
+            if nm in r and r[nm] not in (None, ""):
+                return r[nm]
+        return None
+    for t in ("temp_purchase_data_child", "temp_kitchen_purchase", "temp_store"):
+        if not src.has(t):
+            continue
+        try:
+            rows = q(f"SELECT * FROM `{t}` LIMIT 500")
+        except Exception as e:
+            LOG.warning("draft read %s failed: %s", t, e)
+            continue
+        for l in rows:
+            iid = pick(l, "itemid", "item_id", "itemcode", "productid", "stockid", "barcode")
+            qty = n(pick(l, "qty", "quantity", "qnty", "count"))
+            rate = n(pick(l, "unitprice", "unitcoast", "unitcost", "purchaserate", "purchase_rate", "prate", "rate", "price", "cost"))
+            tot = n(pick(l, "ptotal", "total", "amount", "netamount", "net_amount", "totalamount", "total_amount"))
+            name = pick(l, "itemname", "item_name", "name", "itemdesc", "description")
+            it = m.pitem(iid, l.get("type")) if iid is not None else {"n": name or "?", "unit": None}
+            k = f"{t}:{pick(l, 'purchaseid', 'purid', 'pur_id', 'parentid', 'parent_id', 'doneid', 'userid', 'emp_id', 'empid') or 0}"
+            lines.setdefault(k, []).append({"id": iid, "n": str(name or it.get("n") or "?"), "unit": m.units.get(str(pick(l, "baseunitid", "unitid", "unit_id"))) or it.get("unit"),
+                                            "q": qty, "cost": rate, "total": tot or round(qty * rate, 2), "foc": n(l.get("foc")),
+                                            "by": m.who(pick(l, "userid", "emp_id", "empid", "doneby")), "src": t})
     if src.has("temp_inv_purchase_item_details"):
         for l in q("SELECT * FROM temp_inv_purchase_item_details"):
             it = m.pitem(l.get("itemid"), l.get("type"))
@@ -697,6 +740,9 @@ def run_day(cfg, src, m, day: str, db, with_open: bool) -> dict:
         doc["drafts"] = drafts
         doc["draftTotal"] = round(sum((d.get("total") or 0) for d in drafts.values()), 2)
         changedp["_drafts"] = True                                  # flag: the drafts map goes up with this tick
+    if drafts is not None and DRAFT_DIAG and DRAFT_DIAG != doc.get("draftDiag", {}):
+        doc["draftDiag"] = dict(DRAFT_DIAG)
+        changedp["_drafts"] = True
     for key, r in purchases.items():
         old = havep.get(key)
         if old and old.get("ver") == r["ver"]:
@@ -777,6 +823,8 @@ def run_day(cfg, src, m, day: str, db, with_open: bool) -> dict:
         if changedp.pop("_drafts", None):
             paths["drafts"] = doc.get("drafts", {})
             paths["draftTotal"] = doc.get("draftTotal", 0)
+            if doc.get("draftDiag"):
+                paths["draftDiag"] = doc.get("draftDiag")
         for coll, items in (("records", changed), ("purchases", changedp), ("payments", changedt)):
             for key, r in items.items():
                 paths[f"{coll}.{key}"] = r

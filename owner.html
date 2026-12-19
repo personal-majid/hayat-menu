@@ -1002,7 +1002,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v535';
+const BOARD='v559';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5151,7 +5151,7 @@ function purchaseSheet(key){
 }
 function drafts(){
   const D=Object.values((DOC&&DOC.drafts)||{}); if(!D.length) return '';
-  return `<div class="card wide" style="border-color:var(--s3)"><h2>Being entered now <span class="n">on the VMENU purchase screen · not saved yet · ${rs(DOC.draftTotal||0)}</span></h2><table><tr><th>Since</th><th>Supplier</th><th>By</th><th class="r">Lines</th><th class="r">Total</th><th>Items</th></tr>${D.map(d=>`<tr class="rowlink" data-pur="${esc(d.key)}"><td>${hm(d.at)}</td><td>${esc(d.supplier||'—')}</td><td>${esc(d.by||'')}</td><td class="r">${d.lines}</td><td class="r">${rs(d.total)}</td><td>${(d.items||[]).map(i=>esc(i.n)+' '+(i.q||'')+(i.unit?' '+esc(i.unit):'')+(i.cost?' @'+rs(i.cost):'')).join(', ')}</td></tr>`).join('')}</table></div>`;
+  return `<div class="card wide" style="border-color:var(--s3)"><h2>Being entered now <span class="n">on the VMENU purchase screen · not saved yet · ${rs(DOC.draftTotal||0)}</span></h2><table><tr><th>Since</th><th>Supplier</th><th>By</th><th class="r">Lines</th><th class="r">Total</th><th>Items</th></tr>${D.map(d=>`<tr class="rowlink" data-pur="${esc(d.key)}"><td>${hm(d.at)}</td><td>${esc(d.supplier||'—')}</td><td>${esc(d.by||'')}</td><td class="r">${d.lines}</td><td class="r">${rs(d.total)}</td><td>${(d.items||[]).map(i=>esc(i.n)+' '+(i.q||'')+(i.unit?' '+esc(i.unit):'')+(i.cost?' @'+rs(i.cost):'')+(i.total?' = '+rs(i.total):'')).join(', ')}</td></tr>`).join('')}</table><p class="note">Updates about every 5 minutes while the cashier types; disappears once the bill is saved (then it is under Spends · day by day).</p></div>`;
 }
 /* purchases() removed in v292: supplier bills + item-wise purchases repeated the day's spend lines (Majid, Oct 2026 + 15 Oct) */
 
@@ -6617,7 +6617,9 @@ function sddRow(d){ const today=d===bizToday(), x=INDEX[d]||{};
   const pp=CASHHIST&&CASHHIST[d]?(+CASHHIST[d].expenses||0):0, cx=(SPX.by&&SPX.by[d]&&SPX.by[d].cx)||0;
   const spent=Math.max(vm,cx,pp), tol=v=>Math.max(500,v*0.03);
   let st,cls;
-  if(today&&!vm&&!cx){ st='today · usually entered at night'; cls='n'; }
+  const dft=today&&DOC?(+DOC.draftTotal||0):0;   /* v536: lines typed on the VMENU purchase screen, not saved yet */
+  if(today&&!vm&&!cx&&dft>0){ st='being entered now · '+rs(dft)+' typed, not saved yet'; cls='unp'; }
+  else if(today&&!vm&&!cx){ st='today · nothing typed in VMENU yet'; cls='n'; }
   else if(!rev&&!spent){ st='no sales, no spends'; cls='n'; }
   else if(vm&&pp&&vm>pp*1.6){ st='VMENU '+rs(vm)+' holds another day too · paper '+rs(pp); cls='unp'; }
   else if(vm&&(!pp||Math.abs(vm-pp)<=tol(pp))){ st='✓ in VMENU'+(pp?' · same as paper':''); cls='up'; }
@@ -8058,7 +8060,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='voids'?`<div class="grid">${SAFE(cxCard,'cxCard')()}${SAFE(riskCard,'riskCard')()}</div>`:
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
-     TAB==='buy'?`<div class="grid">${SAFE(sddCard,'sddCard')(DAY)}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(DAY)}${drafts()}${payments()}</div>`:
+     TAB==='buy'?`<div class="grid">${DAY===bizToday()?drafts():''}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(spMissCard,'spMissCard')(DAY.slice(0,8)+'01',DAY)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(DAY)}${payments()}</div>`:
      TAB==='patterns'?patterns():
      TAB==='lab'?SAFE(fcAccCard,'fcAccCard')()+lab():
      TAB==='similar'?`<div class="grid">${similar()}</div>`:
