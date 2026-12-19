@@ -124,6 +124,8 @@ function payTxt(p){ const party = p.party || p.from || p.to || p.vpa || '';   //
   const how = p.src === 'both' ? '' : (p.src === 'sms' ? ' \u00b7 bank SMS' : p.app ? ' \u00b7 ' + String(p.app).split('.').pop() : '');
   return p.dir === 'in' ? `\u{1F4B0} Received ${rs(p.amt)}${party ? ' \u00b7 from ' + party : ''}${via}${bal}${how}` : `\u{1F4E4} Paid ${rs(p.amt)}${party ? ' \u00b7 to ' + party : ''}${via}${bal}${how}`; }
 const kitQ = (q, u) => { q = +q || 0; if(u === 'kg' && q > 0 && q < 1) return Math.round(q * 1000) + ' g'; const n = Math.round(q * 100) / 100; return n + ' ' + (u === 'pcs' && n === 1 ? 'pc' : (u || '')); };
+export function cashTxt(x){ const r = v => v == null ? '\u2014' : rs(v), have = (+x.cash || 0) + (+x.gpay || 0), d = x.diff;
+  return `\u{1F4B5} Day close \u00b7 ${x.day || ''}${x.by ? ' \u00b7 ' + x.by : ''}\nCash ${r(x.cash)} \u00b7 GPay ${r(x.gpay)}${+x.card ? ' \u00b7 Card ' + r(x.card) : ''}${+x.banked ? ' \u00b7 Banked ' + r(x.banked) : ''}\nSales ${r(x.sales)} \u00b7 Paid out ${r(x.spend)} \u00b7 Have ${r(have)}${d == null ? '' : Math.abs(d) <= 100 ? '\n\u2705 Matches' : '\n' + (d < 0 ? 'Short ' : 'Extra ') + r(Math.abs(d))}`; }
 export function kitTxt(x){ const d = String(x.day || ''); let when = '';
   if(/^\d{8}$/.test(d)){ const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8) + 1)); when = ' \u00b7 for ' + t.toUTCString().slice(0, 11); }
   const L = (x.lines || []).map(l => '\u2022 ' + (l.n || l.k) + ' \u2014 ' + kitQ(l.q, l.u)).join('\n');
@@ -132,8 +134,8 @@ export async function tgFeed(env, fs, now){
   if(!env.TG_TOKEN) return { off: 'no token' };
   const cfg = (await fs.get('settings/telegram')) || {}; if(!cfg.chat || cfg.on === false) return { off: 'not connected' };
   const kinds = Object.assign({}, TG_KINDS0, cfg.kinds || {});
-  const kitOn = kinds.kitchen !== false;   // v546 kitchen app requests: default ON, off with settings/telegram.kinds.kitchen = false
-  if(!kinds.spend && !kinds.payin && !kinds.payout && !kinds.pc && !kinds.billpic && !kinds.missnow && !kitOn) return { off: 'all off' };
+  const kitOn = kinds.kitchen !== false, cashOn = kinds.cashclose !== false;   /* v558 cashier day close: default ON, off with kinds.cashclose = false */   // v546 kitchen app requests: default ON, off with settings/telegram.kinds.kitchen = false
+  if(!kinds.spend && !kinds.payin && !kinds.payout && !kinds.pc && !kinds.billpic && !kinds.missnow && !kitOn && !cashOn) return { off: 'all off' };
   const day = slotOf(now).day, nowMs = now.getTime();
   const st = (await fs.get('settings/tg_feed')) || {}; const ev = []; const pics = []; let dirty = false;
   /* cashier spends (cash_exp/{business day}.lines) */
@@ -171,6 +173,12 @@ export async function tgFeed(env, fs, now){
     else { const L = await fs.query('kchat_msgs', 'at', st.kitAt || nowMs, ['at', 'kind', 'm', 'mn', 'mr', 'lines', 'text', 'day', 'edited']);
       for(const x of L){ if(+x.at > (st.kitAt || 0)){ st.kitAt = +x.at; dirty = true; } if(x.kind === 'need' && (x.lines || []).length) ev.push(kitTxt(x)); } }
   }catch(e){ st.kitErr = String(e.message || e).slice(0, 80); dirty = true; } }
+  /* v558: CASHIER DAY CLOSE (cash.html -> cashbook/{day}). Each save of the day close goes to the chat. Silent baseline. */
+  if(cashOn){ try{
+    if(!st.cashInit){ st.cashAt = nowMs; st.cashInit = 1; dirty = true; }
+    else { const L = await fs.query('cashbook', 'at', st.cashAt || nowMs, ['at', 'day', 'cash', 'gpay', 'card', 'banked', 'sales', 'spend', 'diff', 'by']);
+      for(const x of L){ if(+x.at > (st.cashAt || 0)){ st.cashAt = +x.at; dirty = true; } if(x.cash != null) ev.push(cashTxt(x)); } }
+  }catch(e){ st.cashErr = String(e.message || e).slice(0, 80); dirty = true; } }
   /* v498: shop PC watchdog (vm_meta/health) — one alert per incident so Majid can watch the shop PC from away.
      Silence is held back during the shut hours (01:00-10:30 IST), when the PC may be off on purpose. */
   if(kinds.pc){ try{
