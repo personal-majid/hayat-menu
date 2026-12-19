@@ -499,7 +499,7 @@ const TX={
  w_what:['What was thrown?','क्या फेंका?','എന്താണ് കളഞ്ഞത്?'], w_other:['Other item','दूसरा आइटम','മറ്റ് ഐറ്റം'], w_pick:['Pick the item','आइटम चुनें','ഐറ്റം തിരഞ്ഞെടുക്കുക'],
  w_howmuch:['How much?','कितना?','എത്ര?'], w_why:['Why?','क्यों?','എന്തുകൊണ്ട്?'], w_addline:['Add, then the next food','जोड़ें, फिर अगला','ചേർക്കുക, അടുത്തത്'], w_list:['In this entry','इस एंट्री में','ഈ എൻട്രിയിൽ'],
  w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
- f_title:['Fridge: tap as you move it','फ्रिज: रखते / निकालते ही दबाएं','ഫ്രിഡ്ജ്: വെക്കുമ്പോഴും എടുക്കുമ്പോഴും അമർത്തുക'], f_now:['in fridge ≈','फ्रिज में ≈','ഫ്രിഡ്ജിൽ ≈'], f_nocount:['no count yet','अभी गिनती नहीं','എണ്ണം ഇല്ല'],
+ f_title:['Fridge: tap as you move it','फ्रिज: रखते / निकालते ही दबाएं','ഫ്രിഡ്ജ്: വെക്കുമ്പോഴും എടുക്കുമ്പോഴും അമർത്തുക'], f_now:['in fridge ≈','फ्रिज में ≈','ഫ്രിഡ്ജിൽ ≈'], f_nocount:['no count yet','अभी गिनती नहीं','എണ്ണം ഇല്ല'], f_came:['came today {q} · tap ＋ when it goes in','आज {q} आया · रखते ही ＋ दबाएं','ഇന്ന് {q} വന്നു · വെക്കുമ്പോൾ ＋ അമർത്തുക'],
  mb_sub:['tap when a pot goes on','बर्तन चढ़ाते ही दबाएं','പാത്രം അടുപ്പത്ത് വെക്കുമ്പോൾ അമർത്തുക'], mb_day:['whole day','पूरा दिन','ദിവസം മുഴുവൻ'],
  mb_start:['Start a batch','नया बैच शुरू','പുതിയ ബാച്ച്'], mb_end:['Left at closing','बंद करते समय बचा','അടയ്ക്കുമ്പോൾ ബാക്കി'], mb_endsub:['kept / thrown, kg','रखा / फेंका, किलो','വെച്ചത് / കളഞ്ഞത്, കിലോ'],
  mb_count:['{n} today · tap for the next','आज {n} · अगले के लिए दबाएं','ഇന്ന് {n} · അടുത്തതിന് അമർത്തുക'], mb_n:['Batch {n}','बैच {n}','ബാച്ച് {n}'], mb_rice:['Rice in','चावल डाला','അരി ഇട്ടത്'], mb_opt:['if any','अगर है','ഉണ്ടെങ്കിൽ'],
@@ -743,7 +743,7 @@ function fridgeBal(m,k,day){ const lc=lastClose(m,k,dayAdd(day,-1)), base=lc&&lc
 function fridgeCard(m){ const ks=fridgeOf(m); if(!ks.length) return ''; const d=bizDay();
   return `<div class="sect">🧊 ${esc(t('f_title'))}</div><div class="card"><div class="cb" style="padding-top:4px">${ks.map(k=>{ const i=item(k), B=fridgeBal(m,k,d), mv=B.mv;
     const sub=[mv.in?'+'+fmtQ(r1(mv.in),i.u):'',mv.out?'−'+fmtQ(r1(mv.out),i.u):'',mv.mar?stepName('mar')+' '+fmtQ(r1(mv.mar),i.u):''].filter(Boolean).join(' · ');
-    return `<div class="fr"><div class="n"><b>${esc(iname(k))}</b><small>${B.now==null?esc(t('f_nocount')):esc(t('f_now'))+' <b>'+esc(fmtQ(r1(B.now),i.u))+'</b>'}${sub?' · '+esc(sub):''}</small></div>
+    return `<div class="fr"><div class="n"><b>${esc(iname(k))}</b><small>${B.now==null?(recvOn(m,k,d)>0?esc(t('f_came',{q:fmtQ(r1(recvOn(m,k,d)),i.u)})):esc(t('f_nocount'))):esc(t('f_now'))+' <b>'+esc(fmtQ(r1(B.now),i.u))+'</b>'}${sub?' · '+esc(sub):''}</small></div>
       <div class="fb"><button class="pill" data-mv="in" data-k="${esc(k)}" aria-label="${esc(stepName('in'))}">＋</button><button class="pill" data-mv="out" data-k="${esc(k)}" aria-label="${esc(stepName('out'))}">−</button>${MARIN[m]?`<button class="pill" data-mv="mar" data-k="${esc(k)}" aria-label="${esc(stepName('mar'))}">🔥</button>`:''}</div></div>`; }).join('')}
     <div class="hint">＋ ${esc(stepName('in'))} · − ${esc(stepName('out'))}${MARIN[m]?' · 🔥 '+esc(stepName('mar')):''}</div></div></div>`; }
 function openMove(m,k,step,editId){ const ED=editId?msgs().find(x=>x.id===editId):null; if(ED){ step=ED.step; k=(ED.lines[0]||{}).k; }
