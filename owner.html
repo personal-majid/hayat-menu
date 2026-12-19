@@ -833,6 +833,7 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .arrank{margin-top:8px}.arrank summary{cursor:pointer;font-size:13px}
 .aran{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.arani{border:1px solid var(--line);border-radius:10px;padding:8px}.aranh{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.arsc{width:100%;height:auto;max-height:150px}
 .arv{font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;white-space:nowrap}.arv.n{background:var(--line);color:var(--muted)}.arv.w{background:#f5e6b3;color:#7a5b00}.arv.ok{background:#d3f0dc;color:#1e7a3c}.arv.bad{background:#fbd9cc;color:#a33a14}
+.arplain{margin:6px 0}.arpcap{font-size:11px;color:var(--muted);margin-bottom:4px}.arpb{display:grid;grid-template-columns:1fr 70px 44px;gap:6px;align-items:center;font-size:12.5px;margin:3px 0}.arpl small{color:var(--muted)}.arpt{position:relative;height:10px;background:var(--line);border-radius:5px}.arpt:before{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}.arpt i{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--c);left:min(50%,var(--x));right:calc(100% - max(50%,var(--x)))}.arpb b{text-align:right}.arsay{font-size:13px;margin:6px 0 2px}.ardots summary{font-size:12px;color:var(--muted);cursor:pointer}
 .cparea{margin:6px 0 10px}.cparh{display:flex;align-items:center;gap:8px;margin-bottom:4px}.cparh .chip{margin-left:auto}
 .bbh-st{padding:9px 11px;border-radius:10px;font-weight:600;margin:4px 0 8px}.bbh-st.ok{background:color-mix(in srgb,#1f9d55 14%,transparent);color:#17803f}.bbh-st.warn{background:color-mix(in srgb,#d97a14 16%,transparent);color:#a85a08}.bbh-st.bad{background:color-mix(in srgb,#d33 13%,transparent);color:#b42318}
 .bbh-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line)}.bbh-row span{color:var(--mute);min-width:96px}.bbh-row small{color:var(--mute);flex-basis:100%}.bbh-row .bad{color:#b42318}
@@ -1001,7 +1002,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v532';
+const BOARD='v533';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -9602,11 +9603,24 @@ function scatter(f){ const W = 200, H = 120, p = 14; if (f.X.length < 3) return 
   const mx = mean(f.X), my = mean(f.Y), b = f.slope || 0, line = `<line x1="${X(-xm)}" y1="${Y(my + b * (-xm - mx))}" x2="${X(xm)}" y2="${Y(my + b * (xm - mx))}" stroke="var(--pri)" stroke-width="1.5" opacity=".7"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" class="arsc"><line x1="${X(0)}" x2="${X(0)}" y1="${p}" y2="${H - p}" class="trg"/><line x1="${p}" x2="${W - p}" y1="${Y(0)}" y2="${Y(0)}" class="trg"/>${f.X.map((x, i) => `<circle cx="${X(x)}" cy="${Y(f.Y[i])}" r="2" fill="var(--c-fc,#1d66b8)" opacity=".45"/>`).join('')}${f.N >= 30 ? line : ''}
     <text x="${W - p}" y="${H - 2}" text-anchor="end" class="trax">${f.u === 'min' ? 'slower roads →' : 'busier than usual →'}</text><text x="${p}" y="${p - 3}" class="trax">↑ our sales above usual</text></svg>`; }
+/* v533 (Majid: "I don't even understand how to interpret this"): plain two-bar answer first — in the hours this thing was
+   ABOVE its usual vs BELOW its usual, how did OUR sales do against our usual? Dots + r stay behind "show the dots". */
+function split(f){ const cut = f.u === 'min' ? 1 : 3, hi = [], lo = []; f.X.forEach((x, i) => { if (x >= cut) hi.push(f.Y[i]); else if (x <= -cut) lo.push(f.Y[i]); });
+  const med = a => { const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };   /* median: one freak hour (3x normal) must not decide it */
+  return { hi: hi.length ? med(hi) * 100 : null, nh: hi.length, lo: lo.length ? med(lo) * 100 : null, nl: lo.length }; }
+function plain(f){ const S = split(f), up = f.u === 'min' ? 'Roads slower than usual' : 'Busier than usual', dn = f.u === 'min' ? 'Roads clearer than usual' : 'Quieter than usual';
+  if (f.N < 30 || S.nh < 8 || S.nl < 8) return { t: 'Not enough data yet', c: 'n', html: '', say: S.nh < 8 && f.N >= 30 ? `So far it has rarely been busier than usual (${S.nh} hours), too few to compare — it fills in as Busy Board reads more days.` : `Not enough hours yet (${f.N} so far) — it fills in as Busy Board reads more days.` };
+  const mx = Math.max(10, Math.abs(S.hi), Math.abs(S.lo)), bar = (lab, v, n) => `<div class="arpb"><span class="arpl">${lab}<small> · ${n} hours</small></span><span class="arpt"><i style="--x:${(50 + v / mx * 50).toFixed(1)}%;--c:${v >= 0 ? '#1e7a3c' : '#c92a2a'}"></i></span><b style="color:${v >= 0 ? '#1e7a3c' : '#c92a2a'}">${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v))}%</b></div>`;
+  const d = S.hi - S.lo, say = Math.abs(d) < 5 ? `No real difference: our sales are about the same either way, so it does not help predict our sales.`
+    : `${up}: we sell about ${Math.round(Math.abs(d))}% ${d > 0 ? 'more' : 'less'} than when ${f.u === 'min' ? 'roads are clearer' : 'it is quieter'} than usual.`;
+  const t = Math.abs(d) < 5 ? 'No real difference' : d > 0 ? 'We sell more' : 'We sell less', c = Math.abs(d) < 5 ? 'n' : Math.abs(d) < 12 ? 'w' : d > 0 ? 'ok' : 'bad';
+  return { t, c, html: `<div class="arplain"><div class="arpcap">Our sales vs our normal, in hours when it was…</div>${bar(up, S.hi, S.nh)}${bar(dn, S.lo, S.nl)}</div>`, say }; }
 function anCard(D, P){
   const F = analysis(D, P);
-  return `<div class="card wide" data-ck="arAn"><h2>🔬 What moves our sales <span class="n">each dot = one hour on a past day · both sides against their own usual</span></h2>
-    <div class="aran">${Object.values(F).map(f => { const v = verdict(f); return `<div class="arani"><div class="aranh"><b>${esc(f.n)}</b><span class="arv ${v.c}">${v.t}</span></div>${scatter(f)}<p class="note">${v.s}</p></div>`; }).join('')}</div>
-    <p class="note">How to read it: a link only says two things rise and fall together, not that one causes the other. Busy Board readings exist only for hours its Chrome was open (mostly 7–11 pm so far), so these firm up as days are added. Our sales usual = the median of the last 8 same weekdays for that hour; pre-bookings are left out.</p></div>`;
+  return `<div class="card wide" data-ck="arAn"><h2>🔬 What moves our sales <span class="n">does it help to know how busy things are around us?</span></h2>
+    <p class="note">For every past hour we know two things: how busy Google said a place was (against its normal), and how much <b>we</b> sold (against <b>our</b> normal for that weekday and hour). If busier times around us meant more customers for us, the green bar would be clearly bigger than the other one.</p>
+    <div class="aran">${Object.values(F).map(f => { const v = verdict(f), p = plain(f); return `<div class="arani"><div class="aranh"><b>${esc(f.n)}</b><span class="arv ${p.c || v.c}">${p.t || v.t}</span></div>${p.html}<p class="arsay">${p.say}</p>${f.X.length >= 3 ? `<details class="ardots"><summary>show the dots</summary>${scatter(f)}<p class="note">Each dot = one past hour. Right = busier than its usual, up = we sold more than our usual. ${v.s}</p></details>` : ''}</div>`; }).join('')}</div>
+    <p class="note">A link only says two things move together, not that one causes the other. Busy Board readings exist only for the hours its Chrome was open (mostly 7–11 pm so far), so these get firmer as days are added. Pre-bookings are left out of our sales.</p></div>`;
 }
 
 /* ---------- wiring (called from owner.html after every render) ---------- */
