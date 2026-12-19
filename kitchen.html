@@ -165,7 +165,7 @@ button:active{transform:scale(.96)}
 .meter .mt{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.meter .mt b{font-weight:650}.meter .mt span{font-weight:800;font-variant-numeric:tabular-nums}
 .meter .tr{position:relative;height:10px;background:var(--surf2);border-radius:5px;margin:8px 0 6px}
 .meter .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--acc)}
-.meter.w .tr i{background:var(--warn)}.meter.b .tr i{background:var(--bad)}
+.meter.mw .tr i{background:var(--warn)}.meter.mb .tr i{background:var(--bad)}
 .meter .tr u{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--ink);opacity:.55}
 .meter .ms{display:flex;gap:6px;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#1f2c33;color:#fff;padding:12px 18px;border-radius:16px;font-size:15px;font-weight:600;z-index:90;max-width:92vw;text-align:center;box-shadow:var(--e2);animation:pop .25s var(--ease)}
@@ -460,8 +460,8 @@ function histView(){ const f=VIEW.f||'all', mf=VIEW.mf||''; let L=msgs().filter(
   if(!L.length) h+='<div class="empty">Nothing here.</div>'; if(tot>L.length) h+=`<div class="btns" style="margin:10px 12px 30px"><button class="btn wide" data-more>Show older</button></div>`;
   return h+'<div style="height:30px"></div>'; }
 
-function meterRow(r,sub){ const e=r.e, ex=e?e.exp:0, max=Math.max(r.q,ex,.0001)*1.15; const cls=r.bad?(r.q<ex?'b':'w'):'';
-  const ms=[]; if(r.used!=null) ms.push(`<span class="sc">last night ${esc(fmtQ(r.prev.q,r.i.u))}</span>`); if(r.R) ms.push(`<span class="sc blue">came ${esc(fmtQ(r.R,r.i.u))}${r.as?'*':''}</span>`); if(r.used!=null) ms.push(`<span class="sc">used ${esc(fmtQ(r.used,r.i.u))}</span>`); if(r.W) ms.push(`<span class="sc bad">waste ${esc(fmtQ(r.W,r.i.u))}</span>`);
+function meterRow(r,sub){ const e=r.e, ex=e?e.exp:0, max=Math.max(r.q,ex,.0001)*1.15; const cls=r.bad?(r.q<ex?'mb':'mw'):'';
+  const ms=[]; if(r.used!=null) ms.push(`<span class="sc">last night ${esc(fmtQ(r.prev.q,r.i.u))}</span>`); if(r.R) ms.push(`<span class="sc blue">came ${esc(fmtQ(r.R,r.i.u))}${r.as?'*':''}</span>`); if(r.used!=null) ms.push(r.used>=0?`<span class="sc">used ${esc(fmtQ(r.used,r.i.u))}</span>`:`<span class="sc blue">made ${esc(fmtQ(-r.used,r.i.u))}</span>`); if(r.W) ms.push(`<span class="sc bad">waste ${esc(fmtQ(r.W,r.i.u))}</span>`);
   ms.push(r.bad?`<span class="sc ${r.q<ex?'bad':'warn'}">${r.q<ex?'⚠ less than predicted':'⚠ more than predicted'}</span>`:e?(e.n>=5?'<span class="sc ok">✓ as predicted</span>':'<span class="sc">learning</span>'):'<span class="sc">no prediction yet</span>');
   return `<div class="meter ${cls}"><div class="mt"><b>${esc(r.i.n)}${sub?` <small style="color:var(--mut);font-weight:500">· ${esc(sub)}</small>`:''}</b><span>${esc(fmtQ(r.q,r.i.u))}${e?` <small style="color:var(--mut);font-weight:500">/ ≈${esc(fmtQ(ex,r.i.u))}</small>`:''}</span></div><div class="tr"><i style="width:${(100*r.q/max).toFixed(1)}%"></i>${e?`<u style="left:${(100*ex/max).toFixed(1)}%" title="predicted"></u>`:''}</div><div class="ms">${ms.join('')}</div></div>`; }
 function verifyRows(day){ const o={}, mk=k=>o[k]=o[k]||{k,i:item(k),ask:0,got:0,w:0,who:new Set(),ph:[]};
@@ -539,7 +539,7 @@ function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$(
   let h=`<div class="grab"></div><div class="sh"><div class="ki">${KINDS[kind].ic}</div><h2>${esc(KINDS[kind].en)}${KINDS[kind][LANG]&&LANG!=='en'?' · '+esc(KINDS[kind][LANG]):''}<small>${esc(mm.n)} · ${kind==='need'?'for tomorrow, '+esc(dayName(dayAdd(bizDay(),1))):esc(dayTalk(bizDay()))}</small></h2><button class="ib" data-close aria-label="Close">✕</button></div>`;
   if(SH.adding) h+=addForm(); else {
   h+=`<div class="tools"><input class="find" id="find" placeholder="🔍 Find or add item" value="${esc(SH.find)}">${U.last?'<button class="pill" data-same>↺ Same as last</button>':''}<button class="pill" data-clear>Clear</button></div>`;
-  h+=`<div class="sug">${kind==='close'?'✨ Expected numbers come from yesterday + what came − usual use. Tap ≈ if it matches.':U.n?`✨ ${nUs} usual item${nUs===1?'':'s'} ticked (from your last ${U.n} ${KINDS[kind].sh.toLowerCase()} messages). Tap a quantity to change it.`:'Tick what you need. Next time your usual items are ticked for you.'}</div>`;
+  h+=`<div class="sug">${kind==='close'?'✨ Expected numbers come from yesterday + what came − usual use. Tap ≈ if it matches.':U.n?`✨ ${nUs} usual item${nUs===1?'':'s'} ticked (from your last ${U.n} ${KINDS[kind].sh.toLowerCase()} messages). Tap a quantity to change it.`:kind==='waste'?'Tick what was thrown away and pick why.':'Tick what you need. Next time your usual items are ticked for you.'}</div>`;
   if(kind==='waste') h+=`<div class="tools">${['Spoiled','Excess / left over','Burnt','Returned by guest'].map(w=>`<button class="pill${SH.why===w?' on':''}" data-why="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
   h+=`<div class="its">${sheetRows()}${SH.find.trim()&&!allItems().some(i=>i.n.toLowerCase()===SH.find.trim().toLowerCase())?`<div class="addit" data-add>＋ Add “${esc(SH.find.trim())}” as a new item</div>`:`<div class="addit" data-add>＋ ${esc(ui('add','Add new item'))}</div>`}
     <textarea class="note" id="note" rows="2" placeholder="Note (optional)">${esc(SH.note)}</textarea>
@@ -597,7 +597,7 @@ function consolidated(day){ const by={}; needsOf(day).forEach(x=>x.lines.forEach
   return {by,came}; }
 function supView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY; const setup=['vend','items','team'].includes(SUPTAB);
   const T={list:'Order list',verify:'Verify deliveries',stock:'Stock check'};
-  let h=hd('<div class="av" style="background:#37474f22">📋</div>','Supervisor',esc(T[SUPTAB]||'Setup')+(setup?'':' · '+esc(dayTalk(day))),'<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
+  let h=hd('<div class="av" style="background:#37474f22">📋</div>','Supervisor',esc(T[SUPTAB]||'Setup')+(setup?'':SUPTAB==='list'?' · for '+esc(dayName(dayAdd(day,1))):' · '+esc(dayTalk(day))),'<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
   h+='<div class="sup">';
   if(SUPTAB==='list') h+=dayPills((d,i)=>(i===0?'Tonight → ':'→ ')+dayName(dayAdd(d,1)));
   else if(!setup) h+=dayPills(d=>dayTalk(d));
@@ -661,7 +661,7 @@ function supTeam(){ let h=''; const ed=VIEW.em;
 
 /* ================== wiring ================== */
 function go(to){ location.hash=to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
-function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(); }
+function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); });
   if(h.startsWith('#/c/')){ location.hash='#/m/'+h.slice(4); return; }
   if(h.startsWith('#/m/')) VIEW={v:'m',id:decodeURIComponent(h.slice(4))}; else if(h.startsWith('#/s')) VIEW={v:'sup'}; else if(h.startsWith('#/o')) VIEW={v:'own'}; else if(h.startsWith('#/h')||h==='#/g') VIEW={v:'hist'}; else VIEW={v:'home'};
   if(VIEW.v==='m'||VIEW.v==='sup'||VIEW.v==='own') P.set('role',h);
