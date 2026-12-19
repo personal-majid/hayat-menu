@@ -15,6 +15,7 @@ var A=[
  ['rider',  'sell', '🛵', 'Rider app',        'For the riders\' own phones',                     './rider.html',     'rider office'],
  ['kds',    'kitchen','🍳','Kitchen screen',   'Orders for each kitchen, Accept → Ready',         './kds.html',       'office kitchen captain'],
  ['print',  'kitchen','🖨','Printing',         'Kitchen + bill printers, KOT split',              './#/admin/print',  'office'],
+ ['kchat',  'kitchen','💬','Kitchen chat',     'Masters: need tomorrow, closing stock, received, wastage → WhatsApp', './kitchen.html', 'office kitchen captain'],
  ['clean',  'kitchen','🧹','Cleaning',         'Tables to clean, overdue, cleaners',              './clean.html',     'office cleaner waiter kitchen'],
  ['owner',  'money','📊', 'Owner board',      'Live sales, forecast, spends, replay',            './owner.html',     'office'],
  ['cash',   'money','💵', 'Drawer',           'Float, cash in / out, close the day',             './#/admin/cash',   'office'],
