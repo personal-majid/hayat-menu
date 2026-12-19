@@ -127,7 +127,7 @@ const kitQ = (q, u) => { q = +q || 0; if(u === 'kg' && q > 0 && q < 1) return Ma
 export function kitTxt(x){ const d = String(x.day || ''); let when = '';
   if(/^\d{8}$/.test(d)){ const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8) + 1)); when = ' \u00b7 for ' + t.toUTCString().slice(0, 11); }
   const L = (x.lines || []).map(l => '\u2022 ' + (l.n || l.k) + ' \u2014 ' + kitQ(l.q, l.u)).join('\n');
-  return `\u{1F6D2} Kitchen request \u00b7 ${x.mn || x.m}${x.mr ? ' (' + x.mr + ')' : ''}${when}\n${L}${x.text ? '\n\u{1F4DD} ' + x.text : ''}`; }
+  return `\u{1F6D2} Kitchen request${x.edited ? ' (updated)' : ''} \u00b7 ${x.mn || x.m}${x.mr ? ' (' + x.mr + ')' : ''}${when}\n${L}${x.text ? '\n\u{1F4DD} ' + x.text : ''}`; }
 export async function tgFeed(env, fs, now){
   if(!env.TG_TOKEN) return { off: 'no token' };
   const cfg = (await fs.get('settings/telegram')) || {}; if(!cfg.chat || cfg.on === false) return { off: 'not connected' };
@@ -168,7 +168,7 @@ export async function tgFeed(env, fs, now){
      one message each. One small query a minute (at > cursor, max 20). First run = a silent baseline at "now". */
   if(kitOn){ try{
     if(!st.kitInit){ st.kitAt = nowMs; st.kitInit = 1; dirty = true; }
-    else { const L = await fs.query('kchat_msgs', 'at', st.kitAt || nowMs, ['at', 'kind', 'm', 'mn', 'mr', 'lines', 'text', 'day']);
+    else { const L = await fs.query('kchat_msgs', 'at', st.kitAt || nowMs, ['at', 'kind', 'm', 'mn', 'mr', 'lines', 'text', 'day', 'edited']);
       for(const x of L){ if(+x.at > (st.kitAt || 0)){ st.kitAt = +x.at; dirty = true; } if(x.kind === 'need' && (x.lines || []).length) ev.push(kitTxt(x)); } }
   }catch(e){ st.kitErr = String(e.message || e).slice(0, 80); dirty = true; } }
   /* v498: shop PC watchdog (vm_meta/health) — one alert per incident so Majid can watch the shop PC from away.
