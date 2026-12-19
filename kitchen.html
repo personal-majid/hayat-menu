@@ -193,7 +193,7 @@ button:active{transform:scale(.96)}
 .done{padding:6px 20px 22px;text-align:center;display:grid;gap:10px}
 .dok{width:76px;height:76px;border-radius:50%;margin:4px auto 2px;background:var(--accbg);color:var(--acc2);font-size:40px;font-weight:800;display:grid;place-items:center;animation:pop .35s var(--ease)}
 .done h2{margin:0;font-size:22px;font-weight:800}.done p{margin:0;color:var(--mut);font-size:14.5px}
-.btn.big{height:56px;border-radius:18px;font-size:16.5px;width:100%}
+.btn.wide{height:56px;border-radius:18px;font-size:16.5px;width:100%}
 .lnk{border:0;background:none;color:var(--acc2);font-weight:700;font-size:14.5px;padding:10px 0}
 </style></head>
 <body>
@@ -381,7 +381,7 @@ function send(x,photos){ /* save to the database first; WhatsApp is an optional 
   (async()=>{ try{ for(let i=0;i<photos.length;i++) await DB.savePhoto(x.photos[i],photos[i].d,x.id); await DB.saveMsg(x); delete LOCAL[x.id]; bump(); draw(); doneState(true); }catch(e){ doneState(false); } })();
 }
 function doneSheet(x,photos){ const k=KINDS[x.kind]; const old=$('dsheet'); if(old){ old.remove(); $('dscrim').remove(); }
-  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="dscrim"></div><div class="sheet ${KC[x.kind]||''}" id="dsheet"><div class="grab"></div><div class="done"><div class="dok">✓</div><h2>${esc(k.en)} saved</h2><p id="dst">${x.lines.length} item${x.lines.length===1?'':'s'}${photos.length?' · '+photos.length+' photo'+(photos.length===1?'':'s'):''} · saving to the Hayat database…</p>${SHAREWA?'<button class="btn wa big" id="dwa">Also post in the WhatsApp group</button>':''}<button class="btn big" id="dx">Done</button></div></div>`);
+  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="dscrim"></div><div class="sheet ${KC[x.kind]||''}" id="dsheet"><div class="grab"></div><div class="done"><div class="dok">✓</div><h2>${esc(k.en)} saved</h2><p id="dst">${x.lines.length} item${x.lines.length===1?'':'s'}${photos.length?' · '+photos.length+' photo'+(photos.length===1?'':'s'):''} · saving to the Hayat database…</p>${SHAREWA?'<button class="btn wa wide" id="dwa">Also post in the WhatsApp group</button>':''}<button class="btn wide" id="dx">Done</button></div></div>`);
   const close=()=>{ const a=$('dsheet'), b=$('dscrim'); if(a) a.remove(); if(b) b.remove(); };
   $('dscrim').onclick=close; $('dx').onclick=close; if($('dwa')) $('dwa').onclick=()=>{ share(x,photos.map(p=>p.file)); close(); };
   try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){} }
@@ -457,7 +457,7 @@ function histView(){ const f=VIEW.f||'all', mf=VIEW.mf||''; let L=msgs().filter(
   h+='<div class="flt">'+[['all','All'],['need','🛒 Request'],['close','📦 Stock'],['recv','🚚 Received'],['waste','🗑 Wastage'],['text','💬 Notes']].map(([k,n])=>`<button class="fc${f===k?' on':''}" data-hf="${k}">${n}</button>`).join('')+'</div>';
   h+='<div class="flt" style="padding-top:2px"><button class="fc'+(mf?'':' on')+'" data-hm="">Everyone</button>'+masters().map(m=>`<button class="fc${mf===m.id?' on':''}" data-hm="${esc(m.id)}">${esc(m.emo+' '+m.n.split(' ')[0])}</button>`).join('')+'</div>';
   let pd=''; L.forEach(x=>{ if(x.day!==pd){ pd=x.day; h+=`<div class="sect">${esc(dayTalk(x.day))}</div>`; } h+=entryCard(x,true); });
-  if(!L.length) h+='<div class="empty">Nothing here.</div>'; if(tot>L.length) h+=`<div class="btns" style="margin:10px 12px 30px"><button class="btn big" data-more>Show older</button></div>`;
+  if(!L.length) h+='<div class="empty">Nothing here.</div>'; if(tot>L.length) h+=`<div class="btns" style="margin:10px 12px 30px"><button class="btn wide" data-more>Show older</button></div>`;
   return h+'<div style="height:30px"></div>'; }
 
 function meterRow(r,sub){ const e=r.e, ex=e?e.exp:0, max=Math.max(r.q,ex,.0001)*1.15; const cls=r.bad?(r.q<ex?'b':'w'):'';
@@ -617,7 +617,7 @@ function supList(day){ const {by,came}=consolidated(day); const V=vendors(); con
     h+=`<div class="card${shut?' shut':''}"><div class="ch" data-tog-card="v-${esc(v.id)}"><div class="vi">${vIcon(v)}</div><div class="sp"><b>${esc(v.n)}</b><small>${nd}/${L.length} ordered${v.ph?' · '+esc(v.ph):''}</small><div class="bar"><i style="width:${Math.round(100*nd/L.length)}%"></i></div></div><span class="chev">▾</span></div><div class="cb">`;
     L.forEach(l=>{ const key=v.id+'|'+l.k, s=stockLink(l.k); const c=came[l.k]; h+=`<div class="ln${done[key]?' done':''}"><div class="ck" data-ord="${esc(key)}">${done[key]?'✓':''}</div><div class="n"><b>${esc(l.n)}</b>${c?`<span class="tag ok">came ${esc(fmtQ(c,l.u))}</span>`:''}<small>${esc(l.who.join(' · '))}</small></div><div class="q">${esc(fmtQ(l.q,l.u))}${s&&s.r?`<small>₹${Math.round(s.r)}/${esc(s.u||'')}</small>`:''}</div></div>`; });
     h+=`<div class="btns">${v.ph?`<button class="btn wa" data-wav="${esc(v.id)}">WhatsApp ${esc(v.n)}</button>`:''}<button class="btn" data-sharev="${esc(v.id)}">Share</button><button class="btn" data-copyv="${esc(v.id)}">Copy</button>${v.ph?'':`<button class="btn" data-tab="vend">＋ phone</button>`}</div></div></div>`; });
-  h+=`<div class="btns" style="margin:12px"><button class="btn wa big" data-shareall>Share whole list to the group</button></div>`;
+  h+=`<div class="btns" style="margin:12px"><button class="btn wa wide" data-shareall>Share whole list to the group</button></div>`;
   return h; }
 function vendText(day,vid){ const {by}=consolidated(day); const L=Object.values(by[vid]||{}); const v=vendors().find(x=>x.id===vid)||{n:vid}; return `🛒 *Hayat — ${v.n}* for ${dayName(dayAdd(day,1))}\n`+L.map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n'); }
 function allText(day){ const {by}=consolidated(day); return `🛒 *Hayat kitchen — need list for ${dayName(dayAdd(day,1))}*\n\n`+vendors().filter(v=>by[v.id]).map(v=>'*'+v.n+'*\n'+Object.values(by[v.id]).map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n')).join('\n\n')+'\n_Hayat Kitchen app_'; }
