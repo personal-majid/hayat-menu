@@ -898,6 +898,10 @@ def run_day(cfg, src, m, day: str, db, with_open: bool) -> dict:
         db.collection("vm_meta").document("days").set({"days": {day: {
             "rev": top["revenue"], "bills": top["settled"], "open": top["open"], "paidOut": top["paidOut"],
             "purchases": top["purchaseTotal"], "close": closure(have),
+            # v561: today's money in, split by how it was paid (settled bills) - the cashier page and the owner's
+            # "Cash & GPay right now" card read the live split from this small doc instead of the ~1 MB day log
+            "inCash": round(sum(float(r.get("cash") or 0) for r in have.values() if r.get("status") == "settled"), 2),
+            "inCard": round(sum(float(r.get("card") or 0) for r in have.values() if r.get("status") == "settled"), 2),
             "bal": ({"opening": doc["balances"].get("opening"), "expected": doc["balances"].get("expected"),
                      "counted": doc["balances"].get("counted"), "cash": doc["balances"].get("cash"),
                      "card": doc["balances"].get("card"), "credit": doc["balances"].get("credit"),

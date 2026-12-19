@@ -834,6 +834,7 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .aran{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.arani{border:1px solid var(--line);border-radius:10px;padding:8px}.aranh{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.arsc{width:100%;height:auto;max-height:150px}
 .arv{font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;white-space:nowrap}.arv.n{background:var(--line);color:var(--muted)}.arv.w{background:#f5e6b3;color:#7a5b00}.arv.ok{background:#d3f0dc;color:#1e7a3c}.arv.bad{background:#fbd9cc;color:#a33a14}
 .arplain{margin:6px 0}.arpcap{font-size:11px;color:var(--muted);margin-bottom:4px}.arpb{display:grid;grid-template-columns:1fr 70px 44px;gap:6px;align-items:center;font-size:12.5px;margin:3px 0}.arpl small{color:var(--muted)}.arpt{position:relative;height:10px;background:var(--line);border-radius:5px}.arpt:before{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}.arpt i{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--c);left:min(50%,var(--x));right:calc(100% - max(50%,var(--x)))}.arpb b{text-align:right}.arsay{font-size:13px;margin:6px 0 2px}.ardots summary{font-size:12px;color:var(--muted);cursor:pointer}
+.cnow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:6px 0 10px}.cnow>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.cnow small{display:block;color:var(--muted);font-size:11.5px}.cnow b{font-size:20px}.cnow em{display:block;font-style:normal;font-size:12px;font-weight:700}.cnow .ok em{color:var(--k-up,#1e7a3c)}.cnow .bad em{color:#c92a2a}
 .cparea{margin:6px 0 10px}.cparh{display:flex;align-items:center;gap:8px;margin-bottom:4px}.cparh .chip{margin-left:auto}
 .bbh-st{padding:9px 11px;border-radius:10px;font-weight:600;margin:4px 0 8px}.bbh-st.ok{background:color-mix(in srgb,#1f9d55 14%,transparent);color:#17803f}.bbh-st.warn{background:color-mix(in srgb,#d97a14 16%,transparent);color:#a85a08}.bbh-st.bad{background:color-mix(in srgb,#d33 13%,transparent);color:#b42318}
 .bbh-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line)}.bbh-row span{color:var(--mute);min-width:96px}.bbh-row small{color:var(--mute);flex-basis:100%}.bbh-row .bad{color:#b42318}
@@ -1002,7 +1003,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v560';
+const BOARD='v561';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3149,6 +3150,36 @@ function spMonthCards(day){ const one=m=>{ const S=mspGet(m), mn=new Date(m+'-15
   if(!A.n) return `<div class="card wide"><h2>Spends · ${A.mn}, item by item</h2><p class="note">No spends entered in ${A.mn}.</p></div>`;
   const cur=A.m===bizToday().slice(0,7), last=new Date(+A.m.slice(0,4),+A.m.slice(5,7),0).getDate(), to=cur?bizToday():A.m+'-'+String(last).padStart(2,'0');
   return pre+SAFE(buyUse,'buyUse')(A.S,A.m+'-01',to)+spendExplorer(A.S.spend).replace('Spend · whole period','Spends · '+A.mn+(cur?' so far':'')+', item by item'); }
+/* v561 CASH & GPAY RIGHT NOW (Majid, 20 Dec: "suggest cashier cash count and gpay count live, and math with the SMS").
+   Start = yesterday's till close in VMENU (bal.cash / bal.card counted; else the cashier's cash book). + today's settled
+   bills by how they were paid (INDEX inCash / inCard from the shop PC, else the live day log). − spends: VMENU books every
+   spend as cash, but the bank SMS shows which ones really went out by GPay; those come off GPay, the rest off cash.
+   Bank = the account's own balance in the last SMS (hayat-phones /owner/bank, owner token on this browser). */
+function cashNowCard(){
+  const d=DAY, y=addDays(d,-1), yb=(INDEX[y]&&INDEX[y].bal)||null, ch=CASHHIST&&CASHHIST[y], x=INDEX[d]||{};
+  const yCash=yb&&yb.counted!=null?+yb.cash||0:(ch?+ch.cash||0:null), yG=yb&&yb.counted!=null?+yb.card||0:(ch?+ch.gpay||0:null);
+  const live=d===bizToday()&&DOC; let inC=x.inCash!=null?+x.inCash:null, inG=x.inCard!=null?+x.inCard:null;
+  if(live||inC==null){ const R=Object.values((DOC&&DOC.records)||{}).filter(r=>r.status==='settled'); if(R.length){ inC=R.reduce((n,r)=>n+(+r.cash||0),0); inG=R.reduce((n,r)=>n+(+r.card||0),0); } }
+  const vmOut=live?(+DOC.paidOut||0):(+x.paidOut||0);
+  if(yCash==null||inC==null) return '';
+  const tok=localStorage.getItem('hayat-phones-own'); if(tok&&(!BNK.rows||Date.now()-BNK.at>120000)) setTimeout(()=>bnkLoad(),0);
+  const BR=(BNK.rows||[]).filter(r=>bnkDay(r.at)===d), gOut=BR.filter(r=>r.dir==='out').reduce((n,r)=>n+(+r.amt||0),0), gIn=BR.filter(r=>r.dir==='in').reduce((n,r)=>n+(+r.amt||0),0);
+  const last=(BNK.rows||[]).filter(r=>bnkDay(r.at)<=d&&r.after!=null).slice(-1)[0];
+  const hasB=!!(tok&&BNK.rows);
+  const gExp=yG+inG-(hasB?gOut:0), cExp=yCash+inC-Math.max(0,vmOut-(hasB?Math.min(gOut,vmOut):0)), tot=yCash+yG+inC+inG-vmOut;
+  const bal=last?+last.after:null, bd=hasB&&bal!=null?bal-gExp:null;
+  const row=(k,c,g,t,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${k}</td><td class="r">${c}</td><td class="r">${g}</td><td class="r">${t}</td></tr>`;
+  const m=v=>v==null?'—':rs(Math.round(v));
+  const spendTxt=vmOut?'':'<small class="n"> (none in VMENU yet)</small>';
+  return `<div class="card wide" data-ck="cashNowCard"><h2>💵 Cash & GPay ${live?'right now':'at the end of '+esc(d)} <span class="n">${live?'VMENU live'+(DOC.updatedAt?' · '+esc(String(DOC.updatedAt).slice(11,16)):''):'VMENU'}</span></h2>
+    <div class="cnow"><div><small>Cash in counter should be</small><b>${m(cExp)}</b></div><div><small>GPay should be</small><b>${m(gExp)}</b></div><div><small>Total</small><b>${m(tot)}</b></div>${hasB&&bal!=null?`<div class="${Math.abs(bd)<=100?'ok':'bad'}"><small>Bank SMS says${last?' · '+esc(bnkT(last.at)):''}</small><b>${m(bal)}</b><em>${Math.abs(bd)<=100?'✓ matches GPay':(bd>0?'+':'−')+rs(Math.abs(Math.round(bd)))+' vs GPay'}</em></div>`:''}</div>
+    <div class="scroll"><table><tr><th></th><th class="r">Cash</th><th class="r">GPay</th><th class="r">Total</th></tr>
+    ${row('Yesterday\'s close'+(yb&&yb.counted!=null?' (VMENU count)':' (cash book)'),m(yCash),m(yG),m(yCash+yG))}
+    ${row('+ Sales today (paid bills)',m(inC),m(inG),m(inC+inG))}
+    ${row('− Spends in VMENU'+spendTxt,hasB?m(Math.max(0,vmOut-Math.min(gOut,vmOut))):m(vmOut),hasB?m(gOut):'—',m(vmOut))}
+    ${row('= Should be',m(cExp),m(gExp),m(tot),'t')}</table></div>
+    <p class="note">${hasB?`GPay paid out today per the bank SMS: ${rs(Math.round(gOut))} (${BR.filter(r=>r.dir==='out').length} payments) — VMENU books every spend as cash, so these are taken off GPay and the rest of VMENU's spends off cash. Money into the bank today ${rs(Math.round(gIn))} vs GPay/card bills ${rs(Math.round(inG))}.`:'Open the 📞 Phones page once on this browser to see the bank SMS balance here.'} Open bills are not counted.</p></div>`;
+}
 function tillCard(doc){
   const b=doc&&doc.balances; if(!b||!(b.counters&&b.counters.length)) return '';
   const day=b.day||{}, rev=Math.round(+(doc&&doc.revenue||0)), out=Math.round(+(doc&&doc.paidOut||0));
@@ -8059,7 +8090,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   else if(VIEW==='simple'&&(()=>{ if(!['floor','days','buy','cash','items'].includes(TAB)) TAB='floor'; const sm=simpleMain(live); if(sm==null) return false; m.innerHTML=sm+`<div class="note">Day log ${esc(DOC.updatedAt||'')} · board ${BOARD} · <a href="#" data-full="sales">full analysis</a></div>`; return true; })()){}
   else m.innerHTML=((TAB==='floor'||TAB==='sales')?kpis():'')+pgHead()+subNav()+
     (TAB==='sales'&&CLASSIC?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(pushCard,'pushCard')()}${SAFE(likeCard,'likeCard')()}${SAFE(dayMatrix,'dayMatrix')()}${billsCard()}</div>${moreG('sales','More breakdowns','by section · type · payment · pace · bill times · waiters · upselling · tables · discounts',breakdown()+pace()+closures()+waiters()+upsell()+tables()+discounts())}${layoutFoot()}`:
-     TAB==='sales'?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(noticeCard,'noticeCard')()}${SAFE(bigBillsCard,'bigBills')()}${SAFE(hourMap,'hourMap')()}${SAFE(trendCard,'trendCard')()}${SAFE(svsCard,'svsCard')()}${SAFE(cbCard,'cbCard')(false)}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(dgMini,'dgMini')()}${discounts()}${outlook()||SAFE(likeCard,'likeCard')()}${SAFE(sumCard,'sumCard')()}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${moreG('sales2','More breakdowns · tap to open','lunch and evening · more numbers · by section · payment · bill times · waiters · upselling · tables',`<div class="grid">${SAFE(dayMatrix,'dayMatrix')()}</div>`+kpis('more')+breakdown()+closures()+waiters()+upsell()+tables(),1)}${layoutFoot()}`:
+     TAB==='sales'?`<div class="grid">${SAFE(cashNowCard,'cashNowCard')()}${hourly()}${rtSwitch()}${SAFE(noticeCard,'noticeCard')()}${SAFE(bigBillsCard,'bigBills')()}${SAFE(hourMap,'hourMap')()}${SAFE(trendCard,'trendCard')()}${SAFE(svsCard,'svsCard')()}${SAFE(cbCard,'cbCard')(false)}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(dgMini,'dgMini')()}${discounts()}${outlook()||SAFE(likeCard,'likeCard')()}${SAFE(sumCard,'sumCard')()}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${moreG('sales2','More breakdowns · tap to open','lunch and evening · more numbers · by section · payment · bill times · waiters · upselling · tables',`<div class="grid">${SAFE(dayMatrix,'dayMatrix')()}</div>`+kpis('more')+breakdown()+closures()+waiters()+upsell()+tables(),1)}${layoutFoot()}`:
      TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
      TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='voids'?`<div class="grid">${SAFE(cxCard,'cxCard')()}${SAFE(riskCard,'riskCard')()}</div>`:
