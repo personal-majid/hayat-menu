@@ -2374,3 +2374,9 @@ Majid, 17 Dec (the APK three of the six).
 - Spends tab uses bizDay() (5 am cut); day close keeps the 7 am grace.
 - Trace: cashbook.edits [{at,by,ch:{k:[old,new]}}] (last 30), firstBy/firstAt; spend line.hist; deleted spends kept in cash_exp.removed.
 - Downloads: loadDay no longer reads vm_daylog; loadVB caches per-day item lists (hayat-vbook2) and fetches only unseen days.
+
+## v567 kitchen.html (step 3: waste screen + mandi batches)
+- Waste: openWaste(m) sheet (bsheet id, so phone back closes it). WFOOD buttons (cooked items w-* added to ITEM0), unit per food, reason per line (WHY), station per line (st; required for the wastage person). Nothing pre-filled. Limits ULIM ask "is that right?". Lines {k,n,q,u,why,st}; old entries still read (lineSt falls back to x.to / x.m). Received also no longer pre-filled.
+- Owner: wasteTodayCard(day) = per food today vs average of last 4 same weekdays, ₹ only where the Stock app has a rate for that unit, station totals.
+- Mandi: kind 'mbatch', one doc per batch (t0 = start), lines mandi-rice / meal-rice, prev {kept,thrown,mkept,mthrown} = leftover of the batch before; end:true = night close. Thrown leftover also saved as a waste entry id <batch>-w (fromBatch), quiet send. Sold per batch from bills createdAt between batch starts (MTIMED, cached as mt-<day>). Old one-a-day 'batch' still counted by riceIn.
+- Tests: ktest/run.js STEP3 block.

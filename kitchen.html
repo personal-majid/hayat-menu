@@ -198,6 +198,15 @@ button:active{transform:scale(.96)}
 .au{font-style:normal;font-size:10.5px;font-weight:800;color:var(--blue);background:var(--bluebg);border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:1px}
 .lgbar{display:flex;gap:8px;padding:10px 16px 0;overflow-x:auto}
 .lnk{border:0;background:none;color:var(--acc2);font-weight:700;font-size:14.5px;padding:10px 0}
+.wq{font-weight:800;font-size:15px;margin:14px 0 8px}
+.wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wgrid.st{grid-template-columns:repeat(3,1fr)}
+.wb{border:0;background:var(--surf2);border-radius:16px;min-height:76px;padding:8px 6px;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;line-height:1.15}
+.wb i{font-style:normal;font-size:24px}.wb.on{background:var(--acc);color:#fff;box-shadow:var(--e1)}
+.wamt{display:flex;flex-direction:column;gap:8px}.wamt input{font-size:28px;font-weight:800;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surf);color:var(--ink);width:100%}
+.wu{display:flex;gap:6px;flex-wrap:wrap}.wsel{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surf);color:var(--ink)}
+.wl{display:grid;gap:6px}.wli{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;background:var(--surf2);border-radius:14px;padding:10px 12px}.wli small{display:block;color:var(--mut);font-size:12.5px}
+.wli .x{border:0;background:none;font-size:16px;color:var(--mut);width:32px;height:32px}
+.ec li small.lw{display:block;width:100%;color:var(--mut);font-size:12px}
 .bin{display:flex;align-items:center;gap:10px;margin:8px 0}.bin span{width:84px;font-weight:600}.bin input{flex:1;font-size:20px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.bin em{font-style:normal;color:var(--mut)}
 </style></head>
 <body>
@@ -218,6 +227,7 @@ const KINDS={
   recv:{ic:'🚚',en:'Received',hi:'माल आया',ml:'സാധനം വന്നു',sh:'Received',col:'#6a1b9a'},
   waste:{ic:'🗑',en:'Wastage',hi:'खराब / बेकार',ml:'വേസ്റ്റ്',sh:'Wastage',col:'#c62828'},
   batch:{ic:'🍚',en:'Rice cooked',hi:'चावल पकाया',ml:'അരി വേവിച്ചു',sh:'Rice',col:'#00897b'},
+  mbatch:{ic:'🍚',en:'Mandi batch',hi:'मंडी बैच',ml:'മന്തി ബാച്ച്',sh:'Batch',col:'#00897b'},
   text:{ic:'',en:'',hi:'',ml:''}
 };
 const UI={send:{hi:'सेव',ml:'സേവ്'},photo:{hi:'फोटो',ml:'ഫോട്ടോ'},usual:{hi:'रोज़ का',ml:'പതിവ്'},add:{hi:'नया आइटम',ml:'പുതിയ ഐറ്റം'},left:{hi:'बचा',ml:'ബാക്കി'}};
@@ -315,7 +325,7 @@ function msgs(){ if(MC) return MC; const live=mergeDup(LIVE.filter(x=>!LOCAL[x.i
    older one stay. Nothing in the database is changed; the merged card keeps every id so Delete removes all of them. */
 function mergeDup(L){ const gone=new Set(); L.forEach(x=>(x.replaces||[]).forEach(i=>{ if(i!==x.id) gone.add(i); })); L=L.filter(x=>!gone.has(x.id)); const key=x=>{ if(x.src==='wa'||!x.lines||x.m==='store') return null; if(x.kind==='need'||x.kind==='close') return x.m+'|'+x.kind+'|'+x.day; if(x.kind==='recv'||x.kind==='waste') return x.m+'|'+x.kind+'|'+x.day+'|'+(x.to||''); return null; };
   const out=[], last={}; L.slice().sort((a,b)=>a.at-b.at).forEach(x=>{ const k=key(x); if(!k){ out.push(x); return; } const p=last[k];
-    if(p&&(x.kind==='need'||x.kind==='close'||x.at-p.lastAt<=3*60e3)){ const byK={}; p.x.lines.forEach(l=>byK[l.k]=l); x.lines.forEach(l=>byK[l.k]=l);
+    if(p&&(x.kind==='need'||x.kind==='close'||x.at-p.lastAt<=3*60e3)){ const lk=l=>l.k+'|'+(l.st||'')+'|'+(l.why||''), byK={}; p.x.lines.forEach(l=>byK[lk(l)]=l); x.lines.forEach(l=>byK[lk(l)]=l);
       const m=Object.assign({},x,{lines:Object.values(byK),mergedFrom:(p.x.mergedFrom||[]).concat(p.x.id),firstAt:p.x.firstAt||p.x.at,photos:(p.x.photos||[]).concat(x.photos||[]),text:[p.x.text,x.text].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' — ')});
       out[p.i]=m; p.x=m; p.lastAt=x.at; return; }
     last[k]={i:out.length,x,lastAt:x.at}; out.push(x); }); return out.filter(Boolean); }
@@ -334,7 +344,7 @@ function closeSer(m,k){ return memo('c|'+m+'|'+k,()=>closeSer0(m,k)); }
 function closeSer0(m,k){ const o={}; msgs().forEach(x=>{ if(x.m===m&&x.kind==='close') (x.lines||[]).forEach(l=>{ if(l.k===k) o[x.day]=+l.q; }); }); return o; }
 function recvOn(m,k,day){ return memo('r|'+m+'|'+k+'|'+day,()=>recvOn0(m,k,day)); }
 function recvOn0(m,k,day){ let s=0; msgs().forEach(x=>{ if(x.day!==day||!((x.m===m&&x.kind==='recv')||(x.kind==='issue'&&x.to===m))) return; (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; (CONV[k]||[]).forEach(([kk,f])=>{ if(l.k===kk) s+=l.q*f; }); }); }); return s; }
-function wasteOn(m,k,day){ let s=0; msgs().forEach(x=>{ if((x.m===m||(x.m==='waster'&&x.to===m))&&x.kind==='waste'&&x.day===day) (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; }); }); return s; }
+function wasteOn(m,k,day){ let s=0; msgs().forEach(x=>{ if(x.kind==='waste'&&x.day===day) (x.lines||[]).forEach(l=>{ if(l.k===k&&lineSt(x,l)===m) s+=+l.q; }); }); return s; }
 function expect(m,k,day){ return memo('e|'+m+'|'+k+'|'+day,()=>expect0(m,k,day)); }
 function needOn(m,k,day){ return memo('n|'+m+'|'+k+'|'+day,()=>{ let s=0; msgs().forEach(x=>{ if(x.m!==m||x.kind!=='need'||x.day!==day) return; (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; (CONV[k]||[]).forEach(([kk,f])=>{ if(l.k===kk) s+=l.q*f; }); }); }); return s; }); }
 /* what came on a day: logged "Received", else what this master asked for the night before (most deliveries are never logged) */
@@ -366,7 +376,7 @@ function lastClose(m,k,day){ const C=closeSer(m,k); const d=Object.keys(C).filte
    vm_daylog/{YYYY-MM-DD} (written by the shop PC's Day Log) -> dishes sold per day -> material used per master.
    Every bill counts (staff food too: it uses the same chicken). Past days cached on the phone (hk-sales-YYYYMMDD).
    Portions are GUESSES from the dish name (same rules as the owner app's chicken / food-cost estimate). */
-let SALES={}, SALES_AT=0;
+let SALES={}, SALES_AT=0, MTIMED={};
 const sizeF=u=>/\bFULL\b|8 ?PCS?\b/.test(u)?1:/\bHALF\b|4 ?PCS?\b/.test(u)?.5:/\bQTR\b|QUARTER|2 ?PCS?\b/.test(u)?.25:null;
 function dishUse(n){ const u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(), f=sizeF(u), out=[], add=(m,k,q)=>{ if(q>0) out.push([m,k,q]); };
   const mandi=/MANDH?I|KABSA|MAJBOOS/.test(u), fish=/FISH|NEYMEEN|AYALA|AILA|POMFRET|AVOLI|PRAWN|CHEMMEEN|SQUID|KOONTHAL|MATHI|SEER/.test(u), beef=/BEEF|MUTTON|LAMB|GOAT/.test(u);
@@ -398,10 +408,11 @@ const ymdOf=d=>d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8);
 function compactDay(doc){ const o={}; Object.values((doc&&doc.records)||{}).forEach(r=>{ if(!r||!(r.status==='settled'||r.status==='open'||r.status==='due')) return; const take=r.kind!=='dine'||/^(d\.?m+\w*|hd|h\.d|deliver\w*|home ?del\w*|zomato|swiggy)\b/i.test(String(r.remarks||'').trim()); (r.items||[]).forEach(i=>{ let n=String(i.n||'').trim().toUpperCase(); if(take&&isMandiDish(n)) n='TAKEAWAY:'+n; if(n&&+i.q>0) o[n]=(o[n]||0)+(+i.q); }); }); return o; }
 async function loadSales(force){ if(!DB||!DB.day) return; const age=VIEW&&VIEW.v==='m'&&VIEW.id==='mandi'?2*60e3:10*60e3; if(!force&&Date.now()-SALES_AT<age) return; SALES_AT=Date.now();
   const today=bizDay(), days=[]; for(let i=14;i>=0;i--) days.push(dayAdd(today,-i)); let got=0;
-  for(const d of days){ const key='sales2-'+d; let c=d<today?P.get(key,null):null;
-    if(!c){ try{ const doc=await DB.day(ymdOf(d)); c=doc?compactDay(doc):null; if(c&&d<today&&Object.keys(c).length) P.set(key,c); }catch(e){ c=null; } }
+  for(const d of days){ const key='sales2-'+d; let c=d<today?P.get(key,null):null, mt=d<today?P.get('mt-'+d,null):null;
+    if(!c||(!mt&&d>=dayAdd(today,-6))){ try{ const doc=await DB.day(ymdOf(d)); c=doc?compactDay(doc):c; mt=doc?mandiTimed(doc):null; if(c&&d<today&&Object.keys(c).length) P.set(key,c); if(mt&&d<today) P.set('mt-'+d,mt); }catch(e){ c=c||null; } }
+    if(mt) MTIMED[d]=mt;
     if(c&&Object.keys(c).length){ SALES[d]=c; got++; } }
-  try{ Object.keys(localStorage).filter(k=>(k.startsWith('hk-sales-')||(k.startsWith(PK+'sales2-')&&k.slice(PK.length+7)<dayAdd(today,-20)))).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  try{ Object.keys(localStorage).filter(k=>(k.startsWith('hk-sales-')||(k.startsWith(PK+'sales2-')&&k.slice(PK.length+7)<dayAdd(today,-20))||(k.startsWith(PK+'mt-')&&k.slice(PK.length+3)<dayAdd(today,-20)))).forEach(k=>localStorage.removeItem(k)); }catch(e){}
   if(got){ bump(); if(SH) drawSheet(); else draw(); } }
 
 /* ================== storage: Firebase or demo ================== */
@@ -451,10 +462,10 @@ function share(x,files){ const text=shareText(x);
 /* v565 outbox: entries kept on this phone until the database has them (survives closing the app with no signal) */
 function outbox(id,x){ const o=P.get('outbox',{}); if(x) o[id]=x; else delete o[id]; P.set('outbox',o); }
 async function flushOutbox(){ const o=P.get('outbox',{}); for(const [id,x] of Object.entries(o)){ if(LIVE.find(y=>y.id===id&&y.at>=x.at)){ outbox(id,null); continue; } LOCAL[id]=Object.assign({pending:true},x); try{ await DB.saveMsg(x); outbox(id,null); delete LOCAL[id]; }catch(e){} } bump(); draw(); }
-function send(x,photos){ /* save to the database first; WhatsApp is an optional tap afterwards */
+function send(x,photos,quiet){ /* save to the database first; WhatsApp is an optional tap afterwards */
   x.v=1; x.at=Date.now(); { const mm=M(x.m); if(mm&&mm.n){ x.mn=mm.n; x.mr=mm.role||''; } } x.day=x.day||bizDay(); x.by=P.get('me','')||x.m; x.dev=P.get('dev',''); x.src='app'; const ph0=x.photos||[]; x.photos=ph0.concat(photos.map((p,i)=>x.id+'-p'+(ph0.length+i)));
-  LOCAL[x.id]=Object.assign({pending:true},x); bump(); draw(); doneSheet(x,photos);
-  outbox(x.id,x); (async()=>{ try{ await DB.saveMsg(x); outbox(x.id,null); delete LOCAL[x.id]; bump(); draw(); doneState(true); }catch(e){ doneState(false); }
+  LOCAL[x.id]=Object.assign({pending:true},x); bump(); draw(); if(!quiet) doneSheet(x,photos);
+  outbox(x.id,x); (async()=>{ try{ await DB.saveMsg(x); outbox(x.id,null); delete LOCAL[x.id]; bump(); draw(); if(!quiet) doneState(true); }catch(e){ if(!quiet) doneState(false); }
     for(let i=0;i<photos.length;i++){ try{ await DB.savePhoto(x.photos[i],photos[i].d,x.id); }catch(e){} } })();
 }
 function doneSheet(x,photos){ const k=KINDS[x.kind]; const old=$('dsheet'); if(old){ old.remove(); $('dscrim').remove(); }
@@ -481,7 +492,14 @@ const TX={
  sug_waste:['Tick what was thrown away and pick why.','जो फेंका उसे टिक करें और कारण चुनें।','കളഞ്ഞത് ടിക്ക് ചെയ്ത് കാരണം തിരഞ്ഞെടുക്കുക.'],
  w1:['Spoiled','खराब हुआ','കേടായി'], w2:['Excess / left over','ज़्यादा बचा','കൂടുതൽ ബാക്കി'], w3:['Burnt','जल गया','കരിഞ്ഞു'], w4:['Returned by guest','ग्राहक ने लौटाया','കസ്റ്റമർ തിരിച്ചയച്ചു'],
  saved:['saved','सेव हो गया','സേവ് ആയി'], postwa:['Also post in the WhatsApp group','WhatsApp ग्रुप में भी भेजें','WhatsApp ഗ്രൂപ്പിലും ഇടുക'], posttg:['Post in the Telegram channel','Telegram चैनल में भेजें','Telegram ചാനലിൽ ഇടുക'], done:['Done','ठीक है','ശരി'],
- auto:['auto','अपने आप','തനിയെ'], usual:['usual','रोज़ का','പതിവ്'], left:['left','बचा','ബാക്കി'], w_title:['Wastage','खराब / बेकार','വേസ്റ്റ്'], w_sub:['end of day: type exact amounts','दिन के अंत में: सही मात्रा लिखें','ദിവസാവസാനം: കൃത്യമായ അളവ്'], w_from:['From','कहाँ से','എവിടെ നിന്ന്'], b_sub:['rice put in, lunch + evening','चावल डाला, दोपहर + शाम','ഇട്ട അരി, ഉച്ച + വൈകിട്ട്'], b_mandi:['Mandi rice','मंडी चावल','മന്തി അരി'], b_meals:['Meals','मील्स','മീൽസ്'], b_rice:['rice','चावल','അരി'], b_lunch:['Lunch','दोपहर','ഉച്ച'], b_eve:['Evening','शाम','വൈകിട്ട്'], b_sold:['Sold on the bills','बिल में बिका','ബില്ലിൽ വിറ്റത്'], b_left:['Left now','अभी बचा','ഇപ്പോൾ ബാക്കി'], b_none:['No rice entered today yet.','आज अभी चावल नहीं लिखा।','ഇന്ന് അരി എഴുതിയിട്ടില്ല.'], b_nobills:['Bills not loaded yet.','बिल अभी नहीं आए।','ബില്ലുകൾ ഇതുവരെ വന്നില്ല.'], b_how:['1 Full plate = {kg} kg rice dine-in, 0.9 kg delivery / counter · 1 kg rice = {mpk} meals.','1 फुल = {kg} kg चावल (अंदर), 0.9 kg (डिलीवरी / काउंटर) · 1 kg चावल = {mpk} मील्स।','1 ഫുൾ = {kg} kg അരി (ഉള്ളിൽ), 0.9 kg (ഡെലിവറി / കൗണ്ടർ) · 1 kg അരി = {mpk} മീൽസ്.'], lastNight:['last night','कल रात','ഇന്നലെ'], editing:['Edit today\'s entry','आज की एंट्री बदलें','ഇന്നത്തെ എൻട്രി മാറ്റുക'], update:['Update','अपडेट करें','അപ്ഡേറ്റ്'], edited:['edited','बदला','മാറ്റി'], editBtn:['✏️ Edit','✏️ बदलें','✏️ മാറ്റുക'], tapEdit:['tap to change','बदलने के लिए दबाएं','മാറ്റാൻ തൊടുക'], salesSays:['bills say tomorrow','बिल से कल','ബില്ല് പ്രകാരം നാളെ'], forTomorrow:['for tomorrow','कल के लिए','നാളേക്ക്'],
+ auto:['auto','अपने आप','തനിയെ'],
+ w_what:['What was thrown?','क्या फेंका?','എന്താണ് കളഞ്ഞത്?'], w_other:['Other item','दूसरा आइटम','മറ്റ് ഐറ്റം'], w_pick:['Pick the item','आइटम चुनें','ഐറ്റം തിരഞ്ഞെടുക്കുക'],
+ w_howmuch:['How much?','कितना?','എത്ര?'], w_why:['Why?','क्यों?','എന്തുകൊണ്ട്?'], w_addline:['Add, then the next food','जोड़ें, फिर अगला','ചേർക്കുക, അടുത്തത്'], w_list:['In this entry','इस एंट्री में','ഈ എൻട്രിയിൽ'],
+ w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
+ mb_start:['Start a batch','नया बैच शुरू','പുതിയ ബാച്ച്'], mb_end:['Left at closing','बंद करते समय बचा','അടയ്ക്കുമ്പോൾ ബാക്കി'], mb_endsub:['kept / thrown, kg','रखा / फेंका, किलो','വെച്ചത് / കളഞ്ഞത്, കിലോ'],
+ mb_count:['{n} today · tap for the next','आज {n} · अगले के लिए दबाएं','ഇന്ന് {n} · അടുത്തതിന് അമർത്തുക'], mb_n:['Batch {n}','बैच {n}','ബാച്ച് {n}'], mb_rice:['Rice in','चावल डाला','അരി ഇട്ടത്'], mb_opt:['if any','अगर है','ഉണ്ടെങ്കിൽ'],
+ mb_kept:['kept','रखा','വെച്ചു'], mb_thrown:['thrown','फेंका','കളഞ്ഞു'], mb_lastq:['Left from the {t} batch','{t} बैच से बचा','{t} ബാച്ചിൽ നിന്ന് ബാക്കി'], mb_lastq0:['Left from the last batch','पिछले बैच से बचा','കഴിഞ്ഞ ബാച്ചിൽ നിന്ന് ബാക്കി'],
+ mb_est:['bills say about {q} left','बिल के हिसाब से करीब {q}','ബില്ല് പ്രകാരം ഏകദേശം {q}'], mb_estm:['bills say about {n} meals left','बिल के हिसाब से करीब {n} मील्स','ബില്ല് പ്രകാരം ഏകദേശം {n} മീൽസ്'], usual:['usual','रोज़ का','പതിവ്'], left:['left','बचा','ബാക്കി'], w_title:['Wastage','खराब / बेकार','വേസ്റ്റ്'], w_sub:['end of day: type exact amounts','दिन के अंत में: सही मात्रा लिखें','ദിവസാവസാനം: കൃത്യമായ അളവ്'], w_from:['From','कहाँ से','എവിടെ നിന്ന്'], b_sub:['rice put in, lunch + evening','चावल डाला, दोपहर + शाम','ഇട്ട അരി, ഉച്ച + വൈകിട്ട്'], b_mandi:['Mandi rice','मंडी चावल','മന്തി അരി'], b_meals:['Meals','मील्स','മീൽസ്'], b_rice:['rice','चावल','അരി'], b_lunch:['Lunch','दोपहर','ഉച്ച'], b_eve:['Evening','शाम','വൈകിട്ട്'], b_sold:['Sold on the bills','बिल में बिका','ബില്ലിൽ വിറ്റത്'], b_left:['Left now','अभी बचा','ഇപ്പോൾ ബാക്കി'], b_none:['No rice entered today yet.','आज अभी चावल नहीं लिखा।','ഇന്ന് അരി എഴുതിയിട്ടില്ല.'], b_nobills:['Bills not loaded yet.','बिल अभी नहीं आए।','ബില്ലുകൾ ഇതുവരെ വന്നില്ല.'], b_how:['1 Full plate = {kg} kg rice dine-in, 0.9 kg delivery / counter · 1 kg rice = {mpk} meals.','1 फुल = {kg} kg चावल (अंदर), 0.9 kg (डिलीवरी / काउंटर) · 1 kg चावल = {mpk} मील्स।','1 ഫുൾ = {kg} kg അരി (ഉള്ളിൽ), 0.9 kg (ഡെലിവറി / കൗണ്ടർ) · 1 kg അരി = {mpk} മീൽസ്.'], lastNight:['last night','कल रात','ഇന്നലെ'], editing:['Edit today\'s entry','आज की एंट्री बदलें','ഇന്നത്തെ എൻട്രി മാറ്റുക'], update:['Update','अपडेट करें','അപ്ഡേറ്റ്'], edited:['edited','बदला','മാറ്റി'], editBtn:['✏️ Edit','✏️ बदलें','✏️ മാറ്റുക'], tapEdit:['tap to change','बदलने के लिए दबाएं','മാറ്റാൻ തൊടുക'], salesSays:['bills say tomorrow','बिल से कल','ബില്ല് പ്രകാരം നാളെ'], forTomorrow:['for tomorrow','कल के लिए','നാളേക്ക്'],
  to:['Release to','किसको दिया','ആർക്ക് നൽകി'], pickto:['First pick who gets it','पहले चुनें किसको देना है','ആദ്യം ആർക്ക് എന്ന് തിരഞ്ഞെടുക്കുക'],
  s_recv:['Came from vendor','वेंडर से आया','വെണ്ടറിൽ നിന്ന് വന്നു'], s_issue:['Release to kitchen','किचन को दिया','അടുക്കളയ്ക്ക് നൽകി'], s_count:['Store stock count','स्टोर स्टॉक गिनती','സ്റ്റോർ സ്റ്റോക്ക് എണ്ണം'],
  s_sub_recv:['last night\'s order is ticked','कल रात का ऑर्डर टिक है','ഇന്നലത്തെ ഓർഡർ ടിക്ക് ചെയ്തിട്ടുണ്ട്'], s_sub_issue:['pick master, items are ticked','मास्टर चुनें, आइटम टिक हैं','മാസ്റ്ററെ തിരഞ്ഞെടുക്കുക'], s_sub_count:['auto-filled · fix if different','अपने आप भरा · अलग हो तो बदलें','തനിയെ നിറയും · വ്യത്യാസമെങ്കിൽ മാറ്റുക'],
@@ -537,20 +555,99 @@ function openWasterSheet(editId){ const ED=editId?msgs().find(x=>x.id===editId):
   wasterItems().forEach(k=>rows[k]={on:false,q:null,edit:true}); if(ED) (ED.lines||[]).forEach(l=>rows[l.k]={on:true,q:+l.q,edit:true});
   SH={m:'waster',kind:'waste',to:ED?ED.to||null:null,rows,U:{items:{},n:0},ed:ED?ED.id:null,open:null,photos:[],note:ED?ED.text||'':'',find:'',adding:false,why:'',typed:true}; drawSheet(); }
 
+/* ================== v567: WASTE SCREEN (step 3) ==================
+   One small entry per food thrown: pick the food, type the amount in its own unit, pick the reason. Nothing is pre-filled.
+   Lines carry their own station (st) and reason (why); old entries (one reason in text, station in x.to) still read the same. */
+const WFOOD=[
+ ['w-mandi-rice',['Mandi rice','मंडी चावल','മന്തി ചോറ്'],'🍚',['kg'],'mandi'],
+ ['w-meal-rice',['Meals rice','मील्स चावल','മീൽസ് ചോറ്'],'🍛',['kg'],'mandi'],
+ ['w-mandi-chicken',['Mandi chicken','मंडी चिकन','മന്തി ചിക്കൻ'],'🍗',['pcs','kg'],'mandi'],
+ ['w-alfaham',['Alfaham','अल्फाहम','അൽഫാം'],'🔥',['pcs','kg'],'alfaham'],
+ ['w-curry',['Curry / gravy','करी / ग्रेवी','കറി / ഗ്രേവി'],'🥘',['kg','box'],'chinese'],
+ ['mayonnaise',['Mayonnaise','मेयोनेज़','മയോണൈസ്'],'🥚',['box','kg'],''],
+ ['w-chutney',['Chutney / salad','चटनी / सलाद','ചട്ണി / സാലഡ്'],'🥗',['box','kg'],''],
+ ['kuboos',['Kuboos','कुबूस','കുബ്ബൂസ്'],'🫓',['pcs'],''],
+ ['w-fish',['Fish','मछली','മീൻ'],'🐟',['pcs','kg'],'fish'],
+ ['w-fruit',['Fruit / juice','फल / जूस','പഴം / ജ്യൂസ്'],'🍉',['kg','L'],'fried'],
+ ['cooked-rice',['Other rice','दूसरा चावल','മറ്റ് ചോറ്'],'🍚',['kg'],'']];
+Object.assign(ITEM0,{'w-mandi-rice':['Mandi rice (cooked)','kg','Cooked'],'w-meal-rice':['Meals rice (cooked)','kg','Cooked'],'w-mandi-chicken':['Mandi chicken (cooked)','pcs','Cooked'],
+ 'w-alfaham':['Alfaham (cooked)','pcs','Cooked'],'w-curry':['Curry / gravy','kg','Cooked'],'w-chutney':['Chutney / salad','box','Cooked'],'w-fish':['Fish (cooked)','pcs','Cooked'],'w-fruit':['Fruit / juice','kg','Cooked']});
+const WHY=[['left',['Left over','बचा हुआ','ബാക്കി വന്നു']],['spoiled',['Spoiled','खराब हुआ','കേടായി']],['burnt',['Burnt','जल गया','കരിഞ്ഞു']],['returned',['Customer returned','ग्राहक ने लौटाया','കസ്റ്റമർ തിരിച്ചു തന്നു']],['dropped',['Dropped','गिर गया','താഴെ വീണു']]];
+const UNAME={kg:['kg','किलो','കിലോ'],pcs:['pieces','पीस','പീസ്'],box:['containers','डिब्बे','ഡബ്ബ'],L:['litre','लीटर','ലിറ്റർ']};
+const ULIM={kg:25,L:25,pcs:150,box:15,portion:100,pkt:40};
+const L3=a=>a[LIDX[LANG]||0]||a[0];
+const whyName=w=>{ const r=WHY.find(x=>x[0]===w); return r?L3(r[1]):(w||''); };
+const lineSt=(x,l)=>l.st||(x.m==='waster'||x.m==='store'?x.to||'':x.m);
+let WS=null;
+function openWaste(m,editId){ const ED=editId?msgs().find(x=>x.id===editId):null;
+  WS={m,st:ED?(ED.to||(ED.m!=='waster'?ED.m:null)):(m==='waster'?null:m),lines:ED?(ED.lines||[]).map(l=>Object.assign({},l)):[],food:null,u:null,q:'',why:null,ed:ED?ED.id:null,other:false,sending:false};
+  if(ED&&!ED.lines.some(l=>l.why)){ const w=WHY.find(r=>r[1].some(n=>(ED.text||'').toLowerCase().includes(n.toLowerCase().split(' ')[0]))); if(w) WS.lines.forEach(l=>l.why=w[0]); }
+  const old=$('bsheet'); if(old){ old.remove(); const s=$('bscrim'); if(s) s.remove(); }
+  document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="bscrim"></div><div class="sheet k-waste" id="bsheet"></div>'); ovPush();
+  $('bscrim').onclick=closeWaste; drawWaste(); }
+function closeWaste(){ const a=$('bsheet'),c=$('bscrim'); if(a) a.remove(); if(c) c.remove(); WS=null; if(!anyOv()) ovPop(); }
+function wFood(k){ return WFOOD.find(f=>f[0]===k)||[k,[item(k).n],'🗑',[item(k).u],'']; }
+function drawWaste(){ const el=$('bsheet'); if(!el||!WS) return; const W=WS, f=W.food?wFood(W.food):null;
+  let h=`<div class="grab"></div><div class="sh"><div class="ki">🗑</div><h2>${W.ed?'✏️ ':''}${esc(lbl('waste'))}<small>${esc(dayTalk(bizDay()))}</small></h2><button class="ib" id="wx" aria-label="Close">✕</button></div><div class="body" style="overflow:auto;padding:0 16px 8px">`;
+  if(W.m==='waster'||W.m==='store'){ h+=`<div class="wq">${esc(t('w_from'))}</div><div class="wgrid st">${masters().map(x=>`<button class="wb${W.st===x.id?' on':''}" data-wst="${esc(x.id)}"><i>${x.emo}</i>${esc(x.role.split('/')[0].trim())}</button>`).join('')}</div>`; }
+  h+=`<div class="wq">${esc(t('w_what'))}</div><div class="wgrid">${WFOOD.map(([k,n,ic])=>`<button class="wb${W.food===k?' on':''}" data-wf="${esc(k)}"><i>${ic}</i>${esc(L3(n))}</button>`).join('')}<button class="wb${W.other?' on':''}" data-wf="__other"><i>➕</i>${esc(t('w_other'))}</button></div>`;
+  if(W.other){ const ks=Array.from(new Set(listOf(W.m==='waster'?(W.st||'chinese'):W.m,'waste').concat(wasterItems()))).filter(k=>!WFOOD.some(f=>f[0]===k));
+    h+=`<select id="wsel" class="wsel"><option value="">${esc(t('w_pick'))}</option>${ks.map(k=>`<option value="${esc(k)}"${W.food===k?' selected':''}>${esc(iname(k))}</option>`).join('')}</select>`; }
+  if(f){ const us=f[3].includes(item(W.food).u)?f[3]:f[3].concat(item(W.food).u); if(!W.u) W.u=us[0];
+    h+=`<div class="wq">${esc(t('w_howmuch'))}</div><div class="wamt"><input id="wq" type="number" inputmode="decimal" step="any" placeholder="0" value="${esc(W.q)}"><div class="wu">${us.map(u=>`<button class="pill sm${W.u===u?' on':''}" data-wu="${esc(u)}">${esc(L3(UNAME[u]||[u]))}</button>`).join('')}</div></div>`;
+    h+=`<div class="wq">${esc(t('w_why'))}</div><div class="tools" style="padding:0;flex-wrap:wrap">${WHY.map(([w,n])=>`<button class="pill${W.why===w?' on':''}" data-wy="${w}">${esc(L3(n))}</button>`).join('')}</div>`;
+    h+=`<button class="btn wide" id="wadd" style="margin-top:10px">＋ ${esc(t('w_addline'))}</button>`; }
+  if(W.lines.length){ h+=`<div class="wq">${esc(t('w_list'))}</div><div class="wl">${W.lines.map((l,i)=>`<div class="wli"><span><b>${esc(iname(l.k,l.n))}</b><small>${esc(whyName(l.why))}${l.st?' · '+esc(M(l.st).role.split('/')[0].trim()):''}</small></span><b>${esc(fmtQ(l.q,l.u))}</b><button class="x" data-wdel="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>`; }
+  h+=`</div><div class="foot" style="padding:10px 16px 16px"><button class="btn wide pri" id="wsave" style="height:52px;font-size:17px"${W.lines.length||(f&&W.q)?'':' disabled'}>${esc(t(W.ed?'update':'save'))} ✓${W.lines.length?' · '+W.lines.length:''}</button></div>`;
+  el.innerHTML=h;
+  $('wx').onclick=closeWaste;
+  el.querySelectorAll('[data-wst]').forEach(b=>b.onclick=()=>{ W.st=W.st===b.dataset.wst?null:b.dataset.wst; drawWaste(); });
+  el.querySelectorAll('[data-wf]').forEach(b=>b.onclick=()=>{ const k=b.dataset.wf; if(k==='__other'){ W.other=!W.other; W.food=null; } else { W.other=false; W.food=W.food===k?null:k; } W.u=null; W.q=''; W.why=null; drawWaste(); const q=$('wq'); if(q) q.focus(); });
+  const sel=$('wsel'); if(sel) sel.onchange=()=>{ W.food=sel.value||null; W.u=null; W.q=''; drawWaste(); const q=$('wq'); if(q) q.focus(); };
+  el.querySelectorAll('[data-wu]').forEach(b=>b.onclick=()=>{ W.u=b.dataset.wu; drawWaste(); });
+  el.querySelectorAll('[data-wy]').forEach(b=>b.onclick=()=>{ W.why=b.dataset.wy; drawWaste(); });
+  el.querySelectorAll('[data-wdel]').forEach(b=>b.onclick=()=>{ W.lines.splice(+b.dataset.wdel,1); drawWaste(); });
+  const q=$('wq'); if(q) q.oninput=()=>{ W.q=q.value; const s=$('wsave'); if(s) s.disabled=!(W.lines.length||W.q); };
+  const add=$('wadd'); if(add) add.onclick=()=>{ if(addWLine()) drawWaste(); };
+  $('wsave').onclick=saveWaste; }
+/* the typed line goes into the list; false (and a message) when something is missing or the amount looks wrong */
+function addWLine(){ const W=WS, q=+W.q; if(!W.food) return true; if(!(q>0)){ toast(t('needqty')); return false; } if(!W.why){ toast(t('w_needwhy')); return false; }
+  const st=W.m==='waster'||W.m==='store'?W.st:W.m; if(!st){ toast(t('w_needst')); return false; }
+  if(q>(ULIM[W.u]||100)&&!confirm(t('w_big',{q:fmtQ(q,W.u)}))) return false;
+  W.lines.push({k:W.food,n:item(W.food).n,q,u:W.u,why:W.why,st}); W.food=null; W.u=null; W.q=''; W.why=null; W.other=false; return true; }
+function saveWaste(){ const W=WS; if(!W||W.sending) return; if(W.food&&W.q&&!addWLine()) return; if(!W.lines.length){ toast(t('needqty')); return; } W.sending=true;
+  const old=W.ed?msgs().find(y=>y.id===W.ed):null, sts=Array.from(new Set(W.lines.map(l=>l.st)));
+  const x={id:old?old.id:newId(W.m,'waste'),m:W.m,kind:'waste',lines:W.lines.map(l=>({k:l.k,n:l.n||item(l.k).n,q:+l.q,u:l.u,why:l.why||'',st:l.st||''})),text:''};
+  if((W.m==='waster'||W.m==='store')&&sts.length===1) x.to=sts[0];
+  if(old){ x.edited=true; x.firstAt=old.firstAt||old.at; x.day=old.day; if(old.mergedFrom&&old.mergedFrom.length) x.replaces=old.mergedFrom.slice(); x.photos=(old.photos||[]).slice(); }
+  closeWaste(); send(x,[]); }
+
+/* owner: what was thrown on one day, by food and by station, against the last 4 same weekdays */
+function wasteDay(day){ const by={}, st={}; let n=0, rs=0, rsKnown=0;
+  const add=(d,o)=>msgs().filter(x=>x.kind==='waste'&&x.day===d).forEach(x=>(x.lines||[]).forEach(l=>{ const u=l.u||item(l.k).u, key=l.k+'|'+u; o[key]=(o[key]||0)+(+l.q||0); }));
+  const today={}; add(day,today); msgs().filter(x=>x.kind==='waste'&&x.day===day).forEach(x=>{ n++; (x.lines||[]).forEach(l=>{ const s=lineSt(x,l)||'?', u=l.u||item(l.k).u; (st[s]=st[s]||{})[u]=((st[s]||{})[u]||0)+(+l.q||0); }); });
+  const past=[1,2,3,4].map(w=>{ const o={}; add(dayAdd(day,-7*w),o); return o; });
+  Object.entries(today).forEach(([key,q])=>{ const [k,u]=key.split('|'), s=stockLink(k), val=s&&s.r&&(s.u||'').toLowerCase().replace('ltr','l')===u.toLowerCase()?s.r*q:null; if(val!=null){ rs+=val; rsKnown++; }
+    by[key]={k,u,q,val,usual:past.reduce((a,o)=>a+(o[key]||0),0)/4}; });
+  return {n,by:Object.values(by).sort((a,b)=>b.q-a.q),st,rs,rsKnown}; }
+function wasteTodayCard(day){ const W=wasteDay(day); if(!W.n) return `<div class="card"><div class="cb" style="padding-top:14px">No wastage logged for ${esc(dayName(day))}.</div></div>`;
+  const rows=W.by.map(r=>{ const d=r.q-r.usual, big=r.usual>0?r.q>r.usual*1.5:r.q>0; return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(iname(r.k))}</b><small>usual ${esc(fmtQ(Math.round(r.usual*10)/10,r.u))}${r.usual>0&&Math.abs(d)>=r.usual*.25?` · <span style="color:${d>0?'var(--bad)':'var(--acc)'}">${d>0?'+':'−'}${Math.round(Math.abs(d)/r.usual*100)}%</span>`:''}</small></div><div class="q"${big&&r.usual>0?' style="color:var(--bad)"':''}>${esc(fmtQ(Math.round(r.q*10)/10,r.u))}${r.val!=null?`<small>≈₹${Math.round(r.val).toLocaleString('en-IN')}</small>`:''}</div></div>`; }).join('');
+  const sts=Object.entries(W.st).map(([s,o])=>`${esc(s==='?'?'No station':M(s).role.split('/')[0].trim())}: ${Object.entries(o).map(([u,q])=>esc(fmtQ(Math.round(q*10)/10,u))).join(' + ')}`).join(' · ');
+  return `<div class="card"><div class="ch" style="cursor:default"><div class="vi">🗑</div><div class="sp"><b>${W.n} entr${W.n===1?'y':'ies'} · ${esc(dayName(day))}</b><small>${W.rsKnown?'≈₹'+Math.round(W.rs).toLocaleString('en-IN')+' where the Stock app has a rate · ':''}usual = last 4 ${esc(new Date(day.slice(0,4)+'-'+day.slice(4,6)+'-'+day.slice(6)+'T12:00').toLocaleDateString('en-IN',{weekday:'long'}))}s</small></div></div><div class="cb">${rows}<div class="hint">${sts}</div></div></div>`; }
+
 /* ================== v554: MANDI + MEALS (rice cooked in two batches) ==================
    Mandi master writes the rice put in for the lunch and the evening batch (mandi rice, meals rice).
    Plates = rice kg / kg per Full plate (Half = 1/2, Qtr = 1/4); meals = rice kg x meals per kg. Sold = today's bills. Left = cooked - sold. */
 const MANDI_KG=()=>+((CFG.calc||{}).mandiKgFull)||.65, MANDI_KG_TAKE=()=>+((CFG.calc||{}).mandiKgTake)||.9, MEALS_PER_KG=()=>+((CFG.calc||{}).mealsPerKg)||6;
 const isMandiDish=u=>/MANDH?I|KABSA|MAJBOOS/.test(u), isMealDish=u=>/\bMEALS?\b|THALI|SADHYA|OONU/.test(u)&&!isMandiDish(u);
 function batchOf(day){ return msgs().filter(x=>x.m==='mandi'&&x.kind==='batch'&&x.day===day).pop()||null; }
-function riceIn(day,k){ const b=batchOf(day); const o={lunch:0,eve:0}; if(b) (b.lines||[]).forEach(l=>{ if(l.k===k) o[l.slot==='eve'?'eve':'lunch']+=+l.q||0; }); o.all=o.lunch+o.eve; return o; }
 function soldToday(day){ const S=SALES[day]||{}; let fe=0,kg=0,full=0,half=0,qtr=0,meals=0; Object.entries(S).forEach(([n,q])=>{ const u=n.toUpperCase();
   if(isMandiDish(u)){ const f=sizeF(u)||1; fe+=q*f; kg+=q*f*(/^TAKEAWAY:/.test(u)?MANDI_KG_TAKE():MANDI_KG()); if(f===1) full+=q; else if(f===.5) half+=q; else qtr+=q; } else if(isMealDish(u)) meals+=q; }); return {fe,kg,full,half,qtr,meals,has:!!SALES[day]}; }
 function mandiPanel(day,staff){ const R=riceIn(day,'mandi-rice'), MR=riceIn(day,'meal-rice'); const S=soldToday(day), kg=MANDI_KG(), mpk=MEALS_PER_KG();
-  if(!R.all&&!MR.all) return staff?'':`<div class="card"><div class="cb" style="padding-top:14px">${esc(t('b_none'))}</div></div>`;
+  if(!R.all&&!MR.all&&!mbatches(day).length) return staff?'':`<div class="card"><div class="cb" style="padding-top:14px">${esc(t('b_none'))}</div></div>`;
   const plates=R.all/kg, leftKg=Math.max(0,R.all-S.kg), leftFE=leftKg/kg, meals=Math.round(MR.all*mpk), leftMeals=Math.max(0,meals-S.meals);
   const ln=(a,b,c)=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${a}</b>${c?'<small>'+c+'</small>':''}</div><div class="q">${b}</div></div>`;
-  let h='<div class="card"><div class="cb" style="padding-top:4px">';
+  let h='<div class="card"><div class="cb" style="padding-top:4px">'+batchList(day,staff);
   if(R.all){ h+=ln('🍚 '+esc(t('b_mandi')),esc(fmtQ(r1(R.all),'kg')),esc(t('b_lunch'))+' '+esc(fmtQ(R.lunch,'kg'))+' · '+esc(t('b_eve'))+' '+esc(fmtQ(R.eve,'kg'))+' · ≈'+Math.round(plates)+' Full');
     if(S.has){ h+=ln(esc(t('b_sold')),'≈'+esc(fmtQ(r1(S.kg),'kg')),S.full+' Full · '+S.half+' Half · '+S.qtr+' Qtr');
       h+=ln('<span style="color:var(--acc)">'+esc(t('b_left'))+'</span>','<b>≈'+esc(fmtQ(r1(leftKg),'kg'))+'</b>','≈'+Math.round(leftFE)+' Full · '+Math.round(leftFE*2)+' Half · '+Math.round(leftFE*4)+' Qtr'); } }
@@ -569,8 +666,64 @@ function openBatch(){ const b=batchOf(bizDay()), v=(k,slot)=>{ const l=b&&(b.lin
     if(!lines.length){ toast(t('needqty')); return; } const x={id:b?b.id:bizDay()+'-mandi-batch',m:'mandi',kind:'batch',lines,text:''}; if(b){ x.edited=true; x.firstAt=b.firstAt||b.at; x.photos=(b.photos||[]).slice(); }
     $('bsheet').remove(); $('bscrim').remove(); send(x,[]); }; }
 
+/* ================== v567: MANDI BATCHES (step 3) ==================
+   One entry each time a pot goes on (kind 'mbatch', own id, so two phones never overwrite each other).
+   Starting the next batch asks what was left from the last one: kept / thrown kg. Thrown also becomes a waste line.
+   Sold per batch = mandi plates on bills made between this batch's start and the next one. Old one-per-day 'batch' entries still count. */
+function mbatches(day){ return msgs().filter(x=>x.m==='mandi'&&x.kind==='mbatch'&&x.day===day).sort((a,b)=>(a.t0||a.firstAt||a.at)-(b.t0||b.firstAt||b.at)); }
+const bT0=b=>b.t0||b.firstAt||b.at;
+function openBatchOf(day){ const B=mbatches(day); const last=B[B.length-1]; return last&&!last.end?last:null; }
+function riceIn(day,k){ const o={lunch:0,eve:0}; const b=batchOf(day); if(b) (b.lines||[]).forEach(l=>{ if(l.k===k) o[l.slot==='eve'?'eve':'lunch']+=+l.q||0; });
+  mbatches(day).forEach(x=>(x.lines||[]).forEach(l=>{ if(l.k===k) o[new Date(bT0(x)).getHours()>=16?'eve':'lunch']+=+l.q||0; })); o.all=o.lunch+o.eve; return o; }
+/* bills by time: [[t, mandi kg, meals]] for one day (today fresh, past days kept on the phone) */
+function mandiTimed(doc){ const L=[]; Object.values((doc&&doc.records)||{}).forEach(r=>{ if(!r||!(r.status==='settled'||r.status==='open'||r.status==='due')) return; const c=r.createdAt||r.settledAt, t=typeof c==='number'?c:c&&c.seconds?c.seconds*1000:Date.parse(c||''); if(!t) return;
+  const take=r.kind!=='dine'||/^(d\.?m+\w*|hd|h\.d|deliver\w*|home ?del\w*|zomato|swiggy)\b/i.test(String(r.remarks||'').trim()); let kg=0, ml=0;
+  (r.items||[]).forEach(i=>{ const u=String(i.n||'').trim().toUpperCase(), q=+i.q||0; if(!q) return; if(isMandiDish(u)) kg+=q*(sizeF(u)||1)*(take?MANDI_KG_TAKE():MANDI_KG()); else if(isMealDish(u)) ml+=q; });
+  if(kg||ml) L.push([t,Math.round(kg*1000)/1000,ml]); }); return L.sort((a,b)=>a[0]-b[0]); }
+function soldBetween(day,a,b){ const L=MTIMED[day]; if(!L) return null; let kg=0, ml=0; L.forEach(([t,k,m])=>{ if(t>=a&&(!b||t<b)){ kg+=k; ml+=m; } }); return {kg,ml}; }
+function batchRows(day){ const B=mbatches(day); return B.filter(x=>!x.end).map((x,i)=>{ const nx=B[B.indexOf(x)+1]||null, a=bT0(x), b=nx?bT0(nx):null;
+  const r=(x.lines||[]).filter(l=>l.k==='mandi-rice').reduce((s,l)=>s+(+l.q||0),0), mr=(x.lines||[]).filter(l=>l.k==='meal-rice').reduce((s,l)=>s+(+l.q||0),0);
+  const pk=x.prev?+x.prev.kept||0:0, pmk=x.prev?+x.prev.mkept||0:0, S=soldBetween(day,a,b);
+  const left=S?Math.max(0,r+pk-S.kg):null, mleft=S?Math.max(0,Math.round((mr+pmk)*MEALS_PER_KG())-S.ml):null;
+  return {x,nx,a,b,n:i+1,r,mr,pk,pmk,S,left,mleft,closed:nx&&nx.prev?nx.prev:null}; }); }
+function batchList(day,staff){ const R=batchRows(day); if(!R.length) return ''; const kg=MANDI_KG();
+  return R.map(o=>{ const shut=o.closed; let s=`<div class="ln" style="grid-template-columns:1fr auto" ${staff?`data-msg="${esc(o.x.id)}"`:''}><div class="n"><b>🍚 ${esc(t('mb_n',{n:o.n}))} · ${hm(o.a)}${o.b?'–'+hm(o.b):''}</b><small>`;
+    s+=[o.r?esc(fmtQ(o.r,'kg'))+' '+esc(t('b_mandi'))+(o.pk?' + '+esc(fmtQ(o.pk,'kg'))+' '+esc(t('mb_kept')):'')+' · ≈'+Math.round((o.r+o.pk)/kg)+' Full':'', o.mr?esc(fmtQ(o.mr,'kg'))+' '+esc(t('b_meals'))+' ≈'+Math.round((o.mr+o.pmk)*MEALS_PER_KG()):'',
+      o.S?esc(t('b_sold'))+' ≈'+esc(fmtQ(Math.round(o.S.kg*10)/10,'kg'))+(o.S.ml?' · '+o.S.ml+' meals':''):'',
+      shut?esc(t('mb_kept'))+' '+esc(fmtQ(+shut.kept||0,'kg'))+' · '+esc(t('mb_thrown'))+' '+esc(fmtQ(+shut.thrown||0,'kg')):''].filter(Boolean).join(' · ');
+    s+=`</small></div><div class="q">${shut?'✓':o.left!=null?'<b>≈'+esc(fmtQ(Math.round(o.left*10)/10,'kg'))+'</b><small>'+esc(t('b_left'))+'</small>':''}</div></div>`; return s; }).join(''); }
+/* start a batch (or, with end, close the last one at night) */
+function openMBatch(editId,end){ const day=bizDay(), ED=editId?msgs().find(x=>x.id===editId):null, ob=ED?null:openBatchOf(day), R=batchRows(day), orow=ob?R.find(o=>o.x.id===ob.id):null;
+  const v=k=>{ const l=ED&&(ED.lines||[]).find(l=>l.k===k); return l?l.q:''; }, pv=k=>ED&&ED.prev&&ED.prev[k]!=null?ED.prev[k]:'';
+  const old=$('bsheet'); if(old){ old.remove(); const s=$('bscrim'); if(s) s.remove(); }
+  const inp=(id,label,val,hint)=>`<label class="bin"><span>${esc(label)}</span><input id="${id}" type="number" inputmode="decimal" step="any" placeholder="kg" value="${val}"><em>kg</em></label>${hint?`<div class="hint" style="margin:-4px 0 6px 94px">${hint}</div>`:''}`;
+  let body='';
+  if(!end) body+=`<b>🍚 ${esc(t('b_mandi'))}</b>${inp('mb1',t('mb_rice'),v('mandi-rice'))}<b style="margin-top:6px">🍛 ${esc(t('b_meals'))} (${esc(t('mb_opt'))})</b>${inp('mb2',t('mb_rice'),v('meal-rice'))}`;
+  const askPrev=end||ob||(ED&&ED.prev);
+  if(askPrev){ const lab=orow?t('mb_lastq',{t:hm(orow.a)}):t('mb_lastq0'); body+=`<b style="margin-top:12px">↩️ ${esc(lab)}</b>`;
+    body+=inp('mk',t('mb_kept'),pv('kept'),orow&&orow.left!=null?esc(t('mb_est',{q:fmtQ(Math.round(orow.left*10)/10,'kg')})):'')+inp('mt',t('mb_thrown'),pv('thrown'));
+    if(orow&&orow.mr||ED&&ED.prev&&(ED.prev.mkept!=null||ED.prev.mthrown!=null)) body+=`<div class="hint">🍛 ${esc(t('b_meals'))}</div>`+inp('mmk',t('mb_kept'),pv('mkept'),orow&&orow.mleft!=null?esc(t('mb_estm',{n:orow.mleft})):'')+inp('mmt',t('mb_thrown'),pv('mthrown')); }
+  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="bscrim"></div><div class="sheet k-close" id="bsheet"><div class="grab"></div><div class="sh"><div class="ki">${end?'🌙':'🍚'}</div><h2>${ED?'✏️ ':''}${esc(t(end?'mb_end':'mb_start'))}<small>${esc(dayTalk(day))}${ED?' · '+hm(bT0(ED)):' · '+hm(Date.now())}</small></h2><button class="ib" id="bx" aria-label="Close">✕</button></div>
+    <div class="form" style="padding:6px 16px 18px;overflow:auto">${body}<button class="btn wide" id="bsave" style="margin-top:12px;background:var(--acc);color:#fff;height:52px;font-size:17px">${esc(t(ED?'update':'save'))} ✓</button></div></div>`);
+  ovPush(); const close=()=>{ const a=$('bsheet'),c=$('bscrim'); if(a) a.remove(); if(c) c.remove(); if(!anyOv()) ovPop(); }; $('bscrim').onclick=close; $('bx').onclick=close;
+  let busy=false;
+  $('bsave').onclick=()=>{ if(busy) return; const g=id=>{ const e=$(id); if(!e||e.value==='') return null; const x=+e.value; return x>=0?x:null; };
+    const r=end?null:g('mb1'), mr=end?null:g('mb2'); if(!end&&!(r>0)&&!(mr>0)){ toast(t('needqty')); return; }
+    if((r||0)>40||(mr||0)>40){ if(!confirm(t('w_big',{q:fmtQ(Math.max(r||0,mr||0),'kg')}))) return; }
+    const prev=askPrev?{kept:g('mk'),thrown:g('mt'),mkept:g('mmk'),mthrown:g('mmt')}:null; if(prev) Object.keys(prev).forEach(k=>{ if(prev[k]==null) delete prev[k]; });
+    if(end&&(!prev||prev.kept==null&&prev.thrown==null)){ toast(t('needqty')); return; } busy=true;
+    const lines=end?[]:[['mandi-rice',r],['meal-rice',mr]].filter(([,q])=>q>0).map(([k,q])=>({k,n:item(k).n,q,u:'kg'}));
+    const x={id:ED?ED.id:newId('mandi','mbatch'),m:'mandi',kind:'mbatch',lines,text:'',t0:ED?bT0(ED):Date.now()}; if(end) x.end=true; if(prev&&Object.keys(prev).length){ x.prev=prev; if(orow) x.prevOf=orow.x.id; else if(ED&&ED.prevOf) x.prevOf=ED.prevOf; }
+    if(ED){ x.edited=true; x.firstAt=ED.firstAt||ED.at; x.day=ED.day; if(ED.end) x.end=true; }
+    close(); send(x,[]);
+    /* thrown leftover is waste too: one line per batch, same id on edit so it never doubles */
+    const th=prev?(+prev.thrown||0):0, mth=prev?(+prev.mthrown||0):0, wid=x.id+'-w', had=msgs().find(y=>y.id===wid);
+    if(th>0||mth>0){ const wl=[]; if(th>0) wl.push({k:'w-mandi-rice',n:item('w-mandi-rice').n,q:th,u:'kg',why:'left',st:'mandi'}); if(mth>0) wl.push({k:'w-meal-rice',n:item('w-meal-rice').n,q:mth,u:'kg',why:'left',st:'mandi'});
+      const w={id:wid,m:'mandi',kind:'waste',lines:wl,text:'',fromBatch:x.id}; if(had){ w.edited=true; w.firstAt=had.firstAt||had.at; w.day=had.day; } else if(ED) w.day=ED.day; setTimeout(()=>send(w,[],true),400); }
+    else if(had){ delete LOCAL[wid]; outbox(wid,null); bump(); DB.delMsg(wid).catch(()=>{}); } }; }
+
 /* ================== render ================== */
-const KC={need:'k-need',close:'k-close',recv:'k-recv',waste:'k-waste',issue:'k-need',scount:'k-close',batch:'k-close'};
+const KC={need:'k-need',close:'k-close',recv:'k-recv',waste:'k-waste',issue:'k-need',scount:'k-close',batch:'k-close',mbatch:'k-close'};
 const KORDER=['need','close','recv','waste'];
 const KSUB={need:'what you need tomorrow',close:'what is left tonight',recv:'weight + photo',waste:'spoiled / thrown'};
 const VICON={veg:'🥬',fruit:'🍉',chicken:'🐔',beef:'🥩',fish:'🐟',dairy:'🥛',store:'🏪',kitchen:'🍳'};
@@ -623,7 +776,8 @@ function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); P.set('
   h+=`<div class="prog">${ring(n,4,'#00a884',56)}<div><b>${esc(n===4?t('all4'):n?t('nof4',{n}):t('none'))}</b><small>${esc(t('savedb'))}</small></div></div>`;
   due.forEach(x=>h+=`<div class="wait" data-act="${x.k}" style="cursor:pointer">⏰ ${esc(x.t)} <b style="margin-left:auto;white-space:nowrap">${esc(t('open'))}</b></div>`);
   h+='<div class="big4">'+KORDER.map(k=>{ const x=t0[k], kk=KINDS[k]; return `<button class="bt ${KC[k]}${hot===k?' hot':''}${x?' sent':''}" data-act="${k}"><i>${kk.ic}</i><span>${esc(lbl(k))}</span><small>${x?esc(t('sent_at',{t:hm(x.at),n:x.lines.length}))+(k==='need'||k==='close'?' · '+esc(t('tapEdit')):''):esc(t('sub_'+k))}</small>${x?'<em>✓</em>':''}</button>`; }).join('')+'</div>';
-  if(m.id==='mandi'){ const b=batchOf(d); h+=`<div class="big4" style="grid-template-columns:1fr;padding-top:0"><button class="bt k-close${b?' sent':''}" data-batch="1" style="min-height:96px"><i>🍚</i><span>${esc(lbl('batch'))}</span><small>${b?esc(t('tapEdit')):esc(t('b_sub'))}</small>${b?'<em>✓</em>':''}</button></div>`+mandiPanel(d,true); }
+  if(m.id==='mandi'){ const ob=openBatchOf(d), nb=mbatches(d).filter(x=>!x.end).length;
+    h+=`<div class="big4" style="padding-top:0${ob?'':';grid-template-columns:1fr'}"><button class="bt k-close${nb?' sent':''}" data-mb="start" style="min-height:104px"><i>🍚</i><span>${esc(t('mb_start'))}</span><small>${nb?esc(t('mb_count',{n:nb})):esc(t('b_sub'))}</small></button>${ob?`<button class="bt k-waste" data-mb="end" style="min-height:104px"><i>🌙</i><span>${esc(t('mb_end'))}</span><small>${esc(t('mb_endsub'))}</small></button>`:''}</div>`+mandiPanel(d,true); }
   h+=`<div style="padding:4px 16px"><button class="lnk" data-remind="${esc(m.id)}">${esc(t('remind'))}</button></div>`;
   const L=msgs().filter(x=>(x.m===m.id||(x.kind==='issue'&&x.to===m.id))&&x.kind!=='text').slice(-10).reverse();
   h+=`<div class="sect">${esc(t('recent'))}</div>`; if(!L.length) h+=`<div class="empty">${esc(t('empty'))}</div>`; L.forEach(x=>h+=entryCard(x,x.m!==m.id));
@@ -632,7 +786,8 @@ function saveTag(x){ return x.src==='wa'?'<span class="sc">WhatsApp</span>':x.pe
 function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!=='text';
   let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(x.m==='store'&&x.kind==='recv'?t('s_recv'):lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${(x.kind==='issue'||x.kind==='waste')&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}${x.edited?' · ✏️ '+esc(t('edited')):''}</small></div>${saveTag(x)}</div>`;
   if(x.photos&&x.photos.length) h+=`<div class="ph">${x.photos.map(p=>`<div class="pp" data-ph="${esc(p)}">📷</div>`).join('')}</div>`;
-  if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i></li>`; }).join('')+'</ul>';
+  if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i>${l.why||(l.st&&l.st!==x.m)?`<small class="lw">${esc([whyName(l.why),l.st&&l.st!==x.m?M(l.st).role.split('/')[0].trim():''].filter(Boolean).join(' · '))}</small>`:''}</li>`; }).join('')+'</ul>';
+  if(x.kind==='mbatch'&&x.prev) h+=`<div class="tx">↩️ ${esc(t('mb_kept'))} ${esc(fmtQ(+x.prev.kept||0,'kg'))} · ${esc(t('mb_thrown'))} ${esc(fmtQ(+x.prev.thrown||0,'kg'))}${x.prev.mkept!=null||x.prev.mthrown!=null?' · 🍛 '+esc(fmtQ(+x.prev.mkept||0,'kg'))+' / '+esc(fmtQ(+x.prev.mthrown||0,'kg')):''}</div>`;
   if(x.text) h+=`<div class="tx">${esc(x.text)}</div>`;
   if(x.kind==='close'){ const F=flagsFor(x), bad=F.filter(f=>f.bad); if(bad.length&&(VIEW.v==='sup'||VIEW.v==='own')) h+=bad.map(f=>`<div class="fl">ℹ ${esc(f.txt)}</div>`).join(''); else if(F.length&&F.every(f=>f.pv)) h+=`<div class="fl ok">✓ Matches the estimate</div>`; }
   return h+'</div>'; }
@@ -689,6 +844,7 @@ function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters(
   h+='<div class="sect">🍚 Mandi & meals</div>'+mandiPanel(day,false);
   h+='<div class="sect">🧾 Sales vs stock count</div>'+salesCard(day);
   h+='<div class="sect">🔮 Tomorrow: predicted vs requested</div>'+predictCards(day);
+  h+='<div class="sect">🗑 Wastage · this day</div>'+wasteTodayCard(day);
   h+='<div class="sect">🗑 Wastage: last 7 days</div>'+wasteCard(day);
   return h+'<p class="hint">Predicted stock = last night + what came − what the bills say was sold (usual daily use where there are no bills). Predicted request = what this master asks for most days (last 30 days).</p></div>'; }
 function menuView(){ return `<div class="scrim" data-menu style="background:transparent;animation:none"></div><div class="menu">
@@ -707,7 +863,7 @@ function openSheet(m,kind,editId){ const U=usual(m,kind), base=listOf(m,kind); c
   let draft=P.get('draft-'+m+'-'+kind,null); if(draft&&(draft.ed||null)!==(ED?ED.id:null)) draft=null; const rows={};
   keys.forEach(k=>{ const u=U.items[k], i=item(k); let on=false,q=null;
     if(kind==='close'){ const e0=expect(m,k,bizDay()), good=!!e0&&estRec(m,k).ok, e=good?e0:null, lc=lastClose(m,k,dayAdd(bizDay(),-1)); on=!!(u||base.includes(k)); q=null; rows[k]={on,q:e?autoQ(e.exp,i.u):null,e,auto:!!e,lc:lc?lc.q:null}; return; }
-    if(u&&(u.share>=.45||u.wd>=.67)){ on=true; q=u.mode; }
+    if(u&&(u.share>=.45||u.wd>=.67)&&kind!=='recv'&&kind!=='waste'){ on=true; q=u.mode; }
     const sg=kind==='need'?saleSug(m,k):null; if(sg){ q=sg.q; on=sg.q>0||on; }
     rows[k]={on,q,sg}; });
   if(kind==='close') keys.forEach(k=>{ rows[k].on=!!(U.items[k])||base.includes(k); });
@@ -899,8 +1055,9 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{ MENU=!MENU; draw(); if(MENU) ovPush(); else ovPop(); });
   A.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ LANG=b.dataset.lang; const who=b.dataset.lfor||(VIEW.v==='m'?VIEW.id:VIEW.v==='store'?'store':VIEW.v==='home'?'home':'office'); P.set('lang-'+who,LANG); MENU=false; draw(); });
   A.querySelectorAll('[data-sact]').forEach(b=>b.onclick=()=>openStoreSheet(b.dataset.sact,null));
-  A.querySelectorAll('[data-wact]').forEach(b=>b.onclick=()=>openWasterSheet());
+  A.querySelectorAll('[data-wact]').forEach(b=>b.onclick=()=>openWaste('waster'));
   A.querySelectorAll('[data-batch]').forEach(b=>b.onclick=()=>openBatch());
+  A.querySelectorAll('[data-mb]').forEach(b=>b.onclick=()=>openMBatch(null,b.dataset.mb==='end'));
   A.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{ if(b.dataset.tog==='wa'){ SHAREWA=!SHAREWA; P.set('wa',SHAREWA); } else if(b.dataset.tog==='tg'){ SHARETG=!SHARETG; P.set('tg',SHARETG); } else { SHOWSEED=!SHOWSEED; P.set('seed',SHOWSEED); bump(); } draw(); });
   A.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{ location.href=location.pathname+'?demo'+location.hash; });
   A.querySelectorAll('[data-real]').forEach(b=>b.onclick=()=>{ location.href=location.pathname+location.hash; });
@@ -913,7 +1070,7 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-nudge]').forEach(b=>b.onclick=()=>shareTxt(nudgeText()));
   A.querySelectorAll('[data-gotab]').forEach(b=>b.onclick=()=>{ SUPTAB=b.dataset.gotab; P.set('suptab',SUPTAB); go('sup'); });
   A.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{ const k=b.dataset.ver, d=ORD.ver||{}; ORD=deep(ORD,{ver:{[k]:!d[k]}}); draw(); DB.mergeOrd(SUPDAY,{ver:{[k]:!!ORD.ver[k]},at:Date.now()}).catch(()=>toast('Could not save')); });
-  A.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>openSheet(VIEW.id,b.dataset.act));
+  A.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>b.dataset.act==='waste'?openWaste(VIEW.id):openSheet(VIEW.id,b.dataset.act));
   A.querySelectorAll('[data-ph]').forEach(b=>b.onclick=async()=>{ const d=await DB.photo(b.dataset.ph); if(!d){ toast('Photo not found'); return; } const z=document.createElement('div'); z.className='big'; z.innerHTML='<img src="'+d+'">'; z.onclick=()=>z.remove(); document.body.appendChild(z); });
   A.querySelectorAll('[data-msg]').forEach(b=>b.onclick=e=>{ if(e.target.closest('[data-ph]')) return; msgMenu(b.dataset.msg); });
   /* supervisor */
@@ -946,7 +1103,7 @@ function copyTxt(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promi
 function msgMenu(id){ const x=msgs().find(m=>m.id===id); if(!x) return; const mine=x.src!=='wa';
   document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="mscrim"></div><div class="sheet" id="msheet"><div class="grab"></div><div class="form" style="padding:6px 14px 18px"><b>${esc(M(x.m).n)} · ${hm(x.at)}</b>${mine&&x.day===bizDay()&&x.m!=='store'&&['need','close','recv','waste','batch'].includes(x.kind)?'<button class="btn" data-m="edit">'+esc(t('editBtn'))+'</button>':''}<button class="btn wa" data-m="share">Share to WhatsApp again</button><button class="btn" data-m="copy">Copy text</button>${mine?'<button class="btn red" data-m="del">Delete message</button>':''}<button class="btn" data-m="x">Close</button></div></div>`);
   ovPush(); const close=()=>{ $('mscrim').remove(); $('msheet').remove(); if(!anyOv()) ovPop(); }; $('mscrim').onclick=close;
-  $('msheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.m; if(a==='x') return close(); if(a==='edit'){ $('mscrim').remove(); $('msheet').remove(); if(x.m==='waster') openWasterSheet(x.id); else if(x.kind==='batch') openBatch(); else openSheet(x.m,x.kind,x.id); return; } if(a==='copy'){ copyTxt(shareText(x)); return close(); } if(a==='share'){ shareTxt(shareText(x)); return close(); }
+  $('msheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.m; if(a==='x') return close(); if(a==='edit'){ $('mscrim').remove(); $('msheet').remove(); if(x.kind==='waste'&&x.fromBatch) openMBatch(x.fromBatch); else if(x.kind==='waste') openWaste(x.m,x.id); else if(x.kind==='mbatch') openMBatch(x.id,!!x.end); else if(x.kind==='batch') openBatch(); else openSheet(x.m,x.kind,x.id); return; } if(a==='copy'){ copyTxt(shareText(x)); return close(); } if(a==='share'){ shareTxt(shareText(x)); return close(); }
     if(a==='del'){ if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='Tap again to delete'; return; } close(); const ids=[id].concat(x.mergedFrom||[]); ids.forEach(i=>{ delete LOCAL[i]; outbox(i,null); }); bump(); try{ for(const i of ids) await DB.delMsg(i); toast('Deleted'); }catch(e){ toast('Could not delete'); } } }); }
 let PHL=false;
 async function loadPhotos(){ if(PHL||!DB) return; PHL=true; try{ for(const el of document.querySelectorAll('.pp[data-ph]')){ const d=await DB.photo(el.dataset.ph); if(d&&el.isConnected){ const im=document.createElement('img'); im.src=d; im.dataset.ph=el.dataset.ph; im.onclick=el.onclick; el.replaceWith(im); } } }finally{ PHL=false; } }
