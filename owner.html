@@ -1003,7 +1003,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v563';
+const BOARD='v564';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -2196,18 +2196,21 @@ function fcApplies(day,F){ if(!F) return ''; const pc=x=>x==null?'':(x>=1?'+':'�
 /* v342: NEW VERSION CHECK. Installed phone apps stay open for days and never reload, so a shipped version never arrives.
    Every 5 min and on coming back: read sw.js (no-store) for the deployed cache version; if it is newer than BOARD, show a
    bar "New version vNNN · tap to update"; coming back after 10+ min away with a newer version reloads by itself. */
-let VER={latest:null,hidAt:0};
-async function verCheck(){ try{ const t=await (await fetch('./sw.js?v='+Date.now(),{cache:'no-store'})).text(); const m=/hayat-v(\d+)/.exec(t); if(!m) return; VER.latest=+m[1]; const cur=+String(BOARD).replace(/\D/g,'');
-    /* v529: a release can bump sw.js without bumping BOARD here (v528 did). Then reloading never changes anything and the bar
-       came back forever (and the 10-min auto-reload looped). If we already reloaded for this version once, stay quiet. */
-    if(VER.latest>cur&&verTried()===VER.latest) return;
-    if(VER.latest>cur&&!document.getElementById('verBar')){ const b=document.createElement('div'); b.id='verBar'; b.innerHTML=`<button type="button" class="vgo">🔄 New version v${VER.latest} ready · tap to update (you have v${cur})</button><button type="button" class="vx" aria-label="Not now">✕</button>`;
-      b.querySelector('.vgo').onclick=()=>verReload(); b.querySelector('.vx').onclick=()=>{ verMark(VER.latest); b.remove(); }; document.body.appendChild(b); } }catch(e){} }
-function verTried(){ try{ return +sessionStorage.getItem('hayat-vertried')||0; }catch(e){ return 0; } }
+let VER={latest:null,hidAt:0,base:null,tag:null};
+/* v564: "has owner.html ITSELF changed since this page loaded?" - its ETag / Last-Modified from a HEAD request (a few hundred
+   bytes). Before, the page compared BOARD with the version in sw.js; the kitchen / cashier releases bump sw.js without
+   touching owner.html (v552-v558 left BOARD at v535), so the bar said "new version" forever and reloading changed nothing. */
+async function verTag(){ const r=await fetch('./owner.html?vc='+Date.now(),{method:'HEAD',cache:'no-store'}); if(!r.ok) return null; return r.headers.get('etag')||r.headers.get('last-modified')||null; }
+async function verCheck(){ try{ const t=await verTag(); if(!t) return;
+    if(!VER.base){ VER.base=t; return; }   /* first look after loading = the version on screen */
+    VER.tag=t; if(t===VER.base||verTried()===t) return;
+    if(!document.getElementById('verBar')){ const b=document.createElement('div'); b.id='verBar'; b.innerHTML=`<button type="button" class="vgo">🔄 New version of the owner app ready · tap to update</button><button type="button" class="vx" aria-label="Not now">✕</button>`;
+      b.querySelector('.vgo').onclick=()=>verReload(); b.querySelector('.vx').onclick=()=>{ verMark(t); b.remove(); }; document.body.appendChild(b); } }catch(e){} }
+function verTried(){ try{ return sessionStorage.getItem('hayat-vertried')||''; }catch(e){ return ''; } }
 function verMark(v){ try{ sessionStorage.setItem('hayat-vertried',String(v)); }catch(e){} }
-async function verReload(){ if(VER.latest) verMark(VER.latest); try{ if(navigator.serviceWorker){ const R=await navigator.serviceWorker.getRegistrations(); await Promise.all(R.map(r=>r.update().catch(()=>{}))); } }catch(e){} location.reload(); }
+async function verReload(){ if(VER.tag) verMark(VER.tag); try{ if(navigator.serviceWorker){ const R=await navigator.serviceWorker.getRegistrations(); await Promise.all(R.map(r=>r.update().catch(()=>{}))); } }catch(e){} location.reload(); }
 setInterval(verCheck,5*60e3); setTimeout(verCheck,8000);
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ VER.hidAt=Date.now(); return; } const away=VER.hidAt?Date.now()-VER.hidAt:0; verCheck().then(()=>{ const cur=+String(BOARD).replace(/\D/g,''); const busy=(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||document.querySelector('dialog[open],.sheet.open,.sheetbg.open,#fcset.open,.fcset.open'); if(away>10*60e3&&VER.latest>cur&&!busy&&verTried()!==VER.latest) verReload(); }); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ VER.hidAt=Date.now(); return; } const away=VER.hidAt?Date.now()-VER.hidAt:0; verCheck().then(()=>{ const busy=(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||document.querySelector('dialog[open],.sheet.open,.sheetbg.open,#fcset.open,.fcset.open'); if(away>10*60e3&&VER.tag&&VER.base&&VER.tag!==VER.base&&verTried()!==VER.tag&&!busy) verReload(); }); });
 /* v343: CHICKEN PREP (Majid: "they half-cook alfaham … at night they put chicken back in the freezer — we need to control it").
    Birds sold per session from the bills: Full = 1 bird, Half = ½, Qtr = ¼. ALFAHAM group = grilled chicken dishes (alfaham, peri peri,
    honey, honey chilli, dynamic, creamy, afghani, pepper, kanthari; not beef). CHICKEN MANDI (steamed) counted apart.
