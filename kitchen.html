@@ -332,14 +332,52 @@ function expect0(m,k,day){ const C=closeSer(m,k), days=Object.keys(C).filter(d=>
   const prev=days[days.length-1], lvl=median(days.slice(-7).map(d=>C[d]));
   if(!hasFeed(m,k,day)) return {exp:r1(lvl),prev,prevQ:C[prev],R:0,n:days.length,lvl:1,how:'usual closing count (last '+Math.min(7,days.length)+' nights)'};
   let R=0, as=false; for(let d=dayAdd(prev,1);d<=day;d=dayAdd(d,1)){ const c=cameOn(m,k,d); R+=c.q; as=as||c.as; }
+  if(hasSale(m,k)){ let S=0, ok=true; for(let d=dayAdd(prev,1);d<=day;d=dayAdd(d,1)){ const v=saleUse(m,k,d); if(v==null){ ok=false; break; } S+=v; }
+    if(ok){ let W=0; for(let d=dayAdd(prev,1);d<=day;d=dayAdd(d,1)) W+=wasteOn(m,k,d); const exp=Math.max(0,C[prev]+R-S-W);
+      return {exp:r1(exp),prev,prevQ:C[prev],R:r1(R),W:r1(W),S:r1(S),n:Math.max(5,days.length),as,sale:true,how:'left '+r1(C[prev])+' + came '+r1(R)+(as?' (as asked)':'')+' − sold ≈'+r1(S)+' (bills)'+(W?' − wastage '+r1(W):'')}; } }
   const U=[]; for(let i=1;i<days.length;i++){ const a=days[i-1],b=days[i]; if(dayAdd(a,1)!==b) continue; const u=C[a]+cameOn(m,k,b).q-C[b]; if(u>=0) U.push(u); }
   const u10=U.slice(-10); if(u10.length<3) return {exp:r1(lvl),prev,prevQ:C[prev],R:r1(R),n:u10.length,how:'usual closing count (still learning)'};
   const uu=median(u10); let W=0; for(let d=dayAdd(prev,1);d<=day;d=dayAdd(d,1)) W+=wasteOn(m,k,d); const exp=Math.max(0,C[prev]+R-uu-W);
   return {exp:r1(exp),prev,prevQ:C[prev],R:r1(R),W:r1(W),n:u10.length,as,how:'left '+r1(C[prev])+' + came '+r1(R)+(as?' (as asked)':'')+' − usual use '+r1(uu)+(W?' − wastage '+r1(W):'')}; }
-function tolOf(exp,u,e){ return Math.max(.35*Math.max(exp,1),u==='kg'?1.5:3)*(e&&e.as?1.5:1)*(e&&e.lvl?1.6:1); }
+function tolOf(exp,u,e){ return Math.max(.35*Math.max(exp,1),u==='kg'?1.5:3)*(e&&e.as?1.5:1)*(e&&e.lvl?1.6:1)*(e&&e.sale?1.3:1); }
 function isBad(q,e,u){ return !!e&&e.n>=5&&Math.abs(q-e.exp)>tolOf(e.exp,u,e); }
 function flagsFor(x){ if(x.kind!=='close') return []; return (x.lines||[]).filter(l=>!l.auto).map(l=>{ const i=item(l.k), e=expect(x.m,l.k,x.day); if(!e) return null; const d=l.q-e.exp, bad=isBad(l.q,e,i.u); return {k:l.k,bad,d,e,txt:i.n+': '+fmtQ(l.q,i.u)+' left, expected ≈'+fmtQ(e.exp,i.u)+(bad?(d<0?' (less — more used / missing?)':' (more — less sold?)'):'')}; }).filter(Boolean); }
 function lastClose(m,k,day){ const C=closeSer(m,k); const d=Object.keys(C).filter(x=>x<=day).sort().pop(); return d?{day:d,q:C[d]}:null; }
+
+
+/* ================== v549: SALES (VMENU bills, read-only) ==================
+   vm_daylog/{YYYY-MM-DD} (written by the shop PC's Day Log) -> dishes sold per day -> material used per master.
+   Every bill counts (staff food too: it uses the same chicken). Past days cached on the phone (hk-sales-YYYYMMDD).
+   Portions are GUESSES from the dish name (same rules as the owner app's chicken / food-cost estimate). */
+let SALES={}, SALES_AT=0;
+const sizeF=u=>/\bFULL\b|8 ?PCS?\b/.test(u)?1:/\bHALF\b|4 ?PCS?\b/.test(u)?.5:/\bQTR\b|QUARTER|2 ?PCS?\b/.test(u)?.25:null;
+function dishUse(n){ const u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(), f=sizeF(u), out=[], add=(m,k,q)=>{ if(q>0) out.push([m,k,q]); };
+  const mandi=/MANDH?I|KABSA|MAJBOOS/.test(u), fish=/FISH|NEYMEEN|AYALA|AILA|POMFRET|AVOLI|PRAWN|CHEMMEEN|SQUID|KOONTHAL|MATHI|SEER/.test(u), beef=/BEEF|MUTTON|LAMB|GOAT/.test(u);
+  const alf=/ALFAHAM|ALFAM|SHAWAYA/.test(u), shw=/SHAWARMA/.test(u)&&!/SAUCE/.test(u), fried=/BROAST|FRIED CHICKEN|WINGS|LOLLIPOP|NUGGET|STRIPS|POPCORN/.test(u);
+  if(alf) add('alfaham','alf-chicken',f==null?.5:f);
+  if(shw) add('shawarma','shawarma-chicken',/JUMBO|PLATE|SPECIAL/.test(u)?.15:.1);
+  if(mandi){ add('mandi','mandi-rice',.65*(f||1));
+    if(beef) add('mandi','beef',.3*(f||1)); else if(!fish&&!alf&&!/VEG|PANEER|EGG/.test(u)) add('mandi','chicken-birds',f==null?.25:f); }
+  if(fried&&!alf&&!mandi){ if(/WINGS/.test(u)) add('fried','wings',.25*(f||1)); else add('fried','chicken',1.1*(f==null?.5:f)); }
+  if(!alf&&!shw&&!mandi&&!fried&&!fish){ if(beef) add('chinese','beef',.25); else if(/CHICKEN|\b65\b|KEBAB|TIKKA|CHILLI CHK|PEPPER CHK/.test(u)&&!/SOUP|EGG|VEG/.test(u)) add('chinese','chicken',f!=null?1.1*f:.25); }
+  return out; }
+const DUSE={}; const duse=n=>DUSE[n]||(DUSE[n]=dishUse(n));
+function saleUse(m,k,day){ const S=SALES[day]; if(!S) return null; let t=0; Object.entries(S).forEach(([n,q])=>duse(n).forEach(([mm,kk,per])=>{ if(mm===m&&kk===k) t+=q*per; })); return t; }
+function saleKeys(m){ const o={}; Object.values(SALES).forEach(S=>Object.keys(S).forEach(n=>duse(n).forEach(([mm,kk])=>{ if(mm===m) o[kk]=1; }))); return Object.keys(o); }
+const hasSale=(m,k)=>saleKeys(m).includes(k);
+/* forecast for a day: same weekday in what is loaded (half weight) + the last 7 full days average */
+function saleFc(m,k,day){ const wd=dayDate(day).getDay(), past=Object.keys(SALES).filter(d=>d<bizDay()).sort();
+  const v=d=>saleUse(m,k,d)||0, l7=past.slice(-7), a7=l7.length?l7.reduce((t,d)=>t+v(d),0)/l7.length:null, w=past.filter(d=>dayDate(d).getDay()===wd);
+  if(a7==null) return null; const aw=w.length?w.reduce((t,d)=>t+v(d),0)/w.length:a7; return {q:.5*aw+.5*a7,a7,aw,nw:w.length}; }
+const ymdOf=d=>d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8);
+function compactDay(doc){ const o={}; Object.values((doc&&doc.records)||{}).forEach(r=>{ if(!r||!(r.status==='settled'||r.status==='open'||r.status==='due')) return; (r.items||[]).forEach(i=>{ const n=String(i.n||'').trim().toUpperCase(); if(n&&+i.q>0) o[n]=(o[n]||0)+(+i.q); }); }); return o; }
+async function loadSales(force){ if(!DB||!DB.day) return; if(!force&&Date.now()-SALES_AT<10*60e3) return; SALES_AT=Date.now();
+  const today=bizDay(), days=[]; for(let i=14;i>=0;i--) days.push(dayAdd(today,-i)); let got=0;
+  for(const d of days){ const key='sales-'+d; let c=d<today?P.get(key,null):null;
+    if(!c){ try{ const doc=await DB.day(ymdOf(d)); c=doc?compactDay(doc):null; if(c&&d<today&&Object.keys(c).length) P.set(key,c); }catch(e){ c=null; } }
+    if(c&&Object.keys(c).length){ SALES[d]=c; got++; } }
+  try{ Object.keys(localStorage).filter(k=>k.startsWith('hk-sales-')&&k.slice(9)<dayAdd(today,-20)).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  if(got){ bump(); if(SH) drawSheet(); else draw(); } }
 
 /* ================== storage: Firebase or demo ================== */
 let DB=null;
@@ -347,11 +385,14 @@ const demoDB=()=>{ const K='hk-demo'; let S=P.get('demo',null)||{msgs:{},cfg:{},
   const fire=()=>{ L.msgs.forEach(f=>f(Object.values(S.msgs))); L.cfg.forEach(f=>f(S.cfg)); L.orders.forEach(([d,f])=>f((S.orders[d])||{})); };
   return {name:'demo',
     msgs:f=>{L.msgs.push(f);setTimeout(()=>f(Object.values(S.msgs)));}, cfg:f=>{L.cfg.push(f);setTimeout(()=>f(S.cfg));}, stock:f=>setTimeout(()=>f({items:{},sup:{}})),
-    orders:(d,f)=>{L.orders=[[d,f]];setTimeout(()=>f(S.orders[d]||{}));},
+    orders:(d,f)=>{L.orders=[[d,f]];setTimeout(()=>f(S.orders[d]||{}));}, day:async id=>demoDay(id),
     saveMsg:async x=>{S.msgs[x.id]=x;save();fire();}, delMsg:async id=>{delete S.msgs[id];save();fire();},
     savePhoto:async(id,d)=>{PHOTOS[id]=d;}, photo:async id=>PHOTOS[id]||null,
     mergeCfg:async o=>{S.cfg=deep(S.cfg,o);save();fire();}, mergeOrd:async(d,o)=>{S.orders[d]=deep(S.orders[d]||{},o);save();fire();}};
 };
+/* demo only: a made-up bill day so the sales-based numbers can be seen (real mode reads VMENU) */
+function demoDay(id){ const d=new Date(id+'T12:00:00'), w=d.getDay(), k=(w===5||w===6||w===0)?1.4:1, it=(n,q)=>({n,q:Math.round(q*k)});
+  return {records:{a:{status:'settled',items:[it('ALFAHAM FULL',9),it('ALFAHAM HALF',14),it('MASALA SHAWAYA QTR',10),it('CHICKEN MANDI FULL',6),it('CHICKEN MANDI HALF',12),it('BEEF MANDI HALF',5),it('CHICKEN SHAWARMA',30),it('JUMBO SHAWARMA',8),it('CHILLI CHICKEN',7),it('BEEF FRY',6),it('BROASTED CHICKEN HALF',8),it('CHICKEN WINGS',4)]}}}; }
 function deep(a,b){ if(Array.isArray(b)||typeof b!=='object'||b===null) return b; const o=Object.assign({},a&&typeof a==='object'&&!Array.isArray(a)?a:{}); Object.keys(b).forEach(k=>o[k]=deep(o[k],b[k])); return o; }
 async function fireDB(){ const C=await HayatAuth.start({cache:true}); const fs=C.fs, db=C.db;
   return {name:'fire',
@@ -362,6 +403,7 @@ async function fireDB(){ const C=await HayatAuth.start({cache:true}); const fs=C
     saveMsg:x=>fs.setDoc(fs.doc(db,'kchat_msgs',x.id),x), delMsg:id=>fs.deleteDoc(fs.doc(db,'kchat_msgs',id)),
     savePhoto:(id,d,msg)=>{PHOTOS[id]=d;return fs.setDoc(fs.doc(db,'kchat_photos',id),{d,at:Date.now(),msg});},
     photo:async id=>{ if(PHOTOS[id]) return PHOTOS[id]; try{ const s=await fs.getDoc(fs.doc(db,'kchat_photos',id)); return PHOTOS[id]=s.exists()?s.data().d:null; }catch(e){ return null; } },
+    day:async id=>{ const s=await fs.getDoc(fs.doc(db,'vm_daylog',id)); return s.exists()?s.data():null; },
     mergeCfg:o=>fs.setDoc(fs.doc(db,'kchat_cfg','main'),Object.assign({at:Date.now()},o),{merge:true}), mergeOrd:(d,o)=>fs.setDoc(fs.doc(db,'kchat_orders',d),o,{merge:true})};
 }
 
@@ -410,7 +452,7 @@ const TX={
  sug_waste:['Tick what was thrown away and pick why.','जो फेंका उसे टिक करें और कारण चुनें।','കളഞ്ഞത് ടിക്ക് ചെയ്ത് കാരണം തിരഞ്ഞെടുക്കുക.'],
  w1:['Spoiled','खराब हुआ','കേടായി'], w2:['Excess / left over','ज़्यादा बचा','കൂടുതൽ ബാക്കി'], w3:['Burnt','जल गया','കരിഞ്ഞു'], w4:['Returned by guest','ग्राहक ने लौटाया','കസ്റ്റമർ തിരിച്ചയച്ചു'],
  saved:['saved','सेव हो गया','സേവ് ആയി'], postwa:['Also post in the WhatsApp group','WhatsApp ग्रुप में भी भेजें','WhatsApp ഗ്രൂപ്പിലും ഇടുക'], posttg:['Post in the Telegram channel','Telegram चैनल में भेजें','Telegram ചാനലിൽ ഇടുക'], done:['Done','ठीक है','ശരി'],
- auto:['auto','अपने आप','തനിയെ'], usual:['usual','रोज़ का','പതിവ്'], left:['left','बचा','ബാക്കി'], forTomorrow:['for tomorrow','कल के लिए','നാളേക്ക്'],
+ auto:['auto','अपने आप','തനിയെ'], usual:['usual','रोज़ का','പതിവ്'], left:['left','बचा','ബാക്കി'], salesSays:['bills say tomorrow','बिल से कल','ബില്ല് പ്രകാരം നാളെ'], forTomorrow:['for tomorrow','कल के लिए','നാളേക്ക്'],
  to:['Release to','किसको दिया','ആർക്ക് നൽകി'], pickto:['First pick who gets it','पहले चुनें किसको देना है','ആദ്യം ആർക്ക് എന്ന് തിരഞ്ഞെടുക്കുക'],
  s_recv:['Came from vendor','वेंडर से आया','വെണ്ടറിൽ നിന്ന് വന്നു'], s_issue:['Release to kitchen','किचन को दिया','അടുക്കളയ്ക്ക് നൽകി'], s_count:['Store stock count','स्टोर स्टॉक गिनती','സ്റ്റോർ സ്റ്റോക്ക് എണ്ണം'],
  s_sub_recv:['last night\'s order is ticked','कल रात का ऑर्डर टिक है','ഇന്നലത്തെ ഓർഡർ ടിക്ക് ചെയ്തിട്ടുണ്ട്'], s_sub_issue:['pick master, items are ticked','मास्टर चुनें, आइटम टिक हैं','മാസ്റ്ററെ തിരഞ്ഞെടുക്കുക'], s_sub_count:['auto-filled · fix if different','अपने आप भरा · अलग हो तो बदलें','തനിയെ നിറയും · വ്യത്യാസമെങ്കിൽ മാറ്റുക'],
@@ -546,6 +588,15 @@ function wasteCard(day){ const since=dayAdd(day,-6), by={}; let n=0, tot=0; msgs
   const L=Object.values(by).sort((a,b)=>b.t-a.t||b.q-a.q); const rows=L.map(r=>{ const s=stockLink(r.i.k); const val=s&&s.r?s.r*r.q:0; tot+=val; return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b><small>${esc([...r.who].join(', '))} · ${r.t}×</small></div><div class="q">${esc(fmtQ(r.q,r.u))}${val?`<small>≈₹${Math.round(val).toLocaleString('en-IN')}</small>`:''}</div></div>`; }).join('');
   return `<div class="card"><div class="ch" style="cursor:default"><div class="vi">🗑</div><div class="sp"><b>${n} wastage entr${n===1?'y':'ies'}</b><small>${esc(dayName(since))} – ${esc(dayName(day))}${tot?' · ≈₹'+Math.round(tot).toLocaleString('en-IN')+' (Stock app rates)':''}</small></div></div><div class="cb">${rows}</div></div>`; }
 function dayPills(fmt){ let h='<div class="days">'; for(let i=0;i>=-6;i--){ const d=dayAdd(bizDay(),i); h+=`<button class="pill sm${d===SUPDAY?' on':''}" data-day="${d}">${esc(fmt(d,i))}</button>`; } return h+'</div>'; }
+/* used by the bills (dishes sold x portion guess) vs used by the counts (last night + came - tonight - wastage) */
+function salesCard(day){ if(!Object.keys(SALES).length) return `<div class="card"><div class="cb" style="padding-top:14px">Loading sales from the bills…</div></div>`;
+  const rows=[]; masters().forEach(m=>saleKeys(m.id).forEach(k=>{ const C=closeSer(m.id,k), prev=dayAdd(day,-1); const sold=saleUse(m.id,k,day); if(sold==null) return; const i=item(k);
+    let used=null; if(C[day]!=null&&C[prev]!=null) used=C[prev]+cameOn(m.id,k,day).q-C[day]-wasteOn(m.id,k,day);
+    const fc=saleFc(m.id,k,dayAdd(day,1)); rows.push({m,k,i,sold,used,fc}); }));
+  if(!rows.length) return `<div class="card"><div class="cb" style="padding-top:14px">No bills for ${esc(dayTalk(day))} yet.</div></div>`;
+  return `<div class="card"><div class="cb" style="padding-top:2px">${rows.map(r=>{ const gap=r.used==null?null:r.used-r.sold, big=gap!=null&&Math.abs(gap)>tolOf(r.sold,r.i.u,{sale:true});
+    return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b><small>${esc(r.m.n)}${r.fc?' · tomorrow ≈'+esc(fmtQ(r1(r.fc.q),r.i.u)):''}</small></div><div class="q">sold ≈${esc(fmtQ(r1(r.sold),r.i.u))}<small>${r.used==null?'no count both nights':'used by count '+esc(fmtQ(r1(r.used),r.i.u))+(big?' ⚠ gap '+(gap>0?'+':'')+esc(fmtQ(r1(gap),r.i.u)):' ✓')}</small></div></div>`; }).join('')}
+  <p class="hint">Sold = dishes on the bills × a portion guess (Full 1 bird, Half ½, Qtr ¼; mandi rice 0.65 kg a Full; shawarma 100 g chicken). A big plus gap = used more than sold (waste, staff, bigger portions, missing).</p></div></div>`; }
 function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters();
   let h=hd('<div class="av" style="background:#b8860b22">👑</div>','Owner',esc(dayTalk(day))+' · predict and verify','<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
   h+='<div class="sup" style="padding-bottom:40px">'+dayPills(d=>dayTalk(d));
@@ -556,6 +607,7 @@ function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters(
   h+=flags.length?`<div class="card"><div class="cb" style="padding-top:2px">${flags.map(f=>meterRow(f.r,f.m.n)).join('')}<div class="btns"><button class="btn wa" data-alert>📣 Share alert on WhatsApp</button></div></div></div>`:`<div class="card"><div class="cb" style="padding-top:14px">${nClose?'✓ Every count is close to the prediction.':'No closing stock sent yet.'}</div></div>`;
   const VV=V.filter(r=>r.ask||r.got); h+='<div class="sect">🚚 Deliveries: asked vs received</div>';
   h+=VV.length?`<div class="card"><div class="cb" style="padding-top:2px">${VV.slice(0,8).map(r=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b>${tagOf(vStat(r))}</div><div class="q">${r.got?esc(fmtQ(r.got,r.i.u)):'—'}<small>asked ${r.ask?esc(fmtQ(r.ask,r.i.u)):'—'}</small></div></div>`).join('')}<div class="btns"><button class="btn" data-gotab="verify">Open all ${VV.length} in Verify ›</button></div></div></div>`:'<div class="card"><div class="cb" style="padding-top:14px">Nothing asked or received for this day.</div></div>';
+  h+='<div class="sect">🧾 Sales vs stock count</div>'+salesCard(day);
   h+='<div class="sect">🔮 Tomorrow: predicted vs requested</div>'+predictCards(day);
   h+='<div class="sect">🗑 Wastage: last 7 days</div>'+wasteCard(day);
   return h+'<p class="hint">Predicted stock = last night + what came − usual daily use (last 10 days). Predicted request = what this master asks for most days (last 30 days).</p></div>'; }
@@ -573,10 +625,14 @@ function openSheet(m,kind){ const U=usual(m,kind), base=listOf(m,kind); const ke
   keys.forEach(k=>{ const u=U.items[k], i=item(k); let on=false,q=null;
     if(kind==='close'){ const e=expect(m,k,bizDay()); on=!!(u||base.includes(k)); q=null; rows[k]={on,q:e?autoQ(e.exp,i.u):null,e,auto:!!e}; return; }
     if(u&&(u.share>=.45||u.wd>=.67)){ on=true; q=u.mode; }
-    rows[k]={on,q}; });
+    const sg=kind==='need'?saleSug(m,k):null; if(sg){ q=sg.q; on=sg.q>0||on; }
+    rows[k]={on,q,sg}; });
   if(kind==='close') keys.forEach(k=>{ rows[k].on=!!(U.items[k])||base.includes(k); });
   if(draft&&draft.day===bizDay()) Object.entries(draft.rows||{}).forEach(([k,v])=>{ rows[k]=Object.assign(rows[k]||{},v); });
   SH={m,kind,rows,U,open:kind==='close'?undefined:null,photos:[],note:draft&&draft.day===bizDay()?draft.note||'':'',find:'',adding:false,why:''}; drawSheet(); }
+/* tomorrow's need from sales: forecast use − what will be left tonight (≥ 0) */
+function saleSug(m,k){ if(!hasSale(m,k)) return null; const fc=saleFc(m,k,dayAdd(bizDay(),1)); if(!fc) return null; const e=expect(m,k,bizDay()), lc=lastClose(m,k,bizDay()), fresh=lc&&lc.day>=dayAdd(bizDay(),-2), left=fresh?(e?e.exp:lc.q):0, i=item(k);
+  const raw=Math.max(0,fc.q-left), q=i.u==='kg'||i.u==='L'?Math.ceil(raw*2)/2:Math.ceil(raw); return {q,fc:fc.q,left,fresh:!!fresh}; }
 function autoQ(x,u){ return u==='kg'||u==='L'?Math.round(x*10)/10:Math.round(x); }
 function saveDraft(){ if(!SH) return; const r={}; Object.entries(SH.rows).forEach(([k,v])=>{ r[k]={on:v.on,q:v.q,w:v.w,auto:v.auto}; }); P.set('draft-'+SH.m+'-'+SH.kind,{day:bizDay(),rows:r,note:SH.note}); }
 function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCase();
@@ -585,6 +641,7 @@ function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCa
   const score=k=>(rows[k].on?1000:0)+((U.items[k]||{}).share||0)*100+rank(k);
   keys.sort((a,b)=>score(b)-score(a)||item(a).n.localeCompare(item(b).n)); SH.order=keys; if(SH.open===undefined) SH.open=keys.find(k=>rows[k].on&&rows[k].q==null)||null;
   return keys.map(k=>{ const r=rows[k], i=item(k), u=U.items[k]; let sub=[];
+    if(r.sg) sub.push('📈 '+esc(t('salesSays'))+' ≈'+esc(fmtQ(r1(r.sg.fc),i.u))+(r.sg.fresh?' · '+esc(t('left'))+' ≈'+esc(fmtQ(r1(r.sg.left),i.u)):''));
     if(u&&kind!=='close') sub.push((u.share>=.5?'⭐ ':'')+t('usual')+' '+fmtQ(u.mode,i.u)+' · '+u.times+'×');
     if(kind==='need'||kind==='recv'){ const lc=lastClose(m,k,bizDay())||masters().map(x=>lastClose(x.id,k,bizDay())).find(Boolean); if(lc&&lc.day>=dayAdd(bizDay(),-1)) sub.push(`<span class="lo">${esc(t('left'))} ${esc(fmtQ(lc.q,i.u))}</span>`); }
     if(kind==='close'&&r.e) sub.push(r.auto?'🤖 '+esc(LANG==='en'?r.e.how:t('auto')+' ≈'+fmtQ(r.e.exp,i.u)):'≈'+fmtQ(r.e.exp,i.u));
@@ -736,7 +793,7 @@ function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(
   if(VIEW.v==='m'||VIEW.v==='sup'||VIEW.v==='own'||VIEW.v==='store') P.set('role',h);
   LANG=VIEW.v==='m'?langOf(VIEW.id):VIEW.v==='store'?langOf('store'):VIEW.v==='home'?P.get('lang-home','en'):P.get('lang-office','en');
   if((VIEW.v==='sup'||VIEW.v==='own')&&DB){ DB.orders(SUPDAY||bizDay(),o=>{ ORD=o; if(VIEW.v==='sup') draw(); }); }
-  draw(); window.scrollTo(0,0); }
+  draw(); window.scrollTo(0,0); loadSales(); }
 window.addEventListener('hashchange',route);
 function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
