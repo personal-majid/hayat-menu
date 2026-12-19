@@ -595,7 +595,7 @@ function salesCard(day){ if(!Object.keys(SALES).length) return `<div class="card
     const fc=saleFc(m.id,k,dayAdd(day,1)); rows.push({m,k,i,sold,used,fc}); }));
   if(!rows.length) return `<div class="card"><div class="cb" style="padding-top:14px">No bills for ${esc(dayTalk(day))} yet.</div></div>`;
   return `<div class="card"><div class="cb" style="padding-top:2px">${rows.map(r=>{ const gap=r.used==null?null:r.used-r.sold, big=gap!=null&&Math.abs(gap)>tolOf(r.sold,r.i.u,{sale:true});
-    return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b><small>${esc(r.m.n)}${r.fc?' · tomorrow ≈'+esc(fmtQ(r1(r.fc.q),r.i.u)):''}</small></div><div class="q">sold ≈${esc(fmtQ(r1(r.sold),r.i.u))}<small>${r.used==null?'no count both nights':'used by count '+esc(fmtQ(r1(r.used),r.i.u))+(big?' ⚠ gap '+(gap>0?'+':'')+esc(fmtQ(r1(gap),r.i.u)):' ✓')}</small></div></div>`; }).join('')}
+    return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b><small>${esc(r.m.n)}${r.fc?' · tomorrow ≈'+esc(fmtQ(autoQ(r.fc.q,r.i.u),r.i.u)):''}</small></div><div class="q">sold ≈${esc(fmtQ(autoQ(r.sold,r.i.u),r.i.u))}<small>${r.used==null?'no count both nights':'used by count '+esc(fmtQ(r1(r.used),r.i.u))+(big?' ⚠ gap '+(gap>0?'+':'')+esc(fmtQ(r1(gap),r.i.u)):' ✓')}</small></div></div>`; }).join('')}
   <p class="hint">Sold = dishes on the bills × a portion guess (Full 1 bird, Half ½, Qtr ¼; mandi rice 0.65 kg a Full; shawarma 100 g chicken). A big plus gap = used more than sold (waste, staff, bigger portions, missing).</p></div></div>`; }
 function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters();
   let h=hd('<div class="av" style="background:#b8860b22">👑</div>','Owner',esc(dayTalk(day))+' · predict and verify','<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
@@ -610,7 +610,7 @@ function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters(
   h+='<div class="sect">🧾 Sales vs stock count</div>'+salesCard(day);
   h+='<div class="sect">🔮 Tomorrow: predicted vs requested</div>'+predictCards(day);
   h+='<div class="sect">🗑 Wastage: last 7 days</div>'+wasteCard(day);
-  return h+'<p class="hint">Predicted stock = last night + what came − usual daily use (last 10 days). Predicted request = what this master asks for most days (last 30 days).</p></div>'; }
+  return h+'<p class="hint">Predicted stock = last night + what came − what the bills say was sold (usual daily use where there are no bills). Predicted request = what this master asks for most days (last 30 days).</p></div>'; }
 function menuView(){ return `<div class="scrim" data-menu style="background:transparent;animation:none"></div><div class="menu">
   <div class="lg">${[['en','English'],['hi','हिंदी'],['ml','മലയാളം']].map(([k,n])=>`<button class="pill sm${LANG===k?' on':''}" data-lang="${k}">${n}</button>`).join('')}</div>
   <button data-go="switch">👥 Switch person</button><button data-go="hist">💬 Kitchen history</button>
@@ -641,7 +641,7 @@ function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCa
   const score=k=>(rows[k].on?1000:0)+((U.items[k]||{}).share||0)*100+rank(k);
   keys.sort((a,b)=>score(b)-score(a)||item(a).n.localeCompare(item(b).n)); SH.order=keys; if(SH.open===undefined) SH.open=keys.find(k=>rows[k].on&&rows[k].q==null)||null;
   return keys.map(k=>{ const r=rows[k], i=item(k), u=U.items[k]; let sub=[];
-    if(r.sg) sub.push('📈 '+esc(t('salesSays'))+' ≈'+esc(fmtQ(r1(r.sg.fc),i.u))+(r.sg.fresh?' · '+esc(t('left'))+' ≈'+esc(fmtQ(r1(r.sg.left),i.u)):''));
+    if(r.sg) sub.push('📈 '+esc(t('salesSays'))+' ≈'+esc(fmtQ(autoQ(r.sg.fc,i.u),i.u))+(r.sg.fresh?' · '+esc(t('left'))+' ≈'+esc(fmtQ(autoQ(r.sg.left,i.u),i.u)):''));
     if(u&&kind!=='close') sub.push((u.share>=.5?'⭐ ':'')+t('usual')+' '+fmtQ(u.mode,i.u)+' · '+u.times+'×');
     if(kind==='need'||kind==='recv'){ const lc=lastClose(m,k,bizDay())||masters().map(x=>lastClose(x.id,k,bizDay())).find(Boolean); if(lc&&lc.day>=dayAdd(bizDay(),-1)) sub.push(`<span class="lo">${esc(t('left'))} ${esc(fmtQ(lc.q,i.u))}</span>`); }
     if(kind==='close'&&r.e) sub.push(r.auto?'🤖 '+esc(LANG==='en'?r.e.how:t('auto')+' ≈'+fmtQ(r.e.exp,i.u)):'≈'+fmtQ(r.e.exp,i.u));
