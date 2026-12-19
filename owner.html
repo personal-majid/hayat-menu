@@ -1002,7 +1002,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v533';
+const BOARD='v534';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3813,7 +3813,7 @@ function sgCard(){ const head=n=>`<div class="card wide"><h2>🔍 What people se
    (collector/hayat-busy.user.js 1.2) goes through every search in that tab (Google local results, udm=local), notes Hayat's
    place among the names Google shows and saves rank_phone/{YYYY-MM} d.{day}.{search-key} = {q, r (0 = not shown, -1 = could
    not read), n, top:[names], at}. Results depend on where the phone is: check from the shop for a fair trend. */
-const RK_Q=['mandi perinthalmanna','mandhi perinthalmanna','kuzhimandi perinthalmanna','kuzhimanthi perinthalmanna','mandi malappuram','mandhi malappuram','kuzhimandi malappuram','alfaham mandi perinthalmanna','broast perinthalmanna','fish perinthalmanna','fish fry perinthalmanna','king fish perinthalmanna','choorum meenum perinthalmanna','meals perinthalmanna','restaurant makkaraparamba','restaurant perinthalmanna','mandi near me','restaurants','restaurants near me','mandhi shop near me','mandi shop near me','yemen mandi','fish restaurant near me','seafood restaurant'];
+const RK_Q=['mandi perinthalmanna','mandhi perinthalmanna','kuzhimandi perinthalmanna','kuzhimanthi perinthalmanna','mandi malappuram','mandhi malappuram','kuzhimandi malappuram','alfaham mandi perinthalmanna','broast perinthalmanna','fish perinthalmanna','fish fry perinthalmanna','king fish perinthalmanna','choorum meenum perinthalmanna','meals perinthalmanna','restaurant makkaraparamba','restaurant perinthalmanna','mandi near me','restaurants','restaurants near me','mandhi shop near me','mandi shop near me','yemen mandi','fish restaurant near me','seafood restaurant','party hall perinthalmanna','birthday party restaurant near me','mandi catering near me','seafood restaurant perinthalmanna','kuzhimandi near me'];
 let RK={d:null,busy:false,at:0,pin:localStorage.getItem('hayat-rkpin')!=='0'};
 const rkKey=q=>q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''), rkUrl=q=>'https://www.google.com/search?q='+encodeURIComponent(q)+'&udm=local&hl=en'+(RK.pin?'&uule='+encodeURIComponent(rkUule()):'');
 /* "search as if at the shop": Google's uule location parameter (text form, base64) at Hayat's map point, so the list does not
@@ -3828,7 +3828,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
    Google never gives another business's search numbers. What we DO have: every day the shop PC's Busy Board searches each word
    on Google Maps (map at the shop) and saves the first 8 names (rank_phone). Count, per place, in how many of those result lists
    it appeared in the top 3 and top 8 — that is its share of what people searching near Makkaraparamba get to see. */
-const RK_GRP=[['Restaurant searches',q=>/restaurant/.test(q)&&!/fish|seafood/.test(q)],['Mandi / mandhi searches',q=>/mand|kuzhi|alfaham/.test(q)],['Fish searches',q=>/fish|seafood|meen/.test(q)],['Everything',q=>true]];
+const RK_GRP=[['Restaurant searches',q=>/restaurant/.test(q)&&!/fish|seafood|party|birthday/.test(q)],['Party & catering',q=>/party|birthday|catering/.test(q)],['Mandi / mandhi searches',q=>/mand|kuzhi|alfaham/.test(q)],['Fish searches',q=>/fish|seafood|meen/.test(q)],['Everything',q=>true]];
 let RKS='Everything';
 function rkShareCard(){ const D=RK.d||{}, days=Object.keys(D).sort().slice(-14); if(!days.length) return '';
   const f=(RK_GRP.find(g=>g[0]===RKS)||RK_GRP[3])[1], P={}; let lists=0;
