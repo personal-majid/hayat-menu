@@ -273,7 +273,8 @@ const CONV={chicken:[['chicken-birds',1.1]]};   /* received birds count toward C
 /* ================== state ================== */
 let CFG={masters:{},items:{},lists:{},vendors:{}}, LIVE=[], LOCAL={}, STOCK={items:{},sup:{}}, ORD={}, ORDDAY='';
 const PHOTOS={};               /* id -> dataURL cache */
-const P={get:(k,d)=>{try{const v=localStorage.getItem('hk-'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set:(k,v)=>{try{localStorage.setItem('hk-'+k,JSON.stringify(v));}catch(e){}}};
+const PK=DEMO?'hkd-':'hk-';   /* v565: demo mode keeps its own phone storage, so demo bills / drafts never reach the real app */
+const P={get:(k,d)=>{try{const v=localStorage.getItem(PK+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set:(k,v)=>{try{localStorage.setItem(PK+k,JSON.stringify(v));}catch(e){}}};
 let LANG=P.get('lang','hi'), SHAREWA=P.get('wa',true), SHARETG=false, SHOWSEED=P.get('seed',true);
 let VIEW={v:'home'}, SH=null, MENU=false, PEND=[], SUPTAB=P.get('suptab','list'), SUPDAY='', OPEN=P.get('open',{}), DELARM=null, ACT=null;
 
@@ -308,7 +309,16 @@ function stockLink(k){ const it=item(k), S=STOCK.items||{}; const s=S[slug(it.n)
 /* ================== messages ================== */
 let MC=null, MEMO={};
 function bump(){ MC=null; MEMO={}; }
-function msgs(){ if(MC) return MC; const live=LIVE.filter(x=>!LOCAL[x.id]).concat(Object.values(LOCAL)); const seed=SHOWSEED?(window.KSEED&&KSEED.hist||[]).map(x=>Object.assign({src:'wa'},x)):[]; return MC=seed.concat(live).sort((a,b)=>a.at-b.at); }
+function msgs(){ if(MC) return MC; const live=mergeDup(LIVE.filter(x=>!LOCAL[x.id]).concat(Object.values(LOCAL))); const seed=SHOWSEED?(window.KSEED&&KSEED.hist||[]).map(x=>Object.assign({src:'wa'},x)):[]; return MC=seed.concat(live).sort((a,b)=>a.at-b.at); }
+/* v565: entries that are really ONE entry count once. Same master + same day: all Requests are one, all Stock updates are one.
+   Received / Wastage saved again within 3 minutes (a second Save, a weak signal) are one. Newer amount wins per item, items only in the
+   older one stay. Nothing in the database is changed; the merged card keeps every id so Delete removes all of them. */
+function mergeDup(L){ const gone=new Set(); L.forEach(x=>(x.replaces||[]).forEach(i=>{ if(i!==x.id) gone.add(i); })); L=L.filter(x=>!gone.has(x.id)); const key=x=>{ if(x.src==='wa'||!x.lines||x.m==='store') return null; if(x.kind==='need'||x.kind==='close') return x.m+'|'+x.kind+'|'+x.day; if(x.kind==='recv'||x.kind==='waste') return x.m+'|'+x.kind+'|'+x.day+'|'+(x.to||''); return null; };
+  const out=[], last={}; L.slice().sort((a,b)=>a.at-b.at).forEach(x=>{ const k=key(x); if(!k){ out.push(x); return; } const p=last[k];
+    if(p&&(x.kind==='need'||x.kind==='close'||x.at-p.lastAt<=3*60e3)){ const byK={}; p.x.lines.forEach(l=>byK[l.k]=l); x.lines.forEach(l=>byK[l.k]=l);
+      const m=Object.assign({},x,{lines:Object.values(byK),mergedFrom:(p.x.mergedFrom||[]).concat(p.x.id),firstAt:p.x.firstAt||p.x.at,photos:(p.x.photos||[]).concat(x.photos||[]),text:[p.x.text,x.text].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' — ')});
+      out[p.i]=m; p.x=m; p.lastAt=x.at; return; }
+    last[k]={i:out.length,x,lastAt:x.at}; out.push(x); }); return out.filter(Boolean); }
 const memo=(k,f)=>k in MEMO?MEMO[k]:(MEMO[k]=f());
 function linesTxt(x){ return (x.lines||[]).map(l=>{ const i=item(l.k); return '• '+(l.n||i.n)+' — '+fmtQ(l.q,l.u||i.u)+(l.w?' ('+fmtQ(l.w,'kg')+')':''); }).join('\n'); }
 function shareText(x){ const m=M(x.m), k=KINDS[x.kind]; let t=x.kind==='text'?'':(k.ic+' *'+k.en+'*'+(k[LANG]&&LANG!=='en'?' ('+k[LANG]+')':'')+(x.kind==='need'?' for '+dayName(dayAdd(x.day,1)):'')+(x.kind==='issue'&&x.to?' → '+M(x.to).n:'')+'\n'); t+='— '+m.n+' ('+m.role+')\n'+linesTxt(x); if(x.text) t+='\n'+x.text; return t.trim()+'\n_Hayat Kitchen app_'; }
@@ -391,7 +401,7 @@ async function loadSales(force){ if(!DB||!DB.day) return; const age=VIEW&&VIEW.v
   for(const d of days){ const key='sales2-'+d; let c=d<today?P.get(key,null):null;
     if(!c){ try{ const doc=await DB.day(ymdOf(d)); c=doc?compactDay(doc):null; if(c&&d<today&&Object.keys(c).length) P.set(key,c); }catch(e){ c=null; } }
     if(c&&Object.keys(c).length){ SALES[d]=c; got++; } }
-  try{ Object.keys(localStorage).filter(k=>(k.startsWith('hk-sales-')||(k.startsWith('hk-sales2-')&&k.slice(10)<dayAdd(today,-20)))).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  try{ Object.keys(localStorage).filter(k=>(k.startsWith('hk-sales-')||(k.startsWith(PK+'sales2-')&&k.slice(PK.length+7)<dayAdd(today,-20)))).forEach(k=>localStorage.removeItem(k)); }catch(e){}
   if(got){ bump(); if(SH) drawSheet(); else draw(); } }
 
 /* ================== storage: Firebase or demo ================== */
@@ -438,10 +448,14 @@ function share(x,files){ const text=shareText(x);
   }catch(e){}
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
 }
+/* v565 outbox: entries kept on this phone until the database has them (survives closing the app with no signal) */
+function outbox(id,x){ const o=P.get('outbox',{}); if(x) o[id]=x; else delete o[id]; P.set('outbox',o); }
+async function flushOutbox(){ const o=P.get('outbox',{}); for(const [id,x] of Object.entries(o)){ if(LIVE.find(y=>y.id===id&&y.at>=x.at)){ outbox(id,null); continue; } LOCAL[id]=Object.assign({pending:true},x); try{ await DB.saveMsg(x); outbox(id,null); delete LOCAL[id]; }catch(e){} } bump(); draw(); }
 function send(x,photos){ /* save to the database first; WhatsApp is an optional tap afterwards */
   x.v=1; x.at=Date.now(); { const mm=M(x.m); if(mm&&mm.n){ x.mn=mm.n; x.mr=mm.role||''; } } x.day=x.day||bizDay(); x.by=P.get('me','')||x.m; x.dev=P.get('dev',''); x.src='app'; const ph0=x.photos||[]; x.photos=ph0.concat(photos.map((p,i)=>x.id+'-p'+(ph0.length+i)));
   LOCAL[x.id]=Object.assign({pending:true},x); bump(); draw(); doneSheet(x,photos);
-  (async()=>{ try{ for(let i=0;i<photos.length;i++) await DB.savePhoto(x.photos[i],photos[i].d,x.id); await DB.saveMsg(x); delete LOCAL[x.id]; bump(); draw(); doneState(true); }catch(e){ doneState(false); } })();
+  outbox(x.id,x); (async()=>{ try{ await DB.saveMsg(x); outbox(x.id,null); delete LOCAL[x.id]; bump(); draw(); doneState(true); }catch(e){ doneState(false); }
+    for(let i=0;i<photos.length;i++){ try{ await DB.savePhoto(x.photos[i],photos[i].d,x.id); }catch(e){} } })();
 }
 function doneSheet(x,photos){ const k=KINDS[x.kind]; const old=$('dsheet'); if(old){ old.remove(); $('dscrim').remove(); }
   document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="dscrim"></div><div class="sheet ${KC[x.kind]||''}" id="dsheet"><div class="grab"></div><div class="done"><div class="dok">✓</div><h2>${esc(lbl(x.kind))} · ${esc(t('saved'))}</h2><p id="dst">${x.lines.length} item${x.lines.length===1?'':'s'}${photos.length?' · '+photos.length+' photo'+(photos.length===1?'':'s'):''} · saving to the Hayat database…</p>${SHAREWA?'<button class="btn wa wide" id="dwa">'+esc(t('postwa'))+'</button>':''}${SHARETG&&x.kind==='need'?'<button class="btn tg wide" id="dtg">'+esc(t('posttg'))+'</button>':''}<button class="btn wide" id="dx">${esc(t('done'))}</button></div></div>`);
@@ -790,12 +804,12 @@ async function addItem(){ const n=$('anm').value.trim(); if(!n){ toast('Type the
   const m=SH.m, lists={}; ['need','recv','close'].forEach(kd=>{ const L=listOf(m,kd); lists[kd]=L.includes(k)?L:L.concat(k); });
   try{ await DB.mergeCfg({items:{[k]:{n,u,c,by:M(m).n,at:Date.now()}},lists:{[m]:lists}}); }catch(e){ toast('Could not save the item'); return; }
   SH.adding=false; SH.find=''; SH.rows[k]={on:true,q:SH.kind==='close'?null:(CHIPS[u]||[1])[u==='kg'?2:0]}; toast('Added: '+n); setTimeout(drawSheet,50); }
-function sendSheet(){ const {m,kind}=SH; const lines=Object.entries(SH.rows).filter(([k,r])=>r.on&&r.q!=null&&r.q!=='').map(([k,r])=>{ const i=item(k); const o={k,n:i.n,q:+r.q,u:i.u}; if(r.w) o.w=+r.w; if(kind==='close'&&r.auto) o.auto=true; return o; });
+function sendSheet(){ if(!SH||SH.sending) return; const {m,kind}=SH; const lines=Object.entries(SH.rows).filter(([k,r])=>r.on&&r.q!=null&&r.q!=='').map(([k,r])=>{ const i=item(k); const o={k,n:i.n,q:+r.q,u:i.u}; if(r.w) o.w=+r.w; if(kind==='close'&&r.auto) o.auto=true; return o; });
   if(!lines.length){ toast('Pick a quantity'); return; } if(kind==='issue'&&!SH.to){ toast(t('pickto')); return; }
   const text=[SH.why,SH.note.trim()].filter(Boolean).join(' — ');
-  const old=SH.ed?msgs().find(y=>y.id===SH.ed):null;
+  SH.sending=true; const old=SH.ed?msgs().find(y=>y.id===SH.ed):null;
   const x={id:old?old.id:newId(m,kind),m,kind,lines,text}; if(SH.to) x.to=SH.to; const ph=SH.photos.slice();
-  if(old){ x.edited=true; x.firstAt=old.firstAt||old.at; x.day=old.day; if(old.to&&!x.to) x.to=old.to; x.photos=(old.photos||[]).slice(); }
+  if(old){ x.edited=true; x.firstAt=old.firstAt||old.at; if(old.mergedFrom&&old.mergedFrom.length) x.replaces=old.mergedFrom.slice(); x.day=old.day; if(old.to&&!x.to) x.to=old.to; x.photos=(old.photos||[]).slice(); }
   P.set('draft-'+m+'-'+kind,null); SH=null; drawSheet(); send(x,ph); }
 
 /* ================== supervisor ================== */
@@ -933,10 +947,16 @@ function msgMenu(id){ const x=msgs().find(m=>m.id===id); if(!x) return; const mi
   document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="mscrim"></div><div class="sheet" id="msheet"><div class="grab"></div><div class="form" style="padding:6px 14px 18px"><b>${esc(M(x.m).n)} · ${hm(x.at)}</b>${mine&&x.day===bizDay()&&x.m!=='store'&&['need','close','recv','waste','batch'].includes(x.kind)?'<button class="btn" data-m="edit">'+esc(t('editBtn'))+'</button>':''}<button class="btn wa" data-m="share">Share to WhatsApp again</button><button class="btn" data-m="copy">Copy text</button>${mine?'<button class="btn red" data-m="del">Delete message</button>':''}<button class="btn" data-m="x">Close</button></div></div>`);
   ovPush(); const close=()=>{ $('mscrim').remove(); $('msheet').remove(); if(!anyOv()) ovPop(); }; $('mscrim').onclick=close;
   $('msheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.m; if(a==='x') return close(); if(a==='edit'){ $('mscrim').remove(); $('msheet').remove(); if(x.m==='waster') openWasterSheet(x.id); else if(x.kind==='batch') openBatch(); else openSheet(x.m,x.kind,x.id); return; } if(a==='copy'){ copyTxt(shareText(x)); return close(); } if(a==='share'){ shareTxt(shareText(x)); return close(); }
-    if(a==='del'){ if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='Tap again to delete'; return; } close(); delete LOCAL[id]; bump(); try{ await DB.delMsg(id); toast('Deleted'); }catch(e){ toast('Could not delete'); } } }); }
+    if(a==='del'){ if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='Tap again to delete'; return; } close(); const ids=[id].concat(x.mergedFrom||[]); ids.forEach(i=>{ delete LOCAL[i]; outbox(i,null); }); bump(); try{ for(const i of ids) await DB.delMsg(i); toast('Deleted'); }catch(e){ toast('Could not delete'); } } }); }
 let PHL=false;
 async function loadPhotos(){ if(PHL||!DB) return; PHL=true; try{ for(const el of document.querySelectorAll('.pp[data-ph]')){ const d=await DB.photo(el.dataset.ph); if(d&&el.isConnected){ const im=document.createElement('img'); im.src=d; im.dataset.ph=el.dataset.ph; im.onclick=el.onclick; el.replaceWith(im); } } }finally{ PHL=false; } }
 
+/* v565: a phone that keeps the app open all day still gets each new version: check every 5 minutes and when the app comes back
+   to the front; reload only when no sheet or menu is open and nobody is typing (drafts are kept on the phone anyway). */
+let ETAG=null, NEWV=false;
+async function checkVersion(){ if(DEMO) return; try{ const r=await fetch(location.pathname+'?vc='+Date.now(),{method:'HEAD',cache:'no-store'}); const e=r.headers.get('etag')||r.headers.get('last-modified'); if(!e) return; if(ETAG&&e!==ETAG) NEWV=true; ETAG=ETAG||e; }catch(e){} if(NEWV) tryReload(); }
+function tryReload(){ const a=document.activeElement; if(anyOv()||(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))){ setTimeout(tryReload,20000); return; } location.reload(); }
+setInterval(checkVersion,5*60e3); setTimeout(checkVersion,3000); if(document.addEventListener) document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkVersion(); });
 /* ================== start ================== */
 (async function(){ if(!P.get('dev','')) P.set('dev',Math.random().toString(36).slice(2,10));
   if(!location.hash&&P.get('role','')){ try{ history.replaceState(null,'',location.pathname+location.search+P.get('role','')); }catch(e){} }
@@ -944,7 +964,7 @@ async function loadPhotos(){ if(PHL||!DB) return; PHL=true; try{ for(const el of
   let ready=0; const kick=()=>{ if(++ready===2) route(); };
   let t=null; const later=()=>{ clearTimeout(t); t=setTimeout(()=>{ if(SH) drawSheet(); else if(!document.querySelector('#ifind:focus')) draw(); },60); };
   let first1=true, first2=true;
-  DB.msgs(L=>{ LIVE=L; bump(); if(first1){ first1=false; kick(); } else later(); });
+  DB.msgs(L=>{ LIVE=L; bump(); if(first1){ first1=false; kick(); setTimeout(flushOutbox,1500); } else later(); });
   DB.cfg(c=>{ bump(); CFG=Object.assign({masters:{},items:{},lists:{},vendors:{}},c||{}); if(first2){ first2=false; kick(); } else later(); });
   DB.stock(s=>{ STOCK=s; later(); });
 })();

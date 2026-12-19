@@ -137,8 +137,9 @@ const typing=()=>{ const a=document.activeElement; return a&&(a.tagName==='INPUT
 const CATS=[['🐔','Chicken'],['🐟','Fish'],['🥛','Dairy'],['🥩','Meat'],['🥬','Vegetables'],['🍚','Rice & grocery'],['🍞','Bakery'],['🥤','Drinks'],['🔥','Gas & fuel'],['🧽','Cleaning & packing'],['👥','Salary & staff'],['🛵','Transport'],['🔧','Repairs'],['💡','Bills & rent'],['📦','Other']];
 
 let CTX=null, TAB='home', DAY=bizDay(Date.now()-3600e3*2), CB={}, IDX={}, CFG={card:'in'}, EXP={}, PHOTO=null, DRAFT={}, EF={cat:'',mode:'cash',vendor:'',n:'',amt:'',rate:'',last:'amt',vm:'',q:'',unit:'kg',cashp:'',gpayp:'',modeSet:false,edit:null}, VMD={}, VB=null, VENDORS={}, VSHEET=false, VQ='';
-try{ DRAFT=JSON.parse(localStorage.getItem('hayat-cashdraft')||'{}'); }catch(e){ DRAFT={}; }
-const saveDraft=()=>{ try{ localStorage.setItem('hayat-cashdraft',JSON.stringify(DRAFT)); }catch(e){} };
+const DKEY=DEMO?'hayat-cashdraft-demo':'hayat-cashdraft';   /* v565: demo typing never shows up in the real day close */
+try{ DRAFT=JSON.parse(localStorage.getItem(DKEY)||'{}'); }catch(e){ DRAFT={}; }
+const saveDraft=()=>{ try{ localStorage.setItem(DKEY,JSON.stringify(DRAFT)); }catch(e){} };
 
 /* ---------- the check: same sum as the cashier's page and the owner page's cash book ---------- */
 function prevClose(d){ const ks=Object.keys(CB).filter(k=>k<d&&CB[k]&&CB[k].cash!=null).sort(); const k=ks[ks.length-1]; return k?{d:k,cash:+CB[k].cash||0,gpay:+CB[k].gpay||0}:null; }
