@@ -1001,7 +1001,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v531';
+const BOARD='v532';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3702,7 +3702,7 @@ function aroundPage(){ const sec=(b,t)=>`<div class="pghead"><b>${b}</b><span>${
   const plc=(()=>{ const L=((COMPS&&COMPS.list)||[]); const n=L.length||(cmpPlaces()||[]).length; return n?(L.length?L.filter(x=>!x.off).length:n)+' on (max '+cmpMax()+')':'choose places'; })();
   const setup=bbOk?moreG('arSetup','Busy Board · status & places','working · '+plc+' · tap to change',SAFE(bbSetupCard,'bbSetupCard')()+SAFE(placesCard,'placesCard')({}),true)
     :`<div class="grid">${SAFE(bbSetupCard,'bbSetupCard')()}</div>${moreG('bbPlaces','Places Busy Board reads',plc+' · tap to choose',SAFE(placesCard,'placesCard')({}),true)}`;
-  return `${window.AR?SAFE(AR.page,'arPage')():''}${sec('Busy Board','status, places, everything saved')}${setup}${moreG('arHist','Past busyness · everything saved','by place, weekday and hour',SAFE(crowdAll,'crowdAll')()+SAFE(bbhCard,'bbhCard')(),true)}${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>`; }
+  return `${window.AR?SAFE(AR.page,'arPage')():''}${sec('Busy Board','status, places, everything saved')}${setup}${moreG('arHist','Past busyness · everything saved','by place, weekday and hour',SAFE(crowdAll,'crowdAll')()+SAFE(bbhCard,'bbhCard')(),true)}${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(rkShareCard,'rkShareCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>`; }
 /* v526: at most CMP_MAX places on (settings/competitors.max, 15 or 20; default 20). Busy Board 3.6 enforces the same cap. */
 const cmpMax=()=>{ const m=+(COMPS&&COMPS.max)||20; return Math.max(5,Math.min(40,m)); };
 async function compSave(list,max){ const m=max||cmpMax(); COMPS=Object.assign({},COMPS||{},{list,max:m}); render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','competitors'),{list,max:m,at:new Date().toISOString()},{merge:true}); }catch(e){ alert('Could not save: '+(e.code||e)); } }
@@ -3812,7 +3812,7 @@ function sgCard(){ const head=n=>`<div class="card wide"><h2>🔍 What people se
    (collector/hayat-busy.user.js 1.2) goes through every search in that tab (Google local results, udm=local), notes Hayat's
    place among the names Google shows and saves rank_phone/{YYYY-MM} d.{day}.{search-key} = {q, r (0 = not shown, -1 = could
    not read), n, top:[names], at}. Results depend on where the phone is: check from the shop for a fair trend. */
-const RK_Q=['mandi perinthalmanna','mandhi perinthalmanna','kuzhimandi perinthalmanna','kuzhimanthi perinthalmanna','mandi malappuram','mandhi malappuram','kuzhimandi malappuram','alfaham mandi perinthalmanna','broast perinthalmanna','fish perinthalmanna','fish fry perinthalmanna','king fish perinthalmanna','choorum meenum perinthalmanna','meals perinthalmanna','restaurant makkaraparamba','restaurant perinthalmanna','mandi near me'];
+const RK_Q=['mandi perinthalmanna','mandhi perinthalmanna','kuzhimandi perinthalmanna','kuzhimanthi perinthalmanna','mandi malappuram','mandhi malappuram','kuzhimandi malappuram','alfaham mandi perinthalmanna','broast perinthalmanna','fish perinthalmanna','fish fry perinthalmanna','king fish perinthalmanna','choorum meenum perinthalmanna','meals perinthalmanna','restaurant makkaraparamba','restaurant perinthalmanna','mandi near me','restaurants','restaurants near me','mandhi shop near me','mandi shop near me','yemen mandi','fish restaurant near me','seafood restaurant'];
 let RK={d:null,busy:false,at:0,pin:localStorage.getItem('hayat-rkpin')!=='0'};
 const rkKey=q=>q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''), rkUrl=q=>'https://www.google.com/search?q='+encodeURIComponent(q)+'&udm=local&hl=en'+(RK.pin?'&uule='+encodeURIComponent(rkUule()):'');
 /* "search as if at the shop": Google's uule location parameter (text form, base64) at Hayat's map point, so the list does not
@@ -3823,6 +3823,24 @@ async function rkLoad(){ if(RK.busy||!FB||!FB.fs) return; RK.busy=true; try{ con
     const L=await Promise.all([m0,m1].map(m=>FB.fs.getDoc(FB.fs.doc(FB.db,'rank_phone',m)).then(d=>d.exists()?d.data():null).catch(()=>null)));
     L.forEach(x=>{ if(x&&x.d) Object.entries(x.d).forEach(([d,v])=>{ D[d]=v; }); }); RK.d=D; }catch(e){ RK.d=RK.d||{}; } RK.at=Date.now(); RK.busy=false; if((TAB==='gbiz'||TAB==='around')&&!gbTyping()) render(); }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&(TAB==='gbiz'||TAB==='around')){ RK.at=0; rkLoad(); } });
+/* v532 WHO SHOWS UP (Majid, 19 Dec: "can we see how many times our competitors are shown when someone searches restaurant").
+   Google never gives another business's search numbers. What we DO have: every day the shop PC's Busy Board searches each word
+   on Google Maps (map at the shop) and saves the first 8 names (rank_phone). Count, per place, in how many of those result lists
+   it appeared in the top 3 and top 8 — that is its share of what people searching near Makkaraparamba get to see. */
+const RK_GRP=[['Restaurant searches',q=>/restaurant/.test(q)&&!/fish|seafood/.test(q)],['Mandi / mandhi searches',q=>/mand|kuzhi|alfaham/.test(q)],['Fish searches',q=>/fish|seafood|meen/.test(q)],['Everything',q=>true]];
+let RKS='Everything';
+function rkShareCard(){ const D=RK.d||{}, days=Object.keys(D).sort().slice(-14); if(!days.length) return '';
+  const f=(RK_GRP.find(g=>g[0]===RKS)||RK_GRP[3])[1], P={}; let lists=0;
+  const nk=n=>String(n).toLowerCase().replace(/[^a-z0-9ഀ-ൿ]+/g,' ').trim();
+  days.forEach(d=>RK_Q.forEach(q=>{ if(!f(q)) return; const x=D[d][rkKey(q)]; if(!x||!x.top||!x.top.length) return; lists++;
+    x.top.slice(0,8).forEach((n,i)=>{ const k=nk(n), o=P[k]||(P[k]={n,t3:0,t8:0,best:99}); o.t8++; if(i<3) o.t3++; if(i<o.best) o.best=i; }); }));
+  if(!lists) return '';
+  const L=Object.values(P).sort((a,b)=>b.t3-a.t3||b.t8-a.t8).slice(0,15), hy=L.find(x=>/hayat fish/i.test(x.n))||Object.values(P).find(x=>/hayat fish/i.test(x.n)), pc=v=>Math.round(100*v/lists)+'%';
+  return `<div class="card wide" data-ck="rkShareCard"><h2>👀 Who Google shows <span class="n">${lists} result lists · last ${days.length} day${days.length>1?'s':''} · searched from the shop</span></h2>
+    <div class="chips trchips">${RK_GRP.map(g=>`<button class="chip${RKS===g[0]?' on':''}" data-rks="${esc(g[0])}">${esc(g[0])}</button>`).join('')}</div>
+    ${hy?`<p class="arhy">★ Hayat: in the top 3 of <b>${pc(hy.t3)}</b> of these lists, top 8 of <b>${pc(hy.t8)}</b></p>`:`<p class="arhy">★ Hayat is <b>not shown</b> in any of these lists.</p>`}
+    <div class="scroll"><table class="artab"><tr><th>Place</th><th class="r">Top 3</th><th class="r">Top 8</th><th class="r">Best</th></tr>${L.map(x=>`<tr${/hayat fish/i.test(x.n)?' class="psbad"':''}><td>${esc(x.n)}</td><td class="r"><b>${pc(x.t3)}</b></td><td class="r">${pc(x.t8)}</td><td class="r">#${x.best+1}</td></tr>`).join('')}</table></div>
+    <p class="note">Google does not share how many people saw another business. This counts, across the searches Busy Board checks every day (searched from the shop), how often each place came up in the top 3 / top 8. Each person's phone shows a slightly different list, so read it as share of the page, not as people.</p></div>`; }
 function rkCard(){ const head=n=>`<div class="card wide"><h2>🔎 Where Hayat ranks on Google <span class="n">${n}</span></h2>`, v=document.documentElement.dataset.hayatBusy||'';
   if(!RK.d||Date.now()-RK.at>5*60e3) setTimeout(rkLoad,0);
   const D=RK.d||{}, days=Object.keys(D).sort(), last={}, prev={};
@@ -8067,7 +8085,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   $$('[data-spc]').forEach(x=>x.onchange=()=>{ R2CAT[x.dataset.spc]=x.value; render(); });
   $$('[data-topn]').forEach(b=>b.onclick=()=>{ TOPN=+b.dataset.topn; try{ localStorage.setItem('hayat-topn',TOPN); }catch(e){} render(); });
   dock(); slRow(); const stg=$('slTog'); if(stg) stg.onclick=e=>{ e.preventDefault(); slClose(); }; const st2=$('slTog2'); if(st2) st2.onclick=e=>{ e.stopPropagation(); if(SL.open) slClose(); else { SL.open=true; render(); } }; addShare(); fitTables(); if(RP.open&&!RP.playing&&!RP.drag) rpTick();
-  simWire(); lgCardWire(); ptWire(); labWire(); spWire(); simpleWire(); growWire(); instaWire(); psWire(); dgWire(); trWire(); pdWire(); calWire(); compWire(); gbWire(); if(window.AR) try{ AR.wire(); }catch(e){} stWire(); document.body.classList.toggle('simple',VIEW==='simple');
+  simWire(); lgCardWire(); ptWire(); labWire(); spWire(); simpleWire(); growWire(); instaWire(); psWire(); dgWire(); trWire(); pdWire(); calWire(); compWire(); gbWire(); document.querySelectorAll('[data-rks]').forEach(b=>b.onclick=()=>{ RKS=b.dataset.rks; render(); }); if(window.AR) try{ AR.wire(); }catch(e){} stWire(); document.body.classList.toggle('simple',VIEW==='simple');
   $$('[data-rpgo]').forEach(a=>a.onclick=e=>{ e.preventDefault(); openReplay(); });
   $$('[data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(b.closest('#dockTabs,#dockMore')){ if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); } Q=''; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
   $$('[data-insmore]').forEach(b=>b.onclick=()=>{ INSMORE=!INSMORE; try{ localStorage.setItem('hayat-insmore',INSMORE?'1':'0'); }catch(e){} render(); });
