@@ -194,6 +194,8 @@ button:active{transform:scale(.96)}
 .dok{width:76px;height:76px;border-radius:50%;margin:4px auto 2px;background:var(--accbg);color:var(--acc2);font-size:40px;font-weight:800;display:grid;place-items:center;animation:pop .35s var(--ease)}
 .done h2{margin:0;font-size:22px;font-weight:800}.done p{margin:0;color:var(--mut);font-size:14.5px}
 .btn.wide{height:56px;border-radius:18px;font-size:16.5px;width:100%}
+.btn.tg{background:#229ED9;color:#fff;box-shadow:0 6px 14px rgba(34,158,217,.3)}
+.au{font-style:normal;font-size:10.5px;font-weight:800;color:var(--blue);background:var(--bluebg);border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:1px}
 .lnk{border:0;background:none;color:var(--acc2);font-weight:700;font-size:14.5px;padding:10px 0}
 </style></head>
 <body>
@@ -266,7 +268,7 @@ const CONV={chicken:[['chicken-birds',1.1]]};   /* received birds count toward C
 let CFG={masters:{},items:{},lists:{},vendors:{}}, LIVE=[], LOCAL={}, STOCK={items:{},sup:{}}, ORD={}, ORDDAY='';
 const PHOTOS={};               /* id -> dataURL cache */
 const P={get:(k,d)=>{try{const v=localStorage.getItem('hk-'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set:(k,v)=>{try{localStorage.setItem('hk-'+k,JSON.stringify(v));}catch(e){}}};
-let LANG=P.get('lang','hi'), SHAREWA=P.get('wa',true), SHOWSEED=P.get('seed',true);
+let LANG=P.get('lang','hi'), SHAREWA=P.get('wa',true), SHARETG=P.get('tg',true), SHOWSEED=P.get('seed',true);
 let VIEW={v:'home'}, SH=null, MENU=false, PEND=[], SUPTAB=P.get('suptab','list'), SUPDAY='', OPEN=P.get('open',{}), DELARM=null, ACT=null;
 
 /* ================== helpers ================== */
@@ -328,11 +330,11 @@ function expect0(m,k,day){ const C=closeSer(m,k), days=Object.keys(C).filter(d=>
   let R=0, as=false; for(let d=dayAdd(prev,1);d<=day;d=dayAdd(d,1)){ const c=cameOn(m,k,d); R+=c.q; as=as||c.as; }
   const U=[]; for(let i=1;i<days.length;i++){ const a=days[i-1],b=days[i]; if(dayAdd(a,1)!==b) continue; const u=C[a]+cameOn(m,k,b).q-C[b]; if(u>=0) U.push(u); }
   const u10=U.slice(-10); if(u10.length<3) return {exp:r1(lvl),prev,prevQ:C[prev],R:r1(R),n:u10.length,how:'usual closing count (still learning)'};
-  const uu=median(u10); const exp=Math.max(0,C[prev]+R-uu);
-  return {exp:r1(exp),prev,prevQ:C[prev],R:r1(R),n:u10.length,as,how:'left '+r1(C[prev])+' + came '+r1(R)+(as?' (as asked)':'')+' − usual use '+r1(uu)}; }
+  const uu=median(u10); let W=0; for(let d=dayAdd(prev,1);d<=day;d=dayAdd(d,1)) W+=wasteOn(m,k,d); const exp=Math.max(0,C[prev]+R-uu-W);
+  return {exp:r1(exp),prev,prevQ:C[prev],R:r1(R),W:r1(W),n:u10.length,as,how:'left '+r1(C[prev])+' + came '+r1(R)+(as?' (as asked)':'')+' − usual use '+r1(uu)+(W?' − wastage '+r1(W):'')}; }
 function tolOf(exp,u,e){ return Math.max(.35*Math.max(exp,1),u==='kg'?1.5:3)*(e&&e.as?1.5:1)*(e&&e.lvl?1.6:1); }
 function isBad(q,e,u){ return !!e&&e.n>=5&&Math.abs(q-e.exp)>tolOf(e.exp,u,e); }
-function flagsFor(x){ if(x.kind!=='close') return []; return (x.lines||[]).map(l=>{ const i=item(l.k), e=expect(x.m,l.k,x.day); if(!e) return null; const d=l.q-e.exp, bad=isBad(l.q,e,i.u); return {k:l.k,bad,d,e,txt:i.n+': '+fmtQ(l.q,i.u)+' left, expected ≈'+fmtQ(e.exp,i.u)+(bad?(d<0?' (less — more used / missing?)':' (more — less sold?)'):'')}; }).filter(Boolean); }
+function flagsFor(x){ if(x.kind!=='close') return []; return (x.lines||[]).filter(l=>!l.auto).map(l=>{ const i=item(l.k), e=expect(x.m,l.k,x.day); if(!e) return null; const d=l.q-e.exp, bad=isBad(l.q,e,i.u); return {k:l.k,bad,d,e,txt:i.n+': '+fmtQ(l.q,i.u)+' left, expected ≈'+fmtQ(e.exp,i.u)+(bad?(d<0?' (less — more used / missing?)':' (more — less sold?)'):'')}; }).filter(Boolean); }
 function lastClose(m,k,day){ const C=closeSer(m,k); const d=Object.keys(C).filter(x=>x<=day).sort().pop(); return d?{day:d,q:C[d]}:null; }
 
 /* ================== storage: Firebase or demo ================== */
@@ -381,9 +383,9 @@ function send(x,photos){ /* save to the database first; WhatsApp is an optional 
   (async()=>{ try{ for(let i=0;i<photos.length;i++) await DB.savePhoto(x.photos[i],photos[i].d,x.id); await DB.saveMsg(x); delete LOCAL[x.id]; bump(); draw(); doneState(true); }catch(e){ doneState(false); } })();
 }
 function doneSheet(x,photos){ const k=KINDS[x.kind]; const old=$('dsheet'); if(old){ old.remove(); $('dscrim').remove(); }
-  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="dscrim"></div><div class="sheet ${KC[x.kind]||''}" id="dsheet"><div class="grab"></div><div class="done"><div class="dok">✓</div><h2>${esc(k.en)} saved</h2><p id="dst">${x.lines.length} item${x.lines.length===1?'':'s'}${photos.length?' · '+photos.length+' photo'+(photos.length===1?'':'s'):''} · saving to the Hayat database…</p>${SHAREWA?'<button class="btn wa wide" id="dwa">Also post in the WhatsApp group</button>':''}<button class="btn wide" id="dx">Done</button></div></div>`);
+  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="dscrim"></div><div class="sheet ${KC[x.kind]||''}" id="dsheet"><div class="grab"></div><div class="done"><div class="dok">✓</div><h2>${esc(k.en)} saved</h2><p id="dst">${x.lines.length} item${x.lines.length===1?'':'s'}${photos.length?' · '+photos.length+' photo'+(photos.length===1?'':'s'):''} · saving to the Hayat database…</p>${SHAREWA?'<button class="btn wa wide" id="dwa">Also post in the WhatsApp group</button>':''}${SHARETG&&x.kind==='need'?'<button class="btn tg wide" id="dtg">Post in the Telegram channel</button>':''}<button class="btn wide" id="dx">Done</button></div></div>`);
   const close=()=>{ const a=$('dsheet'), b=$('dscrim'); if(a) a.remove(); if(b) b.remove(); };
-  $('dscrim').onclick=close; $('dx').onclick=close; if($('dwa')) $('dwa').onclick=()=>{ share(x,photos.map(p=>p.file)); close(); };
+  $('dscrim').onclick=close; $('dx').onclick=close; if($('dwa')) $('dwa').onclick=()=>{ share(x,photos.map(p=>p.file)); close(); }; if($('dtg')) $('dtg').onclick=()=>{ shareTg(shareText(x)); close(); };
   try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){} }
 function doneState(ok){ const s=$('dst'); if(s) s.textContent=ok?(DB&&DB.name==='demo'?'Saved on this phone (demo).':'✓ Saved in the Hayat database.'):'No signal — saved on this phone, it will upload when online.'; }
 
@@ -447,7 +449,7 @@ function saveTag(x){ return x.src==='wa'?'<span class="sc">WhatsApp</span>':x.pe
 function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!=='text';
   let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(k.en):'Message'}${x.kind==='need'?' · for '+esc(dayName(dayAdd(x.day,1))):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}</small></div>${saveTag(x)}</div>`;
   if(x.photos&&x.photos.length) h+=`<div class="ph">${x.photos.map(p=>`<div class="pp" data-ph="${esc(p)}">📷</div>`).join('')}</div>`;
-  if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(l.n||i.n)}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i></li>`; }).join('')+'</ul>';
+  if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(l.n||i.n)}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i></li>`; }).join('')+'</ul>';
   if(x.text) h+=`<div class="tx">${esc(x.text)}</div>`;
   if(x.kind==='close'){ const F=flagsFor(x), bad=F.filter(f=>f.bad); if(bad.length) h+=bad.map(f=>`<div class="fl">⚠ ${esc(f.txt)}</div>`).join(''); else if(F.length) h+=`<div class="fl ok">✓ Matches the predicted stock</div>`; }
   return h+'</div>'; }
@@ -461,7 +463,7 @@ function histView(){ const f=VIEW.f||'all', mf=VIEW.mf||''; let L=msgs().filter(
   return h+'<div style="height:30px"></div>'; }
 
 function meterRow(r,sub){ const e=r.e, ex=e?e.exp:0, max=Math.max(r.q,ex,.0001)*1.15; const cls=r.bad?(r.q<ex?'mb':'mw'):'';
-  const ms=[]; if(r.used!=null) ms.push(`<span class="sc">last night ${esc(fmtQ(r.prev.q,r.i.u))}</span>`); if(r.R) ms.push(`<span class="sc blue">came ${esc(fmtQ(r.R,r.i.u))}${r.as?'*':''}</span>`); if(r.used!=null) ms.push(r.used>=0?`<span class="sc">used ${esc(fmtQ(r.used,r.i.u))}</span>`:`<span class="sc blue">made ${esc(fmtQ(-r.used,r.i.u))}</span>`); if(r.W) ms.push(`<span class="sc bad">waste ${esc(fmtQ(r.W,r.i.u))}</span>`);
+  const ms=[]; if(r.used!=null) ms.push(`<span class="sc">last night ${esc(fmtQ(r.prev.q,r.i.u))}</span>`); if(r.R) ms.push(`<span class="sc blue">came ${esc(fmtQ(r.R,r.i.u))}${r.as?'*':''}</span>`); if(r.used!=null) ms.push(r.used>=0?`<span class="sc">used ${esc(fmtQ(r.used,r.i.u))}</span>`:`<span class="sc blue">made ${esc(fmtQ(-r.used,r.i.u))}</span>`); if(r.W) ms.push(`<span class="sc bad">waste ${esc(fmtQ(r.W,r.i.u))}</span>`); if(r.auto) ms.push('<span class="sc">🤖 auto, not counted</span>');
   ms.push(r.bad?`<span class="sc ${r.q<ex?'bad':'warn'}">${r.q<ex?'⚠ less than predicted':'⚠ more than predicted'}</span>`:e?(e.n>=5?'<span class="sc ok">✓ as predicted</span>':'<span class="sc">learning</span>'):'<span class="sc">no prediction yet</span>');
   return `<div class="meter ${cls}"><div class="mt"><b>${esc(r.i.n)}${sub?` <small style="color:var(--mut);font-weight:500">· ${esc(sub)}</small>`:''}</b><span>${esc(fmtQ(r.q,r.i.u))}${e?` <small style="color:var(--mut);font-weight:500">/ ≈${esc(fmtQ(ex,r.i.u))}</small>`:''}</span></div><div class="tr"><i style="width:${(100*r.q/max).toFixed(1)}%"></i>${e?`<u style="left:${(100*ex/max).toFixed(1)}%" title="predicted"></u>`:''}</div><div class="ms">${ms.join('')}</div></div>`; }
 function verifyRows(day){ const o={}, mk=k=>o[k]=o[k]||{k,i:item(k),ask:0,got:0,w:0,who:new Set(),ph:[]};
@@ -499,6 +501,7 @@ function menuView(){ return `<div class="scrim" data-menu style="background:tran
   <div class="lg">${[['en','English'],['hi','हिंदी'],['ml','മലയാളം']].map(([k,n])=>`<button class="pill sm${LANG===k?' on':''}" data-lang="${k}">${n}</button>`).join('')}</div>
   <button data-go="home">👥 Switch person</button><button data-go="sup">📋 Supervisor</button><button data-go="own">👑 Owner</button><button data-go="hist">💬 Kitchen history</button>
   <button data-tog="wa">${SHAREWA?'✅':'⬜'} Offer WhatsApp post after Save</button>
+  <button data-tog="tg">${SHARETG?'✅':'⬜'} Offer Telegram post after a request</button>
   <button data-tog="seed">${SHOWSEED?'✅':'⬜'} Use old WhatsApp history</button>
   ${DEMO?'<button data-real>🔗 Leave demo (real data)</button><button data-wipe>🧹 Clear demo data</button>':'<button data-demo>🧪 Demo mode (nothing saved)</button>'}
   <button data-hub>🏠 All Hayat apps</button></div>`; }
@@ -507,13 +510,14 @@ function menuView(){ return `<div class="scrim" data-menu style="background:tran
 function openSheet(m,kind){ const U=usual(m,kind), base=listOf(m,kind); const keys=Array.from(new Set(base.concat(Object.keys(U.items))));
   const draft=P.get('draft-'+m+'-'+kind,null); const rows={};
   keys.forEach(k=>{ const u=U.items[k], i=item(k); let on=false,q=null;
-    if(kind==='close'){ const e=expect(m,k,bizDay()); on=!!(u||base.includes(k)); q=null; rows[k]={on,q,e}; return; }
+    if(kind==='close'){ const e=expect(m,k,bizDay()); on=!!(u||base.includes(k)); q=null; rows[k]={on,q:e?autoQ(e.exp,i.u):null,e,auto:!!e}; return; }
     if(u&&(u.share>=.45||u.wd>=.67)){ on=true; q=u.mode; }
     rows[k]={on,q}; });
   if(kind==='close') keys.forEach(k=>{ rows[k].on=!!(U.items[k])||base.includes(k); });
   if(draft&&draft.day===bizDay()) Object.entries(draft.rows||{}).forEach(([k,v])=>{ rows[k]=Object.assign(rows[k]||{},v); });
   SH={m,kind,rows,U,open:kind==='close'?undefined:null,photos:[],note:draft&&draft.day===bizDay()?draft.note||'':'',find:'',adding:false,why:''}; drawSheet(); }
-function saveDraft(){ if(!SH) return; const r={}; Object.entries(SH.rows).forEach(([k,v])=>{ r[k]={on:v.on,q:v.q,w:v.w}; }); P.set('draft-'+SH.m+'-'+SH.kind,{day:bizDay(),rows:r,note:SH.note}); }
+function autoQ(x,u){ return u==='kg'||u==='L'?Math.round(x*10)/10:Math.round(x); }
+function saveDraft(){ if(!SH) return; const r={}; Object.entries(SH.rows).forEach(([k,v])=>{ r[k]={on:v.on,q:v.q,w:v.w,auto:v.auto}; }); P.set('draft-'+SH.m+'-'+SH.kind,{day:bizDay(),rows:r,note:SH.note}); }
 function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCase();
   let keys=Object.keys(rows); if(f){ keys=allItems().map(i=>i.k).filter(k=>item(k).n.toLowerCase().includes(f)||k.includes(f)); keys.forEach(k=>{ if(!rows[k]) rows[k]={on:false,q:null}; }); }
   const score=k=>(rows[k].on?1000:0)+((U.items[k]||{}).share||0)*100;
@@ -521,14 +525,14 @@ function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCa
   return keys.map(k=>{ const r=rows[k], i=item(k), u=U.items[k]; let sub=[];
     if(u&&kind!=='close') sub.push((u.share>=.5?'⭐ ':'')+ui('usual','usual')+' '+fmtQ(u.mode,i.u)+' · '+u.times+'×');
     if(kind==='need'||kind==='recv'){ const lc=lastClose(m,k,bizDay())||masters().map(x=>lastClose(x.id,k,bizDay())).find(Boolean); if(lc&&lc.day>=dayAdd(bizDay(),-1)) sub.push(`<span class="lo">${esc(ui('left','left'))} ${esc(fmtQ(lc.q,i.u))}</span>`); }
-    if(kind==='close'&&r.e) sub.push('expected ≈'+fmtQ(r.e.exp,i.u)+' · last '+fmtQ(r.e.prevQ,i.u));
+    if(kind==='close'&&r.e) sub.push(r.auto?'🤖 auto: '+esc(r.e.how):'app says ≈'+fmtQ(r.e.exp,i.u));
     const chips=CHIPS[i.u]||CHIPS.pcs; let ch='';
     if(r.on&&SH.open===k){ ch='<div class="chips">';
       if(kind==='close'&&r.e) ch+=`<button class="ex${r.q===r.e.exp?' on':''}" data-q="${k}|${r.e.exp}">≈${esc(chipLbl(r.e.exp,i.u))}</button><button data-q="${k}|0"${r.q===0?' class="on"':''}>0</button>`;
       ch+=chips.map(q=>`<button data-q="${k}|${q}"${r.q===q?' class="on"':''}>${esc(chipLbl(q,i.u))}</button>`).join('');
       ch+=`${r.edit?`<input id="qe-${esc(k)}" type="number" inputmode="decimal" step="any" placeholder="${esc(i.u)}" value="${r.q==null?'':(i.u==='kg'?r.q:r.q)}" data-qe="${esc(k)}">`:`<button data-edit="${k}">✎</button>`}</div>`;
       if(kind==='recv'&&i.u!=='kg') ch+=`<div class="wt">⚖ weight <input type="number" inputmode="decimal" step="any" placeholder="kg" value="${r.w==null?'':r.w}" data-w="${esc(k)}"> kg (optional)</div>`; }
-    return `<div class="it${r.on?' on':''}"><div class="ck" data-tick="${esc(k)}">${r.on?'✓':''}</div><div class="nm" data-tick="${esc(k)}"><b>${esc(i.n)}</b>${sub.length?'<small>'+sub.join(' · ')+'</small>':''}</div>${r.on?`<div class="stp"><button data-step="${k}|-1" aria-label="Less">−</button><b class="${r.q==null?'no':''}" data-open="${esc(k)}">${r.q==null?'qty':esc(fmtQ(r.q,i.u))}</b><button data-step="${k}|1" aria-label="More">+</button></div>`:'<div></div>'}${ch}</div>`; }).join('');
+    return `<div class="it${r.on?' on':''}"><div class="ck" data-tick="${esc(k)}">${r.on?'✓':''}</div><div class="nm" data-tick="${esc(k)}"><b>${esc(i.n)}</b>${sub.length?'<small>'+sub.join(' · ')+'</small>':''}</div>${r.on?`<div class="stp"><button data-step="${k}|-1" aria-label="Less">−</button><b class="${r.q==null?'no':''}" data-open="${esc(k)}">${r.q==null?'qty':esc(fmtQ(r.q,i.u))}${r.auto?'<em class="au">auto</em>':''}</b><button data-step="${k}|1" aria-label="More">+</button></div>`:'<div></div>'}${ch}</div>`; }).join('');
 }
 function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$('scrim'); if(s) s.remove(); return; }
   const {m,kind}=SH, mm=M(m); const on=Object.entries(SH.rows).filter(([k,r])=>r.on);
@@ -539,7 +543,7 @@ function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$(
   let h=`<div class="grab"></div><div class="sh"><div class="ki">${KINDS[kind].ic}</div><h2>${esc(KINDS[kind].en)}${KINDS[kind][LANG]&&LANG!=='en'?' · '+esc(KINDS[kind][LANG]):''}<small>${esc(mm.n)} · ${kind==='need'?'for tomorrow, '+esc(dayName(dayAdd(bizDay(),1))):esc(dayTalk(bizDay()))}</small></h2><button class="ib" data-close aria-label="Close">✕</button></div>`;
   if(SH.adding) h+=addForm(); else {
   h+=`<div class="tools"><input class="find" id="find" placeholder="🔍 Find or add item" value="${esc(SH.find)}">${U.last?'<button class="pill" data-same>↺ Same as last</button>':''}<button class="pill" data-clear>Clear</button></div>`;
-  h+=`<div class="sug">${kind==='close'?'✨ Expected numbers come from yesterday + what came − usual use. Tap ≈ if it matches.':U.n?`✨ ${nUs} usual item${nUs===1?'':'s'} ticked (from your last ${U.n} ${KINDS[kind].sh.toLowerCase()} messages). Tap a quantity to change it.`:kind==='waste'?'Tick what was thrown away and pick why.':'Tick what you need. Next time your usual items are ticked for you.'}</div>`;
+  h+=`<div class="sug">${kind==='close'?'🤖 Filled in for you: last night + what came − usual use − wastage. Change only what is different, then Save.':U.n?`✨ ${nUs} usual item${nUs===1?'':'s'} ticked (from your last ${U.n} ${KINDS[kind].sh.toLowerCase()} messages). Tap a quantity to change it.`:kind==='waste'?'Tick what was thrown away and pick why.':'Tick what you need. Next time your usual items are ticked for you.'}</div>`;
   if(kind==='waste') h+=`<div class="tools">${['Spoiled','Excess / left over','Burnt','Returned by guest'].map(w=>`<button class="pill${SH.why===w?' on':''}" data-why="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
   h+=`<div class="its">${sheetRows()}${SH.find.trim()&&!allItems().some(i=>i.n.toLowerCase()===SH.find.trim().toLowerCase())?`<div class="addit" data-add>＋ Add “${esc(SH.find.trim())}” as a new item</div>`:`<div class="addit" data-add>＋ ${esc(ui('add','Add new item'))}</div>`}
     <textarea class="note" id="note" rows="2" placeholder="Note (optional)">${esc(SH.note)}</textarea>
@@ -561,10 +565,10 @@ function wireSheet(el){
   el.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);
   el.querySelectorAll('[data-tick]').forEach(b=>b.onclick=()=>{ const k=b.dataset.tick, r=SH.rows[k]; r.on=!r.on; try{ navigator.vibrate&&navigator.vibrate(8); }catch(e){} if(r.on){ SH.open=k; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=u?u.mode:null; } } else if(SH.open===k) SH.open=null; drawSheet(); });
   el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ const k=b.dataset.open, r=SH.rows[k]; if(!r.on){ r.on=true; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=u?u.mode:null; } } SH.open=SH.open===k?null:k; drawSheet(); });
-  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const [k,q]=b.dataset.q.split('|'); SH.rows[k].q=+q; SH.rows[k].edit=false; const nx=(SH.order||Object.keys(SH.rows)).find(x=>x!==k&&SH.rows[x].on&&SH.rows[x].q==null); SH.open=nx||null; drawSheet(); });
-  el.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{ const [k,s]=b.dataset.step.split('|'); const r=SH.rows[k], u=item(k).u; const st=u==='kg'&&(r.q||0)<1?.1:(STEP[u]||1); r.q=Math.max(0,r1((r.q||0)+st*s)); drawSheet(); });
+  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const [k,q]=b.dataset.q.split('|'); SH.rows[k].q=+q; SH.rows[k].edit=false; SH.rows[k].auto=false; const nx=(SH.order||Object.keys(SH.rows)).find(x=>x!==k&&SH.rows[x].on&&SH.rows[x].q==null); SH.open=nx||null; drawSheet(); });
+  el.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{ const [k,s]=b.dataset.step.split('|'); const r=SH.rows[k], u=item(k).u; const st=u==='kg'&&(r.q||0)<1?.1:(STEP[u]||1); r.q=Math.max(0,r1((r.q||0)+st*s)); r.auto=false; drawSheet(); });
   el.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{ SH.rows[b.dataset.edit].edit=true; drawSheet(); const i=$('qe-'+b.dataset.edit); if(i) i.focus(); });
-  el.querySelectorAll('[data-qe]').forEach(i=>{ i.oninput=()=>{ const v=i.value.trim(); SH.rows[i.dataset.qe].q=v===''?null:+v; saveDraft(); const r=Object.values(SH.rows).filter(r=>r.on&&r.q!=null).length; const g=el.querySelector('.go'); if(g){ g.disabled=!r; } }; i.onblur=()=>{ SH.rows[i.dataset.qe].edit=false; setTimeout(()=>{ if(SH&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.qe)) drawSheet(); },120); }; i.onkeydown=e=>{ if(e.key==='Enter') i.blur(); }; });
+  el.querySelectorAll('[data-qe]').forEach(i=>{ i.oninput=()=>{ const v=i.value.trim(); SH.rows[i.dataset.qe].q=v===''?null:+v; SH.rows[i.dataset.qe].auto=false; saveDraft(); const r=Object.values(SH.rows).filter(r=>r.on&&r.q!=null).length; const g=el.querySelector('.go'); if(g){ g.disabled=!r; } }; i.onblur=()=>{ SH.rows[i.dataset.qe].edit=false; setTimeout(()=>{ if(SH&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.qe)) drawSheet(); },120); }; i.onkeydown=e=>{ if(e.key==='Enter') i.blur(); }; });
   el.querySelectorAll('[data-w]').forEach(i=>i.oninput=()=>{ SH.rows[i.dataset.w].w=i.value===''?null:+i.value; saveDraft(); });
   const f=$('find'); if(f) f.oninput=()=>{ SH.find=f.value; drawSheet(); };
   const n=$('note'); if(n) n.oninput=()=>{ SH.note=n.value; saveDraft(); };
@@ -583,7 +587,7 @@ async function addItem(){ const n=$('anm').value.trim(); if(!n){ toast('Type the
   const m=SH.m, lists={}; ['need','recv','close'].forEach(kd=>{ const L=listOf(m,kd); lists[kd]=L.includes(k)?L:L.concat(k); });
   try{ await DB.mergeCfg({items:{[k]:{n,u,c,by:M(m).n,at:Date.now()}},lists:{[m]:lists}}); }catch(e){ toast('Could not save the item'); return; }
   SH.adding=false; SH.find=''; SH.rows[k]={on:true,q:SH.kind==='close'?null:(CHIPS[u]||[1])[u==='kg'?2:0]}; toast('Added: '+n); setTimeout(drawSheet,50); }
-function sendSheet(){ const {m,kind}=SH; const lines=Object.entries(SH.rows).filter(([k,r])=>r.on&&r.q!=null&&r.q!=='').map(([k,r])=>{ const i=item(k); const o={k,n:i.n,q:+r.q,u:i.u}; if(r.w) o.w=+r.w; return o; });
+function sendSheet(){ const {m,kind}=SH; const lines=Object.entries(SH.rows).filter(([k,r])=>r.on&&r.q!=null&&r.q!=='').map(([k,r])=>{ const i=item(k); const o={k,n:i.n,q:+r.q,u:i.u}; if(r.w) o.w=+r.w; if(kind==='close'&&r.auto) o.auto=true; return o; });
   if(!lines.length){ toast('Pick a quantity'); return; }
   const text=[SH.why,SH.note.trim()].filter(Boolean).join(' — ');
   const x={id:newId(m,kind),m,kind,lines,text}; const ph=SH.photos.slice();
@@ -617,14 +621,15 @@ function supList(day){ const {by,came}=consolidated(day); const V=vendors(); con
     h+=`<div class="card${shut?' shut':''}"><div class="ch" data-tog-card="v-${esc(v.id)}"><div class="vi">${vIcon(v)}</div><div class="sp"><b>${esc(v.n)}</b><small>${nd}/${L.length} ordered${v.ph?' · '+esc(v.ph):''}</small><div class="bar"><i style="width:${Math.round(100*nd/L.length)}%"></i></div></div><span class="chev">▾</span></div><div class="cb">`;
     L.forEach(l=>{ const key=v.id+'|'+l.k, s=stockLink(l.k); const c=came[l.k]; h+=`<div class="ln${done[key]?' done':''}"><div class="ck" data-ord="${esc(key)}">${done[key]?'✓':''}</div><div class="n"><b>${esc(l.n)}</b>${c?`<span class="tag ok">came ${esc(fmtQ(c,l.u))}</span>`:''}<small>${esc(l.who.join(' · '))}</small></div><div class="q">${esc(fmtQ(l.q,l.u))}${s&&s.r?`<small>₹${Math.round(s.r)}/${esc(s.u||'')}</small>`:''}</div></div>`; });
     h+=`<div class="btns">${v.ph?`<button class="btn wa" data-wav="${esc(v.id)}">WhatsApp ${esc(v.n)}</button>`:''}<button class="btn" data-sharev="${esc(v.id)}">Share</button><button class="btn" data-copyv="${esc(v.id)}">Copy</button>${v.ph?'':`<button class="btn" data-tab="vend">＋ phone</button>`}</div></div></div>`; });
-  h+=`<div class="btns" style="margin:12px"><button class="btn wa wide" data-shareall>Share whole list to the group</button></div>`;
+  h+=`<div class="btns" style="margin:12px"><button class="btn wa wide" data-shareall>Share whole list to the WhatsApp group</button><button class="btn tg wide" data-tgall>Post whole list to the Telegram channel</button></div>`;
   return h; }
 function vendText(day,vid){ const {by}=consolidated(day); const L=Object.values(by[vid]||{}); const v=vendors().find(x=>x.id===vid)||{n:vid}; return `🛒 *Hayat — ${v.n}* for ${dayName(dayAdd(day,1))}\n`+L.map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n'); }
 function allText(day){ const {by}=consolidated(day); return `🛒 *Hayat kitchen — need list for ${dayName(dayAdd(day,1))}*\n\n`+vendors().filter(v=>by[v.id]).map(v=>'*'+v.n+'*\n'+Object.values(by[v.id]).map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n')).join('\n\n')+'\n_Hayat Kitchen app_'; }
-function stockRows(day){ const out=[]; masters().forEach(m=>{ const c=msgs().filter(x=>x.m===m.id&&x.kind==='close'&&x.day===day).pop(); const keys=c?c.lines.map(l=>l.k):[]; const rows=keys.map(k=>{ const i=item(k), q=c.lines.find(l=>l.k===k).q, e=expect(m.id,k,day); const prev=lastClose(m.id,k,dayAdd(day,-1)); const c2=cameOn(m.id,k,day), R=c2.q, W=wasteOn(m.id,k,day); const used=prev&&prev.day===dayAdd(day,-1)?r1(prev.q+R-q):null; const bad=isBad(q,e,i.u); return {k,i,q,e,prev,R,W,used,bad,as:c2.as}; }); out.push({m,c,rows}); }); return out; }
+function stockRows(day){ const out=[]; masters().forEach(m=>{ const c=msgs().filter(x=>x.m===m.id&&x.kind==='close'&&x.day===day).pop(); const keys=c?c.lines.map(l=>l.k):[]; const rows=keys.map(k=>{ const i=item(k), q=c.lines.find(l=>l.k===k).q, e=expect(m.id,k,day); const prev=lastClose(m.id,k,dayAdd(day,-1)); const c2=cameOn(m.id,k,day), R=c2.q, W=wasteOn(m.id,k,day); const used=prev&&prev.day===dayAdd(day,-1)?r1(prev.q+R-q):null; const auto=!!c.lines.find(l=>l.k===k).auto; const bad=!auto&&isBad(q,e,i.u); return {k,i,q,e,prev,R,W,used,bad,as:c2.as,auto}; }); out.push({m,c,rows}); }); return out; }
 function supStock(day){ const S=stockRows(day); const flags=[]; S.forEach(s=>s.rows.forEach(r=>{ if(r.bad) flags.push({m:s.m,r}); }));
   const late=S.filter(s=>!s.c&&listOf(s.m.id,'close').length);
   let h=`<div class="kpi"><div><b>${S.filter(s=>s.c).length}/${S.length}</b><small>stock sent</small></div><div><b style="color:${flags.length?'var(--bad)':'var(--acc)'}">${flags.length}</b><small>far from predicted</small></div><div><b>${msgs().filter(x=>x.kind==='waste'&&x.day===day).length}</b><small>wastage entries</small></div></div>`;
+  if(late.length&&day===bizDay()){ const est=late.map(s=>({m:s.m,L:listOf(s.m.id,'close').map(k=>({i:item(k),e:expect(s.m.id,k,day)})).filter(x=>x.e)})).filter(x=>x.L.length); if(est.length) h+=`<div class="card"><div class="ch" style="cursor:default"><div class="vi">🤖</div><div class="sp"><b>App estimate (not counted yet)</b><small>last night + what came − usual use − wastage</small></div></div><div class="cb">${est.map(x=>x.L.map(y=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(y.i.n)}</b><small>${esc(x.m.n)}</small></div><div class="q">≈${esc(fmtQ(y.e.exp,y.i.u))}</div></div>`).join('')).join('')}</div></div>`; }
   if(late.length&&day===bizDay()) h+=`<div class="wait">⏳ No closing stock yet: ${late.map(s=>esc(s.m.n)).join(', ')}<button class="lnk" data-nudge style="margin-left:auto;padding:0;color:inherit">📣 Remind</button></div>`;
   if(flags.length) h+=`<div class="card"><div class="ch" style="cursor:default"><div class="vi" style="background:var(--badbg)">⚠</div><div class="sp"><b>Check these</b><small>count is far from the prediction</small></div></div><div class="cb">${flags.map(f=>meterRow(f.r,f.m.n)).join('')}<div class="btns"><button class="btn wa" data-alert>📣 Send alert to owners</button></div></div></div>`;
   S.filter(s=>s.c).forEach(s=>{ const shut=OPEN['s-'+s.m.id]===false; h+=`<div class="card${shut?' shut':''}"><div class="ch" data-tog-card="s-${esc(s.m.id)}">${avm(s.m,40)}<div class="sp"><b>${esc(s.m.n)}</b><small>sent ${hm(s.c.at)}${s.c.src==='wa'?' · from WhatsApp':''} · ${s.rows.length} items</small></div>${s.rows.some(r=>r.bad)?'<span class="sc bad">⚠</span>':'<span class="sc ok">✓</span>'}<span class="chev">▾</span></div><div class="cb">${s.rows.map(r=>meterRow(r)).join('')}</div></div>`; });
@@ -673,7 +678,7 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>go('home'));
   A.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{ MENU=!MENU; draw(); });
   A.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ LANG=b.dataset.lang; P.set('lang',LANG); MENU=false; draw(); });
-  A.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{ if(b.dataset.tog==='wa'){ SHAREWA=!SHAREWA; P.set('wa',SHAREWA); } else { SHOWSEED=!SHOWSEED; P.set('seed',SHOWSEED); bump(); } draw(); });
+  A.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{ if(b.dataset.tog==='wa'){ SHAREWA=!SHAREWA; P.set('wa',SHAREWA); } else if(b.dataset.tog==='tg'){ SHARETG=!SHARETG; P.set('tg',SHARETG); } else { SHOWSEED=!SHOWSEED; P.set('seed',SHOWSEED); bump(); } draw(); });
   A.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{ location.href=location.pathname+'?demo'+location.hash; });
   A.querySelectorAll('[data-real]').forEach(b=>b.onclick=()=>{ location.href=location.pathname+location.hash; });
   A.querySelectorAll('[data-wipe]').forEach(b=>b.onclick=()=>{ P.set('demo',null); location.reload(); });
@@ -697,6 +702,7 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-sharev]').forEach(b=>b.onclick=()=>shareTxt(vendText(SUPDAY,b.dataset.sharev)));
   A.querySelectorAll('[data-copyv]').forEach(b=>b.onclick=()=>copyTxt(vendText(SUPDAY,b.dataset.copyv)));
   A.querySelectorAll('[data-shareall]').forEach(b=>b.onclick=()=>shareTxt(allText(SUPDAY)));
+  A.querySelectorAll('[data-tgall]').forEach(b=>b.onclick=()=>shareTg(allText(SUPDAY)));
   A.querySelectorAll('[data-alert]').forEach(b=>b.onclick=()=>{ const S=stockRows(SUPDAY); const t='📣 *Hayat stock check — '+dayName(SUPDAY)+'*\n'+S.flatMap(s=>s.rows.filter(r=>r.bad).map(r=>'⚠ '+s.m.n+': '+r.i.n+' '+fmtQ(r.q,r.i.u)+' left, expected ≈'+fmtQ(r.e.exp,r.i.u))).join('\n')+'\n_Hayat Kitchen app_'; shareTxt(t); });
   A.querySelectorAll('[data-ved]').forEach(b=>b.onclick=()=>{ VIEW.ev=b.dataset.ved||null; VIEW.vc=null; draw(); });
   A.querySelectorAll('[data-vcat]').forEach(b=>b.onclick=()=>{ b.classList.toggle('on'); });
@@ -711,6 +717,7 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-moff]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.moff; if(DELARM!==id){ DELARM=id; b.textContent='Tap again to remove'; return; } DELARM=null; await DB.mergeCfg({masters:{[id]:{off:true}}}).catch(()=>{}); VIEW.em=null; });
   A.querySelectorAll('[data-madd]').forEach(b=>b.onclick=async()=>{ const id='m'+Date.now().toString(36); const cols=['#5d4037','#3949ab','#00838f','#7cb342','#f4511e']; await DB.mergeCfg({masters:{[id]:{n:'New master',role:'',emo:'👨‍🍳',col:cols[Date.now()%cols.length],ord:20,off:false},},lists:{[id]:{need:[],close:[],recv:[],waste:[]}}}).catch(()=>{}); VIEW.em=id; draw(); });
 }
+function shareTg(t){ window.open('https://t.me/share/url?url='+encodeURIComponent(APPURL())+'&text='+encodeURIComponent(t),'_blank'); }
 function shareTxt(t){ if(navigator.share) navigator.share({text:t}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); }
 function copyTxt(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied')).catch(()=>{ prompt('Copy:',t); }); }
 function msgMenu(id){ const x=msgs().find(m=>m.id===id); if(!x) return; const mine=x.src!=='wa';
