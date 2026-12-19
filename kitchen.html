@@ -271,7 +271,7 @@ const CONV={chicken:[['chicken-birds',1.1]]};   /* received birds count toward C
 let CFG={masters:{},items:{},lists:{},vendors:{}}, LIVE=[], LOCAL={}, STOCK={items:{},sup:{}}, ORD={}, ORDDAY='';
 const PHOTOS={};               /* id -> dataURL cache */
 const P={get:(k,d)=>{try{const v=localStorage.getItem('hk-'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set:(k,v)=>{try{localStorage.setItem('hk-'+k,JSON.stringify(v));}catch(e){}}};
-let LANG=P.get('lang','hi'), SHAREWA=P.get('wa',true), SHARETG=P.get('tg',true), SHOWSEED=P.get('seed',true);
+let LANG=P.get('lang','hi'), SHAREWA=P.get('wa',true), SHARETG=false, SHOWSEED=P.get('seed',true);
 let VIEW={v:'home'}, SH=null, MENU=false, PEND=[], SUPTAB=P.get('suptab','list'), SUPDAY='', OPEN=P.get('open',{}), DELARM=null, ACT=null;
 
 /* ================== helpers ================== */
@@ -563,7 +563,6 @@ function menuView(){ return `<div class="scrim" data-menu style="background:tran
   <div class="lg">${[['en','English'],['hi','हिंदी'],['ml','മലയാളം']].map(([k,n])=>`<button class="pill sm${LANG===k?' on':''}" data-lang="${k}">${n}</button>`).join('')}</div>
   <button data-go="home">👥 Switch person</button><button data-go="sup">📋 Supervisor</button><button data-go="own">👑 Owner</button><button data-go="store">🏪 Store</button><button data-go="hist">💬 Kitchen history</button>
   <button data-tog="wa">${SHAREWA?'✅':'⬜'} Offer WhatsApp post after Save</button>
-  <button data-tog="tg">${SHARETG?'✅':'⬜'} Offer Telegram post after a request</button>
   <button data-tog="seed">${SHOWSEED?'✅':'⬜'} Use old WhatsApp history</button>
   ${DEMO?'<button data-real>🔗 Leave demo (real data)</button><button data-wipe>🧹 Clear demo data</button>':'<button data-demo>🧪 Demo mode (nothing saved)</button>'}
   <button data-hub>🏠 All Hayat apps</button></div>`; }
@@ -685,7 +684,7 @@ function supList(day){ const {by,came}=consolidated(day); const V=vendors(); con
     h+=`<div class="card${shut?' shut':''}"><div class="ch" data-tog-card="v-${esc(v.id)}"><div class="vi">${vIcon(v)}</div><div class="sp"><b>${esc(v.n)}</b><small>${nd}/${L.length} ordered${v.ph?' · '+esc(v.ph):''}</small><div class="bar"><i style="width:${Math.round(100*nd/L.length)}%"></i></div></div><span class="chev">▾</span></div><div class="cb">`;
     L.forEach(l=>{ const key=v.id+'|'+l.k, s=stockLink(l.k); const c=came[l.k]; h+=`<div class="ln${done[key]?' done':''}"><div class="ck" data-ord="${esc(key)}">${done[key]?'✓':''}</div><div class="n"><b>${esc(l.n)}</b>${c?`<span class="tag ok">came ${esc(fmtQ(c,l.u))}</span>`:''}<small>${esc(l.who.join(' · '))}</small></div><div class="q">${esc(fmtQ(l.q,l.u))}${s&&s.r?`<small>₹${Math.round(s.r)}/${esc(s.u||'')}</small>`:''}</div></div>`; });
     h+=`<div class="btns">${v.ph?`<button class="btn wa" data-wav="${esc(v.id)}">WhatsApp ${esc(v.n)}</button>`:''}<button class="btn" data-sharev="${esc(v.id)}">Share</button><button class="btn" data-copyv="${esc(v.id)}">Copy</button>${v.ph?'':`<button class="btn" data-tab="vend">＋ phone</button>`}</div></div></div>`; });
-  h+=`<div class="btns" style="margin:12px"><button class="btn wa wide" data-shareall>Share whole list to the WhatsApp group</button><button class="btn tg wide" data-tgall>Post whole list to the Telegram channel</button></div>`;
+  h+=`<div class="btns" style="margin:12px"><button class="btn wa wide" data-shareall>Share whole list to the WhatsApp group</button></div>`;
   return h; }
 function vendText(day,vid){ const {by}=consolidated(day); const L=Object.values(by[vid]||{}); const v=vendors().find(x=>x.id===vid)||{n:vid}; return `🛒 *Hayat — ${v.n}* for ${dayName(dayAdd(day,1))}\n`+L.map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n'); }
 function allText(day){ const {by}=consolidated(day); return `🛒 *Hayat kitchen — need list for ${dayName(dayAdd(day,1))}*\n\n`+vendors().filter(v=>by[v.id]).map(v=>'*'+v.n+'*\n'+Object.values(by[v.id]).map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n')).join('\n\n')+'\n_Hayat Kitchen app_'; }
