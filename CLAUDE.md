@@ -2366,3 +2366,11 @@ Majid, 17 Dec (the APK three of the six).
 - verCheck now does a HEAD request for ./owner.html (cache no-store) and compares its ETag / Last-Modified with the one seen at the first check after load (VER.base). Bar only when owner.html really changed; "✕" / one reload marks that tag in sessionStorage. The 10-min-away auto reload uses the same rule. sw.js no longer drives the bar — other apps can release freely. (Still bump sw.js CACHE on every release so the offline cache refreshes.)
 - Harness test: sw.js bumped only → no bar; owner.html ETag changed → bar; after one tap → no bar.
 - v565 step 1 (Majid "Start step 1", 20 Dec): mergeDup() counts one Request / one Stock update per master per day and Received / Wastage saved again within 3 min once (newer amount wins per item; stored docs untouched; merged card keeps mergedFrom ids, Delete removes all; an edit of a merged card writes replaces:[older ids]). Outbox (hk-outbox) keeps each entry on the phone until the database has it; entry saved before photos. Demo uses its own storage prefix hkd- (sales cache, drafts, person). Second tap on Save ignored. Kitchen checks its own ETag every 5 min / on return and reloads when nothing is open. cash.html demo draft key hayat-cashdraft-demo.
+
+## v566 cash.html (step 2 of the kitchen/cash review)
+- Days with no close: audit() and nowSplit() carry VMENU rev / paidOut / inCash / inCard of the gap days (gapSum). Missing gap day in vm_meta/days -> "waiting for shop PC".
+- Right-now box always shows; waits for inCash from the shop PC instead of hiding. Banked leaves cash; card swipes (settings card=out) leave GPay.
+- Weak signal: sendSoft() stops waiting after 5 s, marks ⏳ (localStorage hayat-cashpend); Firestore offline cache sends later. Spend id fixed per attempt (EF.pid) so two taps = one line.
+- Spends tab uses bizDay() (5 am cut); day close keeps the 7 am grace.
+- Trace: cashbook.edits [{at,by,ch:{k:[old,new]}}] (last 30), firstBy/firstAt; spend line.hist; deleted spends kept in cash_exp.removed.
+- Downloads: loadDay no longer reads vm_daylog; loadVB caches per-day item lists (hayat-vbook2) and fetches only unseen days.
