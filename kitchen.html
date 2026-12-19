@@ -346,7 +346,7 @@ function estRec(m,k,day){ return memo('er|'+m+'|'+k+'|'+(day||bizDay()),()=>{ co
   D.forEach(d=>{ const e=expect(m,k,d); if(e&&e.n>=5) E.push(Math.abs(C[d]-e.exp)/Math.max(C[d],e.exp,1)); });
   const err=median(E); return {n:E.length,err,ok:E.length>=5&&err<=.2}; }); }
 function isBad(q,e,u){ return !!e&&e.n>=5&&Math.abs(q-e.exp)>tolOf(e.exp,u,e); }
-function flagsFor(x){ if(x.kind!=='close') return []; return (x.lines||[]).filter(l=>!l.auto).map(l=>{ const i=item(l.k), e=expect(x.m,l.k,x.day); if(!e) return null; const d=l.q-e.exp, bad=estRec(x.m,l.k,x.day).ok&&isBad(l.q,e,i.u); return {k:l.k,bad,d,e,txt:i.n+': counted '+fmtQ(l.q,i.u)+', estimate ≈'+fmtQ(e.exp,i.u)}; }).filter(Boolean); }
+function flagsFor(x){ if(x.kind!=='close') return []; return (x.lines||[]).filter(l=>!l.auto).map(l=>{ const i=item(l.k), e=expect(x.m,l.k,x.day); if(!e) return null; const pv=estRec(x.m,l.k,x.day).ok, d=l.q-e.exp, bad=pv&&isBad(l.q,e,i.u); return {k:l.k,bad,pv,d,e,txt:i.n+': counted '+fmtQ(l.q,i.u)+', estimate ≈'+fmtQ(e.exp,i.u)}; }).filter(Boolean); }
 function lastClose(m,k,day){ const C=closeSer(m,k); const d=Object.keys(C).filter(x=>x<=day).sort().pop(); return d?{day:d,q:C[d]}:null; }
 
 
@@ -568,7 +568,7 @@ function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!==
   if(x.photos&&x.photos.length) h+=`<div class="ph">${x.photos.map(p=>`<div class="pp" data-ph="${esc(p)}">📷</div>`).join('')}</div>`;
   if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i></li>`; }).join('')+'</ul>';
   if(x.text) h+=`<div class="tx">${esc(x.text)}</div>`;
-  if(x.kind==='close'){ const F=flagsFor(x), bad=F.filter(f=>f.bad); if(bad.length&&(VIEW.v==='sup'||VIEW.v==='own')) h+=bad.map(f=>`<div class="fl">ℹ ${esc(f.txt)}</div>`).join(''); else if(F.length) h+=`<div class="fl ok">✓ Matches the predicted stock</div>`; }
+  if(x.kind==='close'){ const F=flagsFor(x), bad=F.filter(f=>f.bad); if(bad.length&&(VIEW.v==='sup'||VIEW.v==='own')) h+=bad.map(f=>`<div class="fl">ℹ ${esc(f.txt)}</div>`).join(''); else if(F.length&&F.every(f=>f.pv)) h+=`<div class="fl ok">✓ Matches the estimate</div>`; }
   return h+'</div>'; }
 
 function histView(){ const f=VIEW.f||'all', mf=VIEW.mf||''; let L=msgs().filter(x=>(f==='all'||x.kind===f)&&(!mf||x.m===mf)).slice().reverse(); const tot=L.length; L=L.slice(0,VIEW.more||60);
