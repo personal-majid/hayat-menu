@@ -72,7 +72,7 @@ button{font:inherit;color:inherit}
 .sheet .sh h2{margin:0;font-size:19px;flex:1}.sheet .sh h2 small{display:block;font-size:13px;color:var(--mut);font-weight:500}
 .sheet .sh .ib{border:0;background:var(--soft);border-radius:50%;width:38px;height:38px;font-size:18px;cursor:pointer}
 .sheet .tools{padding:0 14px 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.sheet input.find{flex:1;min-width:150px;border:0;background:var(--soft);border-radius:20px;padding:10px 14px;font:inherit;color:var(--ink);outline:0}
+.find{flex:1;min-width:150px;border:0;background:var(--soft);border-radius:20px;padding:10px 14px;font:inherit;color:var(--ink);outline:0}
 .pill{border:1px solid var(--line);background:var(--bg);border-radius:18px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
 .pill.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .sug{font-size:13px;color:var(--acc);padding:0 14px 6px;font-weight:600}
@@ -231,7 +231,7 @@ function listOf(m,kind){ const c=((CFG.lists||{})[m]||{})[kind]; const b=((LIST0
 function vendors(){ const o={}; Object.entries(VEND0).forEach(([k,v])=>o[k]=Object.assign({id:k},v)); Object.entries(CFG.vendors||{}).forEach(([k,v])=>o[k]=Object.assign({id:k},o[k]||{},v)); return Object.values(o).filter(v=>!v.off); }
 function vendorOf(k){ const it=item(k), V=vendors(); if(it.v&&V.find(v=>v.id===it.v)) return it.v; const a=V.find(v=>(v.items||[]).includes(k)); if(a) return a.id; const b=V.find(v=>(v.cats||[]).includes(it.c)); return b?b.id:'store'; }
 /* link to the Stock app's item (settings/stock_items), for rate + last supplier */
-function stockLink(k){ const it=item(k), S=STOCK.items||{}; let s=S[slug(it.n)]||S[k]; if(!s){ const base=slug(it.n.replace(/\(.*\)/,'')); s=S[base]; if(!s){ const hit=Object.keys(S).find(x=>x.split('-')[0]===base.split('-')[0]&&base.split('-')[0].length>3); if(hit) s=S[hit]; } } return s||null; }
+function stockLink(k){ const it=item(k), S=STOCK.items||{}; const s=S[slug(it.n)]||S[k]||S[slug(it.n.replace(/\(.*\)/,''))]; if(!s) return null; const su=String(s.u||'').toLowerCase().replace('ltr','l'); const ok=su===it.u.toLowerCase()||(su===''&&false); return Object.assign({},s,{r:ok?s.r:null}); }
 
 /* ================== messages ================== */
 let MC=null, MEMO={};
@@ -510,7 +510,7 @@ function supVend(){ const V=vendors(); const ed=VIEW.ev; let h='';
 function supItems(){ const V=vendors(); const f=(VIEW.if||'').toLowerCase(); let L=allItems().filter(i=>!f||i.n.toLowerCase().includes(f)); L.sort((a,b)=>a.c.localeCompare(b.c)||a.n.localeCompare(b.n));
   let h=`<div class="tools" style="padding:10px"><input class="find" id="ifind" placeholder="🔍 Find item" value="${esc(VIEW.if||'')}"></div>`;
   let pc=''; L.forEach(i=>{ if(i.c!==pc){ pc=i.c; h+=`<div class="sect">${esc(i.c)}</div>`; } const s=stockLink(i.k); const who=masters().filter(m=>['need','recv','close'].some(k=>listOf(m.id,k).includes(i.k))).map(m=>m.emo).join('');
-    h+=`<div class="card" style="margin:4px 10px"><div class="ch" style="cursor:default"><div class="sp"><b>${esc(i.n)}</b><small>${esc(i.u)} · ${who||'no master'}${s?' · Stock app: '+(s.r?'₹'+Math.round(s.r)+'/'+esc(s.u||''):'no rate')+(s.s?' · '+esc(s.s):''):''}</small></div><select data-iv="${esc(i.k)}" style="max-width:140px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">${V.map(v=>`<option value="${esc(v.id)}"${vendorOf(i.k)===v.id?' selected':''}>${esc(v.n)}</option>`).join('')}</select></div></div>`; });
+    h+=`<div class="card" style="margin:4px 10px"><div class="ch" style="cursor:default"><div class="sp"><b>${esc(i.n)}</b><small>${esc(i.u)} · ${who||'no master'}${s?' · Stock app'+(s.r?': ₹'+Math.round(s.r)+'/'+esc(s.u||''):'')+(s.s?' · '+esc(s.s):''):''}</small></div><select data-iv="${esc(i.k)}" style="max-width:140px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">${V.map(v=>`<option value="${esc(v.id)}"${vendorOf(i.k)===v.id?' selected':''}>${esc(v.n)}</option>`).join('')}</select></div></div>`; });
   return h; }
 function supTeam(){ let h=''; const ed=VIEW.em;
   masters().forEach(m=>{ if(ed===m.id){ h+=`<div class="card"><div class="cb" style="padding-top:12px"><div class="form" style="padding:0"><input id="mn" value="${esc(m.n)}" placeholder="Name"><input id="mr" value="${esc(m.role)}" placeholder="Station (e.g. Mandi)"><input id="me" value="${esc(m.emo)}" placeholder="Emoji" maxlength="4"><div class="btns"><button class="btn" data-med="">Cancel</button><button class="btn red" data-moff="${esc(m.id)}">Remove</button><button class="btn pri" data-msave="${esc(m.id)}">Save</button></div></div></div></div>`; return; }
