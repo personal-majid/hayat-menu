@@ -499,6 +499,8 @@ const TX={
  w_what:['What was thrown?','क्या फेंका?','എന്താണ് കളഞ്ഞത്?'], w_other:['Other item','दूसरा आइटम','മറ്റ് ഐറ്റം'], w_pick:['Pick the item','आइटम चुनें','ഐറ്റം തിരഞ്ഞെടുക്കുക'],
  w_howmuch:['How much?','कितना?','എത്ര?'], w_why:['Why?','क्यों?','എന്തുകൊണ്ട്?'], w_addline:['Add, then the next food','जोड़ें, फिर अगला','ചേർക്കുക, അടുത്തത്'], w_list:['In this entry','इस एंट्री में','ഈ എൻട്രിയിൽ'],
  w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
+ ask_q:['More than usual — what is it for?','रोज़ से ज़्यादा — किस लिए?','പതിവിലും കൂടുതൽ — എന്തിനാണ്?'], ask_sub:['tap one, the order still goes','एक दबाएं, ऑर्डर फिर भी जाएगा','ഒന്ന് അമർത്തുക, ഓർഡർ പോകും'],
+ ask_usual:['usual {q}','रोज़ {q}','പതിവ് {q}'], ask_note:['Nothing is blocked. This helps the office plan.','कुछ नहीं रुकेगा। ऑफिस को प्लान करने में मदद मिलती है।','ഒന്നും തടയില്ല. ഓഫീസിന് പ്ലാൻ ചെയ്യാൻ സഹായിക്കും.'],
  f_title:['Fridge: tap as you move it','फ्रिज: रखते / निकालते ही दबाएं','ഫ്രിഡ്ജ്: വെക്കുമ്പോഴും എടുക്കുമ്പോഴും അമർത്തുക'], f_now:['in fridge ≈','फ्रिज में ≈','ഫ്രിഡ്ജിൽ ≈'], f_nocount:['no count yet','अभी गिनती नहीं','എണ്ണം ഇല്ല'], f_came:['came today {q} · tap ＋ when it goes in','आज {q} आया · रखते ही ＋ दबाएं','ഇന്ന് {q} വന്നു · വെക്കുമ്പോൾ ＋ അമർത്തുക'],
  mb_sub:['tap when a pot goes on','बर्तन चढ़ाते ही दबाएं','പാത്രം അടുപ്പത്ത് വെക്കുമ്പോൾ അമർത്തുക'], mb_day:['whole day','पूरा दिन','ദിവസം മുഴുവൻ'],
  mb_start:['Start a batch','नया बैच शुरू','പുതിയ ബാച്ച്'], mb_end:['Left at closing','बंद करते समय बचा','അടയ്ക്കുമ്പോൾ ബാക്കി'], mb_endsub:['kept / thrown, kg','रखा / फेंका, किलो','വെച്ചത് / കളഞ്ഞത്, കിലോ'],
@@ -763,6 +765,33 @@ function takeoutCard(day){ const rows=[]; masters().forEach(m=>fridgeOf(m.id).fo
     rows.push(`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(m.emo+' '+iname(k))}</b><small>${esc(stepName('out'))} ${esc(fmtQ(r1(mv.out),i.u))}${mv.mar?' · '+esc(stepName('mar'))+' '+esc(fmtQ(r1(mv.mar),i.u)):''}${used!=null?' · bills ≈'+esc(fmtQ(r1(used),i.u)):' · no bill estimate'}</small></div><div class="q"${big?' style="color:var(--bad)"':''}>${gap==null?'—':(gap>0?'+':'')+esc(fmtQ(r1(gap),i.u))}</div></div>`); }));
   return rows.length?`<div class="card"><div class="cb" style="padding-top:4px">${rows.join('')}<div class="hint">Right column = taken out minus used by the bills (dishes × portion guess). Red = more than 30% over.</div></div></div>`:`<div class="card"><div class="cb" style="padding-top:14px">No fridge take-outs logged for ${esc(dayName(day))}.</div></div>`; }
 
+/* ================== v572: "WHY SO MUCH?" ON PERISHABLES (step 5) ==================
+   Vegetables / fruit / herbs on a Request: usual = middle of the last 4 same weekdays (requested, else received),
+   × sales trend (last 7 days vs the 7 before, capped ±25%), − half of last week's daily waste of it.
+   Above 1.5× usual: one question with buttons. The order always goes through; the answer is kept on the line. */
+const ASKW=[['party',['Party / big order','पार्टी / बड़ा ऑर्डर','പാർട്ടി / വലിയ ഓർഡർ']],['short',['Ran short last time','पिछली बार कम पड़ा','കഴിഞ്ഞ തവണ തികഞ്ഞില്ല']],['newdish',['New dish','नई डिश','പുതിയ വിഭവം']],['other',['Other','कुछ और','മറ്റുള്ളവ']]];
+const askName=w=>{ const r=ASKW.find(x=>x[0]===w); return r?L3(r[1]):(w||''); };
+const isPerish=k=>{ const c=item(k).c; return c==='Vegetables'||c==='Fruit'; };
+function salesTrend(){ return memo('strend',()=>{ const T=bizDay(); let a=0,b=0,na=0,nb=0; for(let i=1;i<=14;i++){ const S=SALES[dayAdd(T,-i)]; if(!S) continue; const s=Object.values(S).reduce((x,y)=>x+y,0); if(i<=7){ a+=s; na++; } else { b+=s; nb++; } }
+  if(na<4||nb<4||!b) return 1; return Math.max(.75,Math.min(1.25,(a/na)/(b/nb))); }); }
+function perUsual(m,k,day){ return memo('pu|'+m+'|'+k+'|'+day,()=>{ const v=[]; for(let w=1;w<=4;w++){ const d=dayAdd(day,-7*w), nq=needOn(m,k,d); if(nq>0) v.push(nq); else { const r=recvOn(m,k,dayAdd(d,1)); if(r>0) v.push(r); } }
+  if(v.length<2) return null; v.sort((a,b)=>a-b); const med=v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2;
+  let w7=0; for(let i=0;i<7;i++) w7+=wasteOn(m,k,dayAdd(day,-i)); const u=Math.max(med*.5,med*salesTrend()-w7/7*.5); return {u,med,n:v.length,w7}; }); }
+function askFlags(m,lines,old){ return lines.filter(l=>isPerish(l.k)).map(l=>{ const P=perUsual(m,l.k,bizDay()); if(!P) return null; const i=item(l.k), minGap=i.u==='kg'||i.u==='L'?.5:2;
+    if(!(l.q>P.u*1.5&&l.q-P.u>=minGap)) return null; const ol=old&&(old.lines||[]).find(o=>o.k===l.k); if(ol&&ol.ask&&+ol.q>=l.q) return {k:l.k,keep:ol.ask};
+    return {k:l.k,q:l.q,u:i.u,usual:Math.round(P.u*10)/10}; }).filter(Boolean); }
+function openAsk(F,go){ const old=$('bsheet'); if(old){ old.remove(); const s=$('bscrim'); if(s) s.remove(); }
+  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="bscrim"></div><div class="sheet k-need" id="bsheet"><div class="grab"></div><div class="sh"><div class="ki">🤔</div><h2>${esc(t('ask_q'))}<small>${esc(t('ask_sub'))}</small></h2><button class="ib" id="bx" aria-label="Close">✕</button></div>
+    <div class="form" style="padding:6px 16px 18px">${F.map(f=>`<div class="wli"><span><b>${esc(iname(f.k))}</b><small>${esc(t('ask_usual',{q:fmtQ(f.usual,f.u)}))}</small></span><b>${esc(fmtQ(f.q,f.u))}</b><span></span></div>`).join('')}
+    <div class="wgrid" style="grid-template-columns:1fr 1fr;margin-top:10px">${ASKW.map(([w,n])=>`<button class="wb" data-ask="${w}">${esc(L3(n))}</button>`).join('')}</div>
+    <div class="hint" style="margin-top:8px">${esc(t('ask_note'))}</div></div></div>`);
+  ovPush(); const close=()=>{ const a=$('bsheet'),c=$('bscrim'); if(a) a.remove(); if(c) c.remove(); if(!anyOv()) ovPop(); }; $('bscrim').onclick=close; $('bx').onclick=close;
+  $('bsheet').querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{ const a=$('bsheet'),c=$('bscrim'); if(a) a.remove(); if(c) c.remove(); go(b.dataset.ask); }); }
+/* owner: questioned orders of the last 7 days, and whether that item was thrown in the 3 days after */
+function askCard(day){ const rows=[]; msgs().filter(x=>x.kind==='need'&&x.day<=day&&x.day>=dayAdd(day,-6)).forEach(x=>(x.lines||[]).forEach(l=>{ if(!l.ask) return; const i=item(l.k); let w=0; for(let j=1;j<=3;j++) w+=wasteOn(x.m,l.k,dayAdd(x.day,j));
+    rows.push(`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(M(x.m).emo+' '+iname(l.k))}</b><small>${esc(dayName(x.day))} · usual ${esc(fmtQ(l.ask.u,i.u))} · ${esc(askName(l.ask.why))}</small></div><div class="q"${w>0?' style="color:var(--bad)"':''}>${esc(fmtQ(l.q,i.u))}${w>0?'<small>thrown '+esc(fmtQ(r1(w),i.u))+'</small>':''}</div></div>`); }));
+  return rows.length?`<div class="card"><div class="cb" style="padding-top:4px">${rows.join('')}<div class="hint">Orders above 1.5× the usual (last 4 same weekdays). Red = that item was thrown within 3 days.</div></div></div>`:'<div class="card"><div class="cb" style="padding-top:14px">No questioned orders in the last 7 days.</div></div>'; }
+
 /* ================== render ================== */
 const KC={need:'k-need',close:'k-close',recv:'k-recv',waste:'k-waste',issue:'k-need',scount:'k-close',batch:'k-close',mbatch:'k-close',move:'k-close'};
 const KORDER=['need','close','recv','waste'];
@@ -828,7 +857,7 @@ function saveTag(x){ return x.src==='wa'?'<span class="sc">WhatsApp</span>':x.pe
 function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!=='text';
   let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(x.m==='store'&&x.kind==='recv'?t('s_recv'):lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${x.kind==='move'?' · '+esc(stepName(x.step)):''}${(x.kind==='issue'||x.kind==='waste')&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}${x.edited?' · ✏️ '+esc(t('edited')):''}</small></div>${saveTag(x)}</div>`;
   if(x.photos&&x.photos.length) h+=`<div class="ph">${x.photos.map(p=>`<div class="pp" data-ph="${esc(p)}">📷</div>`).join('')}</div>`;
-  if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i>${l.why||(l.st&&l.st!==x.m)?`<small class="lw">${esc([whyName(l.why),l.st&&l.st!==x.m?M(l.st).role.split('/')[0].trim():''].filter(Boolean).join(' · '))}</small>`:''}</li>`; }).join('')+'</ul>';
+  if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i>${l.ask?`<small class="lw">❓ ${esc(askName(l.ask.why))} · ${esc(t('ask_usual',{q:fmtQ(l.ask.u,l.u||i.u)}))}</small>`:''}${l.why||(l.st&&l.st!==x.m)?`<small class="lw">${esc([whyName(l.why),l.st&&l.st!==x.m?M(l.st).role.split('/')[0].trim():''].filter(Boolean).join(' · '))}</small>`:''}</li>`; }).join('')+'</ul>';
   if(x.kind==='mbatch'&&x.prev) h+=`<div class="tx">↩️ ${esc(t('mb_kept'))} ${esc(fmtQ(+x.prev.kept||0,'kg'))} · ${esc(t('mb_thrown'))} ${esc(fmtQ(+x.prev.thrown||0,'kg'))}${x.prev.mkept!=null||x.prev.mthrown!=null?' · 🍛 '+esc(fmtQ(+x.prev.mkept||0,'kg'))+' / '+esc(fmtQ(+x.prev.mthrown||0,'kg')):''}</div>`;
   if(x.text) h+=`<div class="tx">${esc(x.text)}</div>`;
   if(x.kind==='close'){ const F=flagsFor(x), bad=F.filter(f=>f.bad); if(bad.length&&(VIEW.v==='sup'||VIEW.v==='own')) h+=bad.map(f=>`<div class="fl">ℹ ${esc(f.txt)}</div>`).join(''); else if(F.length&&F.every(f=>f.pv)) h+=`<div class="fl ok">✓ Matches the estimate</div>`; }
@@ -886,6 +915,7 @@ function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters(
   h+='<div class="sect">🍚 Mandi & meals</div>'+mandiPanel(day,false);
   h+='<div class="sect">🧾 Sales vs stock count</div>'+salesCard(day);
   h+='<div class="sect">🔮 Tomorrow: predicted vs requested</div>'+predictCards(day);
+  h+='<div class="sect">🤔 Bigger than usual orders · last 7 days</div>'+askCard(day);
   h+='<div class="sect">🧊 Taken out of the fridge vs the bills</div>'+takeoutCard(day);
   h+='<div class="sect">🗑 Wastage · this day</div>'+wasteTodayCard(day);
   h+='<div class="sect">🗑 Wastage: last 7 days</div>'+wasteCard(day);
@@ -1006,7 +1036,10 @@ async function addItem(){ const n=$('anm').value.trim(); if(!n){ toast('Type the
 function sendSheet(){ if(!SH||SH.sending) return; const {m,kind}=SH; const lines=Object.entries(SH.rows).filter(([k,r])=>r.on&&r.q!=null&&r.q!=='').map(([k,r])=>{ const i=item(k); const o={k,n:i.n,q:+r.q,u:i.u}; if(r.w) o.w=+r.w; if(kind==='close'&&r.auto) o.auto=true; return o; });
   if(!lines.length){ toast('Pick a quantity'); return; } if(kind==='issue'&&!SH.to){ toast(t('pickto')); return; }
   const text=[SH.why,SH.note.trim()].filter(Boolean).join(' — ');
-  SH.sending=true; const old=SH.ed?msgs().find(y=>y.id===SH.ed):null;
+  const old=SH.ed?msgs().find(y=>y.id===SH.ed):null;
+  if(kind==='need'&&!SH.asked){ const F=askFlags(m,lines,old), ask=F.filter(f=>!f.keep); if(ask.length){ openAsk(ask,w=>{ if(!SH) return; SH.asked={w,F}; sendSheet(); }); return; } SH.asked={w:null,F}; }
+  if(SH.asked) SH.asked.F.forEach(f=>{ const l=lines.find(l=>l.k===f.k); if(l) l.ask=f.keep||{u:f.usual,why:SH.asked.w}; });
+  SH.sending=true;
   const x={id:old?old.id:newId(m,kind),m,kind,lines,text}; if(SH.to) x.to=SH.to; const ph=SH.photos.slice();
   if(old){ x.edited=true; x.firstAt=old.firstAt||old.at; if(old.mergedFrom&&old.mergedFrom.length) x.replaces=old.mergedFrom.slice(); x.day=old.day; if(old.to&&!x.to) x.to=old.to; x.photos=(old.photos||[]).slice(); }
   P.set('draft-'+m+'-'+kind,null); SH=null; drawSheet(); send(x,ph); }
@@ -1014,7 +1047,7 @@ function sendSheet(){ if(!SH||SH.sending) return; const {m,kind}=SH; const lines
 /* ================== supervisor ================== */
 function needsOf(day){ return msgs().filter(x=>x.kind==='need'&&x.day===day); }
 function supFlags(day){ let n=0; masters().forEach(m=>{ const c=msgs().filter(x=>x.m===m.id&&x.kind==='close'&&x.day===day).pop(); if(c) n+=flagsFor(c).filter(f=>f.bad).length; }); return n; }
-function consolidated(day){ const by={}; needsOf(day).forEach(x=>x.lines.forEach(l=>{ const i=item(l.k), key=l.k+'|'+(l.u||i.u); const v=vendorOf(l.k); (by[v]=by[v]||{})[key]=by[v][key]||{k:l.k,n:i.n,u:l.u||i.u,q:0,who:[]}; by[v][key].q+=l.q; by[v][key].who.push(M(x.m).n.split(' ')[0]+' '+fmtQ(l.q,l.u||i.u)); }));
+function consolidated(day){ const by={}; needsOf(day).forEach(x=>x.lines.forEach(l=>{ const i=item(l.k), key=l.k+'|'+(l.u||i.u); const v=vendorOf(l.k); (by[v]=by[v]||{})[key]=by[v][key]||{k:l.k,n:i.n,u:l.u||i.u,q:0,who:[]}; by[v][key].q+=l.q; by[v][key].who.push(M(x.m).n.split(' ')[0]+' '+fmtQ(l.q,l.u||i.u)+(l.ask?' ❓'+askName(l.ask.why):'')); }));
   const next=dayAdd(day,1), came={}; msgs().filter(x=>x.kind==='recv'&&(x.day===next||x.day===day&&new Date(x.at).getHours()>=5&&false)).forEach(x=>x.lines.forEach(l=>{ came[l.k]=(came[l.k]||0)+l.q; }));
   return {by,came}; }
 function supView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY; const setup=['vend','items','team'].includes(SUPTAB);

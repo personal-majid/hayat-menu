@@ -2393,3 +2393,9 @@ Majid, 17 Dec (the APK three of the six).
 ## v570 kitchen.html (step 4: fridge steps + take-out taps)
 - kind 'move' (step in | out | mar), one entry per tap (no merge), lines [{k,n,q,u,step}]. fridgeOf(m) = CFG.fridge[m] or FRIDGE0; marinate button for alfaham / mandi / shawarma / fried. Added item gravy-base.
 - fridgeBal: last Stock update (≤2 days old) + in − out today. Master screen fridgeCard (＋ / − / 🔥). Owner takeoutCard: taken out vs useAdj (bills × portion guess × calib), red when >30% over.
+
+## v572 kitchen.html (step 5: "why so much?" on vegetables / fruit / herbs)
+- perUsual(m,k,day): median of the last 4 same weekdays (need, else received next day; ≥2 values) × salesTrend (last 7 vs previous 7 days of bills, 0.75–1.25) − half of last week's daily waste. askFlags: perishable lines > 1.5× usual and over a minimum gap (0.5 kg / 2 pcs).
+- sendSheet (Request only) opens openAsk once: party / ran short / new dish / other. Never blocks; answer stored on the line as l.ask {u,why}. Edit keeps an earlier answer if the amount did not go up.
+- Supervisor order list shows ❓ reason; owner askCard: questioned orders last 7 days, red when the item was thrown within 3 days.
+- Backtest on the WhatsApp history: 0 of 40 past veg request lines would have been asked.
