@@ -267,8 +267,8 @@ body.period #dPrev,body.period #dNext{visibility:hidden}
 .bcard .l1{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .bcard .l1 b{font-size:15px} .bcard .l1 small{color:var(--muted)} .bcard .l1 em{font-style:normal;font-weight:600;color:var(--s2)} .bcard .amt{margin-left:auto;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums} .bcard .amt small{font-weight:600;color:var(--bad)}
 .bcard .l2{font-size:12px;color:var(--muted);margin-top:2px} .bcard .l3{font-size:13px;margin-top:4px;line-height:1.35} .bcard .l4{font-size:12px;color:var(--bad);margin-top:3px}
 .sh{border:0;background:transparent;cursor:pointer;font-size:14px;padding:0 4px;margin-left:6px;opacity:.55;vertical-align:middle} .sh:hover{opacity:1} .kpis{position:relative} .kpish{position:absolute;right:0;top:-24px}
-table.stack{display:block} table.stack thead,table.stack tr:first-child:has(th){display:none} table.stack tbody{display:block} table.stack tr{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;padding:8px 2px;border-top:1px solid var(--line)} table.stack tr.rowlink{cursor:pointer}
-table.stack td{display:block;border:0;padding:1px 0;font-size:13px} table.stack td:empty{display:none} table.stack td.m{display:block} table.stack td::before{content:attr(data-h);display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em} table.stack td:first-child{grid-column:1/-1;font-weight:700;font-size:14px} table.stack td:first-child::before{display:none} table.stack td.r{text-align:left}
+/* v577 phone row-cards: child combinators only, so a table inside a stacked row keeps its own layout and labels */ table.stack{display:block} table.stack>thead,table.stack>:is(tbody,tfoot)>tr.sthd,table.stack>tbody>tr:first-child:has(>th):not(:has(>td)){display:none} table.stack>:is(tbody,tfoot){display:block} table.stack>:is(tbody,tfoot)>tr{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;padding:8px 2px;border-top:1px solid var(--line)} table.stack>tbody>tr.rowlink{cursor:pointer}
+table.stack>:is(tbody,tfoot)>tr>td{display:block;border:0;padding:1px 0;font-size:13px} table.stack>:is(tbody,tfoot)>tr>td:empty{display:none} table.stack>:is(tbody,tfoot)>tr>td.m{display:block} table.stack>:is(tbody,tfoot)>tr>td::before{content:attr(data-h);display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em} table.stack>:is(tbody,tfoot)>tr>td:first-child{grid-column:1/-1;font-weight:700;font-size:14px} table.stack>:is(tbody,tfoot)>tr>td:first-child::before,table.stack>:is(tbody,tfoot)>tr>td[data-h=""]::before{display:none} table.stack>:is(tbody,tfoot)>tr>td[colspan]{grid-column:1/-1} table.stack>:is(tbody,tfoot)>tr>td.r{text-align:left}
 .bc{position:relative;display:flex;align-items:flex-end;height:100%} .bc .bar{width:100%} .avgm{position:absolute;left:-1px;right:-1px;border-top:2px dotted var(--muted);pointer-events:none;z-index:2}
 .ym{position:absolute;left:12%;right:12%;border-top:3px solid var(--line2);border-radius:2px;pointer-events:none;z-index:2;opacity:.95}
 .ym.over::before,.avgm.over::before{content:'▲';position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:9px;color:var(--muted)}
@@ -601,9 +601,8 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 [data-ck="newsCard"],[data-ck="trafficCard"],[data-ck="trfPage"],[data-ck="trfNextCard"],[data-ck="fxCard"],[data-ck="compPage"],[data-ck="calPage"],[data-ck="instaCard"],[data-ck="mvPage"],[data-ck="growthPage"]{--cx:var(--c-out)}
 [data-ck="alerts"],[data-ck="needsYou"],[data-ck="spMissCard"],[data-ck="spDupCard"],[data-ck="voids"]{--cx:var(--c-alert)}
 [data-ck="daySpendCard"],[data-ck="spMonthCards"],[data-ck="buyUse"],[data-ck="payments"],[data-ck="drafts"],[data-ck="cashCard"],[data-ck="balSheet"],[data-ck="spReco"],[data-ck="balFwd"],[data-ck="bankCard"]{--cx:var(--c-spend)}
-.card[data-ck]{border-left:3px solid var(--cx,var(--line))}
-.card[data-ck]>h2{color:color-mix(in srgb,var(--cx,var(--muted)) 78%,var(--text))}
-.lgcard{border-left:3px solid var(--c-floor)} .bigb{border-left:3px solid var(--c-sales);padding-left:8px;border-radius:4px}
+/* v577: card-kind colour edges removed (they clashed with the channel colours); --cx kept for anything that reads it */
+.bigb{border-left:3px solid var(--c-sales);padding-left:8px;border-radius:4px}
 .pc{font-weight:700} .pc.up{color:var(--k-up)} .pc.dn{color:var(--k-dn)} .pc.fl{color:var(--muted);font-weight:600}
 .hpend{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:2px 0 8px;padding:6px 8px;border:1px dashed var(--k-fc);border-radius:9px;background:var(--k-fcbg);color:var(--k-fc);font-size:13px} .hpend b{font-size:15px} .hpend span{font-size:12px;opacity:.9} .hpend.done{border-style:solid;border-color:var(--line);background:none;color:var(--muted)}
 .hwsheet .hwn{margin:0 0 6px;gap:4px} .hwx{display:grid;gap:1px;font-size:9.5px;color:var(--muted);text-align:center;margin:2px 0}
@@ -637,11 +636,6 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 .bars .curl small{display:inline!important;margin-left:3px;font-size:11px}
 .nowl{position:absolute;top:-5px;bottom:0;width:0;border-left:2px dashed #d0342c;z-index:5;pointer-events:none}
 .ym,.hourcard .ym{border-top-color:var(--ycol);z-index:4} .hkey .hk.yl{border-top-color:var(--ycol)!important}
-.card[data-ck]{border-left:5px solid var(--cx,var(--line))}
-.card[data-ck]>h2{color:var(--cx,inherit)}
-@supports (background:color-mix(in srgb,red 5%,white)){ .card[data-ck]{background:linear-gradient(to bottom,color-mix(in srgb,var(--cx,transparent) 13%,var(--card)) 0,var(--card) 64px)} }
-.lgcard{border-left-width:5px}
-[data-ck]:not(.card) .card{border-left:5px solid var(--cx,var(--line))} [data-ck]:not(.card) .card>h2{color:var(--cx,inherit)}
 .ckey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin:10px 2px 0} .ckey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 
 .layfoot{text-align:center;margin:18px 0 6px}
@@ -791,7 +785,7 @@ body:has(#tblv) .sheetwrap{z-index:115}
  .dfrow{grid-template-columns:1fr auto}.dfb{grid-column:1/-1;justify-content:flex-end}}
 .vcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.vcols{grid-template-columns:1fr}}
 .vrow{display:grid;grid-template-columns:1fr auto auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.vrow small{color:var(--muted)}
-h3.dn,b.dn,.dn{color:#c0392b}h3.up,b.up,.up{color:#1baf7a}.ok{color:#1baf7a}
+h3.dn,b.dn,.dn{color:#c0392b}h3.up,b.up,.up{color:var(--k-up,#1e7a3c)}.ok{color:var(--k-up,#1e7a3c)}
 .hmap{border-collapse:separate;border-spacing:2px;font-size:11.5px}.hmap td,.hmap th{padding:4px 3px;text-align:center;border-radius:4px;min-width:28px}.hmap tr.on td:first-child{color:#eb6834}.hmap tr.avg td{color:var(--muted);font-weight:600}
 .hmap td:first-child{text-align:left}.dgh th.we{color:#eb6834}.hmk{display:grid;gap:4px;margin:8px 0;font-size:13.5px}
 .spk3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.spk3>span{background:var(--bg);border-radius:10px;padding:8px}.spk3 b{display:block;font-size:17px}.spk3 small{color:var(--muted);font-size:12px}
@@ -811,7 +805,7 @@ h3.dn,b.dn,.dn{color:#c0392b}h3.up,b.up,.up{color:#1baf7a}.ok{color:#1baf7a}
 table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,table.balt td{padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}table.balt th{font-size:11px;color:var(--muted);text-transform:uppercase}table.balt .bcg{display:none;font-size:10.5px;color:var(--muted);font-weight:400}
 @media(max-width:640px){.kpis.balk{grid-template-columns:repeat(2,minmax(0,1fr))}table.balt .m{display:none}table.balt .bcg{display:block}table.balt th,table.balt td{padding:6px 4px;font-size:12.5px}}
 .cbsrc{font-size:10px;padding:0 5px;border-radius:6px;background:var(--line);color:var(--ink2,inherit);margin-left:3px}
-.cbtop{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--bg);margin:6px 0}.cbtop b{font-size:22px}.cbtop small{color:var(--muted)}.cbtop.dn b{color:#c0392b}.cbtop.ok b,.cbtop.up b{color:#1baf7a}
+.cbtop{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--bg);margin:6px 0}.cbtop b{font-size:22px}.cbtop small{color:var(--muted)}.cbtop.dn b{color:#c0392b}.cbtop.ok b,.cbtop.up b{color:var(--k-up,#1e7a3c)}
 .cbtot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.cbtot>span{background:var(--bg);border-radius:10px;padding:7px 8px;font-size:12.5px}.cbtot b{display:block;font-size:15px}.cbtot small{display:block;color:var(--muted);font-size:11.5px}
 .cbtab td,.cbtab th{white-space:nowrap}.cbtab tr.cbfl td{background:rgba(237,161,0,.08)}.cbf{white-space:normal;font-size:12px;color:#b26b00;text-align:left;max-width:260px}
 .cbform{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:8px 10px}.cbform summary{cursor:pointer;font-weight:600}.cbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
@@ -1004,28 +998,107 @@ details.moreg>.grid,details.moreg>.kpis{padding:10px 10px 12px}
 }
 @media(prefers-reduced-motion:reduce){details.moreg>summary::after{transition:none}*{scroll-behavior:auto!important}}
 </style>
+<style id="owner-shell-2026-12">
+/* v577 SHELL (Majid, 20 Dec: "bring most of the top menu to the bottom and slightly simplify the UI … date changes, filters and
+   top-page changes as a one-hand thing on the phone"). Phone (≤ 700 px): the top keeps ONE slim status line; the page's sub-tabs,
+   the date with Day | Week | Month and the five tabs (Live · Sales · Money · Dishes · More) sit at the thumb. Laptop keeps a top bar. */
+/* status line: grey = nothing to do (no dot) · green dot = live · red dot = look at it */
+.live.calm{color:var(--muted)} .live.calm i{display:none} .live.ok i{background:var(--good)} .live.bad{color:var(--bad)} .live.bad i{background:var(--bad)}
+#pc{display:none!important}
+.live>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* the date pill: dark text (it inherited the green of .ok), text in the middle of the pill (it sat at the top) */
+.tday.ok{color:var(--ink)} #dock .dn,.tday .dn,#dock .dpill,.tday .dpill{color:var(--ink)} #dock .dpill,.tday .dpill{align-items:center}
+/* Day | Week | Month */
+.dseg{display:inline-flex;flex:none;gap:2px;padding:2px;border:1px solid var(--line2);border-radius:12px;background:var(--soft)}
+.dseg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:0 10px;min-height:30px;cursor:pointer;white-space:nowrap}
+.dseg button.on{background:var(--pri);color:var(--onpri)}
+.top>.tday{flex:0 1 560px}
+/* More sheet: Pages · Other apps · Settings */
+#dockSheet{max-height:64vh}
+#dock .dsh b{font-size:12px;letter-spacing:.1em}
+#dock .dsh .dn.sm{width:40px;height:40px;font-size:16px}
+#dockMore{display:block;padding:0 12px 8px}
+#dockMore .mgrp{margin:0 0 6px}
+#dockMore .mgh{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 2px 6px}
+#dockMore .mrow{display:flex;flex-wrap:wrap;gap:6px}
+#dockMore .tab{display:inline-flex;align-items:center;gap:6px;min-height:42px;font-size:14px;padding:8px 13px;text-decoration:none;color:var(--ink)}
+#dockMore .tab.on{color:var(--onpri)}
+#dockMore .tab.ver{border-style:dashed;opacity:.7;font-weight:600;font-size:13px}
+#dockMore .tab.rpgo{color:var(--onpri)}
+.mbad{display:inline-block;min-width:20px;background:var(--k-dine,#12805d);color:#fff;font-size:11.5px;font-weight:800;border-radius:999px;padding:1px 6px;line-height:1.35;text-align:center}
+#mOrdN{background:#b3261e} .mbad[hidden]{display:none}
+#dock .dtab{position:relative}
+.dtbad{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--k-dine,#12805d);color:#fff;font-style:normal;font-size:10.5px;font-weight:800;line-height:18px;text-align:center}
+.dtbad[hidden]{display:none}
+/* sub-tab row in the dock (phones) */
+#dock #dockSub{justify-content:flex-start;flex-wrap:nowrap;padding:6px 10px 0}
+#dock #dockSub[hidden],#dock:has(#dockSheet:not([hidden])) #dockSub{display:none}
+#dockSub .subnav{margin:0;padding:0 0 2px;flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto}
+#dockSub .subnav button{min-height:40px;padding:0 14px;font-size:13.5px}
+/* new version: a thin full-width bar under the top line (was a 195 × 101 px blob over the date) */
+#verBar{left:0;right:0;top:var(--toph,40px);bottom:auto;transform:none;max-width:none;border-radius:0;padding:0 4px 0 14px;min-height:40px;font-size:13.5px;font-weight:700;justify-content:space-between;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.16)}
+body.tophid #verBar{top:0}
+#verBar .vgo{flex:1;min-width:0;text-align:left;min-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#verBar .vx{width:40px;height:40px;margin:0;padding:0}
+/* one-line confirmations (alerts on / off) just above the dock */
+#shToast{position:fixed;left:50%;bottom:calc(var(--dockh,120px) + 12px);transform:translate(-50%,8px);opacity:0;pointer-events:none;z-index:130;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25);transition:opacity .2s,transform .2s}
+#shToast.on{opacity:1;transform:translate(-50%,0)}
+/* morning-screen buttons were in Arial (buttons do not inherit the font) */
+.dsb{font:inherit}
+/* long tables: first rows + "Show all N ›" (phones) */
+#main tr.xcut{display:none!important}
+.scall{display:block;width:100%;margin:8px 0 2px;min-height:42px;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+@media (max-width:1023px){ .top{flex-wrap:wrap;row-gap:6px} .top h1 .h1o{display:none} }
+@media (max-width:700px){
+  /* top: one slim line - name + status. Alerts, orders, tables, version and the app links live in More. */
+  .top{flex-wrap:nowrap;gap:10px;padding:7px 12px;min-height:0;align-items:center}
+  .top h1{font-size:15px;line-height:22px;flex:none}
+  .top .bell,.top .tblbtn,.top a.tb,.top .vertag{display:none!important}
+  .top #live{flex:1 1 auto;min-width:0;justify-content:flex-end;font-size:12.5px;order:0}
+  body.period .top #live{display:inline-flex}
+  /* the date row in the dock */
+  #dock .tday{display:flex;gap:6px;padding:6px 10px 4px;align-items:center}
+  #dock .tday .dn{width:36px;height:40px;flex:none;font-size:20px;line-height:1}
+  #dock .tday .dpill{height:40px;padding:0 8px;gap:6px;min-width:0}
+  #dock .tday .dpill b{font-size:15px}
+  #dock .tday .dpill small{font-size:11.5px}
+  @media (max-width:420px){ #dock .tday .dpill small{display:none} }
+  #dock .dseg button{min-height:36px;padding:0 9px}
+  /* the calendar: full width, 40 px days, this month and the quick spans at the bottom by the thumb */
+  #calPop{left:0;right:0;max-width:none;border-radius:18px 18px 0 0;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:14px;padding:12px 12px 10px}
+  .cm{min-width:0;width:100%} .cm h4{font-size:13px}
+  .cm .g{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px} .cm .g span{font-size:11px;padding-bottom:2px}
+  .cm .d{height:40px;font-size:14px;border-radius:9px}
+  .cm .lg{font-size:11.5px}
+  .calq{display:flex;flex-wrap:wrap;gap:6px} .calq .chip{min-height:40px}
+  /* tables are no longer boxed at 420 px (rows hid inside the card) */
+  .scroll{max-height:none}
+  /* tap targets ≥ 40 px: chips, folds, the small links in card titles and notes */
+  #main button.chip,#main a.chip,.sheet button.chip{min-height:40px}
+  #main a.chip{display:inline-flex;align-items:center}
+  #main summary{min-height:40px}
+  #main .card .n a:not(.chip):not(.tab),#main .card .note a:not(.chip):not(.tab),#main .take a:not(.chip):not(.tab){display:inline-block;padding:11px 4px;margin:-11px -4px}
+}
+</style>
 </head>
 <body>
 <div class="top">
   <h1>HAYAT<span class="h1o"> · Owner</span></h1>
-  <div class="tday"><button class="dn" id="dPrev" title="previous day">‹</button><button class="dpill" id="dPick" title="pick a day or a period"><b id="dLabel">—</b><small id="dSub"></small><i class="dcar">▾</i></button><button class="dn" id="dNext" title="next day">›</button></div>
+  <div class="tday"><button class="dn" id="dPrev" title="previous day" aria-label="previous">‹</button><button class="dpill" id="dPick" title="pick a day or a period"><b id="dLabel">—</b><small id="dSub"></small><i class="dcar">▾</i></button><button class="dn" id="dNext" title="next day" aria-label="next">›</button><span class="dseg" id="dSeg" role="group" aria-label="one day, a week or a month"><button type="button" data-seg="day">Day</button><button type="button" data-seg="week">Week</button><button type="button" data-seg="month">Month</button></span></div>
   <div id="calPop" hidden></div>
   <span class="sp"></span>
   <span class="live" id="pc" hidden><i></i><span></span></span>
+  <span class="live calm" id="live"><i></i><span>connecting…</span></span>
   <button class="tb bell" id="bell" type="button" title="sound + banner for every new bill and every void">🔔</button>
-  <span class="live" id="live"><i></i><span>connecting…</span></span>
-  <button class="tb tblbtn" id="ordBtn" type="button" title="new orders, last 60 min">🧾<i id="ordN" hidden></i></button><button class="tb tblbtn" id="tblBtn" type="button" title="live tables and counter">🍽<i id="tblN" hidden></i></button><a class="tb" href="./apk.html" style="text-decoration:none" title="install the shop-phone app (Android)">📲 App</a><a class="tb" href="./hub.html" style="text-decoration:none" title="every app · Ctrl+K">⌂ Apps</a><span class="vertag" id="verTag" title="app version"></span>
+  <button class="tb tblbtn" id="ordBtn" type="button" title="new orders, last 60 min">🧾<i id="ordN" hidden></i></button><button class="tb tblbtn" id="tblBtn" type="button" title="live tables and counter">🍽<i id="tblN" hidden></i></button><a class="tb" href="./hub.html" style="text-decoration:none" title="every app · Ctrl+K">⌂ Apps</a><span class="vertag" id="verTag" title="app version"></span>
 </div>
 <div class="wrap" id="main"><div class="note">Loading…</div></div>
 <div id="dock">
   <div id="dockSheet" hidden>
-    <div class="dsh"><b>Go to</b><span class="dshr"><button class="dn sm" id="findBtn" type="button" aria-label="find on this page" title="find on this page"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></button><button class="dn sm" id="dockSheetX" aria-label="close">✕</button></span></div>
-    <div class="drow" id="dockMore"></div>
-    <div class="dsh"><b>Period</b></div>
-    <div class="drow range" id="dockRange">
-    <button class="chip" data-r="today">Today</button><button class="chip" data-r="week">Week</button><button class="chip" data-r="month">Month</button><button class="chip" data-r="lmonth">Last month</button><button class="chip" data-r="pick">Pick a day…</button><button class="chip" data-r="range">Range…</button>
+    <div class="dsh"><b>More</b><span class="dshr"><button class="dn sm" id="findBtn" type="button" aria-label="find on this page" title="find on this page"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></button><button class="dn sm" id="dockSheetX" aria-label="close">✕</button></span></div>
+    <div id="dockMore"></div>
   </div>
-  </div>
+  <div class="drow" id="dockSub" hidden></div>
   <nav class="drow" id="dockTabs"></nav>
 </div>
 
@@ -1042,6 +1115,9 @@ const mins=(a,b)=>a&&b?Math.round((T(b)-T(a))/60000):null;
 const ago=s=>{ const m=s?Math.round((NOW-T(s))/60000):null; return m==null?'':m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' m'; };
 const DAYSTART=5;
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');   /* local date - toISOString() is UTC and turned 01:00 IST into the day before */
+let HEALTH=null;   /* the shop PC's own health note (watchdog.py, every 5 min) */
+let LIVE_ERR='';   /* v577: the status line's last read error (declared early: render() may run before the status section) */
+const MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 let FC_MEMO=null;   /* fcToday's per-render memo (declared early: render() may run before the forecast section is reached) */
 const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.getDate()-1); return ymd(d); };
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
@@ -1195,15 +1271,24 @@ function simpleMain(live){
   return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; loadPeriod(p[1],p[2],p[0]); });
-  $$('[data-full]').forEach(b=>b.onclick=e=>{ e.preventDefault(); setView('full'); TAB=b.dataset.full; window.scrollTo(0,0); render(); });
-  $$('[data-ownout]').forEach(b=>b.onclick=e=>{ e.preventDefault(); if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='⎋ Tap again to sign out'; setTimeout(()=>{ b.dataset.sure=''; b.textContent='⎋ Sign out here'; },4000); return; } ownMe(null); if(FB) HayatAuth.signOut(FB); else location.reload(); });
-  $$('[data-simple]').forEach(b=>b.onclick=e=>{ e.preventDefault(); setView('simple'); MODE='day'; TAB='floor'; $('dockSheet').hidden=true; window.scrollTo(0,0); render(); }); }
+  }
+/* v577: Simple view, Sign out and "full analysis" work on EVERY screen. They were wired only in simpleWire(), which the morning
+   screen (today before the first bill) never reaches, so More → Simple view / Sign out here did nothing there. Page-wide now,
+   like data-tgset. */
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-ownout],[data-simple],[data-full],[data-bell],[data-tblv]'); if(!t) return;
+  if(t.dataset.ownout){ e.preventDefault(); if(t.dataset.sure!=='1'){ t.dataset.sure='1'; t.textContent='⎋ Tap again to sign out'; setTimeout(()=>{ t.dataset.sure=''; t.textContent='⎋ Sign out here'; },4000); return; } ownMe(null); if(FB) HayatAuth.signOut(FB); else location.reload(); return; }
+  if(t.dataset.simple){ e.preventDefault(); setView('simple'); MODE='day'; TAB='floor'; $('dockSheet').hidden=true; window.scrollTo(0,0); render(); return; }
+  if(t.dataset.full){ e.preventDefault(); setView('full'); TAB=t.dataset.full; $('dockSheet').hidden=true; window.scrollTo(0,0); render(); return; }
+  if(t.dataset.bell){ e.preventDefault(); alToggle(); return; }
+  if(t.dataset.tblv){ e.preventDefault(); const w=t.dataset.tblv==='ord'?'ord':true; TBLV=TBLV===w?false:w; tblView(); } });
 /* v368: CLASSIC = the Live / Sales layout from before v367 (Majid: "many things I am missing") — every card back where it was.
    Switch: More → "◧ Classic layout" / "✦ New layout", and a link at the foot of Live and Sales. Per device (hayat-classic). */
 let CLASSIC=false; try{ CLASSIC=localStorage.getItem('hayat-classic')==='1'; }catch(e){}
 function setClassic(on){ CLASSIC=!!on; try{ localStorage.setItem('hayat-classic',CLASSIC?'1':'0'); }catch(e){} window.scrollTo(0,0); renderNow(); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-classic]'); if(!b) return; e.preventDefault(); const sh=$('dockSheet'); if(sh) sh.hidden=true; setClassic(b.dataset.classic==='1'); });
-const layoutFoot=()=>`<div class="ckey">${[['sales','sales money'],['dish','dishes'],['fc','what is coming'],['floor','the floor now'],['out','outside the shop'],['alert','needs you'],['spend','spends']].map(c=>`<span><i style="background:var(--c-${c[0]})"></i>${c[1]}</span>`).join('')}</div><div class="note layfoot">${CLASSIC?'You are on the <b>classic layout</b> · <a href="#" data-classic="0">✦ switch to the new, shorter layout</a>':'Missing a card? <a href="#" data-classic="1">◧ Switch to the classic layout</a> (everything where it was before) · or open More at the bottom'}</div>`;
+/* v577: the card-colour key is gone with the coloured edges (purple was both "the floor now" and the CO channel), and so is the
+   "switch to the classic layout" link. A phone already on the classic order keeps one way back (here and in More › Settings). */
+const layoutFoot=()=>CLASSIC?'<div class="note layfoot">You are on the <b>classic layout</b> · <a href="#" data-classic="0">✦ back to the current card order</a></div>':'';
 function kpis(part){
   /* the top of Live / Sales: todayBox() + the folded "More numbers" (the old 4 boxes were built here and thrown away until v294) */
   const R=recs(), settled=R.filter(r=>r.status==='settled'), open=R.filter(r=>r.status==='open'||r.status==='due'), live=DAY===bizToday();
@@ -2257,7 +2342,7 @@ async function verTag(){ const r=await fetch('./owner.html?vc='+Date.now(),{meth
 async function verCheck(){ try{ const t=await verTag(); if(!t) return;
     if(!VER.base){ VER.base=t; return; }   /* first look after loading = the version on screen */
     VER.tag=t; if(t===VER.base||verTried()===t) return;
-    if(!document.getElementById('verBar')){ const b=document.createElement('div'); b.id='verBar'; b.innerHTML=`<button type="button" class="vgo">🔄 New version of the owner app ready · tap to update</button><button type="button" class="vx" aria-label="Not now">✕</button>`;
+    if(!document.getElementById('verBar')){ const b=document.createElement('div'); b.id='verBar'; b.innerHTML=`<button type="button" class="vgo">🔄 New version ready · tap to update</button><button type="button" class="vx" aria-label="Not now">✕</button>`;
       b.querySelector('.vgo').onclick=()=>verReload(); b.querySelector('.vx').onclick=()=>{ verMark(t); b.remove(); }; document.body.appendChild(b); } }catch(e){} }
 function verTried(){ try{ return sessionStorage.getItem('hayat-vertried')||''; }catch(e){ return ''; } }
 function verMark(v){ try{ sessionStorage.setItem('hayat-vertried',String(v)); }catch(e){} }
@@ -2338,7 +2423,7 @@ function tblView(){ let b=document.getElementById('tblv'); if(!TBLV){ if(b) b.re
   b.innerHTML=`<div class="tblvh"><b>${TBLV==='ord'?'🧾 New orders':'🍽 Tables & counter'}</b><small>${today?'live · '+(DOC&&DOC.updatedAt?'updated '+T(DOC.updatedAt).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):''):'showing '+esc(rpName(DAY))}</small><button id="tblvX" type="button">✕</button></div><div class="tblvb">${TBLV!=='ord'&&(TT.d||TT.c)?`<div class="tvt">⏱ Table time <b>~${TT.d?TT.d.m+' min':'—'}</b> · counter <b>~${TT.c?TT.c.m+' min':'—'}</b> <span class="tvn">· middle of today's paid bills, counter under ₹100 left out</span></div>`:''}${!DOC?'<p class="note">Loading…</p>':TBLV==='ord'?ordView():floor()}</div>`;
   b.querySelector('.tblvb').scrollTop=sy; }
 document.addEventListener('click',e=>{ if(!e.target.closest) return; if(e.target.closest('#tblBtn')){ TBLV=TBLV===true?false:true; tblView(); } else if(e.target.closest('#ordBtn')){ TBLV=TBLV==='ord'?false:'ord'; tblView(); } });
-function tblBadge(){ const el=document.getElementById('tblN'); if(!el) return; let n=0, t=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const S=new Set(); Object.entries(DOC.records).forEach(([k,r])=>{ if(r.kind==='dine'&&(r.status==='open'||r.status==='due')) S.add(r.table||k); }); n=S.size; t=FLOOR&&FLOOR.tables?FLOOR.tables.filter(x=>x.active).length:0; } }catch(e){} el.hidden=!n; el.textContent=n; const b=document.getElementById('tblBtn'); if(b) b.title=n?(n+(t?' of '+t:'')+' tables busy · live tables and counter'):'live tables and counter'; }   /* v390: busy tables on the icon */
+function tblBadge(){ const el=document.getElementById('tblN'); if(!el) return; let n=0, t=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const S=new Set(); Object.entries(DOC.records).forEach(([k,r])=>{ if(r.kind==='dine'&&(r.status==='open'||r.status==='due')) S.add(r.table||k); }); n=S.size; t=FLOOR&&FLOOR.tables?FLOOR.tables.filter(x=>x.active).length:0; } }catch(e){} el.hidden=!n; el.textContent=n; ['mTblN','liveN'].forEach(id=>{ const x=document.getElementById(id); if(x){ x.hidden=!n; x.textContent=n||''; if(id==='liveN') x.title=n+' tables busy now'; } }); const b=document.getElementById('tblBtn'); if(b) b.title=n?(n+(t?' of '+t:'')+' tables busy · live tables and counter'):'live tables and counter'; }   /* v390: busy tables on the icon */
 /* v419 phone card frame. Moves the header icons (they keep their own click handlers) into a ⋯ menu,
    and folds the compare / filter controls of the chart cards into one summary line. Phone only; a redraw starts fresh. */
 const CFO={};
@@ -2362,7 +2447,7 @@ function cardFrame(){ if(!matchMedia('(max-width:640px)').matches) return;
 document.addEventListener('click',e=>{ const k=e.target.closest&&e.target.closest('.ckmore'); const open=document.querySelector('h2.ckopen');
   if(k){ const h=k.parentNode; if(open&&open!==h) open.classList.remove('ckopen'); h.classList.toggle('ckopen'); e.preventDefault(); e.stopPropagation(); return; }
   if(open) setTimeout(()=>open.classList.remove('ckopen'),0); },true);
-function ordBadge(){ try{ tblBadge(); }catch(e){} try{ pctPaint(); }catch(e){} try{ cardFrame(); }catch(e){ console.warn('cardFrame',e); } const el=document.getElementById('ordN'); if(!el) return; let n=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const now=tsNow(); n=Object.values(DOC.records).filter(r=>isSale(r)&&r.createdAt&&mins(r.createdAt,now)>=0&&mins(r.createdAt,now)<=15).length; } }catch(e){} el.hidden=!n; el.textContent=n; }
+function ordBadge(){ try{ tblBadge(); }catch(e){} try{ pctPaint(); }catch(e){} try{ cardFrame(); }catch(e){ console.warn('cardFrame',e); } const el=document.getElementById('ordN'); if(!el) return; let n=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const now=tsNow(); n=Object.values(DOC.records).filter(r=>isSale(r)&&r.createdAt&&mins(r.createdAt,now)>=0&&mins(r.createdAt,now)<=15).length; } }catch(e){} el.hidden=!n; el.textContent=n; const m=document.getElementById('mOrdN'); if(m){ m.hidden=!n; m.textContent=n||''; } }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&TBLV){ TBLV=false; tblView(); } });
 function lastGap(){ if(DAY!==bizToday()) return ''; const L=recs().filter(r=>r.kind!=='staff'&&r.status!=='void'&&r.status!=='cancelled');
   const nw=L.filter(r=>r.createdAt).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0], pd=L.filter(r=>r.status==='settled'&&r.settledAt).sort((a,b)=>String(b.settledAt).localeCompare(String(a.settledAt)))[0];
@@ -8039,24 +8124,32 @@ function dock(){
   const d=$('dock'); if(!d) return;
   const IC={live:'<path d="M3 12h4l2-6 4 12 2-6h6"/>',sales:'<path d="M5 20V10M12 20V4M19 20v-7"/>',patterns:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',similar:'<path d="M4 17l5-5 4 3 7-8"/><path d="M4 12l5-3 4 2 7-5" opacity=".45"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',over:'<path d="M4 19h16M6 15l4-5 4 3 4-6"/>',people:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.4"/>',items:'<path d="M5 6h14M5 12h14M5 18h9"/>',money:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',around:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'};
   const svg=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
-  /* ONE menu for a day and for a span of days: Live · Sales · Spends · Items · More (Majid, 10 Oct 2026) */
-  const SIM_=VIEW==='simple';
-  const prim=SIM_?(MODE==='period'?[['@live','Today','live'],['overview','Sales','sales'],['money','Money','money'],['items','Dishes','items']]:[['floor','Today','live'],['days','Days','over'],['buy','Money','money'],['items','Dishes','items']])
-    :MODE==='period'?[['@live','Live','live'],['overview','Sales','sales'],['items','Dishes','items']]:[['floor','Live','live'],['around','Around','around'],['sales','Sales','sales'],['items','Dishes','items'],['patterns','Insights','patterns']];   /* v423: Around us (competitors, Google, Insta) */   /* v394 (Majid, 3 Dec): Insights on the bar, Spends inside More */
-  const sec=SIM_?(MODE==='period'?[['people','People'],['voids','❌ Cancellations']]:[['patterns','Insights'],['bills','Bills']]):MODE==='period'?[['money','💸 Spends'],['people','People'],['voids','❌ Cancellations']]:[['buy','💸 Spends'],['bills','Bills'],['voids','❌ Cancellations']];
-  const cur=MODE==='period'?(PTAB==='cash'?'money':PTAB):(TGRP[TAB]||TAB), attr=MODE==='period'?'data-ptab':'data-tab', inSec=sec.find(t=>t[0]===cur);
-  $('dockTabs').innerHTML=prim.map(t=>t[0]==='@live'?`<button class="dtab" data-golive="1" title="today, live">${svg(t[2])}<span>${t[1]}</span></button>`:`<button class="dtab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${svg(t[2])}<span>${t[1]}</span></button>`).join('')+(SIM_?`<button class="dtab" data-full="sales" title="every chart and number">${svg('patterns')}<span>Analysis</span></button><button id="dockMoreBtn" hidden></button>`:`<button class="dtab${inSec?' on':''}" id="dockMoreBtn" aria-expanded="${!$('dockSheet').hidden}">${svg('more')}<span>${inSec?inSec[1].replace('💸 ',''):'More'}</span></button>`);
-  $('dockMore').innerHTML=(MODE==='period'?'':`<button class="tab rpgo" id="rpOpen">▶ Replay</button>`)+sec.map(t=>`<button class="tab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${t[1]}</button>`).join('')+`<a class="tab" href="captain.html" target="_blank" rel="noopener" title="tables, KOT, bills, UPI, cleaning · staff & tables in Admin">🧑‍🍳 Captain app ↗</a><button class="tab simv" data-simple="1">◧ Simple view</button>${CLASSIC?'<button class="tab" data-classic="0" title="Back to the current card order">✦ Current card order</button>':'<button class="tab" data-classic="1" title="Live and Sales with the cards in the order used before 30 Nov">◧ Old card order (before 30 Nov)</button>'}<a class="tab" href="site3d.html" title="3D scan of the frontage + wall poster designs (chef platter, boat banner, shelf mural)">🧊 3D site view</a><a class="tab" href="phones.html" title="shop phones: missed calls, who was never called back, WhatsApp, SMS, table talk">📞 Phones</a><a class="tab" href="apk.html" title="download the Android apps: Hayat Cashier (payment phones) or Hayat Phones (dining / order phones)">📲 Phone apps ⬇</a><button class="tab" data-tgset="1" title="a Telegram message for every new bill, add-on and void">📨 Telegram alerts</button><a class="tab" href="cash.html" title="the cashier enters every spend (vendor, cash / GPay) and closes the day here">💵 Cashier page (spends &amp; day close)</a><a class="tab" href="dbq.html" title="download the shop-PC service files (zip) and the 3 steps to copy them">⬇ Shop PC service files</a><button class="tab" data-ownout="1" title="forget the sign-in on this browser">⎋ Sign out here</button><span class="tab ver" title="app version">App ${BOARD}</span>`;
+  /* v577 (Majid, 20 Dec: "bring most of the top menu to the bottom … a one-hand thing on the phone"): the SAME five tabs for a day
+     and for a week / month: Live · Sales · Money · Dishes · More. Money = Spends | Cash & bank. Insights, Around us, Bills,
+     Cancellations and Replay live in More › Pages; other apps and settings in their own groups. */
+  const SIM_=VIEW==='simple', PER_=MODE==='period';
+  const prim=SIM_?(PER_?[['@live','Today','live'],['overview','Sales','sales'],['money','Money','money'],['items','Dishes','items']]:[['floor','Today','live'],['days','Days','over'],['buy','Money','money'],['items','Dishes','items']])
+    :PER_?[['@live','Live','live'],['overview','Sales','sales'],['money','Money','money'],['items','Dishes','items']]:[['floor','Live','live'],['sales','Sales','sales'],['buy','Money','money'],['items','Dishes','items']];
+  /* More › Pages: [key, label, short label on the More tab while that page is open, d = a day page / p = a week-month page] */
+  const pages=PER_?[['patterns','Insights','Insights','d'],['around','Around us','Around','d'],['people','People','People','p'],['voids','Cancellations','Cancels','p']]
+    :[['patterns','Insights','Insights','d'],['around','Around us','Around','d'],['bills','Bills','Bills','d'],['voids','Cancellations','Cancels','d']];
+  const cur=PER_?(PTAB==='cash'?'money':PTAB):(TGRP[TAB]||TAB), attr=PER_?'data-ptab':'data-tab', inSec=SIM_?null:pages.find(t=>t[0]===cur&&(t[3]==='p')===PER_);
+  const live=MODE==='day'&&DAY===bizToday();
+  $('dockTabs').innerHTML=prim.map(t=>t[0]==='@live'?`<button class="dtab" data-golive="1" title="today, live">${svg(t[2])}<span>${t[1]}</span></button>`:`<button class="dtab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${svg(t[2])}<span>${t[1]}</span>${t[0]==='floor'&&!SIM_?'<i class="dtbad" id="liveN" hidden></i>':''}</button>`).join('')+(SIM_?`<button class="dtab" data-full="sales" title="every chart and number">${svg('patterns')}<span>Analysis</span></button><button id="dockMoreBtn" hidden></button>`:`<button class="dtab${inSec?' on':''}" id="dockMoreBtn" aria-expanded="${!$('dockSheet').hidden}">${svg('more')}<span>${inSec?inSec[2]:'More'}</span></button>`);
+  const grp=(h,body)=>`<div class="mgrp"><div class="mgh">${h}</div><div class="mrow">${body}</div></div>`;
+  const app=(href,label,title)=>`<a class="tab" href="${href}" target="_blank" rel="noopener" title="${title}">${label}</a>`;
+  $('dockMore').innerHTML=grp('Pages',pages.map(t=>t[3]==='p'?`<button class="tab${cur===t[0]?' on':''}" data-ptab="${t[0]}">${t[1]}</button>`:`<button class="tab${!PER_&&cur===t[0]?' on':''}" data-dtab="${t[0]}">${t[1]}</button>`).join('')
+      +(PER_?'':`<button class="tab rpgo" id="rpOpen">▶ Replay the day</button><button class="tab" data-tblv="1" title="every hall's tables and the open counter / delivery tokens">🍽 Tables now <b class="mbad" id="mTblN" hidden></b></button><button class="tab" data-tblv="ord" title="bills made in the last hour">🧾 New orders <b class="mbad" id="mOrdN" hidden></b></button>`))
+    +grp('Other apps ↗',app('cash.html','💵 Cashier page','the cashier enters every spend (vendor, cash / GPay) and closes the day here')+app('captain.html','🧑‍🍳 Captain','tables, KOT, bills, UPI, cleaning · staff & tables in Admin')+app('phones.html','📞 Phones','shop phones: missed calls, who was never called back, WhatsApp, SMS, table talk')+app('apk.html','📲 Phone apps','download the Android apps: Hayat Cashier (payment phones) or Hayat Phones (dining / order phones)')+app('site3d.html','🧊 3D site','3D scan of the frontage + wall poster designs')+app('dbq.html','⬇ Shop PC files','download the shop-PC service files (zip) and the 3 steps to copy them')+app('hub.html','⌂ All apps','every app · Ctrl+K'))
+    +grp('Settings',`<button class="tab" data-tgset="1" title="a Telegram message for every new bill, add-on and void">📨 Telegram alerts</button><button class="tab" data-bell="1" title="a beep and a pop-up on this phone for every new bill and void">${ALERT_ON?'🔔 Alerts on this phone: on':'🔕 Alerts on this phone: off'}</button>${SIM_?'':'<button class="tab simv" data-simple="1">◧ Simple view</button>'}${CLASSIC?'<button class="tab" data-classic="0" title="back to the current card order">✦ Back to the current card order</button>':''}<i data-uxat hidden></i><span class="tab ver" title="app version">App version ${BOARD}</span><button class="tab" data-ownout="1" title="forget the sign-in on this browser">⎋ Sign out here</button>`);
   const sh=$('dockSheet'); $('dockMoreBtn').onclick=()=>{ sh.hidden=!sh.hidden; dockH(); };
-  $$('#dockTabs [data-tab],#dockMore [data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); Q=''; sh.hidden=true; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
-  $$('#dockTabs [data-ptab],#dockMore [data-ptab]').forEach(b=>b.onclick=()=>{ PTAB=b.dataset.ptab; Q=''; sh.hidden=true; render(); });
-  $$('#dockMore [data-tab],#dockMore [data-ptab],#dockMore #rpOpen').forEach(b=>b.addEventListener('click',()=>{ sh.hidden=true; }));
+  $$('#dockTabs [data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); Q=''; sh.hidden=true; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
+  $$('#dockTabs [data-ptab],#dockMore [data-ptab]').forEach(b=>b.onclick=()=>{ PTAB=b.dataset.ptab; Q=''; sh.hidden=true; window.scrollTo(0,0); render(); });
+  /* a day page from More - from a week / month too (back to the day you were on) */
+  $$('#dockMore [data-dtab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.dtab; if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; if(MODE!=='day'){ MODE='day'; TPICK=true; } window.scrollTo(0,0); Q=''; sh.hidden=true; dockH(); render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
+  $$('#dockMore [data-tblv],#dockMore #rpOpen').forEach(b=>b.addEventListener('click',()=>{ sh.hidden=true; dockH(); }));
   const ro=$('rpOpen'); if(ro) ro.onclick=openReplay;
-  $$('[data-golive]').forEach(b=>b.onclick=()=>{ sh.hidden=true; MODE='day'; TAB='floor'; window.scrollTo(0,0); if(DAY!==bizToday()) setDay(bizToday()); render(); });
-  const P=periodPresets(), is=(a,b)=>MODE==='period'&&PER.from===a&&PER.to===b;
-  const y=new Date(bizToday()+'T12:00:00'); y.setDate(y.getDate()-1); const yd=ymd(y);
-  const on={today:MODE==='day'&&DAY===bizToday(),week:is(P[0][1],P[0][2]),month:is(P[2][1],P[2][2]),lmonth:is(P[3][1],P[3][2])}; on.range=MODE==='period'&&!on.week&&!on.month&&!on.lmonth; on.pick=MODE==='day'&&!on.today;
-  $$('#dockRange .chip:not(.fc)').forEach(c=>c.classList.toggle('on',!!on[c.dataset.r]));
+  $$('[data-golive]').forEach(b=>b.onclick=()=>{ sh.hidden=true; MODE='day'; TAB='floor'; TPICK=true; window.scrollTo(0,0); if(DAY!==bizToday()) setDay(bizToday()); render(); });
   $$('[data-bch]').forEach(b=>b.onclick=()=>{ BCH.m=b.dataset.bch; try{ localStorage.setItem('hayat-bch',BCH.m); }catch(e){} render(); });
   $$('details.catg').forEach(d=>d.ontoggle=()=>{ CATOPEN[d.dataset.cat]=d.open; });
   const ft=$('fcTile'); if(ft) ft.onclick=fcSheet; const fg=$('fcGear'); if(fg) fg.onclick=e=>{ e.stopPropagation(); FCSET.open=!FCSET.open; render(); };
@@ -8064,18 +8157,57 @@ function dock(){
   { const fw=$('fcWeeks'); if(fw) fw.onclick=e=>{ e.preventDefault(); const d=document.getElementById('drill'); if(d) d.remove(); const P=periodPresets(); const m=P[2]; MODE='period'; PTAB='overview'; loadPeriod(m[1],m[2],m[0]); }; }
   const pa=$('preAdd'); if(pa) pa.onclick=e=>{ e.stopPropagation(); preSheet(); };
   if(DAY===bizToday()&&DOC&&FB&&FB.fs&&FCL.day===DAY&&!FC_SAVED[DAY+':'+fcNow().nowH]&&!((FCL.doc||{}).at||{})[fcNow().nowH]) fcRecord(fcToday(true));   /* v338: any phone; the first save of an hour is kept */   /* fcRecord saves once an hour: check its guard before building a forecast */
-  const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-  if(MODE==='period'){ $('dLabel').textContent=PER.label||'Period'; $('dSub').textContent=PER.from?PER.from.slice(5)+' → '+PER.to.slice(5)+(PER.doc&&PER.doc.partial?' · so far':''):''; }
-  else { const x=new Date(DAY+'T12:00:00'); $('dLabel').textContent=wd[x.getDay()]+' '+x.getDate()+' '+x.toLocaleString('en',{month:'short'}); $('dSub').textContent=TCUT!=null?'as of '+tcutLabel()+' ⏪':(DAY===bizToday()?'live':(INDEX[DAY]&&INDEX[DAY].rev?rs(INDEX[DAY].rev):'')); }
-  const nx=$('dNext'); if(nx){ const last=MODE==='day'&&DAY>=bizToday(); nx.style.visibility=last||MODE==='period'?'hidden':''; nx.disabled=last; }
+  const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], kind=perKind();
+  if(PER_){ $('dLabel').textContent=PER.from?spanName(PER.from,PER.to):(PER.label||'Period'); $('dSub').textContent=PER.doc&&PER.doc.partial?'so far':''; }
+  else { const x=new Date(DAY+'T12:00:00'); $('dLabel').textContent=wd[x.getDay()]+' '+x.getDate()+' '+x.toLocaleString('en',{month:'short'}); $('dSub').textContent=TCUT!=null?'as of '+tcutLabel()+' ⏪':(live?'live':(INDEX[DAY]&&INDEX[DAY].rev?rs(INDEX[DAY].rev):'')); }
+  /* ‹ › step a day; in a week / month they step a week / month */
+  const pv=$('dPrev'), nx=$('dNext');
+  if(pv){ pv.style.visibility=PER_&&!kind?'hidden':'visible'; pv.title=PER_?'previous '+kind:'previous day'; }
+  if(nx){ const last=PER_?(!kind||PER.to>=bizToday()):DAY>=bizToday(); nx.style.visibility=last?'hidden':'visible'; nx.disabled=last; nx.title=PER_?'next '+kind:'next day'; }
+  $$('#dSeg [data-seg]').forEach(b=>{ const on=b.dataset.seg===(PER_?kind:'day'); b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
   placeDay(); { const td=document.querySelector('.tday'); if(td) td.classList.add('ok'); }
+  subDock(); try{ liveLine(); }catch(e){ console.warn('liveLine',e); }
   document.documentElement.style.setProperty('--dockh',d.offsetHeight+'px');
 }
-/* phones: the date row sits just above the tabs (thumb reach) and hides with them; desktop: in the top bar */
+/* v577: the page's own sub-tabs (Spends | Cash & bank, Dishes' Day / Analyse …, Insights' pages) ride in the dock on phones, just
+   above the date - one thumb, no trip to the top. The row is MOVED, not copied: its buttons keep the handlers render0 gives them. */
+function subDock(){ const box=$('dockSub'); if(!box) return; const s=matchMedia('(max-width:700px)').matches?document.querySelector('#main > .subnav'):null;
+  box.textContent=''; box.hidden=!s; if(!s) return; box.appendChild(s);
+  const on=s.querySelector('button.on'); if(on) s.scrollLeft=Math.max(0,on.offsetLeft-(s.clientWidth-on.offsetWidth)/2); }
+/* phones (≤ 700 px): the date row sits just above the tabs (thumb reach) and hides with them; wider: in the top bar */
 function placeDay(){ const t=document.querySelector('.tday'), dk=$('dock'), top=document.querySelector('.top'); if(!t||!dk||!top) return;
-  const narrow=matchMedia('(max-width:640px)').matches;
+  const narrow=matchMedia('(max-width:700px)').matches;
   if(narrow&&t.parentElement!==dk) dk.insertBefore(t,$('dockTabs'));
   else if(!narrow&&t.parentElement!==top) top.insertBefore(t,top.querySelector('h1').nextSibling); }
+/* v577 Day | Week | Month beside the date. Week / Month = the week (Mon-Sun) or month that holds the day on screen (a week or
+   month already open: the one holding its last day); never past today. ‹ › then step a week / a month. */
+function perKind(){ if(MODE!=='period'||!PER.from||!PER.to) return ''; const f=new Date(PER.from+'T12:00:00'), n=Math.round((new Date(PER.to+'T12:00:00')-f)/864e5), td=bizToday();
+  if(f.getDay()===1&&n>=0&&n<=6&&(n===6||PER.to===td)) return 'week';
+  if(PER.from.slice(8)==='01'&&PER.from.slice(0,7)===PER.to.slice(0,7)&&(PER.to===ymd(new Date(f.getFullYear(),f.getMonth()+1,0,12))||PER.to===td)) return 'month';
+  return ''; }
+/* "14 – 20 Dec", "28 Nov – 4 Dec", "1 – 20 Dec" */
+function spanName(a,b){ const A=new Date(a+'T12:00:00'), B=new Date(b+'T12:00:00'), y=A.getFullYear()!==new Date(bizToday()+'T12:00:00').getFullYear()?' '+A.getFullYear():'';
+  if(a===b) return A.getDate()+' '+MON3[A.getMonth()]+y;
+  return A.getMonth()===B.getMonth()?A.getDate()+' – '+B.getDate()+' '+MON3[B.getMonth()]+y:A.getDate()+' '+MON3[A.getMonth()]+' – '+B.getDate()+' '+MON3[B.getMonth()]+y; }
+function segSpan(kind,anchor){ const td=bizToday(), x=new Date(anchor+'T12:00:00'); let a, b;
+  if(kind==='week'){ a=new Date(x); a.setDate(x.getDate()-((x.getDay()+6)%7)); b=new Date(a); b.setDate(a.getDate()+6); }
+  else { a=new Date(x.getFullYear(),x.getMonth(),1,12); b=new Date(x.getFullYear(),x.getMonth()+1,0,12); }
+  let A=ymd(a), B=ymd(b); if(B>td) B=td; if(A>td) A=td;
+  const P=periodPresets(), lab=kind==='week'?(A===P[0][1]?'This week':A===P[1][1]?'Last week':'Week of '+spanName(A,A)):(A===P[2][1]?'This month':A===P[3][1]?'Last month':a.toLocaleString('en',{month:'long'})+(a.getFullYear()!==new Date(td+'T12:00:00').getFullYear()?' '+a.getFullYear():''));
+  return [A,B,lab]; }
+function goSeg(kind){ const pop=$('calPop'); if(pop) pop.hidden=true; $('dockSheet').hidden=true;
+  if(kind==='day'){ if(MODE!=='day'){ MODE='day'; window.scrollTo(0,0); render(); } return; }
+  const r=segSpan(kind,MODE==='period'&&PER.to?PER.to:DAY); if(MODE==='period'&&PER.from===r[0]&&PER.to===r[1]) return;
+  MODE='period'; window.scrollTo(0,0); loadPeriod(r[0],r[1],r[2]); }
+function stepPer(n){ const k=perKind(); if(!k) return; const x=new Date(PER.from+'T12:00:00');
+  if(k==='week') x.setDate(x.getDate()+7*n); else x.setMonth(x.getMonth()+n,1);
+  const r=segSpan(k,ymd(x)); if(r[0]>bizToday()) return; window.scrollTo(0,0); loadPeriod(r[0],r[1],r[2]); }
+/* one place for every "go to a span" button: calendar quick chips, the Day / Week / Month control */
+function goRange(r){ const P=periodPresets();
+  if(r==='today'){ MODE='day'; setDay(bizToday()); render(); }
+  else if(r==='pick') calendar();
+  else if(r==='range'){ if(MODE!=='period'||!PER.from){ MODE='period'; loadPeriod(P[0][1],P[0][2],P[0][0]); } else render(); setTimeout(()=>{ const f=$('pFrom'); if(f){ f.scrollIntoView({block:'center'}); f.focus(); } },600); }
+  else { MODE='period'; const p=r==='week'?P[0]:r==='month'?P[2]:r==='l30'?P[4]:P[3]; loadPeriod(p[1],p[2],p[0]); } }
 
 /* ---- averages a day, early on Live + Sales (Majid, 14 Oct 2026): full days BEFORE the shown day; tap opens that span ---- */
 /* "More ▾": every page shows what matters first; the rest of its cards fold here, open state remembered (Majid, 14 Oct 2026) */
@@ -8167,7 +8299,7 @@ function fShow(scroll){ const M=$$('#main mark.fhl').filter(x=>x.getClientRects(
 function fRun(scroll){ fClear(); if(!FIND.open) return; const q=FIND.q; if(q) fMarks(q); const n=fShow(scroll); fOthers(q); return n; }
 /* after every render: learn this page's headings, keep the marks (live updates re-draw the page) */
 function fAfter(){ try{ fLearn(); if(!FIND.open) return; const n=fRun(FIND.jump); if(FIND.jump&&n) FIND.jump=false; }catch(e){} }
-function fOpen(){ FIND.open=true; const b=$('fbar'); b.hidden=false; document.body.classList.add('finding'); document.documentElement.style.setProperty('--fbh',(b.querySelector('.fin').offsetHeight+12)+'px'); $('dockSheet').hidden=true; dockH(); const q=$('fq'); q.value=FIND.q; fRun(false); setTimeout(()=>{ q.focus(); q.select(); },30); }
+function fOpen(){ FIND.open=true; scrollUncut(); const b=$('fbar'); b.hidden=false; document.body.classList.add('finding'); document.documentElement.style.setProperty('--fbh',(b.querySelector('.fin').offsetHeight+12)+'px'); $('dockSheet').hidden=true; dockH(); const q=$('fq'); q.value=FIND.q; fRun(false); setTimeout(()=>{ q.focus(); q.select(); },30); }
 function fClose(){ FIND.open=false; FIND.jump=false; $('fbar').hidden=true; document.body.classList.remove('finding'); fClear(); }
 function findWire(){
   $('findBtn').onclick=e=>{ e.stopPropagation(); fOpen(); };
@@ -8180,16 +8312,12 @@ function dockWire(){
   findWire();
   window.addEventListener('resize',()=>{ placeDay(); dockH(); });
   document.body.appendChild($('calPop'));   /* out of the blurred top bar, which would pin a fixed box to itself */
-  $$('#dockRange .chip:not(.fc)').forEach(c=>c.onclick=()=>{ const r=c.dataset.r, P=periodPresets();
-    if(r==='today'){ MODE='day'; setDay(bizToday()); render(); }
-    else if(r==='yday'){ MODE='day'; const y=new Date(bizToday()+'T12:00:00'); y.setDate(y.getDate()-1); setDay(ymd(y)); render(); }
-    else if(r==='pick'){ calendar(); }
-    else if(r==='range'){ const P2=periodPresets(); if(MODE!=='period'||!PER.from){ MODE='period'; loadPeriod(P2[0][1],P2[0][2],P2[0][0]); } else render(); setTimeout(()=>{ const f=$('pFrom'); if(f){ f.scrollIntoView({block:'center'}); f.focus(); } },600); }
-    else { MODE='period'; const p=r==='week'?P[0]:r==='month'?P[2]:P[3]; loadPeriod(p[1],p[2],p[0]); } });
-  $('dPrev').onclick=()=>stepDay(-1); $('dNext').onclick=()=>stepDay(1);
+  $$('#dSeg [data-seg]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); goSeg(b.dataset.seg); });
+  /* a sub-tab tapped in the dock opens its page at the top (the page under it was scrolled for the old one) */
+  document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#dockSub button:not([data-insmore])')){ window.scrollTo(0,0); ANC=null; } });
+  $('dPrev').onclick=()=>MODE==='period'?stepPer(-1):stepDay(-1); $('dNext').onclick=()=>MODE==='period'?stepPer(1):stepDay(1);
   $('dPick').onclick=e=>{ e.stopPropagation(); $('dockSheet').hidden=true; $('dock').classList.remove('hid'); calendar(); };
   $('dockSheetX').onclick=()=>{ $('dockSheet').hidden=true; dockH(); };
-  $$('#dockRange .chip').forEach(c=>c.addEventListener('click',()=>{ $('dockSheet').hidden=true; dockH(); },true));
   document.addEventListener('click',e=>{ const sh=$('dockSheet'); if(sh&&!sh.hidden&&!e.target.closest('#dock,#dPick')){ sh.hidden=true; dockH(); } });
   /* scrolling down hides the tab row, scrolling up (or reaching the top) brings it back */
   let lastY=window.scrollY; window.addEventListener('scroll',()=>{ const y=window.scrollY, d=$('dock'), sh=$('dockSheet'); if(!d) return;
@@ -8233,8 +8361,10 @@ function slRow(){ const d=$('dock'); let r=$('dockTime'); const want=MODE==='day
   $('slLive').textContent=DAY===bizToday()?'Live':'End'; d.classList.remove('hid'); document.documentElement.style.setProperty('--dockh',d.offsetHeight+'px'); }
 /* switching day ↔ period keeps you on the same kind of tab (Sales ↔ Sales, Spends ↔ Spends, Items ↔ Items).
    Only when the caller did not pick a tab itself (TAB / PTAB unchanged since the last render). */
-let LAST_MODE=null, LAST_TAB=null, LAST_PTAB=null;
-function tabCarry(){ if(LAST_MODE&&MODE!==LAST_MODE){
+let LAST_MODE=null, LAST_TAB=null, LAST_PTAB=null, TPICK=false;
+/* v577: TPICK = the caller picked the page itself (Live from a week, a More page, the morning screen's buttons). Before, Live from a
+   week landed on Sales: TAB was still 'floor' = LAST_TAB, so 'overview' was carried over to 'sales'. */
+function tabCarry(){ if(TPICK){ TPICK=false; } else if(LAST_MODE&&MODE!==LAST_MODE){
     if(MODE==='period'&&PTAB===LAST_PTAB){ const g=TGRP[TAB]||TAB, m={sales:'overview',floor:'overview',items:'items',buy:TAB==='cash'?'cash':'money'}; if(m[g]) PTAB=m[g]; }
     else if(MODE==='day'&&TAB===LAST_TAB){ const m={overview:'sales',items:'items',money:'buy',cash:'cash'}; if(m[PTAB]) TAB=m[PTAB]; } }
   LAST_MODE=MODE; LAST_TAB=TAB; LAST_PTAB=PTAB; }
@@ -8271,8 +8401,8 @@ function dsOpen(){ const y=lastOpen(), Y=INDEX[y]; if(!Y) return '';
 let DS_WIRED=0;
 function wireDayStart(){ if(DS_WIRED) return; DS_WIRED=1; document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.closest('[data-ds]'); if(!b) return; const k=b.dataset.ds, y=lastOpen(), P=periodPresets();
   if(k==='cal'){ const c=$('dPick'); if(c) c.click(); return; }
-  if(['week','month','l30','lmonth'].includes(k)){ const p=k==='week'?P[0]:k==='month'?P[2]:k==='l30'?P[4]:P[3]; MODE='period'; PTAB='overview'; loadPeriod(p[1],p[2],p[0]); return; }
-  TAB=k==='yitems'?'items':k==='yspend'?'buy':k==='ycash'?'cash':k==='ysim'?'similar':'sales'; MODE='day'; setDay(y); render();
+  if(['week','month','l30','lmonth'].includes(k)){ const p=k==='week'?P[0]:k==='month'?P[2]:k==='l30'?P[4]:P[3]; MODE='period'; PTAB='overview'; TPICK=true; loadPeriod(p[1],p[2],p[0]); return; }
+  TAB=k==='yitems'?'items':k==='yspend'?'buy':k==='ycash'?'cash':k==='ysim'?'similar':'sales'; if(MODE!=='day') TPICK=true; MODE='day'; setDay(y); render();
   if(k==='yrep') setTimeout(()=>{ const r=document.querySelector('[data-rpgo]'); if(r) r.click(); },900); }); }
 /* v362: keep the reader's place across redraws. Firefox stops its own scroll anchoring after ~10 adjustments in a row and Safari has
    none, so the ~50 redraws while Live loads made the page slide ("scrolling down down down"). Before a redraw: the first card at the
@@ -8370,7 +8500,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   { const so=$('shOpen'); if(so) so.onclick=e=>{ e.preventDefault(); hoursSheet(); }; }
   $$('[data-spc]').forEach(x=>x.onchange=()=>{ R2CAT[x.dataset.spc]=x.value; render(); });
   $$('[data-topn]').forEach(b=>b.onclick=()=>{ TOPN=+b.dataset.topn; try{ localStorage.setItem('hayat-topn',TOPN); }catch(e){} render(); });
-  dock(); slRow(); const stg=$('slTog'); if(stg) stg.onclick=e=>{ e.preventDefault(); slClose(); }; const st2=$('slTog2'); if(st2) st2.onclick=e=>{ e.stopPropagation(); if(SL.open) slClose(); else { SL.open=true; render(); } }; addShare(); fitTables(); if(RP.open&&!RP.playing&&!RP.drag) rpTick();
+  dock(); slRow(); const stg=$('slTog'); if(stg) stg.onclick=e=>{ e.preventDefault(); slClose(); }; const st2=$('slTog2'); if(st2) st2.onclick=e=>{ e.stopPropagation(); if(SL.open) slClose(); else { SL.open=true; render(); } }; addShare(); fitTables(); try{ scrollCut(); }catch(e){ console.warn('scrollCut',e); } if(RP.open&&!RP.playing&&!RP.drag) rpTick();
   simWire(); lgCardWire(); ptWire(); labWire(); spWire(); simpleWire(); growWire(); instaWire(); psWire(); dgWire(); trWire(); pdWire(); calWire(); compWire(); gbWire(); document.querySelectorAll('[data-rks]').forEach(b=>b.onclick=()=>{ RKS=b.dataset.rks; render(); }); if(window.AR) try{ AR.wire(); }catch(e){} stWire(); document.body.classList.toggle('simple',VIEW==='simple');
   $$('[data-rpgo]').forEach(a=>a.onclick=e=>{ e.preventDefault(); openReplay(); });
   $$('[data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(b.closest('#dockTabs,#dockMore')){ if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); } Q=''; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
@@ -9405,7 +9535,13 @@ function aoSave(day){ try{ localStorage.setItem('hayat-ao',JSON.stringify({day,a
 function alUnlock(){ try{ if(!AL_CTX){ const C=window.AudioContext||window.webkitAudioContext; if(C) AL_CTX=new C(); } if(AL_CTX&&AL_CTX.state==='suspended') AL_CTX.resume(); }catch(e){} }
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,alUnlock,{passive:true}));
 function bellPaint(){ const b=document.getElementById('bell'); if(b){ b.textContent=ALERT_ON?'🔔':'🔕'; b.title=ALERT_ON?'alerts on: new bills, voids, spends and payments (tap to mute)':'alerts off (tap to turn on)'; b.classList.toggle('off',!ALERT_ON); } }
-setTimeout(()=>{ const b=document.getElementById('bell'); if(b){ bellPaint(); b.onclick=()=>{ ALERT_ON=!ALERT_ON; try{ localStorage.setItem('hayat-alerts',ALERT_ON?'on':'off'); }catch(e){} bellPaint(); if(ALERT_ON){ alBeep('bill'); alToast('bill','🔔 Alerts on','new bills and voids will beep while the app is open'); } }; } },0);   /* phones only allow sound after a tap */
+/* v577: one tap says what it did, both ways (before, turning alerts OFF gave no sign at all). More › Settings and the laptop's 🔔. */
+function alToggle(){ ALERT_ON=!ALERT_ON; try{ localStorage.setItem('hayat-alerts',ALERT_ON?'on':'off'); }catch(e){} bellPaint();
+  if(ALERT_ON) alBeep('bill'); shToast(ALERT_ON?'🔔 Alerts on for this phone · a beep for every new bill and void':'🔕 Alerts off on this phone · no beeps or pop-ups');
+  const m=document.querySelector('[data-bell]'); if(m) m.textContent=ALERT_ON?'🔔 Alerts on this phone: on':'🔕 Alerts on this phone: off'; }
+function shToast(t){ let d=document.getElementById('shToast'); if(!d){ d=document.createElement('div'); d.id='shToast'; d.setAttribute('role','status'); d.setAttribute('aria-live','polite'); document.body.appendChild(d); }
+  d.textContent=t; d.classList.add('on'); clearTimeout(d._t); d._t=setTimeout(()=>d.classList.remove('on'),2600); }
+setTimeout(()=>{ const b=document.getElementById('bell'); if(b){ bellPaint(); b.onclick=alToggle; } },0);   /* phones only allow sound after a tap */
 function alBeep(kind){ try{ alUnlock(); const c=AL_CTX; if(!c) return; const tones=kind==='void'?[[440,.18],[330,.28]]:[[880,.12],[1175,.16]]; let t=c.currentTime+.02;
     tones.forEach(([f,d])=>{ const o=c.createOscillator(), g=c.createGain(); o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.35,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(c.destination); o.start(t); o.stop(t+d+.02); t+=d+.05; }); }catch(e){}
   try{ if(navigator.vibrate) navigator.vibrate(kind==='void'?[120,80,120]:[80]); }catch(e){} }
@@ -9501,7 +9637,7 @@ async function watchDay(){
     /* a finished day: the published file, else Firebase once */
     const d=await loadDay(DAY); got(); if(want!==DAY) return; DOCWAIT=false; DOC=d; stamp(); render(); return;
   }
-  unsub=fs.onSnapshot(fs.doc(db,'vm_daylog',DAY),d=>{ got(); DOCWAIT=false; DOCSLOW=false; DOC=prep(d.exists()?d.data():null); alCheck(DOC); try{ alVmSpend(DOC); alSpendWatch(); }catch(e){} CACHE[DAY]=DOC; SRC[DAY]='firebase'; syncIndexToday(); cashLive(); stamp(); render(); },e=>{ $('live').className='live bad'; $('live').lastElementChild.textContent=e.code||'error'; });
+  unsub=fs.onSnapshot(fs.doc(db,'vm_daylog',DAY),d=>{ got(); DOCWAIT=false; DOCSLOW=false; DOC=prep(d.exists()?d.data():null); alCheck(DOC); try{ alVmSpend(DOC); alSpendWatch(); }catch(e){} CACHE[DAY]=DOC; SRC[DAY]='firebase'; syncIndexToday(); cashLive(); stamp(); render(); },e=>{ LIVE_ERR=String(e&&e.code||e||'error'); liveLine(); });
 }
 /* the index is read once an hour; today's entry is refreshed from the live doc so every trend has the last sale */
 function syncIndexToday(){ if(!DOC||DAY!==bizToday()) return; const S=recs().filter(isSale).map(r=>r.status==='settled'?r:Object.assign({},r,{total:sum(r)})); const cs=closeStats(recs()), close={}; Object.keys(cs).forEach(k=>{ const a=avg(cs[k].total); if(a!=null) close[k]=a; });
@@ -9602,19 +9738,59 @@ function addPics(){ $$('#main .card').forEach(c=>{ if(c.querySelector('.cardpic'
 function addShare(){ try{ addPics(); }catch(e){} $$('.card h2').forEach(h=>{ if(h.querySelector('.sh')) return; const b=document.createElement('button'); b.className='sh'; b.title='share on WhatsApp'; b.textContent='📤'; b.onclick=e=>{ e.stopPropagation(); e.preventDefault(); shareText(cardText(h.closest('.card')),''); }; h.appendChild(b); });
   const k=document.querySelector('.kpis'); if(k&&!k.querySelector('.sh')){ const b=document.createElement('button'); b.className='sh kpish'; b.title='share the summary'; b.textContent='📤'; b.onclick=()=>shareText(kpiText(),MODE==='period'?PER.label:'Day'); k.appendChild(b); } }
 /* ---- phones: a table that does not fit becomes stacked row-cards, never a sideways scroll ---- */
-function fitTables(){ if(window.innerWidth>640) return; $$('main table, #main table').forEach(t=>{ t.classList.remove('stack'); if(t.classList.contains('nostack')) return; const host=t.closest('.scroll')||t.parentElement; if(t.scrollWidth>host.clientWidth+2){ const heads=[...t.querySelectorAll('tr th')].map(txt); t.querySelectorAll('tr').forEach(tr=>[...tr.children].forEach((td,i)=>{ if(td.tagName==='TD') td.dataset.h=heads[i]||''; })); t.classList.add('stack'); } }); }
-function stamp(){ const l=$('live'); if(!DOC){ l.className='live bad'; l.lastElementChild.textContent='no data'; return; }
-  if(DAY!==bizToday()){ l.className='live'; l.lastElementChild.textContent=({file:'from file',cache:'from this device',firebase:'from Firebase'}[SRC[DAY]]||'')+' · '+DAY; return; }
-  const age=Math.max(0,Math.round((Date.now()-T(DOC.updatedAt))/60000)); const pok=(pcPulse()||{}).ok;
-  if(shopShut()){ l.className='live'; l.lastElementChild.textContent='closed · last change '+T(DOC.updatedAt).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}); return; }
-  l.className='live'+(age>6&&!pok?' bad':''); l.lastElementChild.textContent=age>6&&pok?'live · quiet '+age+' min':(age>6?'stale · ':'live · ')+age+' min ago'; }
-/* the shop PC's own health note (watchdog.py, every 5 min) */
-let HEALTH=null;
-function healthPill(){ const el=$('pc'); if(!el) return; if(!HEALTH){ el.hidden=true; return; } el.hidden=false;
-  const age=Math.round((NOW-T(HEALTH.at))/60000), bad=age>12||!HEALTH.ok; el.className='live'+(bad?' bad':'');
-  if(shopShut()&&age>12){ el.className='live'; el.lastElementChild.textContent='shop PC off · closed'; el.title='last check-in '+HEALTH.at; return; }
-  const bads=Object.entries(HEALTH.tasks||{}).filter(([k,t])=>!t.ok).map(([k])=>k.replace('Hayat ','')).join(', ');
-  el.lastElementChild.textContent='shop PC '+(age>12?'silent '+age+' min':bad?'fixing: '+bads:'ok'); el.title=(HEALTH.host||'')+' · '+HEALTH.at+(HEALTH.disk?' · disk free '+HEALTH.disk+' GB':'')+((HEALTH.actions||[]).length?'\n'+HEALTH.actions.join('\n'):''); }
+function fitTables(){ if(window.innerWidth>640) return; $$('#main table').forEach(t=>{ t.classList.remove('stack'); if(t.classList.contains('nostack')) return; const host=t.closest('.scroll')||t.parentElement; if(t.scrollWidth>host.clientWidth+2) stackTable(t); }); }
+/* v577: labels by COLUMN, not by cell number. A header over two columns (Around › Areas: "Restaurants" over now and gap) used to
+   shift every label after it ("BUS STANDS −52" was the restaurants' gap), and a table inside a row (bank day detail) took the
+   outer table's labels ("OPENING +₹655"). Only this table's own rows (t.rows) are labelled; an inner table is its own table.
+   A cell under a two-column header gets the header once, its neighbour a blank label line so the numbers stay level. */
+/* v577 phones: a table no longer scrolls inside a 420 px box (rows hid there: a ₹8,600 salary, the December loss). A list over 40 rows
+   shows its first 25 and "Show all N ›" (totals stay); opened lists stay open while the app is open. Find on page shows every row. */
+const SCUT={};
+function scrollCut(){ if(window.innerWidth>700||FIND.open) return; const pg=(window.__OWNUX&&__OWNUX.page())||'';
+  $$('#main .scroll').forEach(sc=>{ const t=sc.querySelector(':scope>table'); if(!t||!t.tBodies.length) return;
+    const c=sc.closest('[data-ck]')||sc.closest('.card')||$('main'), key=pg+'|'+((c.dataset&&c.dataset.ck)||'')+'|'+[...c.querySelectorAll('.scroll')].indexOf(sc);
+    const tot=r=>/(^|\s)(tot|artot|total|sum)(\s|$)/.test(r.className)||/^\s*(total|all )/i.test(r.cells[0]?r.cells[0].textContent:'');
+    const R=[...t.tBodies].flatMap(b=>[...b.rows]).filter(r=>r.querySelector(':scope>td')), main=R.filter(r=>!tot(r)&&!r.classList.contains('bkdet'));
+    if(main.length<=40||SCUT[key]) return; const cut=main[24]; let on=false;
+    R.forEach(r=>{ if(r===cut) on=true; if(on&&!tot(r)) r.classList.add('xcut'); });
+    const b=document.createElement('button'); b.type='button'; b.className='scall'; b.textContent='Show all '+main.length+' ›';
+    b.onclick=()=>{ SCUT[key]=1; t.querySelectorAll('tr.xcut').forEach(r=>r.classList.remove('xcut')); b.remove(); };
+    sc.after(b); }); }
+function scrollUncut(){ document.querySelectorAll('#main tr.xcut').forEach(r=>r.classList.remove('xcut')); document.querySelectorAll('#main .scall').forEach(b=>b.remove()); }
+function stackTable(t){ const rows=[...t.rows]; let heads=[];
+  for(const tr of rows){ const cells=[...tr.cells]; if(!cells.length) continue; if(cells.some(c=>c.tagName==='TD')) break;
+    tr.classList.add('sthd'); heads=[]; let col=0; cells.forEach(c=>{ const n=Math.max(1,c.colSpan||1), tx=txt(c); for(let k=0;k<n;k++) heads[col+k]=k?'\u00a0':tx; col+=n; }); }
+  rows.forEach(tr=>{ if(tr.classList.contains('sthd')) return; let col=0; [...tr.cells].forEach(c=>{ const n=Math.max(1,c.colSpan||1); if(c.tagName==='TD') c.dataset.h=n>1&&n>=heads.length?'':(heads[col]||''); col+=n; }); });
+  t.classList.add('stack'); }
+/* v577 ONE plain status line in the top bar (Majid: plain words; no red dot when nothing is wrong, no "from Firebase", no ISO dates).
+   grey, no dot = nothing to do (a past day, before the first bill, shop closed) · green dot = live and fine · red dot = look at it.
+   It replaces the two pills (#live day-log age + #pc shop-PC health); #pc stays in the page, hidden, for old code that writes to it. */
+function firstUsual(day){ const wd=rpWd(day), w4=Object.keys(INDEX).filter(d=>d<day&&rpWd(d)===wd&&OHS[d]&&OHS[d].h).sort().slice(-4), f=w4.map(d=>OHS[d].h.findIndex(v=>v>0)).filter(i=>i>=0).sort((a,b)=>a-b);
+  return f.length?f[Math.floor(f.length/2)]:null; }
+function h12(i){ const h=(i+BH0)%24; return (h%12||12)+(h<12?' am':' pm'); }
+function liveLine(){ const l=$('live'); if(!l) return; const t=l.lastElementChild, P=pcPulse(), hm=d=>d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+  let k='calm', s='', tip=HEALTH&&HEALTH.at?'shop PC last check-in '+hm(T(HEALTH.at))+(HEALTH.disk?' · disk free '+HEALTH.disk+' GB':''):'';
+  const bads=HEALTH?Object.entries(HEALTH.tasks||{}).filter(([x,v])=>!v.ok).map(([x])=>x.replace('Hayat ','')):[];
+  if(bads.length) tip+=(tip?' · ':'')+'not running: '+bads.join(', ');
+  if(MODE==='period'){ s=PER.from?(PER.label&&!/→/.test(PER.label)?PER.label+' · ':'')+spanName(PER.from,PER.to)+(PER.doc&&PER.doc.partial?' · so far':''):'Loading…'; }
+  else if(LIVE_ERR&&DAY===bizToday()){ k='bad'; s='Can’t reach the sales data · check the internet'; tip=LIVE_ERR; }
+  else if(DAY!==bizToday()){ const x=new Date(DAY+'T12:00:00'); s=rpWd(DAY)+' '+x.getDate()+' '+MON3[x.getMonth()]+(DOC?' · final':DOCWAIT?' · loading…':' · no day log'); }
+  else if(!DOC){ const f=firstUsual(DAY), v=nowMinOf(), late=f!=null&&v>(f+1)*60+60;
+    if(DOCWAIT) s='Loading today…';
+    else if(shopShut()) s=P&&P.ok?'Shop closed':'Shop closed · PC asleep';
+    else if(late&&!(P&&P.ok)){ k='bad'; s='No bills yet · shop PC '+(P?'silent':'not heard from'); }
+    else s='Waiting for first bill'+(f!=null?' (usually '+h12(f)+')':''); }
+  else { const age=Math.max(0,Math.round((Date.now()-T(DOC.updatedAt))/60000)), last=hm(T(DOC.updatedAt));
+    if(shopShut()) s=P&&P.age>12?'Shop closed · PC asleep':'Shop closed · last change '+last;
+    else if(age<=6){ k='ok'; s='Live · updated '+(age<=1?'just now':age+' min ago'); }
+    else if(P&&P.ok){ k='ok'; s='Live · quiet, no change for '+age+' min'; }
+    else if(P&&P.age>12){ k='bad'; s='Shop PC silent for '+(P.age<90?P.age+' min':Math.round(P.age/60)+' h'); }
+    else if(P&&!P.dl){ k='bad'; s='Bills not coming from the shop PC ('+age+' min)'; }
+    else if(age>15){ k='bad'; s='No change for '+age+' min · check the shop PC'; }
+    else { k='ok'; s='Live · updated '+age+' min ago'; } }
+  l.className='live '+k; t.textContent=s; l.title=tip; }
+function stamp(){ liveLine(); }
+function healthPill(){ liveLine(); }
 
 /* the calendar: three months of squares, darker = bigger day */
 function setDay(d){ if(!d||d===DAY) return; rpStop(); SIM.pick=[]; SIM.touched=false; SIM.hour=null; SIM.open=null; RP.days=[]; RP.auto=true; RP.docs={}; RP.cur={}; DAY=d; TCUT=null; CMP=null; WEEK=null; watchDay(); }
@@ -9628,13 +9804,14 @@ function calendar(){
     for(let d=1;d<=n;d++){ const k=ymd(new Date(y,mo,d,12)); const x=INDEX[k]; const v=x?x.rev||0:0; const w=Math.round(100*v/max);
       cells+=`<div class="d${v?' has':' none'}${w>55?' hot':''}${k===DAY?' cur':''}" style="--w:${Math.max(12,w)}" data-t="${k} ${v?rs(v)+' · '+(x.bills||0)+' bills':'no data'}" ${v?`data-pick="${k}"`:''}>${d}</div>`; }
     const tot=perSales(ymd(m).slice(0,8)+'01',ymd(new Date(y,mo+1,0,12))).all;   /* v577: the one period total (same as the morning screen and the Month page) */
-    return `<div class="cm"><h4>${m.toLocaleString('en',{month:'long',year:'numeric'})} <span style="float:right;margin-left:10px">${rs(tot)}</span></h4><div class="g">${['M','T','W','T','F','S','S'].map(x=>'<span>'+x+'</span>').join('')}${cells}</div><div class="lg">darker = bigger day · click to open</div></div>`; }).join('');
+    return `<div class="cm"><h4>${m.toLocaleString('en',{month:'long',year:'numeric'})} <span style="float:right;margin-left:10px">${rs(tot)}</span></h4><div class="g">${['M','T','W','T','F','S','S'].map(x=>'<span>'+x+'</span>').join('')}${cells}</div><div class="lg">darker = bigger day · tap a day</div></div>`; }).join('');
   /* quick spans in the calendar itself: one tap on the date gives every choice */
   pop.insertAdjacentHTML('beforeend',`<div class="calq">${[['today','Today'],['week','This week'],['month','This month'],['lmonth','Last month'],['range','Range…']].map(x=>`<button type="button" class="chip" data-calr="${x[0]}">${x[1]}</button>`).join('')}<button type="button" class="chip" id="calX" title="close">✕</button></div>`);
   pop.hidden=false;
   { const dk=$('dock'), top=dk&&getComputedStyle(dk).display!=='none'?dk.getBoundingClientRect().top:innerHeight; pop.style.bottom=Math.max(8,innerHeight-top+8)+'px'; pop.style.maxHeight=Math.max(200,top-24)+'px'; }   /* measured now: a stale --dockh pushed it off-screen */
   $$('[data-pick]',pop).forEach(c=>c.onclick=()=>{ pop.hidden=true; MODE='day'; setDay(c.dataset.pick); render(); });
-  $$('[data-calr]',pop).forEach(c=>c.onclick=()=>{ pop.hidden=true; const t=document.querySelector('#dockRange [data-r="'+c.dataset.calr+'"]'); if(t) t.click(); });
+  $$('[data-calr]',pop).forEach(c=>c.onclick=()=>{ pop.hidden=true; goRange(c.dataset.calr); });
+  if(matchMedia('(max-width:700px)').matches) pop.scrollTop=pop.scrollHeight;   /* v577: this month + the quick chips sit at the bottom, by the thumb */
   const cx=$('calX'); if(cx) cx.onclick=()=>{ pop.hidden=true; };
 }
 let rzT=null; window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(DOC) render(); },250); });
@@ -9654,7 +9831,7 @@ async function days(){
   out.sort().reverse(); applyLarge();
   if(!out.includes(bizToday())) out.unshift(bizToday());
   DAYS=out;
-  if(err){ $('live').className='live bad'; $('live').lastElementChild.textContent='days: '+err; }
+  if(err){ LIVE_ERR='days: '+err; liveLine(); }
   dockWire();
 }
 

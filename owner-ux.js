@@ -254,7 +254,9 @@
   /* ---------- after every render of the board ---------- */
   function menu(){
     var dm = $('dockMore'); if(!dm || $('uxArrBtn')) return;
-    dm.insertAdjacentHTML('beforeend', '<button class="tab" type="button" id="uxArrBtn">✎ Arrange this page</button><button class="tab" type="button" id="uxRepBtn">📊 What I look at</button>');
+    var h = '<button class="tab" type="button" id="uxArrBtn">✎ Arrange this page</button><button class="tab" type="button" id="uxRepBtn">📊 What I look at</button>';
+    var at = dm.querySelector('[data-uxat]');   /* v577: inside More › Settings, before the version and Sign out */
+    if(at) at.insertAdjacentHTML('beforebegin', h); else dm.insertAdjacentHTML('beforeend', h);
     $('uxArrBtn').onclick = function(){ ARR = true; var s = $('dockSheet'); if(s) s.hidden = true; window.scrollTo(0, 0); O().render(); };
     $('uxRepBtn').onclick = function(){ var s = $('dockSheet'); if(s) s.hidden = true; report(); };
   }
