@@ -2573,3 +2573,4 @@ Majid, 17 Dec (the APK three of the six).
 - cash.html: top-right date inputs removed; Closing + Spends use the bottom bar (lifted above the fixed savebar on phones); ⚠ chips = saved closes of the last 14 days off by > ₹100.
 - kitchen.html: supervisor (order/verify/stock) + owner day pills removed → bottom bar above the supervisor tabs; setup tabs use HUI.tabs.
 - owner.html: Spends period chips moved off the top into the totals card (Period select). Date bar stays the dock's (same look). owner-sample.js: writes only wake listeners of that path (page no longer redraws itself).
+- v628: kitchen days are YYYYMMDD; kDayBar converts to/from the bar's YYYY-MM-DD. HUI.day ignores a bad day instead of throwing.

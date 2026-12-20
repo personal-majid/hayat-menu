@@ -41,7 +41,7 @@ body.hday-on{padding-bottom:calc(var(--hday-h,64px) + 12px)}
   window.HUI={
     add, nice,
     onDay(fn){ CB=fn; },
-    day(o){ S=o||{}; const e=el(), d=S.day, mx=S.max||'', mn=S.min||'', today=S.today||mx, lab=S.label||nice(d);
+    day(o){ S=o||{}; if(!/^\d{4}-\d\d-\d\d$/.test(S.day||'')){ console.warn('HUI.day wants YYYY-MM-DD',S.day); return; } const e=el(), d=S.day, mx=S.max||'', mn=S.min||'', today=S.today||mx, lab=S.label||nice(d);
       const marks=(S.marks||[]).slice(0,14);
       e.innerHTML=`<div class="hrow"><button class="hn" data-hgo="${add(d,-1)}" aria-label="Day before"${mn&&d<=mn?' disabled':''}>‹</button>`+
         `<label class="hp"><b>${esc(lab)}</b><small>${d===today?'today':''} ▾</small><input type="date" value="${d}"${mx?` max="${mx}"`:''}${mn?` min="${mn}"`:''} aria-label="Pick a date"></label>`+

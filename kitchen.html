@@ -878,9 +878,9 @@ function draw(){ const app=$('app'); const keep=document.activeElement&&document
 /* v627 one date bar for every Hayat page (hayat-ui.js): supervisor (order, verify, stock) and owner pick the day at the bottom,
    ‹ date ›, Today, any past date; it sits just above the supervisor's own bottom tabs */
 function kDayBar(){ if(!window.HUI) return; const on=(VIEW.v==='sup'&&!['vend','items','team'].includes(SUPTAB))||VIEW.v==='own'; if(!on||SH||WS){ HUI.hide(); return; }
-  const d=SUPDAY||bizDay();
-  HUI.onDay(x=>{ if(x>bizDay()) return; SUPDAY=x; DB.orders(SUPDAY,o=>{ ORD=o; if(VIEW.v==='sup') draw(); }); draw(); });
-  HUI.day({day:d,max:bizDay(),today:bizDay(),label:VIEW.v==='sup'&&SUPTAB==='list'?(d===bizDay()?'Tonight':dayTalk(d))+' → '+dayName(dayAdd(d,1)):dayTalk(d)});
+  const d=SUPDAY||bizDay(), iso=k=>k.slice(0,4)+'-'+k.slice(4,6)+'-'+k.slice(6,8);   /* kitchen days are YYYYMMDD, the bar's are YYYY-MM-DD */
+  HUI.onDay(x=>{ x=String(x).replace(/-/g,''); if(x>bizDay()) return; SUPDAY=x; DB.orders(SUPDAY,o=>{ ORD=o; if(VIEW.v==='sup') draw(); }); draw(); });
+  HUI.day({day:iso(d),max:iso(bizDay()),today:iso(bizDay()),label:VIEW.v==='sup'&&SUPTAB==='list'?(d===bizDay()?'Tonight':dayTalk(d))+' → '+dayName(dayAdd(d,1)):dayTalk(d)});
   const bn=document.querySelector('#app .bnav'); HUI.lift(bn?bn.offsetHeight:0); }
 function demoTag(){ return DEMO?' <span class="demo">DEMO</span>':''; }
 function topBar(title,sub,right){ return `<div class="top"><div class="tt"><small>${sub}</small><h1>${title}</h1></div>${right||''}</div>`; }
