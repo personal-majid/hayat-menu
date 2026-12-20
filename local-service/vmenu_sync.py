@@ -166,6 +166,30 @@ class Source:
             # belt and braces: this session can only read, even if the login could write
             c.execute("SET SESSION TRANSACTION READ ONLY")
         self._tables = None
+        self._ctables = None
+        # VMENU is a native desktop app: the Store / purchase entry grid is parked in a
+        # separate CLIENT schema (e.g. zamanmandhi_client) with sync='N' and only syncs to
+        # the server schema on the once-a-day Save. Find that schema so drafts can be read live.
+        self.client_db = (v.get("client_database") or "").strip() or self._detect_client_db()
+
+    def _detect_client_db(self):
+        try:
+            server = (self.cfg["vmenu"].get("database") or "").lower()
+            prefix = server.split("_", 1)[0] if "_" in server else server
+            rows = self.q(
+                "SELECT DISTINCT table_schema AS s FROM information_schema.tables "
+                "WHERE table_name = 'temp_purchase' AND table_schema NOT IN "
+                "('information_schema','mysql','performance_schema','sys','test')")
+            cands = [r["s"] for r in rows if (r["s"] or "").lower() != server]
+            if not cands:
+                return None
+            for c in cands:                      # prefer the sibling client schema
+                cl = (c or "").lower()
+                if cl.endswith("_client") or (prefix and cl.startswith(prefix + "_")):
+                    return c
+            return cands[0]
+        except Exception:
+            return None
 
     def q(self, sql, args=None):
         with self.conn.cursor() as c:
@@ -180,6 +204,20 @@ class Source:
 
     def has(self, t):
         return bool(t) and t.lower() in self.tables()
+
+    def client_tables(self):
+        if not self.client_db:
+            return set()
+        if self._ctables is None:
+            try:
+                rows = self.q("SELECT table_name AS t FROM information_schema.tables WHERE table_schema = %s", (self.client_db,))
+                self._ctables = {(r["t"] or "").lower() for r in rows}
+            except Exception:
+                self._ctables = set()
+        return self._ctables
+
+    def chas(self, t):
+        return bool(t) and bool(self.client_db) and t.lower() in self.client_tables()
 
     def columns(self, t):
         return [r["Field"] for r in self.q(f"SHOW COLUMNS FROM `{t}`")]

@@ -592,6 +592,38 @@ def read_drafts(src, m: Masters) -> dict:
             it = m.pitem(l.get("itemid"), l.get("type"))
             lines.setdefault(str(l.get("purid") or 0), []).append({"id": l.get("itemid"), "n": it["n"], "unit": m.units.get(str(l.get("baseunitid"))) or it["unit"],
                                                                    "q": n(l.get("quantity")), "cost": n(l.get("unitcoast")), "total": n(l.get("ptotal")), "foc": n(l.get("foc"))})
+    # v512 (Majid, 20 Dec: "vmenu is not a browser based app" - it is a native desktop app). The Store / purchase
+    # grid is parked in a SEPARATE client schema (e.g. zamanmandhi_client) table temp_purchase with sync='N', and
+    # only syncs to the server schema on the once-a-day Save. The server copy stays empty, so every draft read above
+    # found nothing and "being entered now" was always 0. Read the client scratch tables live too.
+    if getattr(src, "client_db", None):
+        for t in ("temp_purchase", "temp_purchase_data_child", "temp_kitchen_purchase", "temp_store"):
+            if not src.chas(t):
+                continue
+            tag = "client." + t
+            try:
+                rows = q(f"SELECT * FROM `{src.client_db}`.`{t}` LIMIT 500")
+                DRAFT_DIAG[tag] = {"rows": len(rows), "cols": sorted(rows[0].keys()) if rows else []}
+            except Exception as e:
+                DRAFT_DIAG[tag] = {"err": str(e)[:120]}
+                continue
+            for l in rows:
+                if t == "temp_purchase":
+                    k = "c:" + str(l.get("purchaseid") or l.get("doneid") or l.get("userid") or 0)
+                    lines.setdefault(k, []).append({"id": l.get("itemid"), "n": (l.get("itemname") or m.pitem(l.get("itemid"))["n"]),
+                                                    "unit": m.units.get(str(l.get("baseunitid"))), "q": n(l.get("qty")), "cost": n(l.get("unitprice")),
+                                                    "total": round(n(l.get("qty")) * n(l.get("unitprice")), 2), "foc": n(l.get("foc")), "by": m.who(l.get("userid")), "src": tag})
+                else:
+                    iid = pick(l, "itemid", "item_id", "itemcode", "productid", "stockid", "barcode")
+                    qty = n(pick(l, "qty", "quantity", "qnty", "count"))
+                    rate = n(pick(l, "unitprice", "unitcoast", "unitcost", "purchaserate", "purchase_rate", "prate", "rate", "price", "cost"))
+                    tot = n(pick(l, "ptotal", "total", "amount", "netamount", "net_amount", "totalamount", "total_amount"))
+                    name = pick(l, "itemname", "item_name", "name", "itemdesc", "description")
+                    it = m.pitem(iid, l.get("type")) if iid is not None else {"n": name or "?", "unit": None}
+                    k = f"{tag}:{pick(l, 'purchaseid', 'purid', 'pur_id', 'parentid', 'parent_id', 'doneid', 'userid', 'emp_id', 'empid') or 0}"
+                    lines.setdefault(k, []).append({"id": iid, "n": str(name or it.get("n") or "?"), "unit": m.units.get(str(pick(l, "baseunitid", "unitid", "unit_id"))) or it.get("unit"),
+                                                    "q": qty, "cost": rate, "total": tot or round(qty * rate, 2), "foc": n(l.get("foc")),
+                                                    "by": m.who(pick(l, "userid", "emp_id", "empid", "doneby")), "src": tag})
     # the real one: lines are written to svr_inv_purchase_item_details as they are
     # typed; the head row in svr_inv_purchase_item_parent only appears on Save
     if src.has("svr_inv_purchase_item_details") and src.has("svr_inv_purchase_item_parent"):
