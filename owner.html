@@ -1002,6 +1002,9 @@ details.moreg>.grid,details.moreg>.kpis{padding:10px 10px 12px}
 /* v577 SHELL (Majid, 20 Dec: "bring most of the top menu to the bottom and slightly simplify the UI … date changes, filters and
    top-page changes as a one-hand thing on the phone"). Phone (≤ 700 px): the top keeps ONE slim status line; the page's sub-tabs,
    the date with Day | Week | Month and the five tabs (Live · Sales · Money · Dishes · More) sit at the thumb. Laptop keeps a top bar. */
+/* green TEXT on cream: #1BAF7A / #2A7 read at ~2.5:1. --up was never defined (cards fell back to #2a7); both now follow --k-up
+   (#1E7A3C light, #4CC777 dark) */
+:root{--up:var(--k-up,#1e7a3c)}
 /* status line: grey = nothing to do (no dot) · green dot = live · red dot = look at it */
 .live.calm{color:var(--muted)} .live.calm i{display:none} .live.ok i{background:var(--good)} .live.bad{color:var(--bad)} .live.bad i{background:var(--bad)}
 #pc,.top .vertag{display:none!important}   /* the version shows once, in More › Settings (#verTag stays for the smoke test) */
