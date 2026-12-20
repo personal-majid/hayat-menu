@@ -2498,3 +2498,8 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v602 — Kitchen app as a plain link (not embedded)
 - Majid, 20 Dec: "I just need the kitchen app link in the app". The v601 embedded page is out of More › Pages; More › Other apps ↗ starts with "🍳 Kitchen app" → kitchen.html#/o in a new tab. kitchenEmbed/kitVis stay in the code but nothing opens them.
+
+## links.html + links.json — every public Hayat link on one page (for the WhatsApp Business profile)
+- Majid, 20 Dec: "everything we register like TripAdvisor, Bing, Apple, Justdial, Insta, Facebook or YouTube — we need to place those links in our WhatsApp description". WhatsApp Business allows a 512-letter description and 2 website links, so: Website 1 = the menu site, Website 2 = links.html, and the description ends with the links.html address.
+- links.html: poster colours (cream, Hayat green, orange band), logo, hours, one big button per link from links.json (empty url = hidden; order = page order; first = green). Taps counted like go.html: golinks/{YYYY-MM} d.{business day}.links_{id} (count only).
+- Known today: WhatsApp, call, menu, Google Maps + review (place id ChIJ6e-dHwDLpzsRJqS5O3bgSV8), Instagram @hayat_fish_n_mandi, Facebook profile.php?id=61597744053150. Waiting for Majid: YouTube, Tripadvisor, Justdial, Bing Maps, Apple Maps, Zomato, Swiggy, Restaurant Guru public page (admin id 122331436). A web search found no public listing for Hayat on Justdial/Tripadvisor (20 Dec).

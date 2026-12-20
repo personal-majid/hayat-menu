@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hayat Fish and Mandi · all our links</title>
+<meta name="description" content="Hayat Fish and Mandi, the mandhi spot on NH 966, Makkaraparamba: WhatsApp, call, menu, Google Maps, reviews, Instagram, Facebook and more.">
+<meta property="og:title" content="Hayat Fish and Mandi · all our links"><meta property="og:image" content="assets/og.png">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+:root{--bg:#f7f0e2;--card:#fffaf1;--ink:#3b2416;--mut:#7a6555;--g:#4f9a2f;--o:#e57a2a;--line:#ead9c2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:480px;margin:0 auto;padding:28px 16px 40px;text-align:center}
+.logo{width:96px;height:96px;border-radius:24px;box-shadow:0 6px 18px #0002}
+h1{margin:12px 0 2px;font-size:24px}p.sub{margin:0 0 4px;color:var(--mut)}
+.hrs{display:inline-block;margin:6px 0 18px;font-size:14px;font-weight:700;color:var(--g)}
+a.l{display:flex;align-items:center;gap:12px;text-align:left;text-decoration:none;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;min-height:58px;box-shadow:0 2px 0 var(--line)}
+a.l:active{transform:translateY(1px)}a.l .i{font-size:24px;width:32px;text-align:center}a.l b{display:block;font-size:16px}a.l small{color:var(--mut)}
+a.l.top{background:var(--g);color:#fff;border-color:var(--g)}a.l.top small{color:#e9f6e1}
+footer{margin-top:22px;font-size:13px;color:var(--mut)}
+.wave{height:14px;background:var(--o);border-radius:10px 10px 0 0;margin-top:26px;opacity:.9}
+</style></head><body><main>
+<img class="logo" src="assets/logo.png" alt="Hayat Fish and Mandi">
+<h1>Hayat Fish &amp; Mandi</h1>
+<p class="sub">The mandhi spot on NH 966, Makkaraparamba</p>
+<span class="hrs">Open every day · 11:30 am – 12:30 am</span>
+<div id="L"></div>
+<div class="wave"></div>
+<footer>Kuzhimandhi · king fish mandi · alfaham · Mangalapuram fish fry · Chinese · juices<br>Birthdays, parties and large orders: 8296 786 116</footer>
+</main>
+<script>
+/* links.html (v603): every public Hayat link on one page, for the WhatsApp Business profile, Instagram bio and QR cards.
+   The list is links.json (empty url = hidden). Each tap is counted like go.html: golinks/{YYYY-MM} d.{business day}.links_{id}
+   (only the count, nothing about the person). */
+(function(){
+  var FALL=[['wa','WhatsApp us','orders, parties, large orders','https://wa.me/918296786116','💬'],['call','Call 8296 786 116','11:30 am – 12:30 am, every day','tel:+918296786116','📞'],['menu','Menu','every dish with photos','./','🍽']];
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function draw(L){ document.getElementById('L').innerHTML=L.filter(function(x){return x.url;}).map(function(x,i){ var ext=/^https?:/.test(x.url);
+    return '<a class="l'+(i===0?' top':'')+'" href="'+esc(x.url)+'" data-id="'+esc(x.id)+'"'+(ext?' target="_blank" rel="noopener"':'')+'><span class="i">'+esc(x.icon||'🔗')+'</span><span><b>'+esc(x.label)+'</b>'+(x.sub?'<small>'+esc(x.sub)+'</small>':'')+'</span></a>'; }).join(''); }
+  draw(FALL.map(function(a){return{id:a[0],label:a[1],sub:a[2],url:a[3],icon:a[4]};}));
+  fetch('links.json',{cache:'no-cache'}).then(function(r){return r.json();}).then(function(j){ if(j&&j.links) draw(j.links); }).catch(function(){});
+  document.addEventListener('click',function(e){ var a=e.target.closest&&e.target.closest('a.l'); if(!a) return; try{
+    var id=(a.getAttribute('data-id')||'x').replace(/[^a-z0-9]/gi,'').slice(0,12), t=new Date(Date.now()+5.5*3600e3-5*3600e3), day=t.toISOString().slice(0,10), mo=day.slice(0,7);
+    var key='AIzaSyA48aGGeEvg9lyVzeTX5fPIA21SrMZQPn8', P='projects/h-menu/databases/(default)/documents';
+    var body={writes:[{transform:{document:P+'/golinks/'+mo,fieldTransforms:[{fieldPath:'d.`'+day+'`.links_'+id,increment:{integerValue:'1'}}]}}]};
+    fetch('https://firestore.googleapis.com/v1/'+P+':commit?key='+key,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  }catch(x){} });
+})();
+</script></body></html>
