@@ -44,6 +44,7 @@ select,button.tb{font:inherit;padding:6px 10px;border:1px solid var(--line);bord
 .kpi em.rows{display:grid;gap:1px} .kpi em.rows span{display:flex;justify-content:space-between} .kpi em.rows b{font-size:12px;font-weight:600;display:inline;margin:0}
 .kpi b{display:block;font-size:27px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .kpi em{font-style:normal;font-size:12px;color:var(--muted)}
+.bpc .ln{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:14px;border-top:1px dashed var(--line)} .bpc .ok{color:var(--good)} .bpc .dn{color:var(--bad)} .bpc .warn{color:var(--s8,#c80)}
 .kpi em.up{color:var(--good)} .kpi em.dn{color:var(--bad)}
 .grid{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:900px){.grid{grid-template-columns:1fr 1fr}} @media (min-width:1300px){.grid{grid-template-columns:1fr 1fr 1fr}}
@@ -1151,7 +1152,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v607';
+const BOARD='v608';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5960,6 +5961,36 @@ function payMatch(){
     bills.forEach((b,i)=>{ if(used.has(i)||Math.abs(b.amt-amt)>1) return; const d=Math.abs(b.at-p.at); if(d<bd){ bd=d; bi=i; } });
     if(bi!=null) used.add(bi); return {p,bill:bi!=null?bills[bi].r:null,dt:bi!=null?bd:0}; });
 }
+/* Majid, 20 Dec: "pending credit card payments for today… did we receive all the GPay and bank payments".
+   The other way round from payCard: every settled bill paid by card / GPay (VMENU card part) looks for a money-IN payment
+   (bank SMS or GPay notification, phones Worker /owner/pay) of the same ₹ (±1) within 15 min, each payment once.
+   Not found = card machine swipe (the bank pays those in one lump later, no per-bill text) or not received. Credit bills = not paid yet. Reads only. */
+function billPayCalc(){ const L=recs(); let cash=0,card=0,credit=0,open=0,openN=0; const cb=[];
+  L.forEach(r=>{ const v=sum(r); if(r.status!=='settled'){ if(r.status!=='void'&&r.status!=='cancelled'&&v>0){ open+=v; openN++; } return; }
+    let c=+r.cash||0,k=+r.card||0,cr=+r.credit||0; if(!c&&!k&&!cr){ if(r.payMode==='card') k=v; else if(r.payMode==='credit') cr=v; else c=v; }
+    cash+=c; card+=k; credit+=cr; if(k>0) cb.push({r,amt:Math.round(k),at:r.settledAt?T(r.settledAt).getTime():0});
+  });
+  const crB=L.filter(r=>r.status==='settled'&&((+r.credit||0)>0||(!r.cash&&!r.card&&!r.credit&&r.payMode==='credit')));
+  const P=(SHP.pay||[]).filter(p=>p.dir!=='out'), used=new Set();
+  cb.sort((a,b)=>a.at-b.at).forEach(b=>{ let bi=-1,bd=15*60e3+1; P.forEach((p,i)=>{ if(used.has(i)||Math.abs(Math.round(p.amt)-b.amt)>1) return; const d=Math.abs(p.at-b.at); if(d<bd){ bd=d; bi=i; } }); if(bi>=0){ used.add(bi); b.p=P[bi]; } });
+  const got=cb.filter(b=>b.p), miss=cb.filter(b=>!b.p), extra=P.filter((p,i)=>!used.has(i));
+  return {cash,card,credit,open,openN,cb,got,miss,extra,crB,feed:!!(localStorage.getItem('hayat-phones-own')&&SHP.pay)}; }
+function billPayCard(){ if(DAY!==bizToday()||!DOC) return ''; const B=billPayCalc(), sm=a=>a.reduce((n,x)=>n+(x.amt!=null?x.amt:Math.round(x.p?x.p.amt:0)),0);
+  const gotT=sm(B.got), missT=sm(B.miss), exT=Math.round(B.extra.reduce((n,p)=>n+(+p.amt||0),0));
+  const row=(b,txt,cls)=>`<div class="row"><div class="t">${hm(b.r.settledAt)}</div><div class="m"><b>${rs(b.amt)}</b>${b.r.kot?' · #'+esc(b.r.kot):''}${b.r.table?' · '+esc(b.r.table):''}${b.r.waiter?' · '+esc(b.r.waiter):''}</div><div class="r"><span class="${cls}">${txt}</span></div></div>`;
+  return `<div class="card bpc" data-ck="billPayCard"><h2>💳 Card / GPay bills · money received <span class="n">today</span></h2>
+   <div class="ln"><span>💵 Cash bills</span><b>${rs(B.cash)}</b></div>
+   <div class="ln"><span>💳 Card / GPay bills (${B.cb.length})</span><b>${rs(B.card)}</b></div>
+   <div class="ln"><span>🧾 Credit bills, not paid yet (${B.crB.length})</span><b class="${B.credit?'warn':''}">${rs(B.credit)}</b></div>
+   ${B.openN?`<div class="ln"><span>⏳ Bills still open (${B.openN})</span><b>${rs(B.open)}</b></div>`:''}
+   ${B.feed?`<div class="ln"><span>✓ Card / GPay bills with money received (${B.got.length})</span><b class="ok">${rs(gotT)}</b></div>
+   <div class="ln"><span>⚠ Card / GPay bills with no money received yet (${B.miss.length})</span><b class="${B.miss.length?'dn':'ok'}">${rs(missT)}</b></div>
+   ${B.extra.length?`<div class="ln"><span>Money received with no card / GPay bill (${B.extra.length})</span><b>${rs(exT)}</b></div>`:''}
+   <p class="sub">Received = a bank SMS or GPay notification on the cashier phone of the same ₹ within 15 min of the bill. Card machine swipes send no text per bill (the bank pays them in one lump later), so a swiped bill shows here as not received.</p>
+   ${B.miss.slice().reverse().slice(0,12).map(b=>row(b,'no money received','dn')).join('')}${B.miss.length>12?`<p class="sub">+ ${B.miss.length-12} more</p>`:''}`
+   :`<p class="sub">This browser has no bank feed yet: open <a href="phones.html">📞 Phones</a> and sign in once, then each card / GPay bill is checked against the money received. Until then, tick these against your bank app.</p>
+   ${B.cb.slice().reverse().slice(0,12).map(b=>row(b,'card / GPay','')).join('')}`}
+   ${B.crB.length?`<h3 style="margin:10px 0 4px;font-size:14px">Credit bills, not paid yet</h3>${B.crB.map(r=>row({r,amt:Math.round((+r.credit||0)||sum(r))},'credit','warn')).join('')}`:''}</div>`; }
 function payCard(){
   const tok=localStorage.getItem('hayat-phones-own'); if(!tok||DAY!==bizToday()||!SHP.pay||!SHP.pay.length) return '';
   const M=payMatch(), tot=M.reduce((n,x)=>n+x.p.amt,0), ok=M.filter(x=>x.bill).length;
@@ -8873,8 +8904,8 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   else m.innerHTML=((TAB==='floor'||TAB==='sales')?kpis():'')+pgHead()+subNav()+
     (TAB==='sales'&&CLASSIC?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(pushCard,'pushCard')()}${SAFE(likeCard,'likeCard')()}${SAFE(dayMatrix,'dayMatrix')()}${billsCard()}</div>${moreG('sales','More breakdowns','by section · type · payment · pace · bill times · waiters · upselling · tables · discounts',breakdown()+pace()+closures()+waiters()+upsell()+tables()+discounts())}${layoutFoot()}`:
      TAB==='sales'?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(noticeCard,'noticeCard')()}${SAFE(bigBillsCard,'bigBills')()}${SAFE(trendNow,'trendNow')(1)}${SAFE(cashNowCard,'cashNowCard')()}${SAFE(gapsCard,'gapsCard')(1)}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${salesMore()}${layoutFoot()}`:
-     TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
-     TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
+     TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${SAFE(billPayCard,'billPayCard')()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
+     TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${SAFE(billPayCard,'billPayCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='voids'?`<div class="grid">${SAFE(cxCard,'cxCard')()}${SAFE(rdCard,'rdCard')()}${SAFE(riskCard,'riskCard')()}</div>`:
      TAB==='kitchen'?kitchenEmbed():
      TAB==='bills'?`<div class="grid">${bills()}</div>`:

@@ -2525,3 +2525,6 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v607 (20 Dec, Majid): Phones page hourly chart marks now
 - phones.html Calls coming in: on today the current hour's bar has a green outline and the label 'now'; later hours are faded with a dashed base. Past days unchanged.
+
+## v608 (20 Dec, Majid): card / GPay bills vs money received
+- owner.html billPayCalc/billPayCard on Live (floor tab, after payCard), today only, read-only: cash / card-GPay / credit (not paid) / still-open bill totals; each settled bill's card part looks for a money-IN payment (SHP.pay from /owner/pay: bank SMS + GPay notes) of the same ₹ (±1) within 15 min, each payment once. Lists bills with no money received (card machine swipes have no per-bill text) and credit bills; payments with no bill counted. Without the phones token on the browser: mode totals + card bill list to tick against the bank app.
