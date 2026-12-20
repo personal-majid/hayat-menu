@@ -1134,7 +1134,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v586';
+const BOARD='v587';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -9590,11 +9590,12 @@ function fvCalc(L){ const td=bizToday(), D=L.filter(d=>d<td&&(mnSales(d)>0||spen
   const W={}; let sales=0, spent=0, sal=0, fix=0, nl=0;
   D.forEach(d=>{ const s=mnSales(d), e=spentOf(d), ls=spDayLines(d); sales+=s; spent+=e; let f=0, sa=0; if(ls){ nl++; ls.forEach(l=>{ if(l.c==='Salary & staff') sa+=l.amount; if(FV_FIX.has(l.c)) f+=l.amount; }); } f=Math.min(f,e); sal+=sa; fix+=f;
     const dt=new Date(d+'T12:00:00'), mon=new Date(dt); mon.setDate(dt.getDate()-((dt.getDay()+6)%7)); const wk=ymd(mon), w=W[wk]=W[wk]||{k:wk,s:0,sal:0,fx:0,v:0,n:0}; w.s+=s; w.sal+=sa; w.fx+=f; w.v+=e-f; w.n++; });
-  const nd=D.length, vr=spent-fix, fixDay=nd?fix/nd+ohDay:0, vPct=sales?vr/sales:0, be=vPct<1?fixDay/(1-vPct):0, avgS=nd?sales/nd:0, out=ohDay*nd;
-  return {D,nd,st,oh,ohDay,sales,spent,sal,fix,vr,fixDay,vPct,be,avgS,out,left:sales-spent-out,above:D.filter(d=>mnSales(d)>=be).length,W,linesOk:nl>=nd,from:D[0],to:D[nd-1]}; }
+  const nd=D.length, vr=spent-fix, fixDay=nd?fix/nd+ohDay:0, vPct=sales?vr/sales:0, be0=vPct<1?fixDay/(1-vPct):0, avgS=nd?sales/nd:0, out=ohDay*nd;
+  const B=(()=>{ try{ return beDay(); }catch(e){ return null; } })(), be=B&&B.be>0?B.be:be0;   /* v587: ONE break-even = beDay() (Dishes / Price & trend); this page's own split is only the fallback */
+  return {D,nd,st,oh,ohDay,sales,spent,sal,fix,vr,fixDay,vPct,be,be0,B,avgS,out,left:sales-spent-out,above:D.filter(d=>mnSales(d)>=be).length,W,linesOk:nl>=nd,from:D[0],to:D[nd-1]}; }
 function spTop(){ const P=spPer(), F=fvCalc(P.L), mo=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{month:'short'});
   const span=!F.nd?'':F.from.slice(0,7)===F.to.slice(0,7)?(P.k==='m0'&&F.from.slice(8)==='01'?`${mo(F.to)} so far (1–${+F.to.slice(8)} ${mo(F.to)})`:`${+F.from.slice(8)}–${+F.to.slice(8)} ${mo(F.to)}`):`${+F.from.slice(8)} ${mo(F.from)} – ${+F.to.slice(8)} ${mo(F.to)}`;
-  const line=F.nd?`<b>${span}:</b> sales ${rs(F.sales)} − spends ${rs(F.spent)}${F.oh?` − outside costs ${rs(F.out)}`:''} = <b class="${F.left<0?'dn':'up'}">${F.left<0?'−':'+'}${rs(Math.abs(F.left))}</b>.${F.nd>=7&&F.be>0?` Break-even <b>${rs(F.be)} a day</b>; we average <b>${rs(F.avgS)}</b>.`:''}<small>${F.nd} finished day${F.nd===1?'':'s'} · sales = customer bills (staff food out) · spends = what VMENU, the cashier page or the paper book says, the biggest${F.oh?` · outside costs = ${rs(F.oh)} a month paid outside the app`:''}${F.st.need?' · loading '+F.st.need+' days…':''}</small>`:'No finished day in this period yet.';
+  const line=F.nd?`<b>${span}:</b> sales ${rs(F.sales)} − spends ${rs(F.spent)}${F.oh?` − outside costs ${rs(F.out)}`:''} = <b class="${F.left<0?'dn':'up'}">${F.left<0?'−':'+'}${rs(Math.abs(F.left))}</b>.${F.nd>=7&&F.be>0?` Break-even <b>${rs(F.be)} a day</b>; we average <b>${rs(F.avgS)}</b>.`:''}${F.B?`<small>${beLine(F.B)}</small>`:''}<small>${F.nd} finished day${F.nd===1?'':'s'} · sales = customer bills (staff food out) · spends = what VMENU, the cashier page or the paper book says, the biggest${F.oh?` · outside costs = ${rs(F.oh)} a month paid outside the app`:''}${F.st.need?' · loading '+F.st.need+' days…':''}</small>`:'No finished day in this period yet.';
   return `<div class="sptop">${spPerChips()}<div class="splain">${line}</div></div>`; }
 function fvCard(){ const P=spPer(), F=fvCalc(P.L); if(F.nd<7) return F.nd?`<div class="card wide"><h2>💼 Salaries · fixed vs variable costs</h2><p class="note">Only ${F.nd} finished day${F.nd===1?'':'s'} in ${esc(P.label.toLowerCase())} — pick a longer period at the top for the break-even.</p></div>`:'';
   const {nd,fixDay,vPct,be,avgS,sales,vr,sal,oh,ohDay}=F;
