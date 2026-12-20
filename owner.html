@@ -842,6 +842,7 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .bhctl{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.bhctl .chips{margin:0}.bhm span{white-space:nowrap}.bhgap{font-size:12px;color:var(--muted);text-align:center;padding:4px 0;border-top:1px dashed var(--line2)}
 @media (max-width:640px){.bhctl .bhcr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.bhctl .bhcr::-webkit-scrollbar{display:none}.bhctl .bhcr .chip{flex:none}}
 .bhax{font-size:12px;fill:var(--muted)}.bhkey{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}.linkbtn.bhgo{margin:0 0 12px;color:var(--ink)}
+/* v588 busyness extras */.bxmap{height:360px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:8px 0}.bxmapin{width:100%;height:100%}.bxfr{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding:4px 0 2px}.bxfb{display:flex;flex-direction:column;align-items:center;min-width:38px;font-size:11px}.bxfb i{display:block;width:22px;border-radius:4px 4px 0 0}.bxfb b{font-size:13px}.bxfb em{font-style:normal;color:var(--muted)}.bxfb small{color:var(--muted);font-size:10px}table.bxnt td,table.bxnt th{padding:4px 6px;text-align:center;font-size:12px}table.bxnt td:first-child{text-align:left}table.bxnt td small{display:block;color:var(--muted)}table.bxnt tr{cursor:pointer}table.bxnt tr.on{background:var(--accentwash,#f3ecd8)}table.bxnt tr.hy td:first-child{font-weight:700}@media(max-width:640px){.bxmap{height:300px}}
 .bhlist{display:flex;flex-direction:column}
 .bhrow{display:grid;grid-template-columns:22px minmax(0,1fr) 84px 12px;grid-template-areas:'i n v g' '. m m m';gap:2px 8px;align-items:center;padding:9px 6px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px;--bhc:#c4532a}
 .bhrow:focus-visible{outline:2px solid var(--pri);outline-offset:1px}.bhrow.on{background:var(--soft2)}
@@ -1134,7 +1135,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v587';
+const BOARD='v588';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -10472,6 +10473,222 @@ AR.wire = function(){
 };
 AR.__test = { places, group, rd, hoursOf, analysis, verdict, kindOf, bhAll, bhStat, bhRivalCalc, day: () => DAY, setDay: d => setDay(d), tab: () => TAB };
 })();
+/* ---------- v588 BUSYNESS EXTRAS on "📈 Busyness history" (Majid, 20 Dec: "add them") ----------
+   1. 🗺 Heat map by hour: every place on a map, coloured by its average busy at the chosen hour (weekdays / weekends / all),
+      plus ~1 km hexagon areas (our own hex grid, H3-style: averaging the places inside each hexagon). Leaflet + OSM tiles.
+   2. 🏪 What's near busy spots: OpenStreetMap (Overpass API, free) counts restaurants, bus stops, mosques, schools/colleges,
+      shops and fuel within 500 m of each place, then lines the counts up against how busy each place is in the evening.
+   3. 🔮 Busyness forecast: per place, expected busy for the coming hours today and each evening of the next 7 days =
+      median of the same weekday + hour readings (last 6 weeks), blended with Google's own "usual". Back-tested on the
+      saved readings (each one predicted only from readings before it) against Google's usual alone.
+   Positions: Busy Board 3.7+ saves each place's map pin (crowd_hist n.<id>.lat/lng). Places without a pin are looked up
+   ONCE on OpenStreetMap Nominatim by name near their town (kept only within 8 km of it), cached in settings/place_pins and
+   on this device; nothing is guessed. Nominatim / Overpass are free with fair use: one lookup a second, results cached. */
+(function(){
+if (!window.AR || !AR.__test) return;
+const T = AR.__test, BX = AR.bx = { h: 20, wk: 'all', hex: true, sel: null, fcSel: null, pins: null, pinBusy: false, pinAt: 0, near: null, nearBusy: false, map: null, mapEl: null, lay: null, lfP: null };
+const AREA_C = { Makkaraparamba: [11.0066, 76.1270], Padaparamba: [11.0190, 76.1460], Tirurkad: [10.9950, 76.1850], Perinthalmanna: [10.9765, 76.2265],
+  Malappuram: [11.0510, 76.0711], Kottakkal: [10.9985, 75.9920], Manjeri: [11.1205, 76.1200], Koottilangadi: [11.0240, 76.0990], Angadipuram: [10.9830, 76.2010] };
+const HRS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0];
+const hl = h => { h = +h; return h === 0 ? '12a' : h < 12 ? h + 'a' : h === 12 ? '12p' : (h - 12) + 'p'; };
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const med = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dl = r(b[0] - a[0]), dg = r(b[1] - a[1]); const q = Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(q)); };
+const heat = v => v == null ? '#9a9284' : v >= 70 ? '#c92a2a' : v >= 55 ? '#e8590c' : v >= 40 ? '#f59f00' : v >= 25 ? '#94d82d' : '#2f9e44';
+const sh = n => String(n || '').replace(/\s+(restaurant|resto|hotel)$/i, '').slice(0, 24);
+
+/* ---------- positions ---------- */
+const PIN_LS = 'hayat-pins1';
+function pinsLoad(){
+  if (BX.pins) return BX.pins;
+  try { BX.pins = JSON.parse(localStorage.getItem(PIN_LS) || '{}'); } catch (e) { BX.pins = {}; }
+  if (window.FB && FB.fs && !BX.pinCloud) { BX.pinCloud = 1; FB.fs.getDoc(FB.fs.doc(FB.db, 'settings', 'place_pins')).then(sn => {
+    const d = sn.exists() ? (sn.data().p || {}) : {}; let ch = 0; Object.entries(d).forEach(([id, v]) => { if (v && (!BX.pins[id] || BX.pins[id].src !== v.src)) { BX.pins[id] = v; ch = 1; } });
+    if (ch) { try { localStorage.setItem(PIN_LS, JSON.stringify(BX.pins)); } catch (e) {} if (TAB === 'busyh') render(); } }).catch(() => {}); }
+  return BX.pins;
+}
+function posOf(o){ if (o.lat && o.lng) return [+o.lat, +o.lng]; const p = pinsLoad()[o.id]; if (p && p.lat) return [+p.lat, +p.lng];
+  if (o.hy || o.id === HAYAT_PID) { const C = window.CONFIG || {}; return [+C.lat || 11.0065785, +C.lng || 76.1270507]; } return null; }
+/* town-centre spot for a place with no pin yet (map dots only, drawn hollow; never used for the 1 km areas or 'what's near') */
+function approxOf(o, i){ const c = AREA_C[o.area]; if (!c) return null; const a = i * 2.4, r = 0.004 * (1 + (i % 3) * .6); return [c[0] + Math.sin(a) * r, c[1] + Math.cos(a) * r]; }
+async function pinFind(P){   /* one Nominatim lookup a second for places with no pin; never twice for the same place */
+  if (BX.pinBusy) return; const pins = pinsLoad(), todo = Object.values(P).filter(o => !o.off && !posOf(o) && !(pins[o.id] && pins[o.id].miss));
+  if (!todo.length) return; BX.pinBusy = true; const got = {};
+  for (const o of todo.slice(0, 25)) {
+    const c = AREA_C[o.area] || [11.02, 76.14], q = `${o.name}, ${o.area || ''}, Malappuram, Kerala`;
+    try {
+      const u = 'https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=in&q=' + encodeURIComponent(q);
+      const r = await (await fetch(u, { headers: { 'Accept-Language': 'en' } })).json();
+      const hit = (r || []).map(x => [+x.lat, +x.lon]).find(ll => km(ll, c) <= 8);
+      got[o.id] = hit ? { lat: +hit[0].toFixed(6), lng: +hit[1].toFixed(6), src: 'osm', at: new Date().toISOString() } : { miss: 1, src: 'osm', at: new Date().toISOString() };
+    } catch (e) { break; }
+    await new Promise(r => setTimeout(r, 1100));
+  }
+  Object.assign(pins, got); try { localStorage.setItem(PIN_LS, JSON.stringify(pins)); } catch (e) {}
+  if (Object.keys(got).length && window.FB && FB.fs) { const upd = {}; Object.entries(got).forEach(([k, v]) => upd[k] = v);
+    FB.fs.setDoc(FB.fs.doc(FB.db, 'settings', 'place_pins'), { p: upd, at: new Date().toISOString() }, { merge: true }).catch(() => {}); }
+  BX.pinBusy = false; if (TAB === 'busyh') render();
+}
+
+/* ---------- averages by place × hour ---------- */
+function byHour(S, id, h, wk){ const L = (S.R[id] || []).filter(x => x.h === h && (wk === 'all' || (wk === 'we' ? (x.w === 0 || x.w === 6) : (x.w >= 1 && x.w <= 5)))); return { n: L.length, v: avg(L.map(x => x.now)) }; }
+
+/* hex grid: pointy hexagons ~1 km across, in local km around the shop */
+const O = [11.0066, 76.1270], KX = 111.32 * Math.cos(O[0] * Math.PI / 180), KY = 110.57, HS = 0.55;   /* HS = hex size (km, centre to corner) */
+const toXY = ll => [(ll[1] - O[1]) * KX, (ll[0] - O[0]) * KY], toLL = (x, y) => [O[0] + y / KY, O[1] + x / KX];
+function hexOf(ll){ const [x, y] = toXY(ll), q = (Math.sqrt(3) / 3 * x - y / 3) / HS, r = (2 / 3 * y) / HS;
+  let rx = Math.round(q), ry = Math.round(-q - r), rz = Math.round(r); const dx = Math.abs(rx - q), dy = Math.abs(ry + q + r), dz = Math.abs(rz - r);
+  if (dx > dy && dx > dz) rx = -ry - rz; else if (dy <= dz) rz = -rx - ry; return rx + ',' + rz; }
+function hexPoly(k){ const [q, r] = k.split(',').map(Number), cx = HS * Math.sqrt(3) * (q + r / 2), cy = HS * 1.5 * r;
+  return [0, 1, 2, 3, 4, 5].map(i => { const a = Math.PI / 180 * (60 * i - 30); return toLL(cx + HS * Math.cos(a), cy + HS * Math.sin(a)); }); }
+
+/* ---------- 1. heat map ---------- */
+function loadLF(){ if (window.L && window.L.map) return Promise.resolve(window.L); if (BX.lfP) return BX.lfP;
+  BX.lfP = new Promise((res, rej) => { const B = ['https://unpkg.com/leaflet@1.9.4/dist/', 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/']; let i = 0;
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = B[0] + 'leaflet.css'; document.head.appendChild(css);
+    const go = () => { if (i >= B.length) { BX.lfP = null; return rej(new Error('map library did not load')); } const s = document.createElement('script'); s.src = B[i] + 'leaflet.js';
+      s.onload = () => res(window.L); s.onerror = () => { i++; if (B[i]) css.href = B[i] + 'leaflet.css'; go(); }; document.head.appendChild(s); }; go(); });
+  return BX.lfP; }
+function heatCard(S, P){
+  const ids = Object.keys(S.R).filter(id => P[id]), pinned = ids.filter(id => posOf(P[id])), wk = BX.wk;
+  const pts = ids.map((id, i) => { const ll = posOf(P[id]); return { o: P[id], ll: ll || approxOf(P[id], i), ap: !ll, ...byHour(S, id, BX.h, wk) }; }).filter(p => p.n && p.ll);
+  const hx = {}; if (BX.hex) pts.filter(p => !p.ap).forEach(p => { const k = hexOf(p.ll); (hx[k] = hx[k] || []).push(p); });
+  const hexes = Object.entries(hx).map(([k, L]) => ({ k, n: L.length, v: avg(L.map(p => p.v)), names: L.map(p => sh(p.o.name)) })).sort((a, b) => b.v - a.v);
+  BX._draw = { pts, hexes };
+  const hb = HRS.map(h => `<button type="button" class="chip${BX.h === h ? ' on' : ''}" data-bxh="${h}">${hl(h)}</button>`).join('');
+  const wb = [['all', 'All days'], ['wd', 'Weekdays'], ['we', 'Weekends']].map(([k, t]) => `<button type="button" class="chip${wk === k ? ' on' : ''}" data-bxw="${k}">${t}</button>`).join('');
+  const top = pts.filter(p => p.n >= 3).sort((a, b) => b.v - a.v).slice(0, 3).map(p => `${esc(sh(p.o.name))} ${Math.round(p.v)}`).join(', ');
+  const hy = pts.find(p => p.o.hy), miss = ids.length - pinned.length;
+  return `<div class="card wide" data-ck="bxHeat"><h2>🗺 Heat map by hour <span class="n">average busy at ${hl(BX.h)} · every saved reading</span></h2>
+    <div class="chips strow">${hb}</div><div class="chips">${wb}<button type="button" class="chip${BX.hex ? ' on' : ''}" data-bxhex="1">⬡ 1 km areas</button></div>
+    <p class="bhsum">${pts.length ? `At ${hl(BX.h)} (${wk === 'all' ? 'all days' : wk === 'we' ? 'weekends' : 'weekdays'}): busiest ${top || '—'}.${hy ? ` ★ Hayat ${Math.round(hy.v)} (${hy.n} readings).` : ''}${hexes.filter(x => x.n >= 2).length ? ` Busiest 1 km area: ${esc(hexes.filter(x => x.n >= 2)[0].names.slice(0, 3).join(', '))} (${Math.round(hexes.filter(x => x.n >= 2)[0].v)}, ${hexes.filter(x => x.n >= 2)[0].n} places).` : ''}` : `No readings at ${hl(BX.h)} yet${BX.h !== 20 ? ' — try 8p, when most readings were taken' : ''}.`}</p>
+    <div class="bxmap" id="bxMap"></div>
+    <p class="note">Dot = one place, colour = its average busy at that hour (green quiet → red busy); bigger dot = more readings. ⬡ = about 1 km across, coloured by the average of the places inside it. ${miss ? `Hollow dots = ${miss} place${miss > 1 ? 's' : ''} with no exact pin yet, shown near ${miss > 1 ? 'their towns' : 'its town'}: Busy Board on the shop PC saves each place's pin the next time it reads it, then the dot moves to the right spot and joins the 1 km areas.` : 'Every place has an exact pin.'} Map © OpenStreetMap contributors.</p></div>`;
+}
+function heatDraw(){
+  const host = document.getElementById('bxMap'); if (!host || !BX._draw) return;
+  loadLF().then(LF => {
+    if (!BX.mapEl) { BX.mapEl = document.createElement('div'); BX.mapEl.className = 'bxmapin'; }
+    if (host.firstChild !== BX.mapEl) host.appendChild(BX.mapEl);
+    if (!BX.map) { const touch = matchMedia('(hover:none)').matches;
+      BX.map = LF.map(BX.mapEl, { scrollWheelZoom: false, dragging: !touch, tap: !touch }).fitBounds(LF.latLngBounds(Object.values(AREA_C)), { padding: [20, 20] });
+      LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(BX.map); }
+    BX.map.invalidateSize();
+    if (BX.lay) BX.lay.remove(); BX.lay = LF.layerGroup().addTo(BX.map);
+    const { pts, hexes } = BX._draw;
+    hexes.forEach(x => LF.polygon(hexPoly(x.k), { color: heat(x.v), weight: 1, fillColor: heat(x.v), fillOpacity: .28 }).bindTooltip(`${x.names.join(', ')}<br>avg busy ${Math.round(x.v)}`).addTo(BX.lay));
+    pts.forEach(p => LF.circleMarker(p.ll, { radius: Math.min(13, 5 + Math.sqrt(p.n)), color: p.o.hy ? '#111' : p.ap ? heat(p.v) : '#fff', weight: p.o.hy ? 3 : p.ap ? 2.5 : 1.5, fillColor: heat(p.v), fillOpacity: p.ap ? .18 : .92, dashArray: p.ap ? '3 3' : null })
+      .bindTooltip(`${p.o.hy ? '★ ' : ''}${esc(p.o.name)}<br>busy ${Math.round(p.v)} at ${hl(BX.h)} · ${p.n} readings${p.ap ? '<br>(near ' + esc(p.o.area || '') + ', no exact pin yet)' : ''}`).addTo(BX.lay));
+  }).catch(() => { host.innerHTML = '<p class="note">The map library did not load (no internet?).</p>'; });
+}
+
+/* ---------- 2. what's near (OpenStreetMap Overpass) ---------- */
+const NEAR_LS = 'hayat-near1', NEAR_R = 500;
+const NK = [['food', '🍽', 'Restaurants & cafés', t => /^(restaurant|fast_food|cafe|food_court)$/.test(t.amenity)], ['bus', '🚌', 'Bus stops', t => t.highway === 'bus_stop' || t.amenity === 'bus_station' || t.public_transport === 'platform'],
+  ['mosque', '🕌', 'Mosques', t => t.amenity === 'place_of_worship' && (t.religion === 'muslim')], ['edu', '🎓', 'Schools & colleges', t => /^(school|college|university)$/.test(t.amenity)],
+  ['shop', '🛒', 'Shops', t => !!t.shop], ['fuel', '⛽', 'Fuel', t => t.amenity === 'fuel'], ['hosp', '🏥', 'Hospitals & clinics', t => /^(hospital|clinic)$/.test(t.amenity)]];
+function nearLoad(){ if (BX.near) return BX.near; try { BX.near = JSON.parse(localStorage.getItem(NEAR_LS) || '{}'); } catch (e) { BX.near = {}; } return BX.near; }
+async function nearFetch(list){   /* one Overpass query for every place at once; cached 30 days on this device */
+  if (BX.nearBusy || !list.length) return; BX.nearBusy = true; if (TAB === 'busyh') render();
+  const body = '[out:json][timeout:40];(' + list.map(p => `nwr(around:${NEAR_R},${p.ll[0]},${p.ll[1]})[~"^(amenity|shop|highway|public_transport)$"~"."];`).join('') + ');out tags center;';
+  try {
+    const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(body), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    const j = await r.json(), E = (j.elements || []).map(e => ({ t: e.tags || {}, ll: e.center ? [e.center.lat, e.center.lon] : [e.lat, e.lon] })).filter(e => e.ll[0]);
+    const N = nearLoad(), at = Date.now();
+    list.forEach(p => { const c = {}; NK.forEach(([k]) => c[k] = 0); const names = [];
+      E.forEach(e => { if (km(e.ll, p.ll) * 1000 > NEAR_R) return; NK.forEach(([k, , , f]) => { if (f(e.t)) { c[k]++; if (k !== 'shop' && e.t.name && names.length < 8) names.push(e.t.name); } }); });
+      N[p.id] = { c, names, at }; });
+    try { localStorage.setItem(NEAR_LS, JSON.stringify(N)); } catch (e) {}
+    BX.nearErr = '';
+  } catch (e) { BX.nearErr = 'OpenStreetMap did not answer (' + (e.message || e) + '). Try again in a minute.'; }
+  BX.nearBusy = false; if (TAB === 'busyh') render();
+}
+function corr(xs, ys){ const n = xs.length; if (n < 6) return null; const mx = avg(xs), my = avg(ys); let a = 0, b = 0, c = 0; for (let i = 0; i < n; i++) { a += (xs[i] - mx) * (ys[i] - my); b += (xs[i] - mx) ** 2; c += (ys[i] - my) ** 2; } return b && c ? a / Math.sqrt(b * c) : null; }
+function nearCard(S, P){
+  const N = nearLoad(), food = Object.keys(S.R).filter(id => P[id] && (P[id].k === 'food') && posOf(P[id]));
+  const eve = id => { const L = (S.R[id] || []).filter(x => x.h >= 19 && x.h <= 22); return L.length >= 8 ? avg(L.map(x => x.now)) : null; };
+  const rows = food.map(id => ({ id, o: P[id], b: eve(id), c: (N[id] || {}).c, names: (N[id] || {}).names || [] })).filter(r => r.b != null).sort((a, b) => b.b - a.b);
+  const need = rows.filter(r => !r.c || Date.now() - ((N[r.id] || {}).at || 0) > 30 * 864e5).map(r => ({ id: r.id, ll: posOf(r.o) }));
+  const have = rows.filter(r => r.c), noPin = Object.keys(S.R).filter(id => P[id] && P[id].k === 'food' && !posOf(P[id])).length;
+  const links = NK.map(([k, ic, t]) => { const R = have.filter(r => r.c[k] != null), v = corr(R.map(r => r.c[k]), R.map(r => r.b)); return { k, ic, t, v, n: R.length }; }).filter(x => x.v != null).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+  const word = v => Math.abs(v) < .3 ? 'no clear link' : v > 0 ? (v >= .5 ? 'busier places have clearly more' : 'busier places tend to have more') : (v <= -.5 ? 'busier places have clearly fewer' : 'busier places tend to have fewer');
+  const sel = BX.sel && have.find(r => r.id === BX.sel) || have.find(r => r.o.hy) || have[0];
+  const tbl = have.length ? `<div class="scroll"><table class="bxnt nostack"><thead><tr><th>Place</th><th>Evening busy</th>${NK.map(([, ic, t]) => `<th title="${t} within ${NEAR_R} m">${ic}</th>`).join('')}</tr></thead><tbody>${have.slice(0, 14).map(r => `<tr class="${r.o.hy ? 'hy' : ''}${sel && sel.id === r.id ? ' on' : ''}" data-bxsel="${r.id}"><td>${r.o.hy ? '★ ' : ''}${esc(sh(r.o.name))}<small>${esc(r.o.area || '')}</small></td><td><b>${Math.round(r.b)}</b></td>${NK.map(([k]) => `<td>${r.c[k] || '·'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  const detail = sel ? `<p class="bhsum"><b>${sel.o.hy ? '★ ' : ''}${esc(sel.o.name)}</b> · within ${NEAR_R} m: ${NK.filter(([k]) => sel.c[k]).map(([k, ic, t]) => `${ic} ${sel.c[k]} ${t.toLowerCase()}`).join(' · ') || 'nothing mapped on OpenStreetMap'}${sel.names.length ? `<br><small>${esc(sel.names.slice(0, 8).join(', '))}</small>` : ''}</p>` : '';
+  return `<div class="card wide" data-ck="bxNear"><h2>🏪 What's near busy spots <span class="n">OpenStreetMap, within ${NEAR_R} m of each place</span></h2>
+    ${have.length ? `<p class="bhsum">${links.length ? links.slice(0, 3).map(x => `${x.ic} ${x.t}: <b>${word(x.v)}</b> (r ${x.v.toFixed(2)}, ${x.n} places)`).join('<br>') : 'Not enough places with counts to compare yet.'}</p>${detail}${tbl}` : ''}
+    ${need.length ? `<p><button type="button" class="chip on" data-bxnear="1"${BX.nearBusy ? ' disabled' : ''}>${BX.nearBusy ? '⏳ Asking OpenStreetMap…' : `🔎 Look up what is near ${need.length} place${need.length > 1 ? 's' : ''}`}</button></p>` : ''}
+    ${BX.nearErr ? `<p class="note bad">${esc(BX.nearErr)}</p>` : ''}${noPin ? `<p class="note">${noPin} restaurant${noPin > 1 ? 's' : ''} wait for an exact pin from Busy Board before they can be compared. The link between surroundings and busyness needs 6+ places with pins.</p>` : ''}
+    <p class="note">Counts are what volunteers have mapped on OpenStreetMap, so small shops and bus stops are often missing; read them as "more" or "fewer", not exact. Evening busy = average of 7–10 pm readings (places with 8+). r runs from −1 to +1; under 0.3 either way is no clear link. Tap a row for the names. Data © OpenStreetMap contributors (ODbL).</p></div>`;
+}
+
+/* ---------- 3. forecast ---------- */
+function fcOf(S, id, d, h){   /* expected busy for place id on day d (YYYY-MM-DD) at clock hour h, from readings before d */
+  const w = new Date(d + 'T12:00:00').getDay(), cut = d, six = new Date(new Date(d + 'T12:00:00').getTime() - 42 * 864e5).toISOString().slice(0, 10);
+  const L = (S.R[id] || []).filter(x => x.d < cut && x.h === h), same = L.filter(x => x.w === w && x.d >= six), any = L.filter(x => x.d >= six);
+  const U = L.filter(x => x.u != null).slice(-6), g = U.length ? avg(U.map(x => x.u)) : null;
+  const m = same.length >= 2 ? med(same.map(x => x.now)) : any.length >= 3 ? med(any.map(x => x.now)) : null;
+  if (m == null && g == null) return null;
+  const v = m == null ? g : g == null ? m : (m * Math.min(same.length || 1, 4) + g * 1) / (Math.min(same.length || 1, 4) + 1);
+  return { v, n: same.length || any.length, g };
+}
+function fcBack(S, P){   /* every saved reading predicted only from readings before its day; vs Google's usual alone */
+  const key = S.n + '|' + S.last; if (BX.bt && BX.bt.key === key) return BX.bt;
+  let n = 0, eM = 0, eG = 0, nG = 0;
+  Object.keys(S.R).forEach(id => { if (!P[id] || P[id].k !== 'food') return; S.R[id].forEach(x => { const f = fcOf(S, id, x.d, x.h); if (!f) return; n++; eM += Math.abs(f.v - x.now); if (x.u != null) { nG++; eG += Math.abs(x.u - x.now); } }); });
+  BX.bt = { key, n, m: n ? eM / n : null, g: nG ? eG / nG : null }; return BX.bt;
+}
+function fcCard(S, P){
+  const today = (typeof bizToday === 'function') ? bizToday() : new Date().toISOString().slice(0, 10);
+  const add = (d, k) => new Date(new Date(d + 'T12:00:00').getTime() + k * 864e5).toISOString().slice(0, 10);
+  const nowH = new Date().getHours(), ids = Object.keys(S.R).filter(id => P[id] && P[id].k === 'food');
+  const rank = ids.map(id => ({ id, o: P[id], n: S.R[id].length })).filter(x => x.n >= 8).sort((a, b) => (b.o.hy - a.o.hy) || (b.n - a.n));
+  const sel = BX.fcSel && P[BX.fcSel] ? BX.fcSel : (rank[0] && rank[0].id);
+  if (!sel) return `<div class="card wide" data-ck="bxFc"><h2>🔮 Busyness forecast</h2><p class="note">Needs places with 8+ readings.</p></div>`;
+  const hrsLeft = HRS.filter(h => { const hh = h === 0 ? 24 : h; return hh > nowH; });
+  const todayRow = (hrsLeft.length ? hrsLeft : HRS).map(h => ({ h, f: fcOf(S, sel, add(today, 1) > today ? today : today, h) }));
+  const days = [0, 1, 2, 3, 4, 5, 6].map(k => add(today, k)), eveH = [19, 20, 21];
+  const wk = days.map(d => { const F = eveH.map(h => fcOf(S, sel, d, h)).filter(Boolean); return { d, v: F.length ? avg(F.map(f => f.v)) : null, n: F.length ? Math.min(...F.map(f => f.n)) : 0 }; });
+  const bt = fcBack(S, P), WDN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const bar = (v, lab, sub) => `<span class="bxfb"><i style="height:${v == null ? 0 : Math.round(Math.max(4, v) * .6)}px;background:${heat(v)}"></i><b>${v == null ? '—' : Math.round(v)}</b><em>${lab}</em>${sub ? `<small>${sub}</small>` : ''}</span>`;
+  const pick = rank.slice(0, 12).map(x => `<button type="button" class="chip${x.id === sel ? ' on' : ''}" data-bxfc="${x.id}">${x.o.hy ? '★ ' : ''}${esc(sh(x.o.name))}</button>`).join('');
+  return `<div class="card wide" data-ck="bxFc"><h2>🔮 Busyness forecast <span class="n">what Google's busy figure will likely say</span></h2>
+    <div class="chips strow">${pick}</div>
+    <h3>${hrsLeft.length ? 'Rest of today' : 'Today, hour by hour'}</h3><div class="bxfr">${todayRow.map(r => bar(r.f && r.f.v, hl(r.h), r.f ? r.f.n + ' rd' : '')).join('')}</div>
+    <h3>Next 7 evenings (7–9 pm)</h3><div class="bxfr">${wk.map(x => bar(x.v, WDN[new Date(x.d + 'T12:00:00').getDay()], x.d.slice(8))).join('')}</div>
+    <p class="bhsum">${bt.n ? `Checked on ${bt.n.toLocaleString('en-IN')} past readings (each forecast made only from earlier days): off by <b>${bt.m.toFixed(1)}</b> points on average${bt.g != null ? `, against <b>${bt.g.toFixed(1)}</b> for Google's own "usual" alone — ${bt.m < bt.g - .5 ? 'this forecast is closer' : bt.m > bt.g + .5 ? "Google's usual is closer for now" : 'about the same'}` : ''}.` : 'Not enough past readings to check it yet.'}</p>
+    <p class="note">Forecast = middle value of the same weekday and hour over the last 6 weeks, mixed with Google's "usual" for that hour (Google's weight shrinks as our own readings grow). "rd" = readings behind it. It forecasts Google's busy figure (0–100), not people or sales, and it sharpens as the shop PC adds a reading every 30 minutes.</p></div>`;
+}
+
+/* ---------- plug into the page ---------- */
+const H0 = AR.hist;
+AR.hist = function(){
+  const out = H0.apply(this, arguments);
+  try {
+    const D = (typeof CHA !== 'undefined' && CHA.d) || null; if (!D) return out;
+    const P = T.places(D), S = T.bhAll(D, P); if (!S.n) return out;
+    pinsLoad();
+    const cards = SAFE(heatCard, 'bxHeat')(S, P) + SAFE(fcCard, 'bxFc')(S, P) + SAFE(nearCard, 'bxNear')(S, P);
+    BX._near = () => { const N = nearLoad(); return Object.keys(S.R).filter(id => P[id] && P[id].k === 'food' && posOf(P[id])).filter(id => { const x = N[id]; return !x || Date.now() - (x.at || 0) > 30 * 864e5; }).map(id => ({ id, ll: posOf(P[id]) })); };
+    const i = out.lastIndexOf('</div>'); return i > 0 ? out.slice(0, i) + cards + out.slice(i) : out + cards;
+  } catch (e) { return out; }
+};
+const W0 = AR.wire;
+AR.wire = function(){
+  W0.apply(this, arguments);
+  if (typeof TAB === 'undefined' || TAB !== 'busyh') return;
+  const on = (sel, f) => document.querySelectorAll(sel).forEach(b => b.onclick = e => { e.preventDefault(); f(b); render(); });
+  on('[data-bxh]', b => { BX.h = +b.dataset.bxh; });
+  on('[data-bxw]', b => { BX.wk = b.dataset.bxw; });
+  on('[data-bxhex]', () => { BX.hex = !BX.hex; });
+  on('[data-bxfc]', b => { BX.fcSel = b.dataset.bxfc; });
+  on('[data-bxsel]', b => { BX.sel = b.dataset.bxsel; });
+  document.querySelectorAll('[data-bxnear]').forEach(b => b.onclick = e => { e.preventDefault(); nearFetch((BX._near && BX._near()) || []); });
+  heatDraw();
+};
+AR.__bx = { fcOf, fcBack, hexOf, posOf, corr, BX };
+})();
+
 
 go();
 })();
