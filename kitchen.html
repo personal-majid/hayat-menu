@@ -658,7 +658,7 @@ function wasteTodayCard(day){ const W=wasteDay(day); if(!W.n) return `<div class
 /* ================== v554: MANDI + MEALS (rice cooked in two batches) ==================
    Mandi master writes the rice put in for the lunch and the evening batch (mandi rice, meals rice).
    Plates = rice kg / kg per Full plate (Half = 1/2, Qtr = 1/4); meals = rice kg x meals per kg. Sold = today's bills. Left = cooked - sold. */
-const MANDI_KG=()=>+((CFG.calc||{}).mandiKgFull)||.7, STD_RICE=()=>+((CFG.calc||{}).stdRice)||6, COOKX=()=>+((CFG.calc||{}).cookX)||2.5, MANDI_KG_TAKE=()=>+((CFG.calc||{}).mandiKgTake)||.9, MEALS_PER_KG=()=>+((CFG.calc||{}).mealsPerKg)||6;
+const MANDI_KG=()=>+((CFG.calc||{}).mandiKgFull)||.7, STD_RICE=()=>+((CFG.calc||{}).stdRice)||6, COOKX=()=>+((CFG.calc||{}).cookX)||3, MANDI_KG_TAKE=()=>+((CFG.calc||{}).mandiKgTake)||.9, MEALS_PER_KG=()=>+((CFG.calc||{}).mealsPerKg)||6;
 const isMandiDish=u=>/MANDH?I|KABSA|MAJBOOS/.test(u), isMealDish=u=>/\bMEALS?\b|THALI|SADHYA|OONU/.test(u)&&!isMandiDish(u);
 function batchOf(day){ return msgs().filter(x=>x.m==='mandi'&&x.kind==='batch'&&x.day===day).pop()||null; }
 function soldToday(day){ const S=SALES[day]||{}; let fe=0,kg=0,full=0,half=0,qtr=0,meals=0; Object.entries(S).forEach(([n,q])=>{ const u=n.toUpperCase();
