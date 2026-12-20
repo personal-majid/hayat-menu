@@ -2528,3 +2528,6 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v608 (20 Dec, Majid): card / GPay bills vs money received
 - owner.html billPayCalc/billPayCard on Live (floor tab, after payCard), today only, read-only: cash / card-GPay / credit (not paid) / still-open bill totals; each settled bill's card part looks for a money-IN payment (SHP.pay from /owner/pay: bank SMS + GPay notes) of the same ₹ (±1) within 15 min, each payment once. Lists bills with no money received (card machine swipes have no per-bill text) and credit bills; payments with no bill counted. Without the phones token on the browser: mode totals + card bill list to tick against the bank app.
+
+## v609 (20 Dec, Majid: 'why do you guess we didn't pay for petrol gas and soft drinks')
+- vndCalc: 6b likely match: a payment to an unknown payee (@) = the newest open entries of exactly ONE vendor within 10 days (sum ±10) -> kind 'likely' (amber, 'pick the payee below to confirm'). Cash evidence: VCX/vcxLoad reads cash_exp lines for the span; an open entry with a cashier-page line of the same ₹ (±1) on its day or ±1 day = paid in cash (e.cx). Wording: never 'we owe' -> 'not matched yet ₹X' + summary says probably paid in cash, check the cash book. Test /tmp/vtest.js: 1,000 to a person = 5 × PETROL 200 likely; GAS 5,780 cash via cashier page.
