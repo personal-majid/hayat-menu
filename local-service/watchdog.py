@@ -372,6 +372,15 @@ def round_once(fix=True):
     # Busy Board: a task as the signed-in Windows user opens Chrome each hour if it is closed (chrome_busy.py)
     try:
         tasks["Hayat Busy Chrome"] = busy_chrome(fix, actions)
+        try:   # v588: daily insights job (dish forecasts + unusual activity), once a business day after 11:00, detached
+            ij, st = HERE / "insights_job.py", HERE / "logs" / "insights.stamp"
+            bd = (dt.datetime.now() - dt.timedelta(hours=5)).date().isoformat()
+            if ij.exists() and dt.datetime.now().hour >= 11 and not (st.exists() and st.read_text().strip() == bd):
+                import subprocess as _sp
+                _sp.Popen([str(PYW if PYW.exists() else PY), str(ij), "run"], cwd=str(HERE), creationflags=0x00000008 | 0x00000200)
+                actions.append("insights job started")
+        except Exception as e:
+            actions.append(f"insights job not started: {e}"[:120])
     except Exception as e:
         tasks["Hayat Busy Chrome"] = {"ok": True, "note": f"check failed: {e}"[:120]}
 

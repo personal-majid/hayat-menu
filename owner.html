@@ -842,6 +842,7 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .bhctl{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.bhctl .chips{margin:0}.bhm span{white-space:nowrap}.bhgap{font-size:12px;color:var(--muted);text-align:center;padding:4px 0;border-top:1px dashed var(--line2)}
 @media (max-width:640px){.bhctl .bhcr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.bhctl .bhcr::-webkit-scrollbar{display:none}.bhctl .bhcr .chip{flex:none}}
 .bhax{font-size:12px;fill:var(--muted)}.bhkey{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}.linkbtn.bhgo{margin:0 0 12px;color:var(--ink)}
+/* v588 PC insight cards */.dfq{width:100%;max-width:320px;margin:4px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}table.dft td,table.dft th{padding:4px 6px;text-align:center;font-size:12px;white-space:nowrap}table.dft td:first-child{text-align:left;white-space:normal;min-width:150px}table.dft td small,table.dft th small{display:block;color:var(--muted);font-size:10px}table.dft tr{cursor:pointer}.rdl{display:flex;flex-direction:column;gap:8px}.rdr{display:grid;grid-template-columns:42px 1fr auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:6px}.rdr>b{font-size:20px;text-align:center}.rdr small{display:block;color:var(--muted)}.rdr em{display:block;font-style:normal;font-size:12px}.rdt{display:flex;gap:2px;align-items:flex-end;height:22px}.rdt i{display:block;width:4px;border-radius:1px}
 /* v588 busyness extras */.bxmap{height:360px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:8px 0}.bxmapin{width:100%;height:100%}.bxfr{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding:4px 0 2px}.bxfb{display:flex;flex-direction:column;align-items:center;min-width:38px;font-size:11px}.bxfb i{display:block;width:22px;border-radius:4px 4px 0 0}.bxfb b{font-size:13px}.bxfb em{font-style:normal;color:var(--muted)}.bxfb small{color:var(--muted);font-size:10px}table.bxnt td,table.bxnt th{padding:4px 6px;text-align:center;font-size:12px}table.bxnt td:first-child{text-align:left}table.bxnt td small{display:block;color:var(--muted)}table.bxnt tr{cursor:pointer}table.bxnt tr.on{background:var(--accentwash,#f3ecd8)}table.bxnt tr.hy td:first-child{font-weight:700}@media(max-width:640px){.bxmap{height:300px}}
 .bhlist{display:flex;flex-direction:column}
 .bhrow{display:grid;grid-template-columns:22px minmax(0,1fr) 84px 12px;grid-template-areas:'i n v g' '. m m m';gap:2px 8px;align-items:center;padding:9px 6px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px;--bhc:#c4532a}
@@ -1135,7 +1136,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v591';
+const BOARD='v592';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -8580,7 +8581,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='sales'?`<div class="grid">${hourly()}${rtSwitch()}${SAFE(noticeCard,'noticeCard')()}${SAFE(bigBillsCard,'bigBills')()}${SAFE(trendNow,'trendNow')(1)}${SAFE(cashNowCard,'cashNowCard')()}${SAFE(gapsCard,'gapsCard')(1)}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${salesMore()}${layoutFoot()}`:
      TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
      TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
-     TAB==='voids'?`<div class="grid">${SAFE(cxCard,'cxCard')()}${SAFE(riskCard,'riskCard')()}</div>`:
+     TAB==='voids'?`<div class="grid">${SAFE(cxCard,'cxCard')()}${SAFE(rdCard,'rdCard')()}${SAFE(riskCard,'riskCard')()}</div>`:
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
      TAB==='buy'?`${SAFE(spTop,'spTop')()}<div class="grid">${DAY===bizToday()?drafts():''}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')(spPer())}${SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${payments()}</div>`:
      TAB==='patterns'?patterns():
@@ -8917,7 +8918,7 @@ async function fcfSave(){ const M=$$('#fcfMsg,[data-fcfmsg]'), msg={set textCont
 function itemsPage(){ if(!ITABS.some(t=>t[0]===ITAB)) ITAB='day';
   const nav=`<div class="subnav itabs">${ITABS.map(([k,l])=>`<button type="button" class="${ITAB===k?'on':''}" data-itab="${k}">${l}</button>`).join('')}</div>`;
   let body; try{ body=ITAB==='lab'?labPage():ITAB==='ch'?chPage():ITAB==='profit'?profitPage():ITAB==='big'?bbPage():ITAB==='merge'?mergePage():null; }catch(e){ console.error(e); body=`<div class="card wide"><p class="note">This page hit an error: ${esc(e.message||e)}</p></div>`; }
-  if(body==null) body=`<div class="grid">${SAFE(watchCard,'watchCard')()}${SAFE(varCard,'varCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(periodTop,'periodTop')()}${items()}${fcostCard(itemsOf(recs()))}${juiceCard(itemsOf(recs()),dayLines(DOC))}</div>`;
+  if(body==null) body=`<div class="grid">${SAFE(watchCard,'watchCard')()}${SAFE(varCard,'varCard')()}${SAFE(dfCard,'dfCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(periodTop,'periodTop')()}${items()}${fcostCard(itemsOf(recs()))}${juiceCard(itemsOf(recs()),dayLines(DOC))}</div>`;
   return dfBar()+nav+body; }
 /* the Day page's rows merged by dish (sizes and prices joined) */
 function mergeItemRows(rows){ const M={}; rows.forEach(r=>{ const k=dk(r.n,'dish'), o=M[k]=M[k]||{n:dkName(k,'dish'),k,cat:r.cat,q:0,v:0,lv:0,off:0,offq:0,bills:0,ch:{},sz:{},nm:0}; o.q+=r.q||0; o.v+=r.v; o.lv+=r.lv||0; o.off+=r.off||0; o.offq+=r.offq||0; o.bills+=r.bills||0; o.nm++;
@@ -9638,6 +9639,44 @@ document.addEventListener('click',e=>{ const t=e.target.closest('[data-csn],[dat
   else if(t.dataset.csedit) csSheet();
   else if(t.dataset.fvn){ FVN=+t.dataset.fvn; try{ localStorage.setItem('hayat-fvn',FVN); }catch(x){} render(); } });
 
+/* v588: two cards fed by the shop PC's daily job (local-service/insights_job.py, once a business day after 11:00):
+   dfCard  (Dishes → Day)          settings/dish_fc    plates per dish, next 7 days (statsforecast, or the built-in fallback)
+   rdCard  (❌ Cancellations)      settings/risk_daily unusual-activity score per waiter / cashier per day (PyOD ECOD, or robust z)
+   Read with getDoc, kept 30 min. */
+let IJ={fc:null,rk:null,at:0,busy:false,q:'',open:false,rd:''};
+function ijLoad(){ if(IJ.busy||(IJ.at&&Date.now()-IJ.at<30*60e3)||!FB||!FB.fs) return; IJ.busy=true;
+  Promise.all(['dish_fc','risk_daily'].map(k=>FB.fs.getDoc(FB.fs.doc(FB.db,'settings',k)).then(s=>s.exists()?s.data():null).catch(()=>null)))
+    .then(([a,b])=>{ IJ.fc=a; IJ.rk=b; IJ.at=Date.now(); IJ.busy=false; render(); }); }
+const ijAge=at=>{ if(!at) return ''; const m=Math.round((Date.now()-new Date(at).getTime())/60000); return m<90?m+' min ago':m<48*60?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'; };
+const ijEng=e=>e==='statsforecast'?'statsforecast (Nixtla)':e==='pyod-ecod'?'PyOD ECOD':'built-in method (the PC has not installed the library yet)';
+function dfCard(){ ijLoad(); const F=IJ.fc;
+  if(!F||!F.items) return `<div class="card wide" data-ck="dfCard"><h2>🔮 Plates per dish · next 7 days</h2><p class="note">${IJ.busy?'Loading…':'Waiting for the shop PC: it works this out once a day after 11:00 and saves it here.'}</p></div>`;
+  const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], days=F.days||[], q=IJ.q.trim().toUpperCase();
+  let L=Object.entries(F.items).map(([n,v])=>({n,...v,t:(v.f||[]).reduce((a,b)=>a+b,0)})).sort((a,b)=>b.t-a.t);
+  if(q) L=L.filter(x=>x.n.includes(q)); const show=IJ.open||q?L:L.slice(0,15);
+  const cell=v=>`<td>${v>=10?Math.round(v):v>=1?v.toFixed(1).replace(/\.0$/,''):v>0?v.toFixed(1):'·'}</td>`;
+  return `<div class="card wide" data-ck="dfCard"><h2>🔮 Plates per dish · next 7 days <span class="n">made by the shop PC ${ijAge(F.at)}</span></h2>
+    <input class="dfq" type="search" placeholder="find a dish…" value="${esc(IJ.q)}" data-dfq="1">
+    <div class="scroll"><table class="dft nostack"><thead><tr><th>Dish</th>${days.map(d=>`<th>${WD[new Date(d+'T12:00:00').getDay()]}<small>${d.slice(8)}</small></th>`).join('')}<th>7 days</th><th>usual/day</th></tr></thead>
+    <tbody>${show.map(x=>`<tr data-trend="${esc(typeof dsKey==='function'?dsKey(x.n):x.n)}"><td>${esc(x.n)}<small>${x.sold<20?'sells some days · ':''}${esc(x.m||'')}${x.mae!=null?' · usually off by '+x.mae:''}</small></td>${(x.f||[]).map(cell).join('')}<td><b>${Math.round(x.t)}</b></td><td>${x.avg}</td></tr>`).join('')}</tbody></table></div>
+    ${!q&&L.length>15?`<button type="button" class="chip" data-dfopen="1">${IJ.open?'Show top 15':'Show all '+L.length}</button>`:''}
+    <p class="note">Plates billed per dish (customer bills, staff food out), forecast for each of the next 7 days from ${F.hist||'?'} open days of bills. Method: ${ijEng(F.engine)}; for every dish the model that was closest over the last 2 weeks is used, and dishes that sell only on some days get models made for that (Croston / ADIDA). "Usually off by" = average miss per day in that check. Use it to plan prep and stock, not as an exact count.${F.err&&F.engine!=='statsforecast'?' <small>('+esc(F.err.slice(0,120))+')</small>':''}</p></div>`; }
+function rdCard(){ ijLoad(); const R=IJ.rk;
+  if(!R||!R.days) return `<div class="card wide" data-ck="rdCard"><h2>🚩 Unusual activity score</h2><p class="note">${IJ.busy?'Loading…':'Waiting for the shop PC: it scores each waiter and cashier once a day after 11:00.'}</p></div>`;
+  const ds=Object.keys(R.days).sort(), d=IJ.rd&&R.days[IJ.rd]?IJ.rd:ds[ds.length-1], P=R.days[d]||{};
+  const rows=Object.entries(P).sort((a,b)=>b[1].pct-a[1].pct), col=p=>p>=95?'#c92a2a':p>=85?'#e8590c':p>=70?'#f59f00':'#2f9e44';
+  const pick=ds.slice(-10).map(x=>`<button type="button" class="chip${x===d?' on':''}" data-rdd="${x}">${x.slice(8)}/${x.slice(5,7)}</button>`).join('');
+  const trend=name=>ds.slice(-14).map(x=>{ const v=(R.days[x]||{})[name]; return `<i title="${x}: ${v?v.pct:'—'}" style="height:${v?Math.max(2,v.pct/5):0}px;background:${v?col(v.pct):'transparent'}"></i>`; }).join('');
+  return `<div class="card wide" data-ck="rdCard"><h2>🚩 Unusual activity score <span class="n">per waiter / cashier · made by the shop PC ${ijAge(R.at)}</span></h2>
+    <div class="chips strow">${pick}</div>
+    ${rows.length?`<div class="rdl">${rows.map(([n,v])=>`<div class="rdr"><b style="color:${col(v.pct)}">${v.pct}</b><span><b>${esc(n)}</b><small>${v.bills} bills · ${v.rem} removals${v.remv?' ₹'+v.remv.toLocaleString('en-IN'):''}${v.after?' · '+v.after+' after the bill was printed':''}${v.disc?' · discounts ₹'+v.disc.toLocaleString('en-IN'):''}${v.gone?' · '+v.gone+' vanished bill'+(v.gone>1?'s':'')+(v.gonev?' ₹'+v.gonev.toLocaleString('en-IN'):''):''}</small>${v.why&&v.why.length?`<em>${esc(v.why.join(' · '))}</em>`:''}</span><span class="rdt">${trend(n)}</span></div>`).join('')}</div>`:'<p class="note">Nobody on this day.</p>'}
+    <p class="note">Score 0–100 = how unusual this person's day was against every waiter-day and cashier-day of the last 60 days (100 = the most unusual). It looks at removals per bill, value removed, removals after the bill was printed, discounts, and bills that vanished. Method: ${ijEng(R.engine)}. A high score means "worth a look", not proof of anything: a big party cancelling also scores high. Bars on the right = the last 14 days.</p></div>`; }
+function ijWire(){
+  document.querySelectorAll('[data-dfopen]').forEach(b=>b.onclick=()=>{ IJ.open=!IJ.open; render(); });
+  document.querySelectorAll('[data-rdd]').forEach(b=>b.onclick=()=>{ IJ.rd=b.dataset.rdd; render(); });
+  document.querySelectorAll('[data-dfq]').forEach(i=>{ i.oninput=()=>{ IJ.q=i.value; clearTimeout(IJ.t); IJ.t=setTimeout(()=>{ render(); const n=document.querySelector('[data-dfq]'); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },350); }; });
+}
+window.ijWire=ijWire;
 let unsub=null;
 /* ALERTS (in the app): a banner + sound for every NEW bill and every VOID / edit, live day only.
    The first snapshot of the day is the baseline (no flood on open). Off/on with the 🔔 in the top bar. */
@@ -10681,6 +10720,7 @@ AR.hist = function(){
 const W0 = AR.wire;
 AR.wire = function(){
   W0.apply(this, arguments);
+  try { if (window.ijWire) window.ijWire(); } catch (e) {}
   if (typeof TAB === 'undefined' || TAB !== 'busyh') return;
   const on = (sel, f) => document.querySelectorAll(sel).forEach(b => b.onclick = e => { e.preventDefault(); f(b); render(); });
   on('[data-bxh]', b => { BX.h = +b.dataset.bxh; });
