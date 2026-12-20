@@ -1003,7 +1003,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v575';
+const BOARD='v576';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3176,7 +3176,7 @@ function cashNowCard(){
   const spendTxt=vmOut?'':'<small class="n"> (none in VMENU yet)</small>';
   return `<div class="card wide" data-ck="cashNowCard"><h2>💵 Cash & GPay ${live?'right now':'at the end of '+esc(d)} <span class="n">${live?'VMENU live'+(DOC.updatedAt?' · '+esc(String(DOC.updatedAt).slice(11,16)):''):'VMENU'}</span></h2>
     <div class="cnow"><div><small>Cash in counter should be</small><b>${m(cExp)}</b></div><div><small>GPay should be</small><b>${m(gExp)}</b></div><div><small>Total</small><b>${m(tot)}</b></div>${hasB&&bal!=null?`<div class="${Math.abs(bd)<=100?'ok':'bad'}"><small>Bank SMS says${last?' · '+esc(bnkT(last.at)):''}</small><b>${m(bal)}</b><em>${Math.abs(bd)<=100?'✓ matches GPay':(bd>0?'+':'−')+rs(Math.abs(Math.round(bd)))+' vs GPay'}</em></div>`:''}</div>
-    <div class="scroll"><table><tr><th></th><th class="r">Cash</th><th class="r">GPay</th><th class="r">Total</th></tr>
+    <div class="scroll" style="max-height:none"><table><tr><th></th><th class="r">Cash</th><th class="r">GPay</th><th class="r">Total</th></tr>
     ${row('Yesterday\'s close'+(yb&&yb.counted!=null?' (VMENU count)':' (cash book)'),m(yCash),m(yG),m(yCash+yG))}
     ${row('+ Sales today (paid bills)',m(inC),m(inG),m(inC+inG))}
     ${row('− Spends in VMENU'+spendTxt,hasB?m(Math.max(0,vmOut-Math.min(gOut,vmOut))):m(vmOut),hasB?m(gOut):'—',m(vmOut))}

@@ -2413,3 +2413,6 @@ Majid, 17 Dec (the APK three of the six).
 - canDel: only the person who saved it (by, or the station for older entries) or Supervisor / Owner; WhatsApp history never. Edit menu now also covers mbatch and move.
 - Translated (en/hi/ml): entry menu, done sheet, add-item form, toasts, Today/Yesterday, saved tag, new cooked item names. Pinch-zoom allowed (no maximum-scale).
 - Tests set window.__NOWHO so send() doesn't ask in node.
+
+## v576 — Sales: Cash & GPay + Payment gaps moved up (owner-ux.js FIX)
+- UI review found cashNowCard / gapsCard sitting 13th/14th on Sales (~6,800 px down): owner-ux.js FIX (fixed Sales order, v377/v450) had no entry for them. Now cashNowCard −13, gapsCard −12 = right after Trending (trendNow −15), before stCard; Majid's agreed top sequence (hourly → runLine → noticeCard → bigBills → trendNow) unchanged. cashNowCard's table no longer sits in the 420 px .scroll box (the "= Should be" total was hidden on phones).
