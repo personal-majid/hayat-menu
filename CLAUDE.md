@@ -2470,3 +2470,7 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v590 (20 Dec, Majid): waste list, food made once a day on top
 - WFOOD 6th field true = made once a day: Mandi rice, Meals rice, Fish curry (new, fish), Veg curry meals (new, mandi), Curry / gravy, Mayonnaise, Chutney / salad; shown under 'Made once a day', then 'Others'.
+
+## v597 — Payment gaps: "📤 Send the N to the cashier"
+- Majid, 20 Dec (screenshot of the long Payment gaps card): "this became very long to share to cashier".
+- gapsCard stores GAPS.share = open items only (not noted, not under ₹50, not "GPay more", not card money still to come); button [data-gapshare] → gapShareText(): one WhatsApp text, one question per group (card no money / GPay less / GPay no bill / paid GPay saved cash / removed orders), items numbered oldest first with bill or KOT, table ("AC table S 4"), ₹ and business-day time, ending "Reply with the number and what happened, e.g. 3 – paid cash". navigator.share → else clipboard + wa.me/?text. 20 Dec: 25 items, 1,455 characters.
