@@ -44,6 +44,7 @@ label.f{display:grid;gap:3px;font-size:13px;color:var(--muted);font-weight:600}
 .cats button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .pm{display:flex;gap:6px} .pm button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px;font:700 15px "Jost",sans-serif;color:var(--ink);cursor:pointer}
 .pm button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vchips{margin:4px 0 10px} details.more{margin:10px 0 4px;border-top:1px dashed var(--line);padding-top:8px} details.more>summary{cursor:pointer;font-weight:600;opacity:.75;padding:6px 0}
 .el{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
 .hd{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:6px 0} .hd summary{display:flex;justify-content:space-between;cursor:pointer;font-weight:600} .hd.bad summary b{color:#a5281b} .hd.ok summary b{color:#1f7a3a} .hd .ln{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:2px 0} .hd .ln.t{border-top:1px solid var(--line);margin-top:3px;padding-top:5px} .hd .btn{margin-top:6px} .units button{padding:7px 12px} .catpick summary{cursor:pointer;margin:6px 0;font-size:14px} .catpick[open] summary{margin-bottom:6px} .unitp{margin:4px 0}
 .el small{display:block;color:var(--muted);font-size:12.5px} .el .x{border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
@@ -167,7 +168,16 @@ function loadDL(days){ const need=days.filter(d=>DLE[d]===undefined).slice(0,12)
 function usualOf(d,k){ const L=[]; for(let w=1;w<=8&&L.length<4;w++){ const v=(IDX[addD(d,-7*w)]||{})[k]; if(v!=null) L.push(+v||0); }
   if(!L.length) for(let i=1;i<=14;i++){ const v=(IDX[addD(d,-i)]||{})[k]; if(v!=null) L.push(+v||0); }
   if(!L.length) return 0; L.sort((a,b)=>a-b); const m=L.length>>1; return L.length%2?L[m]:(L[m-1]+L[m])/2; }
-function dayVal(d,k){ const v=(IDX[d]||{})[k]; if(v!=null) return {v:+v||0,src:'vm'};
+/* v623 (Majid, 20 Dec: "day close doesn't update with spends"): today's spends come live from VMENU's day log (saved paidOut +
+   lines typed but not saved, draftTotal) and from this page (cash_exp); the bigger of the two counts, so the same spend is never
+   counted twice. Re-checked on every change of the day log. */
+let VLD=null;
+function cxTot(d){ return Object.values((EXP[d]||{}).lines||{}).reduce((a,l)=>a+(+l.amt||0),0); }
+function vmSpend(d){ const ix=IDX[d]||{}, live=d===bizDay()&&VLD&&(VLD.day||d)===d?VLD:null;
+  const saved=live&&live.paidOut!=null?+live.paidOut||0:(ix.paidOut!=null?+ix.paidOut||0:null), typed=live?+live.draftTotal||0:0;
+  return {saved,typed,vm:saved==null&&!typed?null:(saved||0)+typed}; }
+function dayVal(d,k){ if(k==='paidOut'){ const S=vmSpend(d), cx=cxTot(d); if(S.vm!=null||cx>0){ const v=Math.max(S.vm||0,cx); return {v,src:S.typed&&v===S.vm?'typed':S.vm!=null&&S.vm>=cx?'vm':'page'}; } }
+  const v=(IDX[d]||{})[k]; if(v!=null) return {v:+v||0,src:'vm'};
   const b=DLE[d]; if(b) return {v:+b[k]||0,src:'bills'};
   if(k==='paidOut'){ const L=Object.values((EXP[d]||{}).lines||{}); if(L.length) return {v:L.reduce((a,l)=>a+(+l.amt||0),0),src:'page'}; }
   if(d>=bizDay()) return {v:0,src:'sofar'};
@@ -179,6 +189,7 @@ function estNote(E,pc){ const b=[], U=[...new Set(E)], n=x=>U.filter(e=>e.split(
   if(n('page')) b.push('spends entered here');
   if(n('usual')) b.push(n('usual')+' day'+(n('usual')>1?'s':'')+' guessed from the usual day');
   if(n('sofar')) b.push('today ₹0 so far');
+  if(n('typed')) b.push('spends include lines typed in VMENU, not saved yet');
   return b.length?'≈ suggested · '+b.join(' · '):''; }
 /* v561 (Majid, 20 Dec): what should be in the counter RIGHT NOW, cash and GPay apart, before anyone counts.
    Start = yesterday's till close in VMENU (counted cash / GPay), else this page's own closing. + today's paid bills by how they
@@ -207,7 +218,7 @@ function audit(d,f){ const ix=IDX[d]||{}, pc=prevClose(d);
   return {pc,open,sales,spend,card,banked,exp,real,diff,gap,gapMiss:0,syncedAt:ix.updatedAt||null,E,note:estNote(E,pc),est:E.length>0||(pc&&pc.src==='till')}; }
 const cls=x=>x==null?'':Math.abs(x)<=100?'ok':Math.abs(x)<=1000?'mid':'bad';
 function lineCash(l){ return l.mode==='split'?(+l.cash||0):(l.mode==='cash'?(+l.amt||0):0); }
-function lineGpay(l){ return l.mode==='split'?(+l.gpay||0):(l.mode==='gpay'?(+l.amt||0):0); }
+function lineGpay(l){ return l.mode==='split'?(+l.gpay||0):(l.mode==='gpay'||l.mode==='card'?(+l.amt||0):0); }   /* card spends leave the bank too */
 
 function closeTab(){ const f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), A=audit(DAY,f), done=CB[DAY]&&CB[DAY].cash!=null;
   { const pc=prevClose(DAY), ds=(pc?gapDays(pc.d,DAY):[]).concat([DAY]).filter(x=>(IDX[x]||{}).rev==null); loadDL(ds); }
@@ -236,7 +247,8 @@ function closeTab(){ const f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), A=aud
     <div class="ln"><span>Yesterday closing${A.pc?' ('+esc(nice(A.pc.d))+')':''}</span><b>${A.open==null?'—':(A.pc&&A.pc.src==='till'?'≈ ':'')+rs(A.open)}</b></div>${A.pc&&A.pc.src==='till'?'<div class="ln"><span>From the VMENU till count · not closed on this page</span></div>':''}
     ${A.gap?`<div class="ln"><span>Includes ${A.gap} day${A.gap>1?'s':''} with no close</span><b>${A.E.length?'≈':'✓'}</b></div>`:''}
     <div class="ln"><span>+ Sales in VMENU</span><b>${A.sales==null?'—':ap(A.sales)}</b></div>
-    <div class="ln"><span>− Paid out in VMENU</span><b>${A.spend==null?'—':ap(A.spend)}</b></div>
+    <div class="ln"><span>− Paid out (VMENU${cxTot(DAY)>0?' or this page, the bigger':''})</span><b>${A.spend==null?'—':ap(A.spend)}</b></div>
+    ${(()=>{ const S=vmSpend(DAY); return S.typed?`<div class="ln" style="opacity:.85"><span>of which typed in VMENU, not saved yet</span><b>${rs(S.typed)}</b></div>`:''; })()}
     ${CFG.card==='out'?`<div class="ln"><span>− Card swipes (other bank)</span><b>${rs(A.card)}</b></div>`:''}
     <div class="ln t"><span>Should have</span><b>${A.exp==null?'—':ap(A.exp)}</b></div>${A.note?`<div class="ln" style="opacity:.8"><span>${esc(A.note)}</span></div>`:''}
     <div class="ln"><span>You have (cash + GPay)</span><b>${A.real==null?'—':rs(A.real)}</b></div>
@@ -283,25 +295,29 @@ function vendorSheet(){ if(!VSHEET) return '';
 
 /* ---------- spends ---------- */
 function spendsTab(){ const ex=EXP[DAY]||{}, L=Object.entries(ex.lines||{}).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
-  const ec=L.reduce((a,[,l])=>a+lineCash(l),0), eg=L.reduce((a,[,l])=>a+lineGpay(l),0), tot=ec+eg, vm=(IDX[DAY]||{}).paidOut, past=DAY!==bizDay();
+  const ec=L.reduce((a,[,l])=>a+lineCash(l),0), eg=L.reduce((a,[,l])=>a+lineGpay(l),0), tot=ec+eg, vm=vmSpend(DAY).vm, past=DAY!==bizDay();
   const vi=vendorInfo(EF.vendor), q=num(EF.q), a=num(EF.amt), unitp=q>0&&a>0?a/q:null, lp=EF.vm?lastPrice(EF.vm.trim().toUpperCase(),EF.unit):null;
   return `${past?`<div class="warn">✎ You are on <b>${esc(nice(DAY))}</b>, not today. Anything you change here re-checks that day's balance and the short / extra the owner sees. Today: <a href="#" data-go="${bizDay()}">jump back</a>.</div>`:''}
   <div class="card"><div class="row" style="justify-content:space-between"><h2>${EF.edit?'Edit a spend':'Add a spend'}</h2><input type="date" id="day" value="${DAY}" max="${bizDay()}" style="width:auto"></div>
-    <label class="f">${esc(T('vendor'))}<button type="button" class="pick" data-vopen>${EF.vendor?`<b>${esc(EF.vendor)}</b>${vi&&vi.mode?` · ${vi.mode==='cash'?'💵':vi.mode==='gpay'?'📱':'⚡'}`:''}`:'<span class="ph">Choose or add a vendor</span>'}<span class="cx">▾</span></button></label>
+    <label class="f">Amount ₹<input inputmode="decimal" id="eamt" value="${esc(EF.amt)}" placeholder="0" style="font-size:24px;font-weight:800"></label>
+    <div class="f">Paid to</div><div class="cats vchips">${vendorList().slice(0,8).map(v=>`<button type="button" data-vpick="${esc(v.name)}" class="${EF.vendor&&EF.vendor.toUpperCase()===v.name.toUpperCase()?'on':''}">${esc(v.name)}</button>`).join('')}<button type="button" data-vopen>${EF.vendor&&!vendorList().slice(0,8).some(v=>v.name.toUpperCase()===EF.vendor.toUpperCase())?'✓ '+esc(EF.vendor):'＋ Other / new'}</button></div>
+    <div class="pm"><button data-pm="cash" class="${EF.mode==='cash'?'on':''}">💵 Cash</button><button data-pm="gpay" class="${EF.mode==='gpay'?'on':''}">📱 GPay</button><button data-pm="card" class="${EF.mode==='card'?'on':''}">💳 Card</button></div>
+    <details class="more"${EF.vm||EF.q||EF.n||EF.mode==='split'?' open':''}><summary>More details (item, quantity, note, split)</summary>
     <label class="f">${esc(T('bought'))}<input id="evm" list="vmlist" value="${esc(EF.vm)}" placeholder="e.g. Chicken, Milk, Gas" autocomplete="off"></label>
     <datalist id="vmlist">${vbList().map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
-    <details class="catpick"${EF.cat?'':' open'}><summary>Group · <b>${esc(EF.cat||'pick one')}</b></summary><div class="cats">${CATS.map(([i,c])=>`<button data-cat="${esc(c)}" class="${EF.cat===c?'on':''}">${i} ${esc(c)}</button>`).join('')}</div></details>
+    <details class="catpick"><summary>Group · <b>${esc(EF.cat||(EF.vendor?vcat(EF.vendor.toUpperCase()):'')||'auto')}</b></summary><div class="cats">${CATS.map(([i,c])=>`<button data-cat="${esc(c)}" class="${EF.cat===c?'on':''}">${i} ${esc(c)}</button>`).join('')}</div></details>
     <div class="g2"><label class="f">${esc(T('qty'))}<input inputmode="decimal" id="eq" value="${esc(EF.q)}" placeholder="e.g. 15"></label><label class="f">Unit<div class="cats units">${UNITS.map(u=>`<button data-unit="${u}" class="${EF.unit===u?'on':''}">${u}</button>`).join('')}</div></label></div>
-    <div class="g2"><label class="f">Rate ₹ / ${esc(EF.unit)}<input inputmode="decimal" id="erate" value="${esc(EF.rate)}" placeholder="0"></label><label class="f">${esc(T('total'))}<input inputmode="decimal" id="eamt" value="${esc(EF.amt)}" placeholder="0"></label></div>
+    <label class="f">Rate ₹ / ${esc(EF.unit)}<input inputmode="decimal" id="erate" value="${esc(EF.rate)}" placeholder="0"></label>
     <p class="note unitp">${q>0?(unitp!=null?`<b>${rs(unitp)} / ${EF.unit}</b>`:'Type a rate or a total — the other fills in'):(unitp!=null?`<b>${rs(unitp)} / ${EF.unit}</b>`:'Type quantity, then rate or total')}${lp?` · last time ${rs(lp.p)}/${EF.unit}${lp.v?' · '+esc(lp.v):''}${unitp!=null&&Math.abs(unitp-lp.p)>=lp.p*.1?` <b class="${unitp>lp.p?'dn':'up'}">${unitp>lp.p?'▲':'▼'}${Math.round(100*Math.abs(unitp-lp.p)/lp.p)}%</b>`:''}`:''}</p>
     <label class="f">Note (optional)<input id="enm" value="${esc(EF.n)}" placeholder="anything else" style="font-weight:500"></label>
-    <div class="pm"><button data-pm="cash" class="${EF.mode==='cash'?'on':''}">💵 Cash</button><button data-pm="gpay" class="${EF.mode==='gpay'?'on':''}">📱 GPay</button><button data-pm="split" class="${EF.mode==='split'?'on':''}">⚡ Split</button></div>
+    <div class="pm"><button data-pm="split" class="${EF.mode==='split'?'on':''}">⚡ Part cash, part GPay</button></div>
     ${EF.mode==='split'?`<div class="g2"><label class="f">💵 Cash ₹<input inputmode="decimal" id="ecashp" value="${esc(EF.cashp||'')}" placeholder="0"></label><label class="f">📱 GPay ₹<input inputmode="decimal" id="egpayp" value="${esc(EF.gpayp||'')}" placeholder="0"></label></div>`:''}
+    </details>
     <div class="row">${EF.edit?`<button class="btn" data-ecancel>Cancel</button>`:''}<button class="btn pri" id="eadd" style="flex:1;font-size:17px;padding:14px">${EF.edit?'✓ Save changes':esc(T('add'))}</button></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><h2>${past?esc(dshort(DAY)):'Today'}&rsquo;s spends</h2><b>${rs(tot)}</b></div>
     <div class="tot"><div>Cash<b>${rs(ec)}</b></div><div>GPay<b>${rs(eg)}</b></div><div>VMENU<b>${vm==null?'—':rs(vm)}</b></div></div>
     ${vm!=null&&L.length?`<p class="note ${Math.abs(tot-vm)>100?'dn':'up'}">${Math.abs(tot-vm)<=100?'✓ Same as VMENU':(tot>vm?'VMENU is missing '+rs(tot-vm)+' — enter it in VMENU too':'VMENU has '+rs(vm-tot)+' more than here')}</p>`:''}
-    ${L.map(([id,l])=>`<div class="el"><span>${esc(l.vendor||l.vm||l.cat||'Other')}<small>${l.vm&&l.vm.toUpperCase()!==(l.vendor||'').toUpperCase()?esc(l.vm)+' · ':''}${+l.q>0?`${l.q} ${esc(l.unit||'')} · ${rs(l.amt/l.q)}/${esc(l.unit||'')} · `:''}${l.mode==='cash'?'💵 cash':l.mode==='split'?'⚡ '+rs(l.cash||0)+'c/'+rs(l.gpay||0)+'g':'📱 GPay'}${l.n?' · '+esc(l.n):''}${(l.hist||[]).length?' · ✎ was '+rs(l.hist[l.hist.length-1].amt):''}${PEND.exp&&PEND.exp[id]?' · ⏳ on this phone':''}</small></span><b>${rs(l.amt)}</b><button class="x" data-edit="${esc(id)}" title="edit">✎</button><button class="x" data-del="${esc(id)}" title="remove">✕</button></div>`).join('')||'<p class="note">Nothing yet. Choose a vendor, type the amount, Add.</p>'}
+    ${L.map(([id,l])=>`<div class="el"><span>${esc(l.vendor||l.vm||l.cat||'Other')}<small>${l.vm&&l.vm.toUpperCase()!==(l.vendor||'').toUpperCase()?esc(l.vm)+' · ':''}${+l.q>0?`${l.q} ${esc(l.unit||'')} · ${rs(l.amt/l.q)}/${esc(l.unit||'')} · `:''}${l.mode==='cash'?'💵 cash':l.mode==='card'?'💳 card':l.mode==='split'?'⚡ '+rs(l.cash||0)+'c/'+rs(l.gpay||0)+'g':'📱 GPay'}${l.n?' · '+esc(l.n):''}${(l.hist||[]).length?' · ✎ was '+rs(l.hist[l.hist.length-1].amt):''}${PEND.exp&&PEND.exp[id]?' · ⏳ on this phone':''}</small></span><b>${rs(l.amt)}</b><button class="x" data-edit="${esc(id)}" title="edit">✎</button><button class="x" data-del="${esc(id)}" title="remove">✕</button></div>`).join('')||'<p class="note">Nothing yet. Choose a vendor, type the amount, Add.</p>'}
   </div>`; }
 
 /* ---------- balance sheet ---------- */
@@ -380,7 +396,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('button,[d
   else if('ecancel' in D){ EF.edit=null; Object.assign(EF,{vendor:'',vm:'',cat:'',q:'',unit:'kg',amt:'',rate:'',n:'',cashp:'',gpayp:'',mode:'cash',modeSet:false}); render(); }
   else if('edit' in D){ const l=((EXP[DAY]||{}).lines||{})[D.edit]; if(!l) return; EF.edit=D.edit; EF.vendor=l.vendor||''; EF.vm=l.vm||''; EF.cat=l.cat||''; EF.q=l.q!=null?String(l.q):''; EF.unit=l.unit||'kg'; EF.amt=l.amt!=null?String(l.amt):''; EF.rate=(+l.q>0?String(Math.round(l.amt/l.q*100)/100):''); EF.last='amt'; EF.mode=l.mode||'cash'; EF.cashp=l.cash!=null?String(l.cash):''; EF.gpayp=l.gpay!=null?String(l.gpay):''; EF.n=l.n||''; EF.modeSet=true; TAB='exp'; window.scrollTo(0,0); render(); }
   else if(D.del){ if(!confirm('Remove this spend?')) return; const fs=CTX.fs, gone=((EXP[DAY]||{}).lines||{})[D.del]; try{ await fs.updateDoc(fs.doc(CTX.db,'cash_exp',DAY),Object.assign({['lines.'+D.del]:fs.deleteField()},gone?{['removed.'+D.del]:Object.assign({},gone,{delBy:CTX.name||CTX.role,delAt:Date.now()})}:{})); if(EF.edit===D.del) EF.edit=null; }catch(err){ toast('Could not remove'); } }
-  else if(b.id==='eadd'){ let amt,sx; if(EF.mode==='split'){ const c=num(EF.cashp)||0,g=num(EF.gpayp)||0; amt=c+g; sx={cash:c,gpay:g}; } else { amt=num(EF.amt); sx={cash:null,gpay:null}; } if(!amt||amt<=0){ toast(EF.mode==='split'?'Type the cash and GPay parts':'Type the amount or the rate'); return; } if(!EF.cat&&EF.vm) EF.cat=vcat(EF.vm.trim().toUpperCase()); if(!EF.cat&&EF.vendor){ const vi=vendorInfo(EF.vendor); if(vi&&vi.cat) EF.cat=vi.cat; } if(!EF.cat){ toast('Pick a group'); return; }
+  else if(b.id==='eadd'){ let amt,sx; if(EF.mode==='split'){ const c=num(EF.cashp)||0,g=num(EF.gpayp)||0; amt=c+g; sx={cash:c,gpay:g}; } else { amt=num(EF.amt); sx={cash:null,gpay:null}; } if(!amt||amt<=0){ toast(EF.mode==='split'?'Type the cash and GPay parts':'Type the amount or the rate'); return; } if(!EF.cat&&EF.vm) EF.cat=vcat(EF.vm.trim().toUpperCase()); if(!EF.cat&&EF.vendor){ const vi=vendorInfo(EF.vendor); if(vi&&vi.cat) EF.cat=vi.cat; } if(!EF.cat) EF.cat=EF.vendor?vcat(EF.vendor.trim().toUpperCase()):'Other';   /* v623: one short screen, the group is found by itself */
     if(b.dataset.busy) return; if(!EF.pid) EF.pid='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
     const id=EF.edit||EF.pid, fs=CTX.fs, prev=((EXP[DAY]||{}).lines||{})[EF.edit||'']||{}; b.disabled=true; b.dataset.busy='1';
     const line=Object.assign({cat:EF.cat,vendor:EF.vendor.trim(),n:EF.n.trim(),amt,mode:EF.mode,by:CTX.name||CTX.role,at:prev.at||Date.now()},sx,EF.vm.trim()?{vm:EF.vm.trim().toUpperCase(),vmId:VB&&VB.items&&VB.items[EF.vm.trim().toUpperCase()]?VB.items[EF.vm.trim().toUpperCase()].id:null}:{vm:null,vmId:null},num(EF.q)>0?{q:num(EF.q),unit:EF.unit}:{q:null,unit:null});
@@ -410,6 +426,9 @@ document.addEventListener('change',async e=>{ const t=e.target;
     fs.onSnapshot(fs.query(fs.collection(db,'cashbook'),fs.where('day','>=',since)),q=>{ const n={}; q.docs.forEach(d=>{ n[d.id]=Object.assign({},d.data(),{__img:(CB[d.id]||{}).__img}); }); CB=n; if(!typing()) render(); },()=>{});
     fs.onSnapshot(fs.query(fs.collection(db,'cash_exp'),fs.where('day','>=',addD(bizDay(),-70))),q=>{ EXP={}; q.docs.forEach(d=>{ EXP[d.id]=d.data(); }); if(!typing()) render(); },()=>{});
     fs.onSnapshot(fs.doc(db,'vm_meta','days'),d=>{ IDX=(d.exists()&&d.data().days)||{}; if(!typing()) render(); },()=>{});
+    { let un=null, on=''; const watch=()=>{ const t=bizDay(); if(on===t) return; on=t; if(un) try{ un(); }catch(e){} VLD=null;
+        un=fs.onSnapshot(fs.doc(db,'vm_daylog',t),d=>{ const x=d.exists()?d.data():null; VLD=x?{day:x.day||t,paidOut:x.paidOut,draftTotal:x.draftTotal||0,at:x.updatedAt||null}:null; if(!typing()) render(); },()=>{}); };
+      watch(); setInterval(watch,60e3); }
     fs.onSnapshot(fs.doc(db,'settings','cashbook'),d=>{ CFG=Object.assign({card:'in'},d.exists()?d.data():{}); if(!typing()) render(); },()=>{});
     fs.onSnapshot(fs.doc(db,'settings','cash_vendors'),d=>{ VENDORS=(d.exists()&&d.data().v)||{}; if(!typing()) render(); },()=>{});
     $('save').onclick=save; $('wa').onclick=share;

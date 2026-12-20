@@ -2553,3 +2553,7 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v616 (20 Dec, Majid: Sales page shows spend today, tap opens Spends)
 - spTodayStrip() on Sales (today only, after hourly): saved VMENU spends ₹ (payments out, else INDEX paidOut) + typed-not-saved ₹ (draftTotal) + ⚠ count of cashier GPay lines with no bank debit (bank feed on the browser); tap = data-tab buy.
+
+## v623 (20 Dec, Majid 'Both'): cashier day close counts VMENU spends live; one-screen Add a spend
+- cash.html: VLD = live onSnapshot of vm_daylog/{bizDay} (re-pointed each minute) -> vmSpend(d) {saved: paidOut, typed: draftTotal}; dayVal('paidOut') = max(VMENU saved+typed, cashier page cash_exp total) so one spend never counts twice; src 'typed' noted. Paid-out line shows 'of which typed in VMENU, not saved yet'. Spends tab VMENU figure live too.
+- Add a spend: Amount first, 8 vendor chips (+ Other / new = vendor sheet), Cash / GPay / Card; item, group (auto from vendor), qty, rate, note, split under 'More details'. Group no longer blocks a save. mode 'card' counts as bank (lineGpay).
