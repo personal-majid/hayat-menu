@@ -2512,3 +2512,9 @@ Majid, 17 Dec (the APK three of the six).
 - bnkSp edits: cache key includes alias version; lines carry group; respect a set payee; a payee sure for one line is not paired to another vendor by near-amount/day-late. spPaidBy (drawer cash vs GPay) NOT changed — payments found only by together/parts/account still count as cash there.
 - Vendor INVOICES with bill numbers: only stock_buys (stock.html) records supplier/billNo/billTotal + photo reader (2 test docs). VMENU purchases = 1 BARATH TRADERS bill/day, billNo 0, no line bills. kitchen 'recv' = goods + weight + photo, no ₹/bill no. cash_exp = vendor/amount/mode, no bill no.
 - For Majid: PETROL on account? GAS/SOFTDRINKS 16 Dec cash or owed? Muhammed Rah = staff? Should together/parts/account payments also count as GPay in the drawer maths (spPaidBy)?
+
+## v605 — Similar days / Replay: name the day, not "today", on a past day
+- Majid, 20 Dec (viewing Mon 7 Dec, ticked Sun 13 Dec in Best matches, opened Replay): confused that the black line was "Mon 7 Dec" while labels said "today", and the Replay forecast box showed an empty "Forecast made at 05:00 · ₹0" for a finished day.
+- simCard: DN = live ? 'today' : rpName(DAY). Button "▶ Play <day> + N day", Best-matches subtitle "how alike that day is to <day>", simkey "about the same as <day>". (black line in Replay = the day you are viewing, gold = the day you ticked — unchanged, now clear from the wording.)
+- raceCard (Running total): "today after now = forecast (dashed)" shown only when today is in the replayed set.
+- rpPaint: the forecast strip (fa) is hidden when the base day is a finished past day with no real saved forecast (n1/n2 both 0, real null) — stops the empty "Forecast made at…" box. (A past day keeps its forecast box only if a real forecast was saved then.)

@@ -1150,7 +1150,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v604';
+const BOARD='v605';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -4826,6 +4826,7 @@ function rpTick(){
   /* after "now" on today the clock is in the future: show the live forecast (made now), read from the clock onward - not a forecast "made" at a time that has not come */
   const c0=C[0], fut=L[0]===bizToday()&&c0&&c0.fcFrom!=null&&v>c0.fcFrom;
   const fa=fut?{n1:Math.round(rpAt(c0,v+60)-rpAt(c0,v)),n2:Math.round(rpAt(c0,v+120)-rpAt(c0,v)),total:Math.round(c0.total),r1:null,r2:null,real:null,live:true}:fcAt(L[0],v), pc=(f,a)=>a?`<span class="d ${Math.abs(f/a-1)<=0.1?'up':'dn'}">${f>=a?'+':''}${Math.round(100*(f/a-1))}%</span>`:'';
+  if(fa&&!fa.live&&L[0]!==bizToday()&&!(fa.n1>0)&&!(fa.n2>0)&&fa.real==null) fa=null;   /* v605: a finished past day has no live forecast; don't show an empty "Forecast made at…" box */
   const fstrip=fa?`<div class="rpfc"><span class="rpfch">${fa.live?`Forecast made now (${rpClock(c0.fcFrom)}) · from ${rpClock(v)}`:`Forecast made at ${rpClock(v)}`}</span>
     <span><small>Next hour</small><b>${rs(fa.n1)}</b>${fa.r1!=null?`<em>real ${rs(fa.r1)} ${pc(fa.n1,fa.r1)}</em>`:''}</span>
     <span><small>Next 2 hours</small><b>${rs(fa.n2)}</b>${fa.r2!=null?`<em>real ${rs(fa.r2)} ${pc(fa.n2,fa.r2)}</em>`:''}</span>
@@ -4959,7 +4960,7 @@ function rpRace(L,C,v){
   const end=(d,c)=>d===bizToday()&&!(c&&c.fcFrom!=null)?Math.min(x1,rpNowMin()):x1;
   const lines=C.map((c,k)=>{ const e=end(L[k],c), cv=Math.min(v,e); const fF=c.fcFrom; return (L[k]!==bizToday()&&v<e?`<path d="${path(c,cv,e)}" class="ghost" style="stroke:${RP_COLS[k]}"/>`:'')+(fF!=null?`<path d="${path(c,x0,Math.min(cv,fF))}" class="ln base" style="stroke:${RP_COLS[k]}"/>`+(cv>fF?`<path d="${path(c,fF,cv)}" class="ln base fcl" style="stroke:${RP_COLS[k]}"/>`:'')+(v<e?`<path d="${path(c,Math.max(cv,fF),e)}" class="ghost fcl" style="stroke:${RP_COLS[k]}"/>`:''):`<path d="${path(c,x0,cv)}" class="ln${k?'':' base'}" style="stroke:${RP_COLS[k]}"/>`)+`<circle cx="${X(cv)}" cy="${Yp(rpAt(c,cv))}" r="${k?5:7}" style="fill:${RP_COLS[k]}"/>`; }).join('');
   const fF0=C[0]&&C[0].fcFrom, nowfix=fF0!=null&&fF0>=x0&&fF0<=x1?(v>fF0?`<rect x="${X(fF0)}" y="${padT}" width="${Math.max(0,X(v)-X(fF0))}" height="${ih}" class="fczone"/>`:'')+`<line x1="${X(fF0)}" x2="${X(fF0)}" y1="${padT}" y2="${padT+ih}" class="nowfix"/><text x="${X(fF0)+6}" y="${padT+14}" class="nowt">now ${rpClock(fF0)}</text>`:'';
-  return `<div class="card wide"><h2>Running total <span class="n">faint line = how that day finished · today after now = forecast (dashed)</span></h2>
+  return `<div class="card wide"><h2>Running total <span class="n">faint line = how that day finished${L.includes(bizToday())?' · today after now = forecast (dashed)':''}</span></h2>
     <svg class="race" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${g}${nowfix}<line x1="${X(v)}" x2="${X(v)}" y1="${padT}" y2="${padT+ih}" class="now"/>${lines}</svg></div>`;
 }
 /* hour bars of every day, grown only up to the clock; one scale for the whole day so bars never jump */
@@ -5241,13 +5242,14 @@ function similar(){
   SIM.pick=SIM.pick.filter(d=>rows.some(r=>r.d===d)); if(!SIM.touched&&!SIM.pick.length) SIM.pick=rows.filter(r=>r.close).slice(0,3).map(r=>r.d); if(!SIM.touched&&!SIM.pick.length) SIM.pick=rows.slice(0,2).map(r=>r.d);
   const close=rows.filter(r=>r.close), ref=close.length?close:rows.filter(r=>!(r.special&&r.special.length)).slice(0,3);
   const ends=ref.map(r=>S.mine+r.rest).sort((a,b)=>a-b), med=ends.length?ends[Math.floor(ends.length/2)]:0;
+  const DN=live?'today':esc(rpName(DAY));   /* v605 (Majid: on a past day the labels said "today"): name the day being viewed */
   const head=`<div class="card wide simhead"><h2>Similar days <span class="n">${live?'till '+rpClock(S.nowMin):'whole day'} · sales ${rs(S.mine)}</span></h2>
     <div class="chips"><b class="n" style="align-self:center">match on</b> ${mC}</div><div class="chips">${tolC}<span style="width:8px"></span>${fC}</div>
     ${live&&ends.length?`<div class="simfin"><small>Days like this finished at</small><b>${rs(ends[0])}${ends.length>1?' – '+rs(ends[ends.length-1]):''}</b><em>middle ${rs(med)} · from ${ref.length} ${close.length?'close':'nearest'} day${ref.length>1?'s':''}${!close.length&&rows[0]&&rows[0].match<60?' · weak match, treat as rough':''}</em></div>`:''}
     <div class="simany"><label for="simDate">Compare with any day</label><input type="date" id="simDate" max="${bizToday()}">${SIM.extra.map(d=>`<button class="chip on" data-simx="${d}">${esc(rpName(d))} ×</button>`).join('')}</div>
-    <button class="simgo" id="simGo"${SIM.pick.length?'':' disabled'}>▶ Simulate today + ${SIM.pick.length} day${SIM.pick.length===1?'':'s'}</button></div>`;
-  const list=`<div class="card wide"><h2>Best matches <span class="n">match % = how alike that day is to today so far (half money so far, half the running total hour by hour)</span></h2>
-    <p class="simkey">Each small box is one hour; the number is the clock hour (13 = 1 pm). <i class="g">13</i> sold about the same as today (±${Math.round(Math.max(SIM.tol,0.2)*100)}%) · <i class="a">13</i> a bit different · <i class="r">13</i> very different. Tap a box to see that hour.</p>${rows.map(r=>{ const on=SIM.pick.includes(r.d), up=r.md>=0;
+    <button class="simgo" id="simGo"${SIM.pick.length?'':' disabled'}>▶ Play ${DN} + ${SIM.pick.length} day${SIM.pick.length===1?'':'s'}</button></div>`;
+  const list=`<div class="card wide"><h2>Best matches <span class="n">match % = how alike that day is to ${DN}${live?' so far':''} (half the money, half the running total hour by hour)</span></h2>
+    <p class="simkey">Each small box is one hour; the number is the clock hour (13 = 1 pm). <i class="g">13</i> sold about the same as ${DN} (±${Math.round(Math.max(SIM.tol,0.2)*100)}%) · <i class="a">13</i> a bit different · <i class="r">13</i> very different. Tap a box to see that hour.</p>${rows.map(r=>{ const on=SIM.pick.includes(r.d), up=r.md>=0;
       return `<div class="simrow${r.close?' close':''}"><label class="simck"><input type="checkbox" data-simp="${r.d}"${on?' checked':''}></label>
         <div class="simm"><b>${r.match}%</b><small>match</small></div>
         <div class="simi"><div class="simt"><b>${esc(rpName(r.d))}</b>${r.close?'<span class="tag">close</span>':''}${r.mine?'<span class="tag mine">your pick</span>':''}</div>
