@@ -2434,3 +2434,4 @@ Majid, 17 Dec (the APK three of the six).
 - phones.html pgWa: with "All phones" each chat row carries a "📱 <phone name>" tag per phone it came from (.tag.ph); a line explains why WhatsApp notifications can be missing.
 - v581: mandi rice entered (and the 6 kg standard) is RAW rice (Majid). Cooked = raw × COOKX (CFG.calc.cookX, default 2.5, a guess). Plates and left use cooked kg; the mandi-rice purchase prediction uses plate kg ÷ COOKX.
 - v582: COOKX default 3 (Majid: 1 kg raw mandi rice = 3 kg cooked).
+- v583 (Majid 20 Dec 6:56): plates count RAW rice: 0.65 kg a Full dine-in, 0.9 kg counter / delivery. Rice in, sold and left are all raw kg. Kept / thrown leftovers are weighed cooked and turned into raw with ÷ COOKX (3); the 'bills say' hint shows cooked kg.
