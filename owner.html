@@ -1152,7 +1152,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v621';
+const BOARD='v622';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -7476,9 +7476,9 @@ function tdDoc(){ const t=bizToday(); if(DAY===t&&DOC) return DOC; if(!TD.busy&&
 function sddRow(d){ const today=d===bizToday(), x=INDEX[d]||{}, TDC=today?tdDoc():null;
   const rev=mnSales(d), vm=TDC?(+TDC.paidOut||Object.values(TDC.payments||{}).filter(p=>p&&!p.deleted&&p.flow!=='in').reduce((n,p)=>n+(+p.amount||0),0)||+x.paidOut||0):(+x.paidOut||0);
   const pp=CASHHIST&&CASHHIST[d]?(+CASHHIST[d].expenses||0):0, cx=(SPX.by&&SPX.by[d]&&SPX.by[d].cx)||0;
-  const spent=Math.max(vm,cx,pp), tol=v=>Math.max(500,v*0.03);
+  const dft=today&&TDC?(+TDC.draftTotal||0):0;   /* v536/621: lines typed on the VMENU purchase screen, not saved yet */
+  const spent=Math.max(vm,cx,pp)+dft, tol=v=>Math.max(500,v*0.03);   /* v621: today's spend counts the unsaved VMENU draft too, so it shows before the bill is saved */
   let st,cls;
-  const dft=TDC?(+TDC.draftTotal||0):0;   /* v536: lines typed on the VMENU purchase screen, not saved yet */
   if(today&&dft>0){ st=(vm?'✓ '+rs(vm)+' saved in VMENU · ':'')+rs(dft)+' typed in VMENU, not saved yet (the cashier saves the bill to finish)'; cls='unp'; }
   else if(today&&!vm&&!cx){ const u=x.updatedAt; st='today · no spends in VMENU yet'+(u?' · shop PC last sent '+new Date(u).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):' · shop PC has not sent today yet'); cls='n'; }
   else if(!rev&&!spent){ st='no sales, no spends'; cls='n'; }
