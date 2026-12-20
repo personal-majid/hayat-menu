@@ -1004,7 +1004,7 @@ details.moreg>.grid,details.moreg>.kpis{padding:10px 10px 12px}
    the date with Day | Week | Month and the five tabs (Live · Sales · Money · Dishes · More) sit at the thumb. Laptop keeps a top bar. */
 /* status line: grey = nothing to do (no dot) · green dot = live · red dot = look at it */
 .live.calm{color:var(--muted)} .live.calm i{display:none} .live.ok i{background:var(--good)} .live.bad{color:var(--bad)} .live.bad i{background:var(--bad)}
-#pc{display:none!important}
+#pc,.top .vertag{display:none!important}   /* the version shows once, in More › Settings (#verTag stays for the smoke test) */
 .live>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* the date pill: dark text (it inherited the green of .ok), text in the middle of the pill (it sat at the top) */
 .tday.ok{color:var(--ink)} #dock .dn,.tday .dn,#dock .dpill,.tday .dpill{color:var(--ink)} #dock .dpill,.tday .dpill{align-items:center}
@@ -1032,7 +1032,7 @@ details.moreg>.grid,details.moreg>.kpis{padding:10px 10px 12px}
 .dtbad{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--k-dine,#12805d);color:#fff;font-style:normal;font-size:10.5px;font-weight:800;line-height:18px;text-align:center}
 .dtbad[hidden]{display:none}
 /* sub-tab row in the dock (phones) */
-#dock #dockSub{justify-content:flex-start;flex-wrap:nowrap;padding:6px 10px 0}
+#dock #dockSub{justify-content:flex-start;flex-wrap:nowrap;padding:2px 10px 4px}
 #dock #dockSub[hidden],#dock:has(#dockSheet:not([hidden])) #dockSub{display:none}
 #dockSub .subnav{margin:0;padding:0 0 2px;flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto}
 #dockSub .subnav button{min-height:40px;padding:0 14px;font-size:13.5px}
@@ -1073,6 +1073,9 @@ body.tophid #verBar{top:0}
   .cm .d{height:40px;font-size:14px;border-radius:9px}
   .cm .lg{font-size:11.5px}
   .calq{display:flex;flex-wrap:wrap;gap:6px} .calq .chip{min-height:40px}
+  /* the week / month page: This week, Last month … are the dock's Week / Month and ‹ › now (Last 30 days: tap the date); the
+     page keeps only its from - to boxes */
+  #main .tab[data-per]{display:none}
   /* tables are no longer boxed at 420 px (rows hid inside the card) */
   .scroll{max-height:none}
   /* tap targets ≥ 40 px: chips, folds, the small links in card titles and notes */
@@ -8175,14 +8178,14 @@ function dock(){
   document.documentElement.style.setProperty('--dockh',d.offsetHeight+'px');
 }
 /* v577: the page's own sub-tabs (Spends | Cash & bank, Dishes' Day / Analyse …, Insights' pages) ride in the dock on phones, just
-   above the date - one thumb, no trip to the top. The row is MOVED, not copied: its buttons keep the handlers render0 gives them. */
+   above the tabs (under the date) - one thumb, no trip to the top. The row is MOVED, not copied: its buttons keep the handlers render0 gives them. */
 function subDock(){ const box=$('dockSub'); if(!box) return; const s=matchMedia('(max-width:700px)').matches?document.querySelector('#main > .subnav'):null;
   box.textContent=''; box.hidden=!s; if(!s) return; box.appendChild(s);
   const on=s.querySelector('button.on'); if(on) s.scrollLeft=Math.max(0,on.offsetLeft-(s.clientWidth-on.offsetWidth)/2); }
 /* phones (≤ 700 px): the date row sits just above the tabs (thumb reach) and hides with them; wider: in the top bar */
 function placeDay(){ const t=document.querySelector('.tday'), dk=$('dock'), top=document.querySelector('.top'); if(!t||!dk||!top) return;
   const narrow=matchMedia('(max-width:700px)').matches;
-  if(narrow&&t.parentElement!==dk) dk.insertBefore(t,$('dockTabs'));
+  if(narrow&&t.parentElement!==dk) dk.insertBefore(t,$('dockSub'));   /* v577: date row, then the page's sub-tabs right above the tabs */
   else if(!narrow&&t.parentElement!==top) top.insertBefore(t,top.querySelector('h1').nextSibling); }
 /* v577 Day | Week | Month beside the date. Week / Month = the week (Mon-Sun) or month that holds the day on screen (a week or
    month already open: the one holding its last day); never past today. ‹ › then step a week / a month. */
@@ -9811,7 +9814,7 @@ function calendar(){
     const tot=perSales(ymd(m).slice(0,8)+'01',ymd(new Date(y,mo+1,0,12))).all;   /* v577: the one period total (same as the morning screen and the Month page) */
     return `<div class="cm"><h4>${m.toLocaleString('en',{month:'long',year:'numeric'})} <span style="float:right;margin-left:10px">${rs(tot)}</span></h4><div class="g">${['M','T','W','T','F','S','S'].map(x=>'<span>'+x+'</span>').join('')}${cells}</div><div class="lg">darker = bigger day · tap a day</div></div>`; }).join('');
   /* quick spans in the calendar itself: one tap on the date gives every choice */
-  pop.insertAdjacentHTML('beforeend',`<div class="calq">${[['today','Today'],['week','This week'],['month','This month'],['lmonth','Last month'],['range','Range…']].map(x=>`<button type="button" class="chip" data-calr="${x[0]}">${x[1]}</button>`).join('')}<button type="button" class="chip" id="calX" title="close">✕</button></div>`);
+  pop.insertAdjacentHTML('beforeend',`<div class="calq">${[['today','Today'],['week','This week'],['month','This month'],['lmonth','Last month'],['l30','Last 30 days'],['range','Range…']].map(x=>`<button type="button" class="chip" data-calr="${x[0]}">${x[1]}</button>`).join('')}<button type="button" class="chip" id="calX" title="close">✕</button></div>`);
   pop.hidden=false;
   { const dk=$('dock'), top=dk&&getComputedStyle(dk).display!=='none'?dk.getBoundingClientRect().top:innerHeight; pop.style.bottom=Math.max(8,innerHeight-top+8)+'px'; pop.style.maxHeight=Math.max(200,top-24)+'px'; }   /* measured now: a stale --dockh pushed it off-screen */
   $$('[data-pick]',pop).forEach(c=>c.onclick=()=>{ pop.hidden=true; MODE='day'; setDay(c.dataset.pick); render(); });
