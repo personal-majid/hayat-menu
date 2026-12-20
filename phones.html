@@ -35,7 +35,7 @@ main{padding:10px 12px 60px;max-width:1100px;margin:0 auto}
 .num{font-weight:600}.num a{color:inherit}.tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 7px;margin-left:4px;border:1px solid var(--line);color:var(--mute)}
 .card.faint{opacity:.6}
 .usarow{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:14px;border-top:1px solid var(--line)}
-.tag.bad{color:var(--bad);border-color:var(--bad)}.tag.ok{color:var(--ok);border-color:var(--ok)}.ok{color:var(--ok)}.bad{color:var(--bad)}.tag.wa{color:var(--wa);border-color:var(--wa)}.tag.warn{color:var(--warn);border-color:var(--warn)}
+.tag.bad{color:var(--bad);border-color:var(--bad)}.tag.ok{color:var(--ok);border-color:var(--ok)}.ok{color:var(--ok)}.bad{color:var(--bad)}.tag.wa{color:var(--wa);border-color:var(--wa)}.tag.warn{color:var(--warn);border-color:var(--warn)}.tag.ph{color:inherit;font-weight:600}
 .bars{display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:6px}.bars div{flex:1;display:flex;flex-direction:column-reverse;gap:1px}
 .bars i{display:block;background:var(--ok);border-radius:2px}.bars i.ms{background:var(--bad)}.hx{display:flex;gap:3px;font-size:10px;color:var(--mute)}.hx span{flex:1;text-align:center}
 .txt{white-space:pre-wrap;word-break:break-word}
@@ -513,7 +513,8 @@ function pgWa(){
   return `<div class="card"><h2>Notifications on the shop phones</h2>
    <div class="chips"><button data-wa="wa" class="${ST.wa==='wa'?'on':''}">WhatsApp (${all.filter(n=>/whatsapp/.test(n.app)).length})</button><button data-wa="all" class="${ST.wa==='all'?'on':''}">Every app (${all.length})</button></div>
    <p class="sub">What the phone showed: sender or group, and the message preview. WhatsApp shows only the start of long messages and nothing for photos / voice notes except "📷 Photo" / "🎤 Voice message". Read and answered state is not visible here.</p>
-   ${chats.length?chats.map(g=>`<div class="row"><div class="t">${tm(g[0].at)}</div><div class="m"><b>${esc(g[0].title)}</b> <span class="tag ${/whatsapp/.test(g[0].app)?'wa':''}">${esc(nice(g[0].app))}</span>${g.length>1?`<span class="tag">${g.length}</span>`:''}
+   <p class="sub">WhatsApp puts a notification on a phone only when the chat is not open there, not muted, and not being read on WhatsApp Web / Desktop at that moment, so messages handled on the shop PC never show here.</p>
+   ${chats.length?chats.map(g=>`<div class="row"><div class="t">${tm(g[0].at)}</div><div class="m"><b>${esc(g[0].title)}</b> <span class="tag ${/whatsapp/.test(g[0].app)?'wa':''}">${esc(nice(g[0].app))}</span>${!ST.dev?[...new Set(g.map(n=>n.dev))].map(d=>`<span class="tag ph">📱 ${esc(devName(d))}</span>`).join(''):''}${g.length>1?`<span class="tag">${g.length}</span>`:''}
      ${g.slice(0,6).map(n=>`<div class="txt ${/missed (voice|video) call/i.test(n.text)?'bad':''}">${esc(n.text)} <span class="sub">${tm(n.at)} · ${esc(devName(n.dev))}</span></div>`).join('')}</div></div>`).join(''):'<div class="empty">Nothing yet. On each phone: Hayat Phones → "Read notifications" must be ticked.</div>'}</div>`;
 }
 
