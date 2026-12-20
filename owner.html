@@ -1014,6 +1014,7 @@ details.moreg>.grid,details.moreg>.kpis{padding:10px 10px 12px}
 /* the date pill: dark text (it inherited the green of .ok), text in the middle of the pill (it sat at the top) */
 .tday.ok{color:var(--ink)} #dock .dn,.tday .dn,#dock .dpill,.tday .dpill{color:var(--ink)} #dock .dpill,.tday .dpill{align-items:center}
 /* Day | Week | Month */
+.dtoday{flex:none;border:1px solid var(--pri);background:var(--card);color:var(--pri);font:inherit;font-size:12.5px;font-weight:800;border-radius:10px;padding:0 9px;min-height:30px;cursor:pointer}.dtoday[hidden]{display:none}#dock .dtoday{min-height:40px}
 .dseg{display:inline-flex;flex:none;gap:2px;padding:2px;border:1px solid var(--line2);border-radius:12px;background:var(--soft)}
 .dseg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:0 10px;min-height:30px;cursor:pointer;white-space:nowrap}
 .dseg button.on{background:var(--pri);color:var(--onpri)}
@@ -1097,7 +1098,7 @@ body.tophid #verBar{top:0}
 <body>
 <div class="top">
   <h1>HAYAT<span class="h1o"> · Owner</span></h1>
-  <div class="tday"><button class="dn" id="dPrev" title="previous day" aria-label="previous">‹</button><button class="dpill" id="dPick" title="pick a day or a period"><b id="dLabel">—</b><small id="dSub"></small><i class="dcar">▾</i></button><button class="dn" id="dNext" title="next day" aria-label="next">›</button><span class="dseg" id="dSeg" role="group" aria-label="one day, a week or a month"><button type="button" data-seg="day">Day</button><button type="button" data-seg="week">Week</button><button type="button" data-seg="month">Month</button></span></div>
+  <div class="tday"><button class="dn" id="dPrev" title="previous day" aria-label="previous">‹</button><button class="dpill" id="dPick" title="pick a day or a period"><b id="dLabel">—</b><small id="dSub"></small><i class="dcar">▾</i></button><button class="dn" id="dNext" title="next day" aria-label="next">›</button><button type="button" class="dtoday" id="dToday" title="back to today" hidden>Today</button><span class="dseg" id="dSeg" role="group" aria-label="one day, a week or a month"><button type="button" data-seg="day">Day</button><button type="button" data-seg="week">Week</button><button type="button" data-seg="month">Month</button></span></div>
   <div id="calPop" hidden></div>
   <span class="sp"></span>
   <span class="live" id="pc" hidden><i></i><span></span></span>
@@ -1136,7 +1137,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v593';
+const BOARD='v594';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -8269,13 +8270,17 @@ function dock(){
   const pa=$('preAdd'); if(pa) pa.onclick=e=>{ e.stopPropagation(); preSheet(); };
   if(DAY===bizToday()&&DOC&&FB&&FB.fs&&FCL.day===DAY&&!FC_SAVED[DAY+':'+fcNow().nowH]&&!((FCL.doc||{}).at||{})[fcNow().nowH]) fcRecord(fcToday(true));   /* v338: any phone; the first save of an hour is kept */   /* fcRecord saves once an hour: check its guard before building a forecast */
   const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], kind=perKind();
-  if(PER_){ $('dLabel').textContent=PER.from?spanName(PER.from,PER.to):(PER.label||'Period'); $('dSub').textContent=PER.doc&&PER.doc.partial?'so far':''; }
+  if(PER_){ /* v594: say WHICH kind of span it is - "This week" / "Week of 7 Dec" / "December" on top, the dates under it */
+    const so=PER.doc&&PER.doc.partial?' · so far':'';
+    if(kind){ const r=segSpan(kind,PER.from); $('dLabel').textContent=r[2]; $('dSub').textContent=(kind==='week'?'week · ':'month · ')+spanName(PER.from,PER.to)+so; }
+    else { $('dLabel').textContent=PER.from?spanName(PER.from,PER.to):(PER.label||'Period'); $('dSub').textContent=(PER.label&&PER.from&&PER.label!==spanName(PER.from,PER.to)?PER.label+so:'range'+so); } }
   else { const x=new Date(DAY+'T12:00:00'); $('dLabel').textContent=wd[x.getDay()]+' '+x.getDate()+' '+x.toLocaleString('en',{month:'short'}); $('dSub').textContent=TCUT!=null?'as of '+tcutLabel()+' ⏪':(live?'live':(INDEX[DAY]&&INDEX[DAY].rev?rs(INDEX[DAY].rev):'')); }
   /* ‹ › step a day; in a week / month they step a week / month */
   const pv=$('dPrev'), nx=$('dNext');
   if(pv){ pv.style.visibility=PER_&&!kind?'hidden':'visible'; pv.title=PER_?'previous '+kind:'previous day'; }
   if(nx){ const last=PER_?(!kind||PER.to>=bizToday()):DAY>=bizToday(); nx.style.visibility=last?'hidden':'visible'; nx.disabled=last; nx.title=PER_?'next '+kind:'next day'; }
   $$('#dSeg [data-seg]').forEach(b=>{ const on=b.dataset.seg===(PER_?kind:'day'); b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
+  { const tb=$('dToday'), td=bizToday(); if(tb) tb.hidden=PER_?(PER.to>=td&&PER.from<=td&&kind!==''):DAY===td; }   /* v594: Today shows only when you are away from today */
   placeDay(); { const td=document.querySelector('.tday'); if(td) td.classList.add('ok'); }
   subDock(); try{ liveLine(); }catch(e){ console.warn('liveLine',e); }
   document.documentElement.style.setProperty('--dockh',d.offsetHeight+'px');
@@ -8307,7 +8312,7 @@ function segSpan(kind,anchor){ const td=bizToday(), x=new Date(anchor+'T12:00:00
   const P=periodPresets(), lab=kind==='week'?(A===P[0][1]?'This week':A===P[1][1]?'Last week':'Week of '+spanName(A,A)):(A===P[2][1]?'This month':A===P[3][1]?'Last month':a.toLocaleString('en',{month:'long'})+(a.getFullYear()!==new Date(td+'T12:00:00').getFullYear()?' '+a.getFullYear():''));
   return [A,B,lab]; }
 function goSeg(kind){ const pop=$('calPop'); if(pop) pop.hidden=true; $('dockSheet').hidden=true;
-  if(kind==='day'){ if(MODE!=='day'){ MODE='day'; window.scrollTo(0,0); render(); } return; }
+  if(kind==='day'){ if(MODE!=='day'){ const last=PER&&PER.to?PER.to:DAY; MODE='day'; window.scrollTo(0,0); if(last!==DAY&&last<=bizToday()) setDay(last); render(); } return; }
   const r=segSpan(kind,MODE==='period'&&PER.to?PER.to:DAY); if(MODE==='period'&&PER.from===r[0]&&PER.to===r[1]) return;
   MODE='period'; window.scrollTo(0,0); loadPeriod(r[0],r[1],r[2]); }
 function stepPer(n){ const k=perKind(); if(!k) return; const x=new Date(PER.from+'T12:00:00');
@@ -8426,6 +8431,7 @@ function dockWire(){
   $$('#dSeg [data-seg]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); goSeg(b.dataset.seg); });
   /* a sub-tab tapped in the dock opens its page at the top (the page under it was scrolled for the old one) */
   document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#dockSub button:not([data-insmore])')){ window.scrollTo(0,0); ANC=null; } });
+  { const tb=$('dToday'); if(tb) tb.onclick=e=>{ e.stopPropagation(); const pop=$('calPop'); if(pop) pop.hidden=true; MODE='day'; window.scrollTo(0,0); setDay(bizToday()); render(); }; }
   $('dPrev').onclick=()=>MODE==='period'?stepPer(-1):stepDay(-1); $('dNext').onclick=()=>MODE==='period'?stepPer(1):stepDay(1);
   $('dPick').onclick=e=>{ e.stopPropagation(); $('dockSheet').hidden=true; $('dock').classList.remove('hid'); calendar(); };
   $('dockSheetX').onclick=()=>{ $('dockSheet').hidden=true; dockH(); };
@@ -9961,7 +9967,11 @@ function healthPill(){ liveLine(); }
 
 /* the calendar: three months of squares, darker = bigger day */
 function setDay(d){ if(!d||d===DAY) return; rpStop(); SIM.pick=[]; SIM.touched=false; SIM.hour=null; SIM.open=null; RP.days=[]; RP.auto=true; RP.docs={}; RP.cur={}; DAY=d; TCUT=null; CMP=null; WEEK=null; watchDay(); }
-function stepDay(n){ const list=(DAYS||[]).slice().sort(); const i=list.indexOf(DAY); const d=list[i+n]; if(d) setDay(d); }
+function stepDay(n){ /* v594: next / previous day that has a day log; works even when the shown day has none (e.g. a closed day) */
+  const list=(DAYS||[]).slice().sort(), td=bizToday(); let d=null;
+  if(n<0){ for(let i=list.length-1;i>=0;i--) if(list[i]<DAY){ d=list[i]; break; } }
+  else { for(let i=0;i<list.length;i++) if(list[i]>DAY){ d=list[i]; break; } if(!d&&DAY<td) d=td; }
+  if(d&&d<=td){ window.scrollTo(0,0); setDay(d); } }
 function calendar(){
   const pop=$('calPop'); if(!pop.hidden){ pop.hidden=true; return; }
   const max=Math.max(1,...Object.values(INDEX).map(x=>x.rev||0));
