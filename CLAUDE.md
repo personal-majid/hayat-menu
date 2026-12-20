@@ -2416,3 +2416,7 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v576 — Sales: Cash & GPay + Payment gaps moved up (owner-ux.js FIX)
 - UI review found cashNowCard / gapsCard sitting 13th/14th on Sales (~6,800 px down): owner-ux.js FIX (fixed Sales order, v377/v450) had no entry for them. Now cashNowCard −13, gapsCard −12 = right after Trending (trendNow −15), before stCard; Majid's agreed top sequence (hourly → runLine → noticeCard → bigBills → trendNow) unchanged. cashNowCard's table no longer sits in the 420 px .scroll box (the "= Should be" total was hidden on phones).
+
+## v577 kitchen.html (Majid 20 Dec)
+- Mandi rice per Full plate: 0.7 kg dine-in (was 0.65), 0.9 kg counter / delivery. Half = ½, Qtr = ¼.
+- No mandi rice entered for a slot -> standard 20 kg counted (lunch from 11 am, evening from 4 pm, whole past days); CFG.calc.stdRice overrides; panel says so.

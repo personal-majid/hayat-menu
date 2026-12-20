@@ -513,6 +513,7 @@ const TX={
  ask_q:['More than usual — what is it for?','रोज़ से ज़्यादा — किस लिए?','പതിവിലും കൂടുതൽ — എന്തിനാണ്?'], ask_sub:['tap one, the order still goes','एक दबाएं, ऑर्डर फिर भी जाएगा','ഒന്ന് അമർത്തുക, ഓർഡർ പോകും'],
  ask_usual:['usual {q}','रोज़ {q}','പതിവ് {q}'], ask_note:['Nothing is blocked. This helps the office plan.','कुछ नहीं रुकेगा। ऑफिस को प्लान करने में मदद मिलती है।','ഒന്നും തടയില്ല. ഓഫീസിന് പ്ലാൻ ചെയ്യാൻ സഹായിക്കും.'],
  f_title:['Fridge: tap as you move it','फ्रिज: रखते / निकालते ही दबाएं','ഫ്രിഡ്ജ്: വെക്കുമ്പോഴും എടുക്കുമ്പോഴും അമർത്തുക'], f_now:['in fridge ≈','फ्रिज में ≈','ഫ്രിഡ്ജിൽ ≈'], f_nocount:['no count yet','अभी गिनती नहीं','എണ്ണം ഇല്ല'], f_came:['came today {q} · tap ＋ when it goes in','आज {q} आया · रखते ही ＋ दबाएं','ഇന്ന് {q} വന്നു · വെക്കുമ്പോൾ ＋ അമർത്തുക'],
+ b_std:['{s}: no rice entered, standard {q} kg counted','{s}: चावल नहीं लिखा, {q} kg मान लिया','{s}: അരി എഴുതിയില്ല, {q} kg കണക്കാക്കി'],
  mb_sub:['tap when a pot goes on','बर्तन चढ़ाते ही दबाएं','പാത്രം അടുപ്പത്ത് വെക്കുമ്പോൾ അമർത്തുക'], mb_day:['whole day','पूरा दिन','ദിവസം മുഴുവൻ'],
  mb_start:['Start a batch','नया बैच शुरू','പുതിയ ബാച്ച്'], mb_end:['Left at closing','बंद करते समय बचा','അടയ്ക്കുമ്പോൾ ബാക്കി'], mb_endsub:['kept / thrown, kg','रखा / फेंका, किलो','വെച്ചത് / കളഞ്ഞത്, കിലോ'],
  mb_count:['{n} today · tap for the next','आज {n} · अगले के लिए दबाएं','ഇന്ന് {n} · അടുത്തതിന് അമർത്തുക'], mb_n:['Batch {n}','बैच {n}','ബാച്ച് {n}'], mb_rice:['Rice in','चावल डाला','അരി ഇട്ടത്'], mb_opt:['if any','अगर है','ഉണ്ടെങ്കിൽ'],
@@ -656,7 +657,7 @@ function wasteTodayCard(day){ const W=wasteDay(day); if(!W.n) return `<div class
 /* ================== v554: MANDI + MEALS (rice cooked in two batches) ==================
    Mandi master writes the rice put in for the lunch and the evening batch (mandi rice, meals rice).
    Plates = rice kg / kg per Full plate (Half = 1/2, Qtr = 1/4); meals = rice kg x meals per kg. Sold = today's bills. Left = cooked - sold. */
-const MANDI_KG=()=>+((CFG.calc||{}).mandiKgFull)||.65, MANDI_KG_TAKE=()=>+((CFG.calc||{}).mandiKgTake)||.9, MEALS_PER_KG=()=>+((CFG.calc||{}).mealsPerKg)||6;
+const MANDI_KG=()=>+((CFG.calc||{}).mandiKgFull)||.7, STD_RICE=()=>+((CFG.calc||{}).stdRice)||20, MANDI_KG_TAKE=()=>+((CFG.calc||{}).mandiKgTake)||.9, MEALS_PER_KG=()=>+((CFG.calc||{}).mealsPerKg)||6;
 const isMandiDish=u=>/MANDH?I|KABSA|MAJBOOS/.test(u), isMealDish=u=>/\bMEALS?\b|THALI|SADHYA|OONU/.test(u)&&!isMandiDish(u);
 function batchOf(day){ return msgs().filter(x=>x.m==='mandi'&&x.kind==='batch'&&x.day===day).pop()||null; }
 function soldToday(day){ const S=SALES[day]||{}; let fe=0,kg=0,full=0,half=0,qtr=0,meals=0; Object.entries(S).forEach(([n,q])=>{ const u=n.toUpperCase();
@@ -667,6 +668,7 @@ function mandiPanel(day,staff){ const R=riceIn(day,'mandi-rice'), MR=riceIn(day,
   const ln=(a,b,c)=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${a}</b>${c?'<small>'+c+'</small>':''}</div><div class="q">${b}</div></div>`;
   let h='<div class="card"><div class="cb" style="padding-top:4px">'+batchList(day,staff);
   const NB=mbatches(day).filter(x=>!x.end).length;
+  if(R.stdL||R.stdE) h+=`<div class="hint">ℹ ${esc(t('b_std',{s:[R.stdL?t('b_lunch'):'',R.stdE?t('b_eve'):''].filter(Boolean).join(' + '),q:STD_RICE()}))}</div>`;
   if(R.all){ h+=ln('🍚 '+esc(t('b_mandi'))+(NB?' · '+esc(t('mb_day')):''),esc(fmtQ(r1(R.all),'kg')),(NB?'':esc(t('b_lunch'))+' '+esc(fmtQ(R.lunch,'kg'))+' · '+esc(t('b_eve'))+' '+esc(fmtQ(R.eve,'kg'))+' · ')+'≈'+Math.round(plates)+' Full');
     if(S.has){ h+=ln(esc(t('b_sold')),'≈'+esc(fmtQ(r1(S.kg),'kg')),S.full+' Full · '+S.half+' Half · '+S.qtr+' Qtr');
       if(!NB) h+=ln('<span style="color:var(--acc)">'+esc(t('b_left'))+'</span>','<b>≈'+esc(fmtQ(r1(leftKg),'kg'))+'</b>','≈'+Math.round(leftFE)+' Full · '+Math.round(leftFE*2)+' Half · '+Math.round(leftFE*4)+' Qtr'); } }
@@ -693,7 +695,10 @@ function mbatches(day){ return msgs().filter(x=>x.m==='mandi'&&x.kind==='mbatch'
 const bT0=b=>b.t0||b.firstAt||b.at;
 function openBatchOf(day){ const B=mbatches(day); const last=B[B.length-1]; return last&&!last.end?last:null; }
 function riceIn(day,k){ const o={lunch:0,eve:0}; const b=batchOf(day); if(b) (b.lines||[]).forEach(l=>{ if(l.k===k) o[l.slot==='eve'?'eve':'lunch']+=+l.q||0; });
-  mbatches(day).forEach(x=>(x.lines||[]).forEach(l=>{ if(l.k===k) o[new Date(bT0(x)).getHours()>=16?'eve':'lunch']+=+l.q||0; })); o.all=o.lunch+o.eve; return o; }
+  mbatches(day).forEach(x=>(x.lines||[]).forEach(l=>{ if(l.k===k) o[new Date(bT0(x)).getHours()>=16?'eve':'lunch']+=+l.q||0; }));
+  /* v577 (Majid, 20 Dec): no mandi rice entered for a slot -> count the standard 20 kg (lunch from 11 am, evening from 4 pm, whole past days) */
+  if(k==='mandi-rice'){ const past=day<bizDay(), h=new Date().getHours(); if(!o.lunch&&(past||h>=11||h<5)){ o.lunch=STD_RICE(); o.stdL=true; } if(!o.eve&&(past||h>=16||h<5)){ o.eve=STD_RICE(); o.stdE=true; } }
+  o.all=o.lunch+o.eve; return o; }
 /* bills by time: [[t, mandi kg, meals]] for one day (today fresh, past days kept on the phone) */
 function mandiTimed(doc){ const L=[]; Object.values((doc&&doc.records)||{}).forEach(r=>{ if(!r||!(r.status==='settled'||r.status==='open'||r.status==='due')) return; const c=r.createdAt||r.settledAt, t=typeof c==='number'?c:c&&c.seconds?c.seconds*1000:Date.parse(c||''); if(!t) return;
   const take=r.kind!=='dine'||/^(d\.?m+\w*|hd|h\.d|deliver\w*|home ?del\w*|zomato|swiggy)\b/i.test(String(r.remarks||'').trim()); let kg=0, ml=0;
@@ -931,7 +936,7 @@ function salesCard(day){ if(!Object.keys(SALES).length) return `<div class="card
   if(!rows.length) return `<div class="card"><div class="cb" style="padding-top:14px">No bills for ${esc(dayTalk(day))} yet.</div></div>`;
   return `<div class="card"><div class="cb" style="padding-top:2px">${rows.map(r=>{ const gap=r.used==null?null:r.used-r.sold, big=gap!=null&&Math.abs(gap)>tolOf(r.sold,r.i.u,{sale:true});
     return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b><small>${esc(r.m.n)} · ${r.cal.ok?'estimate within ±'+Math.round(r.cal.err*100)+'% ('+r.cal.n+' days) · used for the request':r.cal.n>=4?'estimate off by ±'+Math.round((r.cal.err||0)*100)+'% · not used yet':'learning '+r.cal.n+'/4 days'}</small></div><div class="q">sold ≈${esc(fmtQ(autoQ(r.sold,r.i.u),r.i.u))}<small>${r.used==null?'no count both nights':'used by count '+esc(fmtQ(r1(r.used),r.i.u))+(big?' ⚠ gap '+(gap>0?'+':'')+esc(fmtQ(r1(gap),r.i.u)):' ✓')}</small></div></div>`; }).join('')}
-  <p class="hint">Sold = dishes on the bills × a portion guess (Full 1 bird, Half ½, Qtr ¼; mandi rice 0.65 kg a Full; shawarma 100 g chicken). The app learns the real portion from the counts and uses the bills for a master only after 4 days within ±20 %. Until then masters see their own usual numbers.</p></div></div>`; }
+  <p class="hint">Sold = dishes on the bills × a portion guess (Full 1 bird, Half ½, Qtr ¼; mandi rice 0.7 kg a Full dine-in, 0.9 kg counter / delivery; shawarma 100 g chicken). The app learns the real portion from the counts and uses the bills for a master only after 4 days within ±20 %. Until then masters see their own usual numbers.</p></div></div>`; }
 function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters();
   let h=hd('<div class="av" style="background:#b8860b22">👑</div>','Owner',esc(dayTalk(day))+' · predict and verify','<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
   h+='<div class="sup" style="padding-bottom:40px">'+dayPills(d=>dayTalk(d));
