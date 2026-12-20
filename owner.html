@@ -1152,7 +1152,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v617';
+const BOARD='v618';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -7295,46 +7295,73 @@ function moneyNowCard(){ const d=MODE==='period'?(PER.to&&PER.to<bizToday()?PER.
 /* v577 balance forecast: ONE rate = the balance sheet's own "sales − spent" a day (same days, same chip), starting from Money now
    (today), with dates. Before: the headline used the average change of the counts (+₹5,826) while the table added forecast sales
    (₹71K a day, Dec real ~₹59.5K) − a trimmed spend (₹57,663), started at the last finished count and had no date on phones. */
-/* v617 (Majid, 20 Dec: "predict spends too, today Sunday, take historical account"). Expected spend for a day from the
-   month spend records (mspGet): non-salary spend (goods + running) runs with how busy that weekday is; salary is placed on
-   the weekday it is really paid (mostly Sunday), like balFwd. Shows what is already entered / being entered in VMENU and
-   what is likely still to come. Returns {exp,lo,hi,goods,run,salary,salPerWeek,salDays,sofar,still,draft,n,...}. */
+/* v617/v618 (Majid, 20 Dec: "predict spends too… aware of ALL spends that might happen"). Expected spend for a day from the
+   month spend records (mspGet). Each spend item is classified by its own rhythm — near-daily goods, weekly (salary on Sunday),
+   monthly (rent, power/KSEB around its day), every-N-days (gas cylinder…) — so a recurring bill is predicted on the days it
+   usually falls and taken out of the everyday-goods pool (no double count). Everyday goods scale with how busy that weekday is.
+   Returns {exp,lo,hi,goods,due:[{n,v,g,why}],dueTotal,salary,sofar,still,draft,n,lowS,hiS,wd,weeks}. */
 function spendFc(day){
-  const wdOf=d=>new Date(d+'T12:00:00').getDay(), td=bizToday();
-  const end=day>=td?addDays(td,-1):addDays(day,-1), from=addDays(end,-55);
-  const days=Object.keys(INDEX).filter(d=>d>=from&&d<=end).sort();
-  if(days.length<14) return {few:true};
-  const ms=[...new Set(days.map(d=>d.slice(0,7)))], MS={}; let loading=false;
-  ms.forEach(m=>{ const S=mspGet(m); if(!S) loading=true; MS[m]=S; });
-  if(loading) return {loading:true};
-  const salWd=[0,0,0,0,0,0,0], nonWd=[0,0,0,0,0,0,0], cntWd=[0,0,0,0,0,0,0], wdTot=[[],[],[],[],[],[],[]];
-  let salT=0, nonT=0, purT=0, nDays=0;
-  days.forEach(d=>{ const S=MS[d.slice(0,7)]; if(!S||!S.spend) return; const L=(S.spend.byDay||{})[d]||[], wd=wdOf(d);
-    let sal=0,non=0,pur=0; L.forEach(x=>{ const g=x.g||spGrp(x.n,x.cat), v=+x.v||0; if(g==='salary') sal+=v; else { non+=v; if(g!=='expense') pur+=v; } });
-    salWd[wd]+=sal; nonWd[wd]+=non; cntWd[wd]++; nDays++; salT+=sal; nonT+=non; purT+=pur; wdTot[wd].push(sal+non); });
-  if(nDays<10) return {few:true};
-  const weeks=Math.max(1,nDays/7), wd=wdOf(day);
-  const salShare=salT>0?salWd.map(v=>v/salT):salWd.map(()=>1/7), salPerWeek=salT/weeks, nonPerDay=nonT/nDays;
+  const WN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const wdOf=d=>new Date(d+'T12:00:00').getDay(), domOf=d=>+d.slice(8), td=bizToday();
+  const ord=n=>n+({1:'st',2:'nd',3:'rd',21:'st',22:'nd',23:'rd',31:'st'}[n]||'th');
+  const end=day>=td?addDays(td,-1):addDays(day,-1), from=addDays(end,-111);          /* up to 16 weeks of spend history */
+  const all=Object.keys(INDEX).filter(d=>d>=from&&d<=end).sort();
+  if(all.length<14) return {few:true};
+  const ms=[...new Set(all.map(d=>d.slice(0,7)))], MS={}; let busy=false;
+  ms.forEach(m=>{ const S=mspGet(m); if(!S) busy=true; MS[m]=S; });
+  /* every spend item, by its name, with the amount it took each day it appeared */
+  const items={}, daysSet=new Set();
+  all.forEach(d=>{ const S=MS[d.slice(0,7)]; if(!S||!S.spend) return; const L=(S.spend.byDay||{})[d]||[]; if(!L.length) return; daysSet.add(d);
+    L.forEach(x=>{ const key=String(x.n||'\u2014').trim().toUpperCase(), g=x.g||spGrp(x.n,x.cat), it=items[key]||(items[key]={n:(x.n||'\u2014').trim(),g,by:{}}); it.by[d]=(it.by[d]||0)+(+x.v||0); it.g=g; }); });
+  const nDays=daysSet.size; if(nDays<14) return busy?{loading:true}:{few:true};
+  const wd=wdOf(day), dom=domOf(day), days=[...daysSet].sort();
+  const spanDays=Math.max(1,(new Date(end+'T12:00:00')-new Date(days[0]+'T12:00:00'))/86400000+1), monthsN=Math.max(1,spanDays/30);
+  const med=a=>{ if(!a.length) return 0; const b=a.slice().sort((x,y)=>x-y); return b[Math.floor(b.length/2)]; };
+  /* classify each item by its rhythm; a recurring bill (weekly / monthly / every-N-days) is predicted on the days it usually falls,
+     and taken out of the "daily goods" pool so it is not counted twice. Near-daily items stay in the pool. */
+  let grand=0, lumpTot=0; const due=[], salBy=[0,0,0,0,0,0,0]; let salT=0;
+  Object.values(items).forEach(it=>{
+    const occ=Object.keys(it.by).sort(), amts=occ.map(d=>it.by[d]), total=amts.reduce((a,b)=>a+b,0); grand+=total;
+    if(it.g==='salary'){ occ.forEach(d=>salBy[wdOf(d)]+=it.by[d]); salT+=total; lumpTot+=total; return; }   /* salaries are entered under many names (staff, bata, advance…) so they are handled as a group, by the weekday they are really paid; never left in the goods pool */
+    const cnt=occ.length, avg=med(amts), share=cnt/nDays; if(cnt<3||avg<1500||share>=0.4) return;
+    const gaps=[]; for(let i=1;i<occ.length;i++) gaps.push((new Date(occ[i]+'T12:00:00')-new Date(occ[i-1]+'T12:00:00'))/86400000);
+    const mg=med(gaps)||99, perMonth=cnt/monthsN; if(mg<=3) return;
+    const wc=[0,0,0,0,0,0,0]; occ.forEach(d=>wc[wdOf(d)]++); const domWd=wc.indexOf(Math.max(...wc)), wkConc=Math.max(...wc)/cnt, tDom=med(occ.map(domOf));
+    let isDue=false, why='';
+    if(mg>=4&&mg<=10&&wkConc>=0.55){ isDue=(wd===domWd); why='usually every '+WN[domWd]; }                                  /* weekly, e.g. salary on Sunday */
+    else if(perMonth>=0.5&&perMonth<=1.8&&mg>=16){ isDue=Math.abs(dom-tDom)<=2; why='usually around the '+ord(tDom); }       /* monthly, e.g. rent / power */
+    else if(mg>=8&&mg<=28){ const before=occ.filter(d=>d<day), last=before.length?before[before.length-1]:null, since=last?((new Date(day+'T12:00:00')-new Date(last+'T12:00:00'))/86400000):999;
+      isDue=!!last&&since>=Math.round(mg*0.8)&&since<=Math.round(mg*1.7); why='about every '+Math.round(mg)+' days'+(last?` (last ${Math.round(since)} days ago)`:''); }   /* every N days, e.g. gas */
+    else return;                                                                                                            /* irregular \u2192 stays in the pool */
+    lumpTot+=total; if(isDue) due.push({n:it.n,v:Math.round(avg),g:it.g,why});
+  });
+  if(salT>0){ const weeks=Math.max(1,nDays/7), salShare=salBy.map(v=>v/salT), salToday=Math.round(salT/weeks*salShare[wd]);
+    const salDays=salBy.map((v,i)=>[i,v/salT]).filter(x=>x[1]>=0.2).map(x=>WN[x[0]]);
+    if(salToday>=1000) due.push({n:'Salary',v:salToday,g:'salary',why:'usually on '+(salDays.join(', ')||WN[wd])}); }
+  const poolDay=Math.max(0,grand-lumpTot)/nDays;                                     /* the everyday goods pool, averaged per day */
   const sWd=[[],[],[],[],[],[],[]]; let sAll=0,sN=0; days.forEach(d=>{ const s=nrev(d); if(s>0){ sWd[wdOf(d)].push(s); sAll+=s; sN++; } });
-  const avgS=sN?sAll/sN:0, sf=(avgS&&sWd[wd].length)?Math.max(0.5,Math.min(1.8,(sWd[wd].reduce((a,b)=>a+b,0)/sWd[wd].length)/avgS)):1;
-  const goodsAll=nonPerDay*sf, pShare=nonT>0?purT/nonT:1, salary=salPerWeek*salShare[wd], exp=Math.round(goodsAll+salary), band=Math.round(exp*0.3);
-  const same=(wdTot[wd]||[]).slice().sort((a,b)=>a-b), pc=p=>same.length?same[Math.min(same.length-1,Math.floor(p*same.length))]:0;
-  const salDays=salT>0?salWd.map((v,i)=>[i,v/salT]).filter(x=>x[1]>=0.2).map(x=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x[0]]):[];
+  const avgS=sN?sAll/sN:0, sf=(avgS&&sWd[wd].length)?Math.max(0.5,Math.min(1.8,(sWd[wd].reduce((a,b)=>a+b,0)/sWd[wd].length)/avgS)):1;   /* busier weekday buys more */
+  const goods=Math.round(poolDay*sf);
+  due.sort((a,b)=>b.v-a.v);
+  const dueTotal=due.reduce((n,x)=>n+x.v,0), salary=due.filter(x=>x.g==='salary').reduce((n,x)=>n+x.v,0);
+  const exp=goods+dueTotal, band=Math.round(goods*0.3+dueTotal*0.15);
+  const wdTot=[]; days.forEach(d=>{ if(wdOf(d)!==wd) return; const S=MS[d.slice(0,7)], L=S&&S.spend?(S.spend.byDay||{})[d]||[]:[]; wdTot.push(L.reduce((n,x)=>n+(+x.v||0),0)); });
+  wdTot.sort((a,b)=>a-b); const pc=p=>wdTot.length?wdTot[Math.min(wdTot.length-1,Math.floor(p*wdTot.length))]:0;
   const live=day===td&&DAY===day&&DOC, sofar=live?((+DOC.paidOut||0)+(+DOC.draftTotal||0)):(+(INDEX[day]||{}).paidOut||0);
-  return {exp,lo:Math.max(0,exp-band),hi:exp+band,goods:Math.round(goodsAll*pShare),run:Math.round(goodsAll*(1-pShare)),salary:Math.round(salary),
-    salPerWeek:Math.round(salPerWeek),salDays,n:cntWd[wd],sofar,still:Math.max(0,exp-sofar),draft:live?(+DOC.draftTotal||0):0,
-    lowS:pc(0.25),hiS:pc(0.75),wd,weeks:Math.round(weeks)};
+  return {exp,lo:Math.max(0,exp-band),hi:exp+band,goods,due,dueTotal,salary,sofar,still:Math.max(0,exp-sofar),draft:live?(+DOC.draftTotal||0):0,
+    n:wdTot.length,lowS:pc(0.25),hiS:pc(0.75),wd,weeks:Math.round(nDays/7)};
 }
 function spendFcCard(day){
   const F=spendFc(day); if(!F||F.few) return '';
   if(F.loading) return `<div class="card wide" data-ck="spendFcCard"><h2>&#128302; Spend forecast</h2><p class="note">&#9203; Loading past spends&hellip;</p></div>`;
   const wn=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][F.wd], live=day===bizToday();
-  const salNote=F.salary>0?` Salaries usually go out on ${esc(F.salDays.join(', ')||wn)} (about ${rs(F.salPerWeek)} a week), so ${wn}s run higher.`:'';
-  return `<div class="card wide" data-ck="spendFcCard"><h2>&#128302; Spend forecast <span class="n">${esc(wn)}${live?' &middot; today':''} &middot; from the last ${F.n} ${esc(wn)}s</span></h2>
+  const dueHtml=F.due.length?`<div class="mnsub"><b>Bills likely ${live?'today':'that day'}:</b><ul style="margin:4px 0 0;padding-left:18px;line-height:1.5">${F.due.map(x=>`<li>${esc(x.n)} &middot; <b>${rs(x.v)}</b> <small class="n">${esc(x.why)}</small></li>`).join('')}</ul></div>`:`<div class="mnsub">No big bill usually falls on a ${wn} &mdash; mostly everyday goods.</div>`;
+  return `<div class="card wide" data-ck="spendFcCard"><h2>&#128302; Spend forecast <span class="n">${esc(wn)}${live?' &middot; today':''}</span></h2>
     <div class="mnow"><b>Likely to spend ${live?'today':'that day'}</b> <span class="mnv">${rs(F.exp)}</span> <small>usually ${rs(F.lo)}&ndash;${rs(F.hi)}</small></div>
-    <div class="mnsub">Goods ${rs(F.goods)} &middot; Running costs ${rs(F.run)} &middot; Salary ${rs(F.salary)}.${salNote}</div>
+    <div class="mnsub">Everyday goods &amp; running ~<b>${rs(F.goods)}</b>${F.dueTotal?` &middot; bills likely ${live?'today':'that day'} <b>${rs(F.dueTotal)}</b>`:''}.</div>
+    ${dueHtml}
     <div class="mnsub">${F.draft?`<b>${rs(F.draft)}</b> being entered in VMENU now &middot; `:''}${F.sofar>0?`<b>${rs(F.sofar)}</b> ${live?'in so far':'entered'} &middot; `:''}<b class="${F.still>0?'':'up'}">${F.still>0?'likely still to come ~'+rs(F.still):'already past the usual '+wn+' spend'}</b>.</div>
-    ${F.lowS||F.hiS?`<div class="note" style="margin-top:4px">Recent ${esc(wn)}s actually spent ${rs(F.lowS)}&ndash;${rs(F.hiS)}. Goods track how busy the day is; salary is placed on the day it is really paid. ${F.weeks} weeks of spends.</div>`:''}
+    ${F.lowS||F.hiS?`<div class="note" style="margin-top:4px">Recent ${esc(wn)}s actually spent ${rs(F.lowS)}&ndash;${rs(F.hiS)} (${F.n} ${esc(wn)}s). Everyday goods scale with how busy the day is; rent, power, gas, salary and other bills are predicted on the days they usually fall.</div>`:''}
   </div>`;
 }
 function balFwd(){
