@@ -417,7 +417,8 @@ export default {
           ]);
           const raw = [];
           for (const m of sms.results) { const bi = bankInfo(m.body), pi = bi || payInfo(m.body); if (pi && (pi.dir === 'in' || (all && pi.dir === 'out'))) raw.push({ ...pi, to: (bi && bi.to) || '', via: (bi && bi.via) || '', at: m.at, dev: m.dev, num: m.num, name: m.name, body: m.body, src: 'sms' }); }
-          for (const n of notes.results) { if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' · ' + (n.text || '')); if (pi && (pi.dir === 'in' || (all && pi.dir === 'out'))) raw.push({ ...pi, at: n.at, dev: n.dev, body: ((n.title || '') + ' · ' + (n.text || '')).slice(0, 300), src: 'app', app: n.app }); }
+          const reN = repeatNote(notes.results);   // v598: GPay re-posts "X paid you ₹410" hours later: count it once
+          for (const n of notes.results) { if (reN.has(n)) continue; if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' · ' + (n.text || '')); if (pi && (pi.dir === 'in' || (all && pi.dir === 'out'))) raw.push({ ...pi, at: n.at, dev: n.dev, body: ((n.title || '') + ' · ' + (n.text || '')).slice(0, 300), src: 'app', app: n.app }); }
           raw.sort((a, b) => b.at - a.at);
           const pays = [];   // one payment per (amount, ~3 min): a bank SMS and the app's notification are the same money
           for (const r of raw) { const d = pays.find(p => p.dir === r.dir && Math.abs(p.amt - r.amt) < 0.5 && Math.abs(p.at - r.at) < 3 * 60e3); if (d) { if (!d.upi && r.upi) d.upi = r.upi; if (!d.vpa && r.vpa) d.vpa = r.vpa; if (!d.from && r.from) d.from = r.from; if (!d.to && r.to) d.to = r.to; if (!d.via && r.via) d.via = r.via; if (d.src !== r.src) d.src = 'both'; continue; } pays.push(r); }
@@ -430,6 +431,15 @@ export default {
           const L = (await db.prepare('SELECT at,body FROM sms WHERE at>=? AND at<? AND body LIKE ? ORDER BY at ASC LIMIT 6000').bind(from, to, '%' + acct + '%').all()).results;
           const seen = new Set(), rows = [];   // the same SMS arrives under several phone ids after a reinstall: one row per text
           for (const m of L) { const k = String(m.body || '').replace(/\s+/g, ' ').trim(); if (seen.has(k)) continue; seen.add(k); const b = bankInfo(k); if (b && b.acct === acct) rows.push({ at: m.at, ...b }); }
+          /* v598: the bank SMS never names the payer. A payment app on a shop phone sometimes does ("HASEENA N paid you ₹410.00",
+             "received ₹X from NAME"): put that name on the credit of the same amount within 3 minutes (each note used once). */
+          try {
+            const N = (await db.prepare('SELECT app,title,text,at FROM notes WHERE at>=? AND at<? ORDER BY at ASC LIMIT 4000').bind(from - 6e5, to).all()).results, used = new Set();
+            const P = []; for (const n of N) { if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' \u00b7 ' + (n.text || '')); if (pi && pi.dir === 'in' && (pi.from || pi.vpa)) P.push({ ...pi, at: n.at, app: n.app }); }
+            for (const r of rows) { if (r.dir !== 'in') continue; const t0 = r.bt || r.at; let bi = -1, bd = 3 * 60e3 + 1;
+              P.forEach((x, j) => { if (used.has(j) || Math.abs(x.amt - r.amt) > 0.5) return; const d = Math.abs(x.at - t0); if (d < bd) { bd = d; bi = j; } });
+              if (bi >= 0) { used.add(bi); const x = P[bi]; r.payer = x.from || x.vpa; r.payApp = /paisa|gpay/i.test(x.app) ? 'GPay' : /phonepe/i.test(x.app) ? 'PhonePe' : /paytm/i.test(x.app) ? 'Paytm' : /bharatpe/i.test(x.app) ? 'BharatPe' : String(x.app || '').split('.').pop(); } }
+          } catch (e) {}
           return json(req, { acct, rows: bankChain(rows) });
         }
         if (p === '/owner/unsaved') {   // v457 → v519: customer mobiles, with WHICH phone saw each one and which phones already have it saved
@@ -643,12 +653,12 @@ function payInfo(body) {
   if (!/(credit|debit|received|payment|\bupi\b|a\/c|\bacct?\b|\bpaid\b|\btxn\b|transaction|\bimps\b|\bneft\b)/i.test(t)) return null;
   const am = t.match(/(?:rs\.?|inr|₹)\s?([\d,]+(?:\.\d{1,2})?)/i); if (!am) return null;
   const amt = Number(am[1].replace(/,/g, '')); if (!(amt > 0) || amt > 1e7) return null;
-  const inWord = /(credited|received|\bcredit\b|deposited|has received|money received)/i.test(t);
+  const inWord = /(credited|received|\bcredit\b|deposited|has received|money received|paid you|sent you)/i.test(t);   // v598: GPay app "HASEENA N paid you ₹410.00"
   const outWord = /(debited|\bdebit\b|spent|withdrawn|sent to|paid to|purchase)/i.test(t);
   const dir = inWord && !/\bdebited\b/i.test(t) ? 'in' : outWord ? 'out' : inWord ? 'in' : '?';
   const upi = (t.match(/\bupi[\/:\s-]*(?:ref(?:\s*no)?[:.\s]*)?([0-9]{6,})/i) || t.match(/\bref(?:erence)?\s*(?:no|id)?[:.\s]*([a-z0-9]{6,})/i) || [])[1] || '';
   const vpa = (t.match(/([a-z0-9][a-z0-9.\-_]{1,}@[a-z]{2,})/i) || [])[1] || '';
-  const fromNm = (t.match(/\bfrom\s+([A-Z][A-Za-z][A-Za-z .]{1,28})/) || [])[1] || '';
+  const fromNm = (t.match(/\bfrom\s+([A-Z][A-Za-z][A-Za-z .]{1,28})/) || t.match(/^\s*([A-Z][A-Za-z][A-Za-z .]{1,40}?)\s+(?:paid|sent)\s+you\b/) || [])[1] || '';
   return { amt, dir, upi, vpa, from: fromNm.trim() };
 }
 // v520: a customer's mobile from a GPay/UPI id or payment text. Many people keep their number AS the id (9847xxxxxx@ybl) — strip it; else ''.
@@ -674,6 +684,8 @@ function bankInfo(body) {
 }
 /* v511: put bank messages in the order that makes the balances add up (texts arrive out of order, debits carry only the minute),
    then mark a row whose balance does not follow from the one before (gap = money in a message we never got). */
+/* v598: the same payment notification posted again later (same app, title and text within 12 h) is one payment, not two */
+function repeatNote(L) { const last = {}, rep = new Set(); [...L].sort((a, b) => a.at - b.at).forEach(n => { const k = (n.app || '') + '|' + (n.title || '') + '|' + (n.text || ''); if (last[k] != null && n.at - last[k] < 12 * 3600e3) rep.add(n); else last[k] = n.at; }); return rep; }
 function bankChain(rows) {
   const L = rows.slice().sort((a, b) => a.at - b.at), out = []; let prev = null;
   const fits = r => prev == null || r.bal == null || Math.abs(prev + (r.dir === 'in' ? r.amt : -r.amt) - r.bal) <= 1;
@@ -695,7 +707,8 @@ export async function payFeed(db, from, to) {
   ]);
   const raw = [];
   for (const m of sms.results) { const bi = bankInfo(m.body), pi = bi || payInfo(m.body); if (pi && (pi.dir === 'in' || pi.dir === 'out')) raw.push({ ...pi, to: (bi && bi.to) || '', via: (bi && bi.via) || '', at: m.at, num: m.num, name: m.name, src: 'sms' }); }
-  for (const n of notes.results) { if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' \u00b7 ' + (n.text || '')); if (pi && (pi.dir === 'in' || pi.dir === 'out')) raw.push({ ...pi, at: n.at, src: 'app', app: n.app }); }
+  const reN = repeatNote(notes.results);
+  for (const n of notes.results) { if (reN.has(n)) continue; if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' \u00b7 ' + (n.text || '')); if (pi && (pi.dir === 'in' || pi.dir === 'out')) raw.push({ ...pi, at: n.at, src: 'app', app: n.app }); }
   raw.sort((a, b) => b.at - a.at);
   const pays = [];
   for (const r of raw) { const d = pays.find(p => p.dir === r.dir && Math.abs(p.amt - r.amt) < 0.5 && Math.abs(p.at - r.at) < 3 * 60e3); if (d) { if (!d.upi && r.upi) d.upi = r.upi; if (!d.vpa && r.vpa) d.vpa = r.vpa; if (!d.from && r.from) d.from = r.from; if (!d.to && r.to) d.to = r.to; if (!d.via && r.via) d.via = r.via; if (d.bal == null && r.bal != null) d.bal = r.bal; if (!d.acct && r.acct) d.acct = r.acct; if (d.src !== r.src) d.src = 'both'; } else pays.push({ amt: r.amt, dir: r.dir, at: r.at, from: r.from || '', to: r.to || '', via: r.via || '', vpa: r.vpa || '', upi: r.upi || '', bal: r.bal != null ? r.bal : null, acct: r.acct || '', src: r.src, app: r.app || '' }); }

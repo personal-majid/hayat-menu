@@ -1140,7 +1140,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v597';
+const BOARD='v598';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -6737,7 +6737,7 @@ function bnkRecon(d,yG){
   C.forEach((c,i)=>{ if(uC.has(i)) return; let ki=-1,bd=1e9; Bk.forEach((b,k)=>{ if(uK.has(k)||Math.abs(b.a-c.a)>1) return; const m=Math.abs(mn(c,b)); if(m<=15&&m<bd){ bd=m; ki=k; } });
     if(ki>=0){ const b=Bk[ki]; uK.add(ki); uC.add(i); put('cashg',c.a,c.t,`${bn(b)}${bw(b)?' ('+bw(b)+')':''} ${rs(b.a)} came by GPay but was saved as cash — the counter holds ${rs(b.a)} less`,[c.r],`<span class="dn">${esc(bn(b))} saved as cash</span>`,{bill:b.r,c:c.a}); } });
   C.forEach((c,i)=>{ if(uC.has(i)) return; const j=near(i,10); if(j>=0) diffLine(i,j); });
-  C.forEach((c,i)=>{ if(uC.has(i)) return; put('nobill',c.a,c.t,'GPay with no bill — look up who sent it in the GPay / bank app by this time and amount',[c.r],'<span class="dn">no bill</span>',{c:c.a}); });
+  C.forEach((c,i)=>{ if(uC.has(i)) return; put('nobill',c.a,c.t,c.r.payer?`GPay from ${c.r.payer} with no bill`:'GPay with no bill — look up who sent it in the GPay / bank app by this time and amount',[c.r],'<span class="dn">no bill</span>',{c:c.a,payer:c.r.payer||null}); });
   const wait=Bc.filter((b,j)=>!uB.has(j)); wait.forEach(b=>put('nocredit',-b.a,b.t,`${bn(b)}${bw(b)?' ('+bw(b)+')':''} saved as card/GPay, nothing in the bank — a card swipe lands the next morning; if it was paid in cash, the counter has it`,null,null,{bill:b.r}));
   const fb=L.find(r=>r.after!=null), bOpen=fb?fb.after-(fb.dir==='in'?fb.amt:-fb.amt)-(fb.gap||0):null, gaps=L.reduce((n,r)=>n+(r.gap||0),0);
   if(yG!=null&&bOpen!=null&&Math.abs(bOpen-yG)>=1) put('open',bOpen-yG,null,`Start of the day: bank ${rs(bOpen)}, VMENU's GPay count ${rs(yG)}`);
@@ -6776,7 +6776,7 @@ async function gapsScan(){ if(GAPS.busy||!BNK.rows||GAPS.ld!==2) return; GAPS.bu
     const bi=r=>({bill:r.billNo||null,sec:r.section||null,tbl:r.table||null});
     days.forEach(d=>{ let X=null; try{ X=bnkRecon(d,null); }catch(e){} if(!X) return;
       X.lines.forEach(l=>{ const b=l.bill;
-        if(l.kind==='nobill') items[d+'|nb|'+Math.round(l.t/1000)]={k:'nobill',d,t:l.t,a:l.c};
+        if(l.kind==='nobill') items[d+'|nb|'+Math.round(l.t/1000)]={k:'nobill',d,t:l.t,a:l.c,payer:l.payer||null};
         else if(l.kind==='cashg'&&b) items[d+'|cg|'+b.billNo]=Object.assign({k:'cashg',d,t:l.t,a:l.c},bi(b));
         else if(l.kind==='diff'&&b) items[d+'|df|'+b.billNo]=Object.assign({k:l.v<0?'short':'over',d,t:l.t,a:l.ba,c:l.c},bi(b));
         else if(l.kind==='nocredit'&&b) waits.push(Object.assign({id:d+'|cd|'+b.billNo,k:'card',d,t:l.t,a:-l.v},bi(b))); });
@@ -6785,6 +6785,12 @@ async function gapsScan(){ if(GAPS.busy||!BNK.rows||GAPS.ld!==2) return; GAPS.bu
         const why=[...new Set((r.edits||[]).filter(e=>e&&e.void&&(e.reason||e.remarks)).map(e=>e.reason||e.remarks))].join(', ');
         items[d+'|rm|'+(r.kot||r.key)]={k:'gone',d,t:r.createdAt?T(r.createdAt).getTime():null,a,kot:r.kot||null,sec:r.section||null,tbl:r.table||null,why:why||null,
           it:(r.items||[]).slice(0,4).map(i=>(i.q>1?i.q+'× ':'')+String(i.n||'').toLowerCase()).join(', '),gone:r.updated?String(r.updated).slice(11,16):null}; }); });
+    /* v598 (Majid: "analyse if some of the cancelled bills get those amounts"): a GPay with no bill is checked against the orders
+       removed without a bill on the same business day, ordered up to 4 h before and up to 6 h after: one, two or three of them adding
+       up to the amount (±₹30 or 3 %) are named on the line. */
+    Object.values(items).filter(x=>x.k==='nobill').forEach(x=>{ const G=Object.values(items).filter(g=>g.k==='gone'&&g.d===x.d&&g.t&&x.t&&(x.t-g.t)>=-4*3600e3&&(x.t-g.t)<=6*3600e3), tol=Math.max(30,x.a*0.03), hit=[];
+      for(let i=0;i<G.length;i++){ if(Math.abs(G[i].a-x.a)<=tol) hit.push([G[i]]); for(let j=i+1;j<G.length;j++){ if(Math.abs(G[i].a+G[j].a-x.a)<=tol) hit.push([G[i],G[j]]); for(let k=j+1;k<G.length;k++) if(Math.abs(G[i].a+G[j].a+G[k].a-x.a)<=tol) hit.push([G[i],G[j],G[k]]); } }
+      x.maybe=hit.length?hit.slice(0,2).map(h=>h.map(g=>'KOT '+g.kot).join(' + ')+' ('+rs(h.reduce((n,g)=>n+g.a,0))+')').join(' or '):null; x.gchk=G.length; });
     const byCal={}; waits.forEach(w=>{ (byCal[gapCal(w.t)]=byCal[gapCal(w.t)]||[]).push(w); });
     const sets=BNK.rows.filter(bnkSettle);
     Object.keys(byCal).forEach(c=>{ const W=byCal[c].slice(0,14), nx=addDays(c,1), L=sets.filter(r=>gapCal(bnkTOf(r))===nx), land=L.reduce((n,r)=>n+(+r.amt||0),0), due=Date.now()>new Date(nx+'T12:00:00+05:30').getTime();
@@ -6801,7 +6807,7 @@ function gapTxt(x){ const b=x.bill?'bill '+x.bill:'', w=[x.sec,x.tbl].filter(Boo
   if(x.k==='card') return x.st==='waiting'?`${b}${w?' · '+w:''} — BharatPe card money normally lands by the next morning`:`${b}${w?' · '+w:''} saved as card/GPay; nothing in the bank${x.land?` (BharatPe paid ${rs(x.land)} that morning, not for this bill)`:' and no BharatPe card money the next morning'} — ask the cashier how it was paid`;
   if(x.k==='short') return `${b}${w?' · '+w:''} is ${rs(x.a)}; GPay brought ${rs(x.c)} — ${rs(x.a-x.c)} short unless paid in cash`;
   if(x.k==='over') return `${b}${w?' · '+w:''} is ${rs(x.a)}; GPay brought ${rs(x.c)} (${rs(x.c-x.a)} more)`;
-  if(x.k==='nobill') return 'no VMENU bill for this GPay — look up the sender in the GPay / Federal Bank app by time and amount';
+  if(x.k==='nobill') return (x.payer?`from ${x.payer} — no VMENU bill for this GPay`:'no VMENU bill for this GPay — sender not on the phone; look it up in the FedMobile statement by time and amount')+(x.maybe?` · could be the removed order ${x.maybe}`:x.gchk?` · no removed order that day adds up to it (${x.gchk} checked)`:'');
   if(x.k==='cashg') return `${b}${w?' · '+w:''} paid by GPay but saved as cash — the counter has ${rs(x.a)} less`;
   if(x.k==='gone') return `KOT ${x.kot||'?'}${w?' · '+w:''}${x.it?' · '+x.it:''} — removed${x.gone?' at '+x.gone:''} without a bill${x.why?' ("'+x.why+'")':''}; cancelled, or moved into another bill?`;
   return ''; }
@@ -6833,7 +6839,7 @@ function gapShareText(){ const S=GAPS.share; if(!S||!S.I.length) return ''; cons
   const tm=x=>`${dd(x.d)}${x.t&&gapCal(x.t)!==x.d?' (night)':''}${x.t?' '+bnkT(x.t):''}`, nm=x=>{ const sec=String(x.sec||'').trim(), S={'AC':'AC','NON AC':'Non-AC','HUT':'Hut','JUICY HUT':'Juicy Hut','PARCEL':'Parcel'}[sec.toUpperCase()]||sec, tb=String(x.tbl||'').trim().replace(new RegExp('^'+sec.replace(/[^\w ]/g,'')+'\\s*','i'),''); return [S,tb?'table '+tb:''].filter(Boolean).join(' '); };
   const Q=[['card','Saved as card / GPay, but no money reached the bank. How were these paid?',x=>`Bill ${x.bill} · ${rs(x.a)} · ${tm(x)}`],
     ['short','GPay was less than the bill. Was the rest paid in cash?',x=>`Bill ${x.bill} · bill ${rs(x.a)}, GPay ${rs(x.c)} · ${tm(x)}`],
-    ['nobill','GPay came in with no bill. Whose payment is this?',x=>`${rs(x.a)} · ${tm(x)}`],
+    ['nobill','GPay came in with no bill. Whose payment is this?',x=>`${rs(x.a)} · ${tm(x)}${x.payer?' · from '+x.payer:''}${x.maybe?' · removed order '+x.maybe+'?':''}`],
     ['cashg','Paid by GPay but saved as cash. Please correct in VMENU.',x=>`Bill ${x.bill} · ${rs(x.a)} · ${tm(x)}`],
     ['gone','Order removed without a bill. Cancelled, or moved to another bill?',x=>`KOT ${x.kot||'?'}${nm(x)?' · '+nm(x):''} · ${rs(x.a)} · ${tm(x)}`]];
   let n=0; const out=['*Hayat · payment check*',''];
@@ -6862,7 +6868,7 @@ function bankCard(){ const tok=localStorage.getItem('hayat-phones-own');
       /* v577: a plain 3-column list (time · ± amount · who and what it matches), not a table inside the table — phones stacked the inner rows with the outer table's labels */
       det=`<div class="bkdet"><div class="bksum">${M.billsOk?`Money in: <b>${mIn} of ${inn.length}</b> match a GPay / card bill · VMENU GPay / card bills ${rs(M.vmCard||0)}, bank in ${rs(tIn)}`:'Loading the day\'s bills…'}<br>${M.spOk?`Money out: <b>${mOut} of ${oSp.length}</b> match a spend line in VMENU${mOut?` (${rs(M.spV||0)})`:''}${oSp.length<out.length?` · ${out.length-oSp.length} bank charge${out.length-oSp.length>1?'s':''}`:''}`:'Loading the VMENU spends…'}</div>
        <div class="bkd">${L.map((r,i)=>{ const b=M.bill[i], sp=M.sp[i];
-         const who=r.dir==='out'?(r.to||r.via||'—'):(r.from?r.from+(/bharat\s*pe/i.test(r.from)?' (card / QR money)':''):r.via||'UPI / GPay');
+         const who=r.dir==='out'?(r.to||r.via||'—'):r.payer?r.payer+(r.payApp?' ('+r.payApp+')':''):(r.from?r.from+(/bharat\s*pe/i.test(r.from)?' (card / QR money)':''):r.via||'UPI / GPay');
          const xl=r.dir==='in'&&X&&X.lab.get(r), chk=xl?xl:r.dir==='in'?(b?`<span class="up">✓ bill${b.kot?' #'+esc(b.kot):''} ${b.settledAt?bnkT(T(b.settledAt).getTime()):''}</span>`:M.billsOk?((r.via&&r.via!=='UPI')||r.from?'<span class="sub">bank transfer</span>':'<span class="dn">no bill</span>'):'')
            :r.via==='charge'?'<span class="sub">bank charge</span>':sp?`<span class="up">${sp.near?'≈':'✓'} ${esc(sp.n)} ${rs(sp.a)} (${sp.cx?'cashier page':'VMENU'}${sp.lag?' · '+esc(rpName(sp.d)):''}${sp.near?' · '+rs(Math.abs(r.amt-sp.a))+' apart':''})</span>`:M.spOk?'<span class="dn">not in VMENU spends</span>':'';
          return `<div class="bkdr"><span>${bnkT(r.bt||r.at)}</span><b class="${r.dir==='in'?'up':'dn'}">${r.dir==='in'?'+':'−'}${rs(r.amt)}</b><span>${esc(who)} · ${chk}${r.gap?` <small class="dn">· gap ${r.gap>0?'+':'−'}${rs(Math.abs(r.gap))}</small>`:''}${r.after!=null?`<small> · balance ${rs(Math.round(r.after))}</small>`:''}</span></div>`; }).join('')}</div></div>`; }
