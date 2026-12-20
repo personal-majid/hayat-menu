@@ -1140,7 +1140,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v598';
+const BOARD='v599';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -6796,20 +6796,50 @@ async function gapsScan(){ if(GAPS.busy||!BNK.rows||GAPS.ld!==2) return; GAPS.bu
     Object.keys(byCal).forEach(c=>{ const W=byCal[c].slice(0,14), nx=addDays(c,1), L=sets.filter(r=>gapCal(bnkTOf(r))===nx), land=L.reduce((n,r)=>n+(+r.amt||0),0), due=Date.now()>new Date(nx+'T12:00:00+05:30').getTime();
       let best=0, bs=0; if(land>0) for(let m=1;m<(1<<W.length);m++){ let x=0; for(let i=0;i<W.length;i++) if(m>>i&1) x+=W[i].a; const q=land/x; if(q>=0.955&&q<=1.001&&x>bs){ bs=x; best=m; } }
       W.forEach((w,i)=>{ if(best>>i&1) return; const id=w.id; delete w.id; items[id]=Object.assign(w,{st:due?'missing':'waiting',land:land?Math.round(land*100)/100:null}); }); });
+    /* v599 (Majid: "the algorithm should fill the gaps with possibilities which might be true"; the list goes straight to the cashier,
+       so it explains, it never accuses): each open item gets up to 3 likely explanations (ex), best first. Day count = balChain diff
+       (counted cash + GPay − should have): a mode mix-up leaves it at ~0, money not received makes it short by about the amount. */
+    try{ const BC={}; if(CASHHIST){ balChain(addDays(from,-1),td).forEach(r=>{ BC[r.d]=r; }); } else if(!CASHHIST_BUSY) setTimeout(loadCashHist,0);
+      const docOf=d=>d===DAY&&MODE==='day'?DOC:CACHE[d], V=Object.values(items);
+      const cashBills=d=>{ const doc=docOf(d); return Object.values((doc&&doc.records)||{}).filter(r=>r.status==='settled'&&(+r.cash||0)>0&&r.settledAt).map(r=>({no:r.billNo,a:Math.round(+r.cash),t:T(r.settledAt).getTime(),kind:r.kind})); };
+      const usedCash=new Set(V.filter(x=>x.k==='cashg').map(x=>x.bill));
+      V.forEach(x=>{ const ex=[], bd=BC[x.d], df=bd&&bd.diff!=null?bd.diff:null;
+        if(x.k==='card'){
+          if(x.st==='waiting') ex.push('Card swipes usually reach the bank the next morning (BharatPe).');
+          else { const g=V.find(y=>y.k==='nobill'&&Math.abs((y.t||0)-(x.t||0))<=45*60e3&&Math.abs(y.a-x.a)<=Math.max(50,x.a*0.15));
+            if(g) ex.push(`A GPay of ${rs(g.a)} at ${bnkT(g.t)} has no bill; it is probably this one.`);
+            if(df!=null&&Math.abs(df)<100) ex.push("The day's total count (cash + GPay) matched, so it most likely came in as cash.");
+            else if(df!=null&&Math.abs(df+x.a)<=Math.max(60,x.a*0.12)) ex.push(`The day's count came out ${rs(-df)} short, close to this amount; the payment may not have come in.`);
+            else if(df!=null&&df>0) ex.push(`The counter had ${rs(df)} more than expected that day; this may be part of it.`);
+            if(!ex.length) ex.push('No card money arrived for it the next morning; it may have been paid in cash.'); } }
+        else if(x.k==='short'){ const dd=x.a-x.c; ex.push(dd<=20?'A small round-off.':`The other ${rs(dd)} was probably paid in cash.`); }
+        else if(x.k==='over') ex.push('Probably rounded up, or a tip.');
+        else if(x.k==='cashg') ex.push(`The GPay matches this bill, which was entered as cash, so the drawer holds ${rs(x.a)} less cash and the bank ${rs(x.a)} more than VMENU shows.`);
+        else if(x.k==='nobill'){
+          const cm=V.find(y=>y.k==='card'&&y.st!=='waiting'&&Math.abs((y.t||0)-(x.t||0))<=45*60e3&&Math.abs(y.a-x.a)<=Math.max(50,y.a*0.15));
+          if(cm) ex.push(`It is probably the payment for bill ${cm.bill} (${rs(cm.a)}, ${bnkT(cm.t)}), entered as card.`);
+          const h=new Date(x.t+5.5*3600e3).getUTCHours(); if(h>=1&&h<11) ex.push('It came in before opening, so it is more likely an advance, a transfer or a refund than a meal.');
+          const cb=cashBills(x.d).filter(c=>!usedCash.has(c.no)&&Math.abs(c.a-x.a)<=5).sort((p,q)=>Math.abs(p.t-x.t)-Math.abs(q.t-x.t));
+          if(cb.length) ex.push(`Bill ${cb[0].no} (${rs(cb[0].a)}, ${bnkT(cb[0].t)}) was entered as cash; this GPay may be its payment.`);
+          const pc=cashBills(addDays(x.d,-1)).filter(c=>(c.kind==='delivery'||c.kind==='counter')&&Math.abs(c.a-x.a)<=5);
+          if(pc.length) ex.push(`${pc[0].kind==='delivery'?'Delivery':'Parcel'} bill ${pc[0].no} of the day before (${rs(pc[0].a)}) was entered as cash; it may have been paid later by GPay.`);
+          if(x.maybe) ex.push(`It matches the order removed that evening: ${x.maybe}.`);
+          if(x.a>=500&&x.a%500===0) ex.push('A round amount: often an advance for an order, or a transfer.');
+          if(!ex.length) ex.push("The sender's name is in the FedMobile statement for this time and amount."); }
+        if(ex.length) x.ex=ex.slice(0,3); }); }catch(e){}
     const old=(GAPS.doc&&GAPS.doc.items)||{}, keep={}, lim=addDays(td,-45); Object.keys(old).forEach(id=>{ const it=old[id]; if(it&&it.d<from&&it.d>=lim) keep[id]=it; });
     const all=clean(Object.assign(keep,items)), at=new Date().toISOString();
     await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','pay_gaps'),{items:all,at,from},{mergeFields:['items','at','from']});
     GAPS.doc=Object.assign({},GAPS.doc,{items:all,at,from}); GAPS.err=''; } }
   catch(e){ GAPS.err=String(e.message||e); }
   GAPS.busy=false; render(); }
-const GAP_K=[['card','Saved as card / GPay — no money came','dn'],['short','GPay less than the bill','dn'],['nobill','GPay with no bill','dn'],['cashg','Paid by GPay, saved as cash','dn'],['gone','Orders removed without a bill (cancelled or moved to another bill)','dn'],['over','GPay more than the bill',''],['wait','Card money still to come','']];
-function gapTxt(x){ const b=x.bill?'bill '+x.bill:'', w=[x.sec,x.tbl].filter(Boolean).join(' ');
-  if(x.k==='card') return x.st==='waiting'?`${b}${w?' · '+w:''} — BharatPe card money normally lands by the next morning`:`${b}${w?' · '+w:''} saved as card/GPay; nothing in the bank${x.land?` (BharatPe paid ${rs(x.land)} that morning, not for this bill)`:' and no BharatPe card money the next morning'} — ask the cashier how it was paid`;
-  if(x.k==='short') return `${b}${w?' · '+w:''} is ${rs(x.a)}; GPay brought ${rs(x.c)} — ${rs(x.a-x.c)} short unless paid in cash`;
-  if(x.k==='over') return `${b}${w?' · '+w:''} is ${rs(x.a)}; GPay brought ${rs(x.c)} (${rs(x.c-x.a)} more)`;
-  if(x.k==='nobill') return (x.payer?`from ${x.payer} — no VMENU bill for this GPay`:'no VMENU bill for this GPay — sender not on the phone; look it up in the FedMobile statement by time and amount')+(x.maybe?` · could be the removed order ${x.maybe}`:x.gchk?` · no removed order that day adds up to it (${x.gchk} checked)`:'');
-  if(x.k==='cashg') return `${b}${w?' · '+w:''} paid by GPay but saved as cash — the counter has ${rs(x.a)} less`;
-  if(x.k==='gone') return `KOT ${x.kot||'?'}${w?' · '+w:''}${x.it?' · '+x.it:''} — removed${x.gone?' at '+x.gone:''} without a bill${x.why?' ("'+x.why+'")':''}; cancelled, or moved into another bill?`;
+const GAP_K=[['card','Card / GPay bills not seen in the bank','dn'],['short','GPay a little less than the bill','dn'],['nobill','GPay received without a matching bill','dn'],['cashg','GPay received for bills entered as cash',''],['over','GPay a little more than the bill',''],['wait','Card money on its way','']];   /* v599: removed orders are not payments: they stay on Cancellations, and only help explain a GPay here */
+function gapTxt(x){ const b=x.bill?'Bill '+x.bill:'', w=[x.sec,x.tbl].filter(Boolean).join(' '), ex=x.ex&&x.ex.length?' · '+x.ex.join(' '):'';   /* v599: polite, informative, with the likely explanation */
+  if(x.k==='card') return `${b}${w?' · '+w:''} — ${x.st==='waiting'?'on its way to the bank':'not seen in the bank'}${ex}`;
+  if(x.k==='short') return `${b}${w?' · '+w:''} is ${rs(x.a)}; GPay brought ${rs(x.c)}${ex}`;
+  if(x.k==='over') return `${b}${w?' · '+w:''} is ${rs(x.a)}; GPay brought ${rs(x.c)}${ex}`;
+  if(x.k==='nobill') return `GPay of ${rs(x.a)}${x.payer?' from '+x.payer:''}${ex}`;
+  if(x.k==='cashg') return `${b}${w?' · '+w:''}${ex}`;
   return ''; }
 function gapsCard(compact){ if(!localStorage.getItem('hayat-phones-own')) return '';   /* compact (Sales tab): every group folded, one line each */
   if(!GAPS.ld) setTimeout(gapsLoad,0);
@@ -6819,7 +6849,7 @@ function gapsCard(compact){ if(!localStorage.getItem('hayat-phones-own')) return
   if(!I.length) return GAPS.ld===2&&D.at?`<div class="card wide" data-ck="gapsCard"><h2>✓ Payment gaps <span class="n">bank vs bills since ${esc(rpName(D.from||''))}</span></h2><p class="note">Every GPay and card bill matches. ${GAPS.busy?'Checking again…':''}</p></div>`:'';
   /* v577: newest first inside a group; under ₹50 folded into one "small differences" line; dates are the BUSINESS day (an
      after-midnight bill says "18 Dec (night) 12:08 am", not 19 Dec) */
-  const gv=x=>x.k==='short'?x.a-x.c:x.k==='over'?x.c-x.a:x.a, small=x=>x.k!=='wait'&&!(x.k==='card'&&x.st==='waiting')&&Math.abs(gv(x))<50;
+  const gv=x=>x.k==='short'?x.a-x.c:x.k==='over'?x.c-x.a:x.a, small=x=>x.k!=='wait'&&x.k!=='gone'&&!(x.k==='card'&&x.st==='waiting')&&Math.abs(gv(x))<50;
   const grp=k=>I.filter(x=>k==='small'?small(x):!small(x)&&(k==='wait'?x.k==='card'&&x.st==='waiting':k==='card'?x.k==='card'&&x.st!=='waiting':x.k===k)).sort((a,b)=>((b.t||0)-(a.t||0))||(b.d<a.d?-1:b.d>a.d?1:0));
   const dd=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
   const when=x=>{ const night=x.t&&gapCal(x.t)!==x.d; return `${dd(x.d)}${night?' <small>(night)</small>':''}<br><small>${x.t?bnkT(x.t):''}</small>`; };
@@ -6829,22 +6859,22 @@ function gapsCard(compact){ if(!localStorage.getItem('hayat-phones-own')) return
     const sum=L.reduce((n,x)=>n+gv(x),0);
     return `<details class="gpg${k==='small'?' small':''}"${!compact&&todo.length&&k!=='over'&&k!=='wait'&&k!=='small'?' open':''}><summary><b class="${cls}">${lab}</b> · ${L.length} · ${rs(sum)}${todo.length<L.length?` <small>(${L.length-todo.length} noted)</small>`:''}</summary>${todo.map(row).join('')}${L.filter(x=>N[x.id]).map(row).join('')}</details>`; }).join('');
   const nSmall=grp('small').length;
-  GAPS.share={I:I.filter(x=>!N[x.id]&&!small(x)&&x.k!=='over'&&!(x.k==='card'&&x.st==='waiting')),dd,gv};
-  return `<div class="card wide" data-ck="gapsCard"><h2>${open?'⚠':'✓'} Payment gaps <span class="n">${open?open+' to check':'all noted'}${nSmall?' · '+nSmall+' small':''} · since ${esc(dd(D.from||bizToday()))}</span></h2>
-    ${open?`<div class="row" style="margin:2px 0 8px"><button type="button" class="chip on" data-gapshare="1">📤 Send the ${open} to the cashier</button></div>`:''}
+  GAPS.share={I:I.filter(x=>!N[x.id]&&!small(x)&&x.k!=='over'&&x.k!=='gone'&&!(x.k==='card'&&x.st==='waiting')),dd,gv};
+  return `<div class="card wide" data-ck="gapsCard"><h2>${open?'⚠':'✓'} Payment gaps <span class="n">${open?open+' to match':'all noted'}${nSmall?' · '+nSmall+' small':''} · since ${esc(dd(D.from||bizToday()))}</span></h2>
+    ${open?`<div class="row" style="margin:2px 0 8px"><button type="button" class="chip on" data-gapshare="1">📤 Share the ${open} with the cashier</button></div>`:''}
     ${parts}<p class="note">Bank SMS against VMENU bills, every day since the bank feed started (Federal ···4160, cashier phone). Dates are the business day (5 am to 5 am), so a bill after midnight shows under the evening it belongs to. Card swipes are paid by BharatPe the next morning, about 1–3 % less. Tap <b>Note</b> to write what happened (paid in cash, party advance, wrong mode…); noted lines move to the bottom. ${GAPS.busy?'Checking now…':D.at?'Checked '+esc(bnkT(Date.parse(D.at)))+'.':''}${GAPS.err?' ⚠ '+esc(GAPS.err):''}</p></div>`; }
 /* v597 (Majid 20 Dec: "this screenshot became very long to share to the cashier"): one short WhatsApp text of the open items only
    (no small ones, no noted ones, no "still to come"), grouped under one question each, numbered so the cashier replies "3 – paid cash". */
 function gapShareText(){ const S=GAPS.share; if(!S||!S.I.length) return ''; const {I,dd,gv}=S;
   const tm=x=>`${dd(x.d)}${x.t&&gapCal(x.t)!==x.d?' (night)':''}${x.t?' '+bnkT(x.t):''}`, nm=x=>{ const sec=String(x.sec||'').trim(), S={'AC':'AC','NON AC':'Non-AC','HUT':'Hut','JUICY HUT':'Juicy Hut','PARCEL':'Parcel'}[sec.toUpperCase()]||sec, tb=String(x.tbl||'').trim().replace(new RegExp('^'+sec.replace(/[^\w ]/g,'')+'\\s*','i'),''); return [S,tb?'table '+tb:''].filter(Boolean).join(' '); };
-  const Q=[['card','Saved as card / GPay, but no money reached the bank. How were these paid?',x=>`Bill ${x.bill} · ${rs(x.a)} · ${tm(x)}`],
-    ['short','GPay was less than the bill. Was the rest paid in cash?',x=>`Bill ${x.bill} · bill ${rs(x.a)}, GPay ${rs(x.c)} · ${tm(x)}`],
-    ['nobill','GPay came in with no bill. Whose payment is this?',x=>`${rs(x.a)} · ${tm(x)}${x.payer?' · from '+x.payer:''}${x.maybe?' · removed order '+x.maybe+'?':''}`],
-    ['cashg','Paid by GPay but saved as cash. Please correct in VMENU.',x=>`Bill ${x.bill} · ${rs(x.a)} · ${tm(x)}`],
-    ['gone','Order removed without a bill. Cancelled, or moved to another bill?',x=>`KOT ${x.kot||'?'}${nm(x)?' · '+nm(x):''} · ${rs(x.a)} · ${tm(x)}`]];
-  let n=0; const out=['*Hayat · payment check*',''];
-  Q.forEach(([k,q,f])=>{ const L=I.filter(x=>x.k===k).sort((a,b)=>(a.t||0)-(b.t||0)); if(!L.length) return; out.push('❓ '+q); L.forEach(x=>out.push(`${++n}. ${f(x)}`)); out.push(''); });
-  out.push('Reply with the number and what happened, e.g. "3 – paid cash". Thank you!'); return out.join('\n'); }
+  const ex=x=>x.ex&&x.ex[0]?' — '+x.ex[0]:'';
+  const Q=[['card','Card / GPay bills not seen in the bank',x=>`Bill ${x.bill} · ${rs(x.a)} · ${tm(x)}${ex(x)}`],
+    ['short','GPay a little less than the bill',x=>`Bill ${x.bill} · bill ${rs(x.a)}, GPay ${rs(x.c)} · ${tm(x)}${ex(x)}`],
+    ['nobill','GPay received without a matching bill',x=>`${rs(x.a)} · ${tm(x)}${x.payer?' · from '+x.payer:''}${ex(x)}`],
+    ['cashg','GPay received for bills entered as cash',x=>`Bill ${x.bill} · ${rs(x.a)} · ${tm(x)}`]];
+  let n=0; const out=['*Hayat · payments matched with the bank* (for information)',''];
+  Q.forEach(([k,q,f])=>{ const L=I.filter(x=>x.k===k).sort((a,b)=>(a.t||0)-(b.t||0)); if(!L.length) return; out.push('• '+q); L.forEach(x=>out.push(`${++n}. ${f(x)}`)); out.push(''); });
+  out.push('If any of these was something else, a short reply with the number helps keep the books right. Thank you 🙏'); return out.join('\n'); }
 document.addEventListener('click',async e=>{ const t=e.target.closest&&e.target.closest('[data-gapshare]'); if(!t) return; e.preventDefault(); const txt=gapShareText(); if(!txt) return;
   try{ if(navigator.share){ await navigator.share({text:txt}); return; } }catch(err){ if(err&&err.name==='AbortError') return; }
   try{ await navigator.clipboard.writeText(txt); }catch(err){}
