@@ -23,7 +23,8 @@ async function getDoc(p){ const f=path.join(CACHE,'d_'+key(p)+'.json'), live=p==
   if(r.status===404) out={exists:false}; else if(!r.ok) throw new Error('firestore '+r.status+' '+p); else { const j=await r.json(); out={exists:true,data:un({mapValue:{fields:j.fields||{}}})}; }
   fs.writeFileSync(f,JSON.stringify(out)); return out; }
 async function getCol(p){ const f=path.join(CACHE,'c_'+key(p)+'.json'); if(fresh(f,6*3600e3)) return JSON.parse(fs.readFileSync(f,'utf8'));
-  const r=await fetch(BASE+p+'?pageSize=60'); const j=r.ok?await r.json():{}; const out=(j.documents||[]).map(d=>({id:d.name.split('/').pop(),data:un({mapValue:{fields:d.fields||{}}})}));
+  const out=[]; let tok='';   /* follow every page: one page of 60 cut vm_forecast at 7 Dec (looked like "forecasts stopped saving") */
+  for(let i=0;i<50;i++){ const r=await fetch(BASE+p+'?pageSize=300'+(tok?'&pageToken='+encodeURIComponent(tok):'')); const j=r.ok?await r.json():{}; (j.documents||[]).forEach(d=>out.push({id:d.name.split('/').pop(),data:un({mapValue:{fields:d.fields||{}}})})); tok=j.nextPageToken||''; if(!tok) break; }
   fs.writeFileSync(f,JSON.stringify(out)); return out; }
 const send=(r,code,type,body)=>{ r.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'}); r.end(body); };
 http.createServer(async (q,r)=>{ try{ const u=new URL(q.url,'http://x'); let p=decodeURIComponent(u.pathname);

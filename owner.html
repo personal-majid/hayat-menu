@@ -134,7 +134,7 @@ select,button.tb{font:inherit;padding:6px 10px;border:1px solid var(--line);bord
 table{width:100%;border-collapse:collapse;font-size:13px} th{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line2)} td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums} td.r,th.r{text-align:right}
 tr.open td{background:color-mix(in srgb,var(--s1) 8%,transparent)} tr.due td{background:color-mix(in srgb,var(--s4) 12%,transparent)}
 .pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:var(--soft2)}
-.pill.dine{background:color-mix(in srgb,var(--s1) 18%,transparent)} .pill.counter{background:color-mix(in srgb,var(--s4) 22%,transparent)} .pill.delivery{background:color-mix(in srgb,var(--s3) 18%,transparent)}
+.pill.dine{background:color-mix(in srgb,var(--s1) 18%,transparent)} .pill.counter{background:color-mix(in srgb,var(--s4) 22%,transparent)} .pill.delivery{background:color-mix(in srgb,var(--s3) 18%,transparent)} .card .scroll table.fitw,.card table.fitw{min-width:0;width:100%} .fitw td:first-child{overflow-wrap:anywhere} .dlbc{white-space:nowrap} .dlbc small{display:block;font-size:10.5px;color:var(--muted);text-align:center} .pill.ckc{background:#fbe3c4;color:#8a4a00;border:1px solid #e6a85c;white-space:nowrap} .fixl{border:1px solid #e6a85c;border-radius:12px;padding:8px 10px;margin:4px 0;background:color-mix(in srgb,#fbe3c4 35%,var(--card))} .fixl .fixr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;border-bottom:1px solid var(--line)} .fixl .fixr:last-of-type{border-bottom:0} .fixl .fixr b{flex:1 1 160px} .fixl .fixr small{flex:1 1 100%;color:var(--muted)} .tpall{display:block;width:100%;margin:8px 0 0;min-height:40px}
 .bars{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;align-items:end;height:90px;margin:4px 0 2px;position:relative}
   
 .bars .grp{display:grid;gap:1px;align-items:end;height:100%;position:relative;z-index:1} .bars .grp .bar{position:static}
@@ -1572,7 +1572,7 @@ function comingUp(){ const t=bizToday(), end=addDays(t,28), L=calList().filter(e
       if(n>=22&&n<=28&&i===0){ dip=1; items.push({d,t:'<b>now</b> · till '+dl(d.slice(0,8)+'28'),n:'4th week of the month: the slowest week',f:{mean:-0.10,n:0,g:1}}); } } }
   if(!items.length) return '';
   items.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.r||0)-(b.r||0)); /* same day: school / holidays before the Sabarimala season (Majid: school matters more) */
-  return `<div class="card wide cupc"><h2>Coming up · next 4 weeks <span class="n"><a href="#" data-tab="cal">calendar →</a></span></h2><div class="cupl">${items.map(x=>`<div class="cupi"><small>${x.t}</small><b>${esc(x.n)}</b>${x.f&&x.f.mean!=null?`<em class="${x.f.mean<-0.03?'dn':x.f.mean>0.03?'up':''}">${x.f.g?'usually ':'last time '}${x.f.mean>=0?'+':''}${Math.round(x.f.mean*100)}%${x.f.n?' ('+x.f.n+' day'+(x.f.n>1?'s':'')+')':''}</em>`:'<em class="n">no past day yet</em>'}</div>`).join('')}</div></div>`; }
+  return `<div class="card wide cupc"><h2>Coming up · next 4 weeks <span class="n"><a href="#" data-tab="cal">calendar →</a></span></h2><div class="cupl">${items.map(x=>`<div class="cupi"><small>${x.t}</small><b>${esc(x.n)}</b>${x.f&&x.f.mean!=null?`<em class="${x.f.mean<-0.03?'dn':x.f.mean>0.03?'up':''}">${x.f.g||x.f.k==='hol'?(x.f.k==='hol'?'holidays usually ':'usually '):x.f.k&&/^hol:/.test(x.f.k)?'last time ':'usually '}${x.f.mean>=0?'+':''}${Math.round(x.f.mean*100)}%${x.f.n?' ('+x.f.n+' day'+(x.f.n>1?'s':'')+')':''}</em>`:'<em class="n">no past day yet</em>'}</div>`).join('')}</div></div>`; }
 /* v321: WHAT MOVED SALES (Insights → What moved sales). Every finished day of the chosen weeks, customer bills only,
    pre-bookings out (dgDay). One least-squares model per channel × lunch/evening: sales a day (or bills a day) = usual
    level + weekday + every event at once (festival windows, salary days, rain mm, the step changes after a date, office
@@ -1622,7 +1622,7 @@ function mvPage(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)
     <div class="scroll"><table class="mvtab"><tr><th>Event</th>${cells.map(c=>`<th class="r"><i class="trdot" style="background:${c.col}"></i>${c.l}</th>`).join('')}</tr>${rows}
     <tr class="mvbase"><td><b>Average day</b><small>all these days · the % above are of this</small></td>${fit.map(F=>`<td class="r"><b>${m?F.base.toFixed(1):rs(F.base)}</b></td>`).join('')}</tr></table></div>
     ${clears.length?`<p class="note"><b>Clear effects:</b> ${clears.slice(0,8).map(c=>`${esc(c.e)} → ${esc(c.c)} ${fmt(c.v)}${m?' bills':''} a day`).join(' · ')}.</p>`:'<p class="note">No effect is clear yet with these days.</p>'}
-    <p class="note"><b>How to read:</b> each number is what that event changed <i>on its own</i>, a day, with the weekday and every other event held fixed. Small line = the same as a % of a usual day, then ± the range it could really be. <b>Bold</b> = the whole range is on one side of zero (clear); light = could be chance. "From 25 Oct" type events compare every day after with every day before, so two that start a few days apart (Sabarimala, offers) cannot be told apart. Events off: ${E.length?'':'—'}${mvEvents(a,b).map(e=>`<button class="chip${MV.off[e.id]?'':' on'}" data-mvoff="${esc(e.id)}">${esc(e.name)}</button>`).join('')}</p></div>`;
+    <p class="note"><b>How to read:</b> each number is what that event changed <i>on its own</i>, a day, with the weekday and every other event held fixed. Small line = the same as a % of a usual day, then ± the range it could really be. <b>Bold</b> = the whole range is on one side of zero (clear); light = could be chance. "From 25 Oct" type events compare every day after with every day before, so two that start a few days apart (Sabarimala, offers) cannot be told apart. What a holiday, a school break or the Sabarimala season does to a day is measured once for the whole app on <a href="#" data-tab="cal">Calendar › Measured effects</a>; here each line is a step over weeks with the other lines held still, so the numbers are not the same thing. Events off: ${E.length?'':'—'}${mvEvents(a,b).map(e=>`<button class="chip${MV.off[e.id]?'':' on'}" data-mvoff="${esc(e.id)}">${esc(e.name)}</button>`).join('')}</p></div>`;
   /* lines: 7-day average per channel, lunch solid / evening dashed, event markers numbered */
   const MK=[]; mvEvents(a,b).forEach(e=>(e.mk||[]).forEach(([d,n])=>{ if(d>=a&&d<=b) MK.push({d,n}); })); MK.sort((x,y)=>x.d<y.d?-1:1); MK.forEach((x,i)=>x.i=i+1);
   const ma=arr=>arr.map((v,i)=>{ const s2=arr.slice(Math.max(0,i-6),i+1); return s2.reduce((p,q)=>p+q,0)/s2.length; });
@@ -2019,9 +2019,12 @@ function fcAccHtml(){ const A=fcAcc(); if(!A) return `<p class="note">Loading wh
       let cov=null; if(P.length>=8){ const R=P.map(r=>r.rr); let ins=0; P.forEach((r,j)=>{ const O=R.filter((_,i)=>i!==j); if(r.rr>=qtl(O,0.1)&&r.rr<=qtl(O,0.9)) ins++; }); cov=ins/P.length; }
       const nx=A.nx[h]; return `<tr><td>${rpClock(h*60)}</td><td class="r">${L.length}</td><td class="r"><b>±${pc(m)}</b></td><td class="r ${Math.abs(b)>=0.03?(b>0?'up':'dn'):''}">${Math.abs(b)<0.03?'even':(b>0?'too high ':'too low ')+pc(Math.abs(b))}</td><td class="r">${cov==null?'—':pc(cov)}</td><td class="r">${nx&&nx.length>=3?'±'+pc(nx.reduce((a,x)=>a+x[0],0)/Math.max(1,nx.reduce((a,x)=>a+x[1],0))):'—'}</td></tr>`; }).join('');
   const pl=A.plan.length>=3?`<tr><td>Morning plan</td><td class="r">${A.plan.length}</td><td class="r"><b>±${pc(mean(A.plan.map(r=>Math.abs(r.said-r.real)/r.real)))}</b></td><td class="r">${(()=>{ const b=mean(A.plan.map(r=>(r.said-r.real)/r.real)); return Math.abs(b)<0.03?'even':(b>0?'too high ':'too low ')+pc(Math.abs(b)); })()}</td><td class="r">—</td><td class="r">—</td></tr>`:'';
-  const days=Object.values(FCREC.d).filter(x=>x.day<bizToday()&&INDEX[x.day]&&cnrev(x.day)>0).sort((a,b)=>b.day.localeCompare(a.day)).slice(0,10);
+  /* v577: the last 10 open days up to the day shown, with a line for each day that has NO saved forecast (the review saw 7 Dec back
+     to 28 Nov while viewing 19 Dec and took it for the latest) */
+  const end=DAY<bizToday()?DAY:addDays(bizToday(),-1), D10=Object.keys(INDEX).filter(d=>d<=end&&cnrev(d)>0).sort().slice(-10).reverse(), days=D10.map(d=>FCREC.d[d]||{day:d,none:1});
+  const lastSaved=Object.keys(FCREC.d).filter(d=>d<=end).sort().pop(), miss=D10.filter(d=>!FCREC.d[d]), gapNote=miss.length?`<p class="note rough">${lastSaved&&lastSaved<D10[0]&&D10.filter(d=>d>lastSaved).length>=2?`No forecasts saved since ${esc(rpName(lastSaved))}.`:`No forecast saved on ${esc(miss.slice(0,4).map(rpName).join(', '))}${miss.length>4?' …':''}.`} The app saves what it said only while an office phone has the forecast check open that day.</p>`:'';
   const at=(x,h)=>x.at&&x.at[h]&&x.at[h].total>0?x.at[h].total:null, cl=(v,r)=>v==null?'—':`${kfmt(v)} <small class="${Math.abs(v/r-1)<=0.1?'up':'dn'}">${v>=r?'+':''}${Math.round(100*(v/r-1))}%</small>`;
-  const dl=days.map(x=>{ const r=cnrev(x.day); return `<tr class="rowlink" data-day="${x.day}"><td>${esc(rpName(x.day))}</td><td class="r">${cl(x.m0?x.m0.t:(x.plan>0?x.plan:null),r)}</td><td class="r">${cl(at(x,9),r)}</td><td class="r">${cl(x.p17?x.p17.t:at(x,12),r)}</td><td class="r">${cl(at(x,14),r)}</td><td class="r"><b>${kfmt(r)}</b></td></tr>`; }).join('');
+  const dl=days.map(x=>{ const r=cnrev(x.day); if(x.none) return `<tr class="rowlink" data-day="${x.day}"><td>${esc(rpName(x.day))}</td><td colspan="4" class="n">no forecast saved</td><td class="r"><b>${kfmt(r)}</b></td></tr>`; return `<tr class="rowlink" data-day="${x.day}"><td>${esc(rpName(x.day))}</td><td class="r">${cl(x.m0?x.m0.t:(x.plan>0?x.plan:null),r)}</td><td class="r">${cl(at(x,9),r)}</td><td class="r">${cl(x.p17?x.p17.t:at(x,12),r)}</td><td class="r">${cl(at(x,14),r)}</td><td class="r"><b>${kfmt(r)}</b></td></tr>`; }).join('');
   const chd=Object.values(FCREC.d).filter(x=>x.day<bizToday()&&Object.values(x.at||{}).some(o=>o&&o.ch)); let chH='';
   if(chd.length>=5){ const E={}; chd.forEach(x=>{ const y=dgDay(x.day); if(!y) return; const o=Object.entries(x.at).filter(([,o])=>o&&o.ch).sort((a,b)=>+a[0]-+b[0]); const m=o.find(([h])=>+h>=9)||o[0]; if(!m) return;
       CHF_CH.forEach(([c])=>{ const real=(y.b['T'+c]||[0])[0], said=m[1].ch[c]; if(real>0&&said!=null){ const e=E[c]=E[c]||[0,0]; e[0]+=Math.abs(said-real); e[1]+=real; } }); });
@@ -2030,7 +2033,7 @@ function fcAccHtml(){ const A=fcAcc(); if(!A) return `<p class="note">Loading wh
   return `<p class="note">What the app <b>really said</b> at each hour (saved every hour on the office login since ${esc(rpName(Object.keys(FCREC.d).sort()[0]||bizToday()))}), against how each day ended (customer bills, pre-bookings out). Older days were made by older versions of the forecast.</p>
     <div class="scroll"><table class="datab"><tr><th>Said at</th><th class="r">Days</th><th class="r">Missed by</th><th class="r">Leaning</th><th class="r">Inside likely range</th><th class="r">Next hour missed by <small>(₹ off ÷ ₹ sold)</small></th></tr>${pl}${rows}</table></div>
     <p class="note">"Inside likely range" = how often the real close fell inside the range the top box now shows (10th–90th percentile of past misses; checked by leaving each day out, so 80% means the range is honest).</p>${chH}
-    <h3>Last 10 days</h3><div class="scroll"><table class="datab"><tr><th>Day</th><th class="r">Morning 🔒</th><th class="r">At 2 pm</th><th class="r">At 5 pm 🔒</th><th class="r">At 7 pm</th><th class="r">Real</th></tr>${dl}</table></div>`; }
+    <h3>Last 10 days${end!==addDays(bizToday(),-1)?' · to '+esc(rpName(end)):''}</h3>${gapNote}<div class="scroll"><table class="datab"><tr><th>Day</th><th class="r">Morning 🔒</th><th class="r">At 2 pm</th><th class="r">At 5 pm 🔒</th><th class="r">At 7 pm</th><th class="r">Real</th></tr>${dl}</table></div>`; }
 function fcAccCard(){ return `<div class="card wide"><h2>How good was the forecast? ${dq('m','scored on real past days')}</h2>${fcAccHtml()}</div>`; }
 /* v364: TRENDING (Majid, 27 Nov: "trending vs usual AND the last few minutes; a dish that sells little but is trending today
    must show too; tap = what is happening"). Plates of every size, by ORDER time, customer bills, pre-bookings out (dgDay bs).
@@ -2978,11 +2981,10 @@ function patterns(){
   /* days used */
   const used=`<div class="card ptcard"><h2>Which days this is based on <span class="n">tap a day to open it · ⚑ = pre-booking taken out · holidays left out</span></h2><div class="chips">${D.map(d=>`<button class="chip${INDEX[d].big>0?' lg':''}" data-ptgo="${d}">${(+d.slice(8))} ${new Date(d+'T12:00:00').toLocaleString('en',{month:'short'})}${INDEX[d].big>0?' ⚑':''} <small>${kfmt(cnrev(d))}</small></button>`).join('')||'<span class="note">none</span>'}</div></div>`;
   /* next 7 days: the SAME forecast as the home screen (fcModel), so there is only one forecast in the app */
-  if(!FC_BT) fcBacktest();
-  const nx=[]; for(let i=1;i<=7;i++){ const x=new Date(bizToday()+'T12:00:00'); x.setDate(x.getDate()+i); const d=ymd(x), M=fcModel(d); if(M) nx.push({d,v:M.plan+preFor(d).add,M}); }
+  const nx=fcNext7();
   const nmax=Math.max(1,...nx.map(x=>x.v));
   const next7=nx.length?`<div class="card wide ptcard"><h2>Next 7 days <span class="n">the same forecast as the home screen · likely range about ±25%</span></h2>
-    <div class="mini">${nx.map(x=>`<div class="mrow"><span>${esc(rpName(x.d))}${x.M.pay>1?' <small style="color:var(--muted)">salary day</small>':''}${x.M.why?' <small style="color:var(--muted)">'+esc(x.M.why)+'</small>':''}</span><div class="b" style="width:${100*x.v/nmax}%"></div><span class="v">${rs(x.v)}</span></div>`).join('')}</div></div>`:'';
+    <div class="mini">${nx.map(x=>`<div class="mrow"><span>${esc(rpName(x.d))}${x.tag?' <small style="color:var(--muted)">'+esc(x.tag)+'</small>':''}</span><div class="b" style="width:${100*x.v/nmax}%"></div><span class="v">${rs(x.v)}</span></div>`).join('')}</div></div>`:'';
   const ctl=`<div class="card wide pttop"><div class="ptq">Show me</div>
     <div class="chips">${PT_ORDER.map(w=>`<button class="chip${PT.dow===w?' on':''}" data-ptd="${w}">${['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'][w]}</button>`).join('')}</div>
     <div class="chips">${['All','W1','W2','W3','W4','W5'].map(w=>`<button class="chip${wkSel===w?' on':''}" data-ptw="${w}">${{All:'Every week',W1:'1st week (1–7)',W2:'2nd week (8–14)',W3:'3rd week (15–21)',W4:'4th week (22–28)',W5:'Month end (29+)'}[w]}</button>`).join('')}</div>
@@ -3007,6 +3009,12 @@ function ptWire(){
   $$('[data-ptgo]').forEach(b=>b.onclick=()=>{ TAB='sales'; setDay(b.dataset.ptgo); });
 }
 
+/* v577: THE next 7 days = the app's own forecast (fcModel plan + pre-bookings), the number the home screen shows for tomorrow.
+   Patterns and the Forecast lab both draw from here (the lab used to show its own winner: Tue 22 ₹53.9K vs ₹70,791). Tags:
+   "salary days" only on the 29th–4th (fcModel's pay factor also carries the 22nd–28th dip / lift, which is not a salary day). */
+function fcNext7(){ if(!FC_BT) fcBacktest(); const out=[]; for(let i=1;i<=7;i++){ const d=addDays(bizToday(),i); let M=null; try{ M=fcModel(d); }catch(e){} if(!M) continue;
+    const n=+d.slice(8), pay=n>=FC_MONTH.t0||n<=FC_MONTH.t1, w=n>=FC_MONTH.d0&&n<=FC_MONTH.d1, kind=pay?'salary days':w&&Math.abs(M.pay-1)>=.02?'4th week':'';
+    out.push({d,v:M.plan+preFor(d).add,M,kind,tag:[kind,M.why].filter(Boolean).join(' · ')}); } return out; }
 /* ============================================================
    FORECAST LAB - every method forecasts every past day using only the days
    before it; the closest wins. Day tags (signals) are tested the same way.
@@ -3152,9 +3160,10 @@ function lab(){
     ${(()=>{ const P=fcPick(); return P?`<p class="note labpick">Live forecast now uses: <b>${esc(P.m==='app'?'the app\'s own':(P.m==='blend'?'Blend of the best 3':LAB_M[P.m].name))}</b> · ${esc(P.why)}</p>`:''; })()}
     ${order.map((m,i)=>{ const v=metric(m), s=R.score[m]; return `<button class="labrow${LAB.sel===m?' on':''}" data-labm="${m}"><span class="rk">${i+1}</span><span class="nm">${esc(name(m))}${m===best&&view==='day'?' <i class="win">best</i>':''}</span><span class="tr"><i style="width:${v==null?0:Math.max(3,100*v/vmx)}%;background:${i===0?'#2E7D4F':i<3?'#C0882C':'#8b8178'}"></i></span><b>${pct(v)}</b><small>${pct(s.in10)} within ±10% · ${s.bias>=0?'+':''}${Math.round(s.bias*100)}% bias</small></button>`; }).join('')}</div>`;
   /* next 7 days from the winner */
-  const N=labNext(R);
-  const next=`<div class="card wide"><h2>Next 7 days <span class="n">${esc(name(N.m))} · range = its own misses (80% of days)</span></h2>
-    <div class="labnext">${N.out.map(x=>`<div class="ln"><b>${x.d===bizToday()?'Today':PT_DN[new Date(x.d+'T12:00:00').getDay()]+' '+(+x.d.slice(8))}</b><span class="v">${kfmt(x.v)}</span><small>${kfmt(x.lo)} – ${kfmt(x.hi)}</small>${x.tags.length?`<em>${esc(x.tags.join(' · '))}</em>`:''}</div>`).join('')}</div></div>`;
+  const N=labNext(R), A7=fcNext7(), labOf=d=>{ const x=N.out.find(o=>o.d===d); return x?x.v:null; };
+  const next=`<div class="card wide"><h2>Next 7 days <span class="n">the app's forecast, the same as the home screen and Patterns</span></h2>
+    <div class="labnext">${A7.map(x=>{ const lv=labOf(x.d), tg=dayTags(x.d).L.filter(t=>t!=='pay week'&&t!=='month end'); return `<div class="ln"><b>${PT_DN[new Date(x.d+'T12:00:00').getDay()]+' '+(+x.d.slice(8))}</b><span class="v">${kfmt(x.v)}</span><small>${kfmt(x.v*.75)} – ${kfmt(x.v*1.25)}</small>${lv?`<small class="labcmp">lab's ${esc(name(N.m))}: ${kfmt(lv)}</small>`:''}${x.kind||tg.length?`<em>${esc([x.kind].concat(tg).filter(Boolean).join(' · '))}</em>`:''}</div>`; }).join('')}</div>
+    <p class="note">Big number = the app's own forecast (what the home screen says), range about ±25%. The small "lab's …" line is only a comparison: the lab's best method on past days (${esc(name(N.m))}). The live forecast switches to a lab method only when it wins on the last 28 days (see "Live forecast now uses" above).</p></div>`;
   /* actual vs forecast, last 60 days, for the chosen method */
   const sm=LAB.sel&&R.score[LAB.sel]?LAB.sel:best; const L=R.rows.slice(-60); const Y=yscale(Math.max(1,...L.map(r=>Math.max(r.a,r.p[sm]||0))));
   const chart=`<div class="card wide"><h2>Forecast vs real · last ${L.length} days <span class="n">${esc(name(sm))} · bar = real, line = forecast · tap a bar</span></h2>
@@ -3167,8 +3176,10 @@ function lab(){
   /* signals */
   const sigs=R.sig.slice().sort((a,b)=>b.gain-a.gain);
   const sig=`<div class="card"><h2>Which signals help <span class="n">signals model with each one switched off</span></h2>${sigs.map(s=>`<div class="sigrow"><span>${esc(s.label)}</span><b class="${s.gain>0.002?'up':s.gain<-0.002?'dn':''}">${!s.nd?'no such days lately':s.gain>0.002?'helps '+(s.gain*100).toFixed(1)+' pts':s.gain<-0.002?'hurts '+(-s.gain*100).toFixed(1)+' pts':'no clear effect'}</b><small style="margin-left:6px">${s.nd} days</small></div>`).join('')||'<div class="note">Needs a few more weeks of history.</div>'}<p class="note">"helps 2 pts" = the miss would be 2 points worse without it.</p></div>`;
-  const effs=R.eff.slice().sort((a,b)=>Math.abs(b.pct)-Math.abs(a.pct));
-  const eff=`<div class="card"><h2>What each signal does to sales <span class="n">vs the last 4 same weekdays · your history</span></h2>${effs.map(e=>`<div class="sigrow"><span>${esc(LAB_FN[e.k]||e.k)} <small>${e.n} days</small></span><span class="effbar"><i class="${e.pct>=0?'p':'m'}" style="width:${Math.min(50,Math.abs(e.pct)*100)}%"></i></span><b class="${e.pct>=0?'up':'dn'}">${e.pct>=0?'+':''}${Math.round(e.pct*100)}%</b></div>`).join('')||'<div class="note">Not enough flagged days yet.</div>'}</div>`;
+  /* v577 ONE EFFECTS SOURCE: the lab's ridge weights said Holiday +6% / school +18% while the Calendar said +28% / +33%. The
+     Calendar's measure (each past day vs the last 4 same weekdays with no event) is the one shown everywhere; the lab links to it. */
+  let CE=[]; try{ CE=calEffects(); }catch(e){}
+  const eff=`<div class="card"><h2>What each event does to sales <span class="n">one measure for the whole app</span></h2>${CE.filter(o=>!/^hol:/.test(o.k)).slice(0,8).map(o=>`<div class="sigrow"><span>${esc(o.nm)} <small>${o.n} days</small></span><span class="effbar"><i class="${o.mean>=0?'p':'m'}" style="width:${Math.min(50,Math.abs(o.mean)*100)}%"></i></span><b class="${o.mean>=0?'up':'dn'}">${o.mean>=0?'+':''}${Math.round(o.mean*100)}%</b></div>`).join('')||'<div class="note">No past event days yet.</div>'}<p class="note">Each past event day against the last 4 same weekdays with no event (pre-bookings out) - the same numbers as <a href="#" data-tab="cal">Calendar › Measured effects</a>, lunch and evening there. The Signals method above uses its own weights for these, which are not shown as effects.</p></div>`;
   /* biggest misses */
   const bm=R.rows.filter(r=>r.p[best]).map(r=>({r,e:(r.p[best]-r.a)/r.a})).sort((a,b)=>Math.abs(b.e)-Math.abs(a.e)).slice(0,10);
   const miss=`<div class="card wide"><h2>Biggest misses <span class="n">add the reason once; one-off days leave the averages</span></h2>${bm.map(({r,e})=>{ const t=dayTags(r.d); return `<div class="missrow"><div><b>${esc(rpName(r.d))}</b> <span class="d ${e<0?'up':'dn'}">${e<0?'busier':'quieter'} than forecast · real ${rs(r.a)} vs ${rs(r.p[best])}</span><div class="small">${esc(t.L.join(' · ')||'no tags')}</div></div><button class="chip" data-labev="${r.d}">+ reason</button></div>`; }).join('')}</div>`;
@@ -3657,27 +3668,30 @@ function catCard(rows,tot){ if(!rows.length||!tot) return ''; const G={}; rows.f
   return `<div class="card wide catc"><h2>Dishes by group <span class="n">${L.length} groups · tap one to see its items</span></h2>${dgvSw()}${L.map(g=>`<details class="catg"${CATOPEN[g.c]?' open':''} data-cat="${esc(g.c)}"><summary><span class="cn">${esc(g.c)}</span><span class="tpb"><i style="width:${(100*g.v/mx).toFixed(1)}%"></i></span><span class="cv"><b>${rs(g.v)}</b><small>${pc(g.v)}% · ${Math.round(g.q)} sold</small></span></summary>
     <div class="catl">${g.L.sort((a,b)=>b.v-a.v).map(r=>`<div><span>${esc(r.n)}</span><small>${Math.round(r.q*10)/10} sold</small><b>${rs(r.v)}</b></div>`).join('')}</div></details>`).join('')}</div>`; }
 function topItems(rows,tot){ if(!rows.length||!tot) return '';
-  const N=Math.min(TOPN,rows.length), top=rows.slice(0,N), rest=rows.slice(N), restV=rest.reduce((n,r)=>n+r.v,0);
+  /* v577: the "Dish by dish" table under it showed the same rows again - Top dishes now has the search and "show all" */
+  const QR=Q?rows.filter(r=>(r.n+' '+(r.cat||'')+' '+dgFam(String(r.n).toUpperCase())+' '+(r.sz?Object.keys(r.sz).join(' '):'')).toLowerCase().includes(Q)):null, ALL=TOPN>=rows.length;
+  const N=QR?QR.length:Math.min(TOPN,rows.length), top=QR||rows.slice(0,N), rest=QR?[]:rows.slice(N), restV=rest.reduce((n,r)=>n+r.v,0);
   const a=rows.slice(0,5).reduce((n,r)=>n+r.v,0), b=top.slice(5).reduce((n,r)=>n+r.v,0), pc=v=>Math.round(1000*v/tot)/10;
   const seg=[['t5','Top 5',a,'1'],['tn',N>5?'Next '+(N-5):'',b,'2'],['ot','Others · '+rest.length+' items',restV,'3']].filter(x=>x[2]>0);
   const L=top.map(r=>[r.n,r.v,r.q,'',r.ch||null,r]).concat(restV?[['Others ('+rest.length+' items)',restV,rest.reduce((n,r)=>n+r.q,0),'o',null]]:[]), mx=Math.max(...L.map(x=>x[1]));
   const TPC=[['dine','Dine','var(--k-dine)'],['counter','CO','var(--k-counter)'],['delivery','Deliv','var(--k-delivery)']], r1=v=>Math.round(v*10)/10;
   const bar=x=>{ const w=(100*x[1]/mx); if(!x[4]) return `<i style="width:${w.toFixed(1)}%"></i>`; return `<span class="tpst" style="width:${w.toFixed(1)}%">${TPC.map(([c,,col])=>{ const y=x[4][c]; return y&&y[1]>0?`<i style="width:${(100*y[1]/x[1]).toFixed(1)}%;background:${col}" title="${c} ${r1(y[0])} plates · ${rs(y[1])}"></i>`:''; }).join('')}</span>`; };
   const chq=x=>x[4]?`<small class="tpchq">${TPC.map(([c,l,col])=>{ const y=x[4][c]; return y&&y[0]>0?`<span style="color:${col}">${l} ${r1(y[0])}</span>`:''; }).filter(Boolean).join(' · ')}</small>`:'';
-  return `<div class="card wide topit"><h2>Top dishes <span class="n">share of ${rs(tot)} · <select class="tpsel" data-topsel>${[10,15,20,25,30].map(n=>`<option value="${n}"${TOPN===n?' selected':''}>Top ${n}</option>`).join('')}</select></span></h2>
+  return `<div class="card wide topit"><h2>Top dishes <span class="n">share of ${rs(tot)} · <select class="tpsel" data-topsel>${[10,15,20,25,30].map(n=>`<option value="${n}"${TOPN===n?' selected':''}>Top ${n}</option>`).join('')}<option value="999"${TOPN>30?' selected':''}>All ${rows.length}</option></select></span></h2>
     ${(()=>{ /* v426 (Majid): the donut had no room for names - now one share strip + the 80% line; the rows below carry every name */
       let c=0, n80=0; for(const r of rows){ c+=r.v; n80++; if(c>=0.8*tot) break; } const t10=rows.slice(0,10).reduce((n,r)=>n+r.v,0);
       return `<div class="tppar"><div class="tpstrip">${rows.slice(0,10).map((r,i)=>`<i class="p${i%5+1}" style="width:${(100*r.v/tot).toFixed(2)}%" title="${esc(r.n)} · ${pc(r.v)}%"></i>`).join('')}<i class="po" style="width:${(100*Math.max(0,tot-t10)/tot).toFixed(2)}%" title="everything else"></i></div>
         <div class="tpsum"><span><b>Top 5</b> ${pc(a)}%</span><span><b>Top 10</b> ${pc(t10)}%</span><span><b>${n80} of ${rows.length}</b> ${TPM?'dishes':'items'} make 80% of sales</span></div>
         <div class="chips tpmt"><button type="button" class="chip${TPM?' on':''}" data-tpm="1">Sizes merged</button><button type="button" class="chip${TPM?'':' on'}" data-tpm="0">Each size</button><small>King fish 450 / 550, Full / Half / Qtr ${TPM?'count as one dish':'shown apart'}</small></div></div>`; })()}
-<div class="tprows">${L.map((x,i)=>`<div class="tpr${x[3]?' tpo':' rowlink'}"${x[3]?'':` data-trend="${esc(sizeOf(String(x[0]).trim().toUpperCase().replace(/\s+/g,' ')).fam)}"`} title="${esc(x[0])} · ${rs(x[1])} · ${x[2]} sold · ${pc(x[1])}%"><span class="tpn2">${x[3]?'':i+1}</span><span class="tpl">${esc(x[0])}${x[5]&&x[5].sz&&Object.keys(x[5].sz).length>1?`<small class="tpszm">${Object.entries(x[5].sz).sort((p,q)=>q[1]-p[1]).map(([l,q])=>esc(l)+' '+Math.round(q)).join(' · ')}</small>`:''}${chq(x)}</span><span class="tpb">${bar(x)}</span><span class="tpq"><b>${Math.round(x[2]*10)/10}</b> plates${x[2]>0&&!x[3]?`<small>₹${Math.round(x[1]/x[2])} each</small>${x[5]&&x[5].ph>x[5].pl?`<small class="tpvar" title="priced by the size of the piece">₹${x[5].pl}–${x[5].ph} by size</small>`:''}${x[5]&&x[5].off>=Math.max(20,0.02*x[5].lv)?`<small class="tpoff" title="list ₹${Math.round(x[5].lv/x[2])} · ₹${Math.round(x[5].off)} discount on ${x[5].offq} plates">list ₹${Math.round(x[5].lv/x[2])} · −₹${Math.round(x[5].off)}</small>`:''}`:''}</span><span class="tpv">${kfmt(x[1])}</span><span class="tpp">${pc(x[1])}%</span></div>`).join('')}</div>
+<input class="search" id="q" placeholder="Search dish or group…" value="${esc(Q)}">${QR&&!QR.length?'<p class="note">No dish matches.</p>':''}<div class="tprows">${L.map((x,i)=>`<div class="tpr${x[3]?' tpo':' rowlink'}"${x[3]?'':` data-trend="${esc(sizeOf(String(x[0]).trim().toUpperCase().replace(/\s+/g,' ')).fam)}"`} title="${esc(x[0])} · ${rs(x[1])} · ${x[2]} sold · ${pc(x[1])}%"><span class="tpn2">${x[3]?'':i+1}</span><span class="tpl">${esc(x[0])}${x[5]&&x[5].sz&&Object.keys(x[5].sz).length>1?`<small class="tpszm">${Object.entries(x[5].sz).sort((p,q)=>q[1]-p[1]).map(([l,q])=>esc(l)+' '+Math.round(q)).join(' · ')}</small>`:''}${chq(x)}</span><span class="tpb">${bar(x)}</span><span class="tpq"><b>${Math.round(x[2]*10)/10}</b> plates${x[2]>0&&!x[3]?`<small>₹${Math.round(x[1]/x[2])} each</small>${x[5]&&x[5].ph>x[5].pl?`<small class="tpvar" title="priced by the size of the piece">₹${x[5].pl}–${x[5].ph} by size</small>`:''}${x[5]&&x[5].off>=Math.max(20,0.02*x[5].lv)?`<small class="tpoff" title="list ₹${Math.round(x[5].lv/x[2])} · ₹${Math.round(x[5].off)} discount on ${x[5].offq} plates">list ₹${Math.round(x[5].lv/x[2])} · −₹${Math.round(x[5].off)}</small>`:''}`:''}</span><span class="tpv">${kfmt(x[1])}</span><span class="tpp">${pc(x[1])}%</span></div>`).join('')}</div>
+    ${QR?`<p class="note">${QR.length} of ${rows.length} dishes match “${esc(Q)}”.</p>`:rows.length>10?`<button type="button" class="chip tpall" data-topn="${ALL?10:999}">${ALL?'Show the top 10 only':'Show all '+rows.length+' dishes ›'}</button>`:''}
     <div class="ptkey">${TPC.map(([c,l,col])=>`<span><i class="trdot" style="background:${col}"></i>${l==='Deliv'?'Delivery':l==='CO'?'CO · counter':'Dine-in'}</span>`).join('')}</div>
     <p class="note">Bars are split by where the plates went (money). Plates = quantity on the bills (a Half and a Full each count as one plate); ₹ each = money ÷ plates, before any bill discount.</p></div>`; }
 function items(g){
   g=g||itemsOf(DOC&&DOC.records);
-  let rows=Object.values(g); if(TPM) rows=mergeItemRows(rows); rows.sort((a,b)=>b.v-a.v); if(Q) rows=rows.filter(r=>(r.n+' '+(r.cat||'')+' '+(r.sz?Object.keys(r.sz).join(' '):'')).toLowerCase().includes(Q));
+  let rows=Object.values(g); if(TPM) rows=mergeItemRows(rows); rows.sort((a,b)=>b.v-a.v);
   const tot=rows.reduce((n,r)=>n+r.v,0);
-  return (Q?'':topItems(rows,tot)+catCard(rows,tot))+`<div class="card wide"><h2>Dish by dish <span class="n">${rows.length} dishes · ${rs(tot)}</span></h2><input class="search" id="q" placeholder="Search dish or group…" value="${esc(Q)}"><div class="scroll"><table class="itw nostack"><tr><th>#</th><th>Item</th><th class="m">${TPM?'Sizes':'Group'}</th><th class="r">Qty</th><th class="r m">Bills</th><th class="r">Sales</th><th class="r">Share</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="m"><small>${esc(TPM&&r.sz?Object.entries(r.sz).sort((p,q)=>q[1]-p[1]).map(([l,q])=>l+' '+Math.round(q)).join(' · '):dgFam(r.n,'type'))}</small></td><td class="r">${Math.round(r.q*10)/10}</td><td class="r m">${r.bills}</td><td class="r">${rs(r.v)}</td><td class="r">${tot?Math.round(100*r.v/tot):0}%</td></tr>`).join('')}</table></div></div>`;
+  return topItems(rows,tot)+(Q?'':catCard(rows,tot));   /* v577: no "Dish by dish" card (the same rows as Top dishes) */
 }
 
 /* v315: COMPETITORS — Google "Popular times" busyness read by the Busy Board collector (Android phone via Termux, or the
@@ -4317,9 +4331,9 @@ function calList(){ calBase(); const L=[]; Object.entries(HOLI0).forEach(([d,h])
 function calEffects(){ const days=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(), flag=(d,k)=>{ const F=dayTags(d).F; return F.hol||F.eve||F.after||(k&&F[k]); };   /* a single-day check skips other holidays; a break (school, Gulf…) also skips days of the same break */
   const base=(d,k)=>{ const w=new Date(d+'T12:00:00').getDay(), B=days.filter(x=>x<d&&new Date(x+'T12:00:00').getDay()===w&&!flag(x,k)).slice(-4); if(B.length<2) return null;
     const m=f=>B.reduce((a,x)=>a+f(x),0)/B.length; return {all:m(cnrev),L:m(x=>psSes(x).L),E:m(x=>psSes(x).E)}; };
-  const K={}, add=(k,nm,d)=>{ const b=base(d,['school','exams','ramadan','gulf'].includes(k)?k:null); if(!b||!b.all) return; const s=psSes(d), o=K[k]=K[k]||{k,nm,L:[]}; o.L.push({d,r:cnrev(d)/b.all-1,l:b.L?s.L/b.L-1:null,e:b.E?s.E/b.E-1:null}); };
+  const K={}, add=(k,nm,d)=>{ const b=base(d,['school','exams','ramadan','gulf','vrat'].includes(k)?k:null); if(!b||!b.all) return; const s=psSes(d), o=K[k]=K[k]||{k,nm,L:[]}; o.L.push({d,r:cnrev(d)/b.all-1,l:b.L?s.L/b.L-1:null,e:b.E?s.E/b.E-1:null}); };
   days.forEach(d=>{ const F=dayTags(d).F; if(F.hol) add('hol:'+HOLI[d][0],HOLI[d][0],d); if(F.hol) add('hol','Any public holiday / festival',d); if(F.eve) add('eve','Evening before a holiday (the day before)',d); if(F.after) add('after','Day after a holiday',d);
-    ['school','exams','ramadan','gulf'].forEach(k=>{ if(F[k]) add(k,(CAL_KINDS.find(x=>x[0]===k)||[0,k])[1],d); }); });
+    ['school','exams','ramadan','gulf','vrat'].forEach(k=>{ if(F[k]) add(k,(CAL_KINDS.find(x=>x[0]===k)||[0,k])[1],d); }); });   /* v577: Sabarimala season too (the lab and What moved sales measured it, the Calendar said "no past day") */
   Object.entries(CAL).forEach(([id,e])=>{ if(!e||e.off||e.kind!=='pay'||!e.d0||id.startsWith('app:')) return; for(let d=e.d0; d<=(e.d1||e.d0); d=addDays(d,1)) if(days.includes(d)) add('pay','Pension / salary released',d); });   /* v388 */
   return Object.values(K).map(o=>{ const v=o.L.map(x=>x.r), n=v.length, mean=v.reduce((a,b)=>a+b,0)/n, same=v.every(x=>x>0)||v.every(x=>x<0), avg=f=>{ const q=o.L.map(f).filter(x=>x!=null); return q.length?q.reduce((a,b)=>a+b,0)/q.length:null; };
     return Object.assign(o,{n,mean,min:Math.min(...v),max:Math.max(...v),lunch:avg(x=>x.l),eve:avg(x=>x.e),ev:n>=3&&same&&Math.abs(mean)>=0.1?'strong':n>=2?'some':'one day only'}); }).sort((a,b)=>b.n-a.n); }
@@ -4493,11 +4507,19 @@ function daWire(){ if(TAB!=='dish') return; ofWire();
    line (offer days shaded, saved events marked) and a Before / During / After table. Before = for every offer day, the
    same weekday 1 and 2 weeks earlier (outside the offer), so a weekend-heavy offer is not judged against weekdays.
    Customer bills only, pre-bookings out (dgDay); session + channel own chips. Plates / ₹ / per 100 bills (the fair test). */
+/* v577: saved picks ('g:Chicken Mandi', 'g:Broast', 'g:Mandi rice') were the old dish groups (dgTypeOld, before v383/v426), but
+   dgDay is keyed by category now, so Pushes and the Offer check read 0. A saved 'g:' name is looked up as: a category (x.gt / x.gi)
+   → a dish group (x.dg, the Groups & costs groups) → the old group's category today → nothing ("no longer exists"). */
+const DG_OLD={'Peri Peri, Honey & other mandi':'Mandi','Alfaham / Shawaya (no rice)':'Alfaham (no rice)','Beef & mutton':'Beef','Payasam & desserts':'Desserts','Porotta & breads':'Breads','Fresh drinks':'Fresh juice & shakes','Bottled drinks':'Soft drinks & water','Chicken dishes':'Chicken curry & dry'};
+function dgRes(x,nm){ if(!x) return null; if(x.gt[nm]) return x.gt[nm]; if(x.gi[nm]) return x.gi[nm]; const u=String(nm).toUpperCase().replace(/\s+/g,' ').trim(); if(x.dg&&x.dg[u]) return x.dg[u]; const o=DG_OLD[nm]; return o&&x.gt[o]?x.gt[o]:null; }
+/* does a saved pick ('g:…' / 'd:…') still exist in these days' bills? */
+function pickLives(id,days){ if(!id||id.startsWith('x:')) return true; const nm=id.slice(2); return days.some(d=>{ const x=dgDay(d); return x&&(id[0]==='g'?!!dgRes(x,nm):!!x.ic[nm]); }); }
+const pickName=id=>{ if(!id||id[0]!=='g') return null; const nm=id.slice(2); if(DBCATN.includes(nm)) return nm; if(DG_OLD[nm]) return DG_OLD[nm]; return tcase(nm); };
 let OF={s:['g:Chicken Mandi','g:Alfaham Mandi'],a:'',b:'',m:'q',ses:'T',ch:'all',pad:14,sm:0}; try{ Object.assign(OF,JSON.parse(localStorage.getItem('hayat-of')||'{}')); }catch(e){}
 const ofSave=()=>{ try{ localStorage.setItem('hayat-of',JSON.stringify(OF)); }catch(e){} };
-const ofName=id=>id==='x:bills'?'Customer bills':id==='x:disc'?'Discounts given':tcase(id.slice(2))+(id[0]==='g'?' (group)':'');
+const ofName=id=>id==='x:bills'?'Customer bills':id==='x:disc'?'Discounts given':id[0]==='g'?pickName(id)+(DBCATN.includes(pickName(id))?' (category)':' (group)'):tcase(id.slice(2));
 function ofRaw(d,id){ const x=dgDay(d); if(!x) return null; const k=OF.ses+(OF.ch==='all'?'all':OF.ch);
-  const m=id==='x:bills'?x.b:id==='x:disc'?x.dc:id[0]==='g'?(x.g[id.slice(2)]||{}):(x.ic[id.slice(2)]||{}); return m[k]||[0,0]; }
+  const m=id==='x:bills'?x.b:id==='x:disc'?x.dc:id[0]==='g'?(dgRes(x,id.slice(2))||{}):(x.ic[id.slice(2)]||{}); return m[k]||[0,0]; }
 function ofVal(d,id){ const r=ofRaw(d,id); if(!r) return null; if(id==='x:bills') return r[1]; if(id==='x:disc') return r[0];
   if(OF.m==='v') return r[0]; if(OF.m==='p'){ const b=ofRaw(d,'x:bills'); return b&&b[1]?100*r[1]/b[1]:null; } return r[1]; }
 function ofRange(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(); if(!all.length) return null;
@@ -4507,7 +4529,7 @@ function ofRange(){ const all=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d
 function ofCard(){ const R=ofRange(); if(!R) return '';
   const need=R.need.filter(d=>CACHE[d]===undefined);
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide"><h2>Offer check</h2><p class="note">Loading ${need.length} days of bills… (once; kept on this device)</p></div>`; }
-  const days=R.show, inOf=d=>R.a&&d>=R.a&&d<=R.b, S=OF.s.slice(0,6);
+  const days=R.show, inOf=d=>R.a&&d>=R.a&&d<=R.b, S0=OF.s.slice(0,6), DEAD=S0.filter(id=>!pickLives(id,R.need)), S=S0.filter(id=>!DEAD.includes(id));
   const lines=S.map((id,i)=>{ const v=days.map(d=>ofVal(d,id)); const sm=OF.sm?days.map((d,j)=>{ const w=v.slice(Math.max(0,j-6),j+1).filter(x=>x!=null); return j>=3&&w.length>=4?w.reduce((a,b)=>a+b,0)/w.length:null; }):null;
     return {id,c:TR_COL[i%TR_COL.length],v,sm}; });
   const unit=id=>id==='x:bills'?'bills':id==='x:disc'?'₹':OF.m==='v'?'₹':OF.m==='p'?'per 100 bills':'plates';
@@ -4544,8 +4566,8 @@ function ofCard(){ const R=ofRange(); if(!R) return '';
       <p class="note">Before = for each offer day, the same weekday one and two weeks earlier, so the offer is judged against the same mix of weekdays. ${OF.m==='p'?'Per 100 bills takes out a busy or quiet week: if plates go up but per 100 bills does not, the whole shop was busier, not the dish.':'Switch to <b>Per 100 bills</b> to see whether the dish itself did better or the whole shop was just busier.'} Customer bills only, pre-bookings left out.</p>`; }
   else tab=`<p class="note">Set the offer dates above to get a Before / During / After table. Without dates the chart shows the last 4 weeks.</p>`;
   /* pickers */
-  const G={}, IT={}; R.need.forEach(d=>{ const x=dgDay(d); if(!x) return; Object.entries(x.g).forEach(([g,mm])=>{ G[g]=(G[g]||0)+((mm.Tall||[0])[0]); }); Object.entries(x.ic).forEach(([nm,mm])=>{ IT[nm]=(IT[nm]||0)+((mm.Tall||[0])[0]); }); });
-  const gl=Object.keys(G).filter(g=>g!=='Other').sort((a,b)=>G[b]-G[a]), il=Object.keys(IT).sort((a,b)=>IT[b]-IT[a]);
+  const G={}, IT={}, GD={}; R.need.forEach(d=>{ const x=dgDay(d); if(!x) return; Object.entries(x.g).forEach(([g,mm])=>{ G[g]=(G[g]||0)+((mm.Tall||[0])[0]); }); Object.entries(x.dg||{}).forEach(([g,mm])=>{ GD[g]=(GD[g]||0)+((mm.Tall||[0])[0]); }); Object.entries(x.ic).forEach(([nm,mm])=>{ IT[nm]=(IT[nm]||0)+((mm.Tall||[0])[0]); }); });
+  const gl=Object.keys(G).filter(g=>g!=='Other').sort((a,b)=>G[b]-G[a]), gdl=Object.keys(GD).filter(g=>!G[tcase(g)]).sort((a,b)=>GD[b]-GD[a]).slice(0,40), il=Object.keys(IT).sort((a,b)=>IT[b]-IT[a]);
   const chip=(k,v,l)=>`<button class="chip${String(OF[k])===String(v)?' on':''}" data-of="${k}|${v}">${l}</button>`;
   const offs=Object.values(EVENTS||{}).filter(e=>e&&e.kind==='offer'&&e.d).sort((a,b)=>a.d<b.d?1:-1).slice(0,4);
   return `<div class="card wide ofc"><h2>Offer check <span class="n">how picked dishes went day by day${R.a?` · offer ${esc(rpName(R.a))} – ${R.b===R.last&&!OF.b?'now':esc(rpName(R.b))}`:''}</span></h2>
@@ -4553,8 +4575,8 @@ function ofCard(){ const R=ofRange(); if(!R) return '';
       ${offs.map(e=>`<button class="chip" data-ofev="${e.d}" title="${esc(e.note||'')}">🏷 ${esc(rpName(e.d))}${e.note?' · '+esc(e.note.slice(0,24)):''}</button>`).join('')}</div>
     <div class="chips trchips"><span class="n">Show:</span>${chip('m','q','Plates')}${chip('m','v','₹')}${chip('m','p','Per 100 bills')} · ${chip('ses','T','All day')}${chip('ses','L','Lunch')}${chip('ses','E','Evening')} · ${chip('ch','all','All')}${DA_CH.map(([c,l])=>chip('ch',c,l)).join('')}</div>
     <div class="chips trchips"><span class="n">Days around:</span>${chip('pad',7,'1 week')}${chip('pad',14,'2 weeks')}${chip('pad',28,'4 weeks')} · <button class="chip${OF.sm?' on':''}" data-of="sm|${OF.sm?0:1}">7-day average</button></div>
-    <div class="chips trchips ofpick">${S.map((id,i)=>`<span class="chip on ofsel"><i class="trdot" style="background:${TR_COL[i%TR_COL.length]}"></i>${esc(ofName(id))} <a href="#" class="trx" data-ofdel="${esc(id)}" aria-label="remove">✕</a></span>`).join('')}
-      ${S.length<6?`<select id="ofG"><option value="">＋ Dish group…</option>${gl.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')}<option value="x:bills">Customer bills (whole shop)</option><option value="x:disc">Discounts given (₹)</option></select>
+    <div class="chips trchips ofpick">${S.map((id,i)=>`<span class="chip on ofsel"><i class="trdot" style="background:${TR_COL[i%TR_COL.length]}"></i>${esc(ofName(id))} <a href="#" class="trx" data-ofdel="${esc(id)}" aria-label="remove">✕</a></span>`).join('')}${DEAD.map(id=>`<span class="chip ofsel" title="not in the bills of these days">${esc(tcase(id.slice(2)))}: this ${id[0]==='g'?'group':'dish'} no longer exists <a href="#" class="trx" data-ofdel="${esc(id)}" aria-label="remove">✕</a></span>`).join('')}
+      ${S.length<6?`<select id="ofG"><option value="">＋ Category or dish group…</option><optgroup label="Categories">${gl.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')}</optgroup><optgroup label="Dish groups">${gdl.map(g=>`<option value="${esc(tcase(g))}">${esc(tcase(g))}</option>`).join('')}</optgroup><option value="x:bills">Customer bills (whole shop)</option><option value="x:disc">Discounts given (₹)</option></select>
       <input id="ofI" list="ofIL" placeholder="＋ Add a dish…" autocomplete="off"><datalist id="ofIL">${il.slice(0,300).map(x=>`<option value="${esc(tcase(x))}">`).join('')}</datalist>`:'<span class="n">6 lines at most</span>'}</div>
     ${S.length?`${svg}<div class="ptkey">${lines.map(l=>`<span><i class="trdot" style="background:${l.c}"></i>${esc(ofName(l.id))} <small>${unit(l.id)}${both&&isR(l.id)?' · right scale, dashed':''}</small></span>`).join('')}${R.a?'<span><i class="ofbk"></i>offer days</span>':''}</div><p class="note ofread" id="ofRead">Tap or hover a day to read it.</p>${tab}`:'<p class="note">Pick a dish group or a dish to draw its line.</p>'}</div>`; }
 function ofWire(){ if(!$('ofA')) return;
@@ -4582,12 +4604,12 @@ function ofTrack(n){ const id='d:'+n; if(!OF.s.includes(id)){ OF.s.push(id); if(
 const PUSH_KINDS=['status','reel','board','offer','influencer','other'];
 let PU={open:0,del:'',f:{kind:'status',tg:'',ch:'all',d:'',d1:'',note:''},msg:''};
 const puKind=k=>((LAB_KINDS.find(x=>x[0]===k)||[0,k])[1]);
-const puName=tg=>!tg?'—':tg[0]==='g'?tcase(tg.slice(2))+' (group)':tcase(tg.slice(2));
+const puName=tg=>!tg?'—':tg[0]==='g'?pickName(tg)+(DBCATN.includes(pickName(tg))?' (category)':' (group)'):tcase(tg.slice(2));
 const puCh=c=>c==='all'||!c?'All channels':((DA_CH.find(x=>x[0]===c)||[0,c])[1]);
 function pushList(){ const lo=dgAdd(bizToday(),-90); return Object.entries(EVENTS||{}).filter(([,e])=>e&&e.push&&e.d&&e.tg&&(e.d1||e.d)>=lo).map(([id,e])=>Object.assign({id},e)).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.at||0)-(a.at||0)); }
 function puDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(); }
 function puVal(d,tg,ch){ const x=dgDay(d); if(!x) return null; const k='T'+(ch&&ch!=='all'?ch:'all'), nm=tg.slice(2);
-  const m=tg[0]==='g'?(x.gt[nm]||x.gi[nm]||{}):(x.ic[nm]||{}), r=m[k]||[0,0];
+  const m=tg[0]==='g'?(dgRes(x,nm)||{}):(x.ic[nm]||{}), r=m[k]||[0,0];
   return {q:r[1],v:r[0],b:(x.b[k]||[0,0])[1],ball:(x.b.Tall||[0,0])[1]}; }
 /* the days a push needs: push days (finished, open) + the same weekday 1 and 2 weeks earlier, outside the push */
 function pushPlan(e,all){ const last=all[all.length-1]||'', end=e.d1&&e.d1<last?e.d1:last, inP=d=>d>=e.d&&d<=(e.d1||'9999');
@@ -4613,8 +4635,8 @@ function pushCard(){ const all=puDays(); if(!all.length) return ''; const L=push
   if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide puc"><h2>📣 Pushes</h2><p class="note">Loading ${need.length} days of bills… (once; kept on this device)</p></div>`; }
   const f=PU.f, today=bizToday(), pc=(x)=>x==null?'':`<small class="${x<=-.05?'dn':x>=.05?'up':''}">${x>=0?'+':''}${Math.round(x*100)}%</small>`, n1=v=>v==null?'—':Math.round(v*10)/10;
   /* picker names from the last 7 finished days */
-  const G={}, IT={}; pick.forEach(d=>{ const x=dgDay(d); if(!x) return; [x.gt,x.gi].forEach(gg=>Object.entries(gg).forEach(([g,m])=>{ G[g]=(G[g]||0)+((m.Tall||[0])[0]); })); Object.entries(x.ic).forEach(([nm,m])=>{ IT[nm]=(IT[nm]||0)+((m.Tall||[0])[0]); }); });
-  const gl=Object.keys(G).filter(g=>g!=='Other').sort((a,b)=>G[b]-G[a]), il=Object.keys(IT).sort((a,b)=>IT[b]-IT[a]).slice(0,300);
+  const G={}, IT={}, GD={}; pick.forEach(d=>{ const x=dgDay(d); if(!x) return; [x.gt,x.gi].forEach(gg=>Object.entries(gg).forEach(([g,m])=>{ G[g]=(G[g]||0)+((m.Tall||[0])[0]); })); Object.entries(x.dg||{}).forEach(([g,m])=>{ GD[g]=(GD[g]||0)+((m.Tall||[0])[0]); }); Object.entries(x.ic).forEach(([nm,m])=>{ IT[nm]=(IT[nm]||0)+((m.Tall||[0])[0]); }); });
+  const gl=Object.keys(G).filter(g=>g!=='Other').sort((a,b)=>G[b]-G[a]).concat(Object.keys(GD).filter(g=>!G[tcase(g)]).sort((a,b)=>GD[b]-GD[a]).slice(0,40).map(tcase)), il=Object.keys(IT).sort((a,b)=>IT[b]-IT[a]).slice(0,300);
   const form=`<details class="pufold"${PU.open?' open':''}><summary data-pu="fold">＋ Add a push</summary><div class="puform">
     <label>What <select data-puf="kind">${PUSH_KINDS.map(k=>`<option value="${k}"${f.kind===k?' selected':''}>${EV_IC[k]||'•'} ${esc(puKind(k))}</option>`).join('')}</select></label>
     <label>For <select data-puf="tgg"><option value="">dish group…</option>${gl.map(g=>`<option value="g:${esc(g)}"${f.tg==='g:'+g?' selected':''}>${esc(g)}</option>`).join('')}</select>
@@ -4623,9 +4645,9 @@ function pushCard(){ const all=puDays(); if(!all.length) return ''; const L=push
     <label>From <input type="date" data-puf="d" value="${f.d||today}"></label><label>To <input type="date" data-puf="d1" value="${f.d1}"> <small>empty = still running</small></label>
     <label class="punote">Note <input data-puf="note" maxlength="80" placeholder="e.g. reel by @…, ₹299 offer" value="${esc(f.note)}"></label>
     <button type="button" class="chip on" data-pu="save">Save push</button>${PU.msg?` <span class="note">${esc(PU.msg)}</span>`:''}</div></details>`;
-  const rows=L.map(e=>{ const R=pushRes(e,all), F=R.full||{}, B=F.bef, D=F.dur, F3=R.first||{}, starts=e.d>=today;
+  const rows=L.map(e=>{ const R=pushRes(e,all), F=R.full||{}, B=F.bef, D=F.dur, F3=R.first||{}, starts=e.d>=today, gone=!starts&&!pickLives(e.tg,pushPlan(e,all).need);
     const cell=(X,Y)=>!X?'—':`${n1(X.q)} <small>a day</small>${X.p!=null?` · ${n1(X.p)} <small>per 100 bills</small>`:''}${Y?` ${pc(Y.q&&X.q!=null?X.q/Y.q-1:null)}`:''}`;
-    const res=starts?`<p class="note">Starts counting ${e.d===today?'tomorrow morning (today is not finished)':'on '+esc(rpName(e.d))}.</p>`
+    const res=gone?`<p class="note rough">This ${e.tg[0]==='g'?'dish group':'dish'} no longer exists in the bills (renamed or off the menu), so there is nothing to count. Remove this push and add it again with today's name.</p>`:starts?`<p class="note">Starts counting ${e.d===today?'tomorrow morning (today is not finished)':'on '+esc(rpName(e.d))}.</p>`
       :!R.n?'<p class="note">No finished open day inside it yet.</p>'
       :`<table class="datab putab"><tr><th></th><th class="r">Before<small>same weekdays 1–2 weeks earlier</small></th>${R.n>3?`<th class="r">First 3 days</th>`:''}<th class="r">${R.n>3?'All ':''}${R.n} day${R.n===1?'':'s'}</th></tr>
         <tr><td>Plates a day</td><td class="r">${n1(B&&B.q)}</td>${R.n>3?`<td class="r">${n1(F3.dur&&F3.dur.q)}${pc(F3.dur&&B&&B.q?F3.dur.q/B.q-1:null)}</td>`:''}<td class="r"><b>${n1(D&&D.q)}</b>${pc(R.qq)}</td></tr>
@@ -4634,7 +4656,7 @@ function pushCard(){ const all=puDays(); if(!all.length) return ''; const L=push
         <tr><td><small>Whole shop, bills a day</small></td><td class="r"><small>${B?Math.round(B.ba):'—'}</small></td>${R.n>3?`<td class="r"><small>${F3.dur?Math.round(F3.dur.ba):'—'}</small></td>`:''}<td class="r"><small>${D?Math.round(D.ba):'—'}</small>${pc(R.sh)}</td></tr></table>`;
     const del=PU.del===e.id;
     return `<div class="purow"><div class="puhd"><b>${EV_IC[e.kind]||'•'} ${esc(puName(e.tg))}</b> <span class="n">${esc(puKind(e.kind))} · ${esc(puCh(e.ch))} · ${esc(rpName(e.d))} – ${e.d1?esc(rpName(e.d1)):'still running'}</span>
-      ${!starts&&R.n?`<span class="pupill pu-${R.vd}">${esc(R.vt)}</span>`:''}</div>${e.note?`<div class="n">${esc(e.note)}</div>`:''}${res}
+      ${!starts&&!gone&&R.n?`<span class="pupill pu-${R.vd}">${esc(R.vt)}</span>`:''}</div>${e.note?`<div class="n">${esc(e.note)}</div>`:''}${res}
       <div class="puact"><button type="button" class="chip" data-pu="of|${esc(e.id)}">📈 Open in Offer check</button><button type="button" class="chip${del?' on':''}" data-pu="del|${esc(e.id)}">${del?'Tap again to remove':'✕ Remove'}</button></div></div>`; }).join('');
   return `<div class="card wide puc"><h2>📣 Pushes <span class="n">WhatsApp status, reels, boards, offers — did the dish move?</span></h2>${form}
     ${L.length?rows:'<p class="note">No pushes in the last 90 days. Add one when you post a status, a reel or put up a board — from the next morning this shows whether that dish actually sold more.</p>'}
@@ -5451,11 +5473,14 @@ function stats(doc){
     edits:R.reduce((n,r)=>n+(r.edits||[]).length,0),discounts:S.reduce((n,r)=>n+discOf(r),0),purchases:(doc&&doc.purchaseTotal)||0,paidOut:(doc&&doc.paidOut)||0,section:g(r=>r.section),waiter:g(r=>r.waiter),pay:g(r=>r.payMode),items,H,
     cash:PD.reduce((n,r)=>n+(r.cash||0),0),card:PD.reduce((n,r)=>n+(r.card||0),0)};
 }
+const CMPAUTO={};
 function compare(){
-  const A=stats(DOC), B=CMP&&CMP.doc?stats(CMP.doc):null, bd=CMP?CMP.day:'';
+  /* v577: opens on the same weekday last week (it opened with nothing picked: every row "—", "vs —") */
+  if(!CMP&&!CMPAUTO[DAY]){ CMPAUTO[DAY]=1; const x=new Date(DAY+'T12:00:00'); x.setDate(x.getDate()-7); const w=ymd(x); if((DAYS||[]).includes(w)) setTimeout(()=>{ if(!CMP) pickCompare(w); },0); }
+  const A=stats(DOC), B=CMP&&CMP.doc?stats(CMP.doc):null, bd=CMP?CMP.day:'', dn=d=>d?(d===bizToday()?'Today':rpWd(d)+' '+(+d.slice(8))+' '+new Date(d+'T12:00:00').toLocaleString('en',{month:'short'})):'—';
   const row=(k,a,b,fmt)=>{ fmt=fmt||rs; const d=(b!=null&&a!=null&&b)?Math.round(100*(a-b)/b):null; return `<div class="a">${a==null?'—':fmt(a)}${d!=null?`<span class="d ${d>=0?'up':'dn'}">${d>=0?'+':''}${d}%</span>`:''}</div><div class="k">${k}</div><div class="b">${b==null?'—':fmt(b)}</div>`; };
   /* the list says what each day was: weekday, sales, bills - so the pick is informed */
-  const dayOpt=d=>{ const x=INDEX[d]||{}, wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d+'T12:00:00').getDay()]; return `${d} · ${wd}${x.rev?' · '+rs(x.rev)+' · '+(x.bills||0)+' bills':''}`; };
+  const dayOpt=d=>{ const x=INDEX[d]||{}; return `${dn(d)}${d.slice(0,4)!==DAY.slice(0,4)?' '+d.slice(0,4):''}${x.rev?' · '+rs(x.rev)+' · '+(x.bills||0)+' bills':''}`; };
   const opts=(DAYS||[]).filter(d=>d!==DAY).map(d=>`<option value="${d}"${d===bd?' selected':''}>${dayOpt(d)}</option>`).join('');
   const max=Math.max(1,...A.H,...(B?B.H:[0]));
   const mini=(title,ga,gb)=>{ const keys=[...new Set([...Object.keys(ga),...Object.keys(gb||{})])].sort((x,y)=>(ga[y]||0)-(ga[x]||0)).slice(0,8); const m=Math.max(1,...keys.map(k=>Math.max(ga[k]||0,(gb||{})[k]||0)));
@@ -5467,14 +5492,14 @@ function compare(){
   const shift=(days,months)=>{ const x=new Date(DAY+'T12:00:00'); if(months) x.setMonth(x.getMonth()+months); if(days) x.setDate(x.getDate()+days); return ymd(x); };
   const best=(DAYS||[]).filter(d=>d!==DAY&&INDEX[d]).sort((a,b)=>(INDEX[b].rev||0)-(INDEX[a].rev||0))[0];
   const picks=[['Yesterday',shift(-1)],['Same day last week',shift(-7)],['Two weeks back',shift(-14)],['Same date last month',shift(0,-1)],['Best day',best]].filter(p=>p[1]&&(DAYS||[]).includes(p[1]));
-  const pickBtns=picks.map(p=>{ const x=INDEX[p[1]]||{}, wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(p[1]+'T12:00:00').getDay()]; return `<button class="tab${bd===p[1]?' on':''}" data-cmp="${p[1]}" title="${p[1]}">${p[0]}<small style="display:block;font-weight:500;opacity:.75">${wd} ${p[1].slice(5)}${x.rev?' · '+rs(x.rev):''}</small></button>`; }).join('');
+  const pickBtns=picks.map(p=>{ const x=INDEX[p[1]]||{}, wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(p[1]+'T12:00:00').getDay()]; return `<button class="tab${bd===p[1]?' on':''}" data-cmp="${p[1]}" title="${p[1]}">${p[0]}<small style="display:block;font-weight:500;opacity:.75">${dn(p[1])}${x.rev?' · '+rs(x.rev):''}</small></button>`; }).join('');
   return `<div class="card wide"><h2>Compare <span class="n"><select id="cmpDay"><option value="">choose a day…</option>${opts}</select></span></h2><div class="tabs" style="margin:6px 0 10px">${pickBtns}</div>
-      <div class="cmp"><div class="a"><b>${esc(DAY)}</b><br><small style="color:var(--muted)">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(DAY+'T12:00:00').getDay()]}</small></div><div class="k"></div><div class="b"><b>${esc(bd||'—')}</b>${bd?`<br><small style="color:var(--muted)">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(bd+'T12:00:00').getDay()]}</small>`:''}</div>
-      ${row('Sales',A.rev,B&&B.rev)}${row('Bills',A.bills,B&&B.bills,x=>x)}${row('Avg bill',A.avg,B&&B.avg)}${row('Dine‑in',A.dine,B&&B.dine)}${row('Counter',A.counter,B&&B.counter)}${row('Delivery',A.delivery,B&&B.delivery)}${row('Covers',A.covers,B&&B.covers,x=>x)}${row('Avg table min',A.stay,B&&B.stay,x=>x+'m')}${row('Cash',A.cash,B&&B.cash)}${row('Card',A.card,B&&B.card)}${row('Edits/voids',A.edits,B&&B.edits,x=>x)}${row('Discounts',A.discounts,B&&B.discounts)}${['AC','NON AC','JUICY HUT','Counter','Delivery'].filter(k=>A.close[k]!=null||(B&&B.close[k]!=null)).map(k=>row('Order→paid · '+k,A.close[k],B&&B.close[k],x=>x+'m')).join('')}${row('Paid out',A.paidOut,B&&B.paidOut)}${row('Supplier bills',A.purchases,B&&B.purchases)}</div></div>`+
+      <div class="cmp"><div class="a"><b>${esc(dn(DAY))}</b></div><div class="k"></div><div class="b"><b>${esc(bd?dn(bd):CMPAUTO[DAY]&&!CMP?'loading…':'—')}</b></div>
+      ${row('Sales',A.rev,B&&B.rev)}${row('Bills',A.bills,B&&B.bills,x=>x)}${row('Avg bill',A.avg,B&&B.avg)}${row('Dine‑in',A.dine,B&&B.dine)}${row('Counter',A.counter,B&&B.counter)}${row('Delivery',A.delivery,B&&B.delivery)}${A.covers>0||(B&&B.covers>0)?row('Covers',A.covers,B&&B.covers,x=>x):''}${row('Avg table min',A.stay,B&&B.stay,x=>x+'m')}${row('Cash',A.cash,B&&B.cash)}${row('Card',A.card,B&&B.card)}${row('Edits/voids',A.edits,B&&B.edits,x=>x)}${row('Discounts',A.discounts,B&&B.discounts)}${['AC','NON AC','JUICY HUT','Counter','Delivery'].filter(k=>A.close[k]!=null||(B&&B.close[k]!=null)).map(k=>row('Order→paid · '+k,A.close[k],B&&B.close[k],x=>x+'m')).join('')}${row('Paid out',A.paidOut,B&&B.paidOut)}${row('Supplier bills',A.purchases,B&&B.purchases)}</div></div>`+
     week+
-    (()=>{ const [lo,hi]=hspan(A.H,B?B.H:[]); return `<div class="card wide"><h2>Sales by hour <span class="n">blue ${esc(DAY)} · grey ${esc(bd||'')}</span></h2>${hbars(A.H,lo,hi,max,B?B.H:null,'')}${B?hbars(B.H,lo,hi,max,null,'','b2',50):''}${hx(lo,hi)}</div>`; })()+
-    mini('By section',A.section,B&&B.section)+mini('By waiter',A.waiter,B&&B.waiter)+mini('By payment',A.pay,B&&B.pay)+
-    `<div class="card wide"><h2>Top items <span class="n">${esc(DAY)} vs ${esc(bd||'—')}</span></h2><table><tr><th>Item</th><th class="r">Qty</th><th class="r">Sales</th><th class="r">Qty ${esc(bd||'')}</th><th class="r">Sales ${esc(bd||'')}</th><th class="r">Δ</th></tr>${topA.map(([n,x])=>{ const y=B&&B.items[n]; const d=y&&y.v?Math.round(100*(x.v-y.v)/y.v):null; return `<tr><td>${esc(n)}</td><td class="r">${x.q}</td><td class="r">${rs(x.v)}</td><td class="r">${y?y.q:'—'}</td><td class="r">${y?rs(y.v):'—'}</td><td class="r">${d==null?'':`<span class="d ${d>=0?'up':'dn'}">${d>=0?'+':''}${d}%</span>`}</td></tr>`; }).join('')}</table></div>`;
+    (()=>{ const [lo,hi]=hspan(A.H,B?B.H:[]); return `<div class="card wide"><h2>Sales by hour <span class="n">blue ${esc(dn(DAY))}${bd?' · grey '+esc(dn(bd)):''}</span></h2>${hbars(A.H,lo,hi,max,B?B.H:null,'')}${B?hbars(B.H,lo,hi,max,null,'','b2',50):''}${hx(lo,hi)}</div>`; })()+
+    mini('By section',A.section,B&&B.section)+mini('By waiter',A.waiter,B&&B.waiter)+   /* v577: one payment split - Cash / Card above (split bills shared out); the "By payment" card with "multi" is gone */
+    `<div class="card wide"><h2>Top dishes <span class="n">${esc(dn(DAY))} vs ${esc(dn(bd))}</span></h2><div class="scroll"><table class="nostack fitw"><tr><th>Dish</th><th class="r">Qty</th><th class="r">Sales</th><th class="r">Qty<br><small>${esc(bd?dn(bd):'')}</small></th><th class="r">Sales<br><small>${esc(bd?dn(bd):'')}</small></th><th class="r">Δ</th></tr>${topA.map(([n,x])=>{ const y=B&&B.items[n]; const d=y&&y.v?Math.round(100*(x.v-y.v)/y.v):null; return `<tr><td>${esc(tcase(String(n).trim()))}</td><td class="r">${x.q}</td><td class="r">${rs(x.v)}</td><td class="r">${y?y.q:'—'}</td><td class="r">${y?rs(y.v):'—'}</td><td class="r">${d==null?'':`<span class="d ${d>=0?'up':'dn'}">${d>=0?'+':''}${d}%</span>`}</td></tr>`; }).join('')}</table></div></div>`;
 }
 /* RANGE.doc = the period's virtual day (set by loadPeriod / loadDetail): drill, lgFind and purchaseSheet look records up there */
 let RANGE={doc:null};
@@ -6235,7 +6260,7 @@ const drKind=n=>{ const u=String(n||''); if(DR_SOFT.test(u)) return 'soft'; if(D
 function juiceCard(itemMap,byDay){ const S={juice:{v:0,q:0,n:{}},soft:{v:0,q:0,n:{}}}; Object.values(itemMap||{}).forEach(x=>{ const k=drKind(x.n); if(!k||!(x.v>0)) return; S[k].v+=x.v; S[k].q+=x.q||0; S[k].n[x.n.trim()]=(S[k].n[x.n.trim()]||0)+x.v; });
   const C={juice:{v:0,n:{}},soft:{v:0,n:{}}}, D={}; Object.entries(byDay||{}).forEach(([d,L])=>(L||[]).forEach(x=>{ const n=String(x.n||'').trim(); let k=DR_SOFT.test(n)?'soft':DR_JCOST.test(n)?'juice':''; if(!k||!(x.v>0)) return; C[k].v+=x.v; C[k].n[n]=(C[k].n[n]||0)+x.v; (D[d]=D[d]||{jc:0,sc:0})[k==='juice'?'jc':'sc']+=x.v; }));
   if(!S.juice.v&&!S.soft.v&&!C.juice.v&&!C.soft.v) return '';
-  const pc=(c,v)=>v>0?Math.round(100*c/v)+'%':'—', B3=drink3m(), row=(t,k)=>`<tr><td><b>${t}</b></td><td class="r">${rs(S[k].v)}</td><td class="r">${Math.round(S[k].q)}</td><td class="r">${rs(C[k].v)}</td><td class="r"><b class="${S[k].v&&C[k].v/S[k].v>.4?'dn':''}">${pc(C[k].v,S[k].v)}</b></td><td class="r">${rs(S[k].v-C[k].v)}</td></tr>`;
+  const pc=(c,v)=>v>0?Math.round(100*c/v)+'%':'—', B3=drink3m(), row=(t,k)=>C[k].v>0?`<tr><td><b>${t}</b></td><td class="r">${rs(S[k].v)}</td><td class="r">${Math.round(S[k].q)}</td><td class="r">${rs(C[k].v)}</td><td class="r"><b class="${S[k].v&&C[k].v/S[k].v>.4?'dn':''}">${pc(C[k].v,S[k].v)}</b></td><td class="r">${rs(S[k].v-C[k].v)}</td></tr>`:`<tr><td><b>${t}</b></td><td class="r">${rs(S[k].v)}</td><td class="r">${Math.round(S[k].q)}</td><td class="r" colspan="3"><span class="n">no purchase logged${MODE!=='period'?' this day':''}</span></td></tr>`;   /* v577: "bought ₹0 · cost 0%" read as free juice */
   const softRow=`<tr><td><b>Bottled drinks</b><br><span class="n">cost % over 3 months</span></td><td class="r">${rs(S.soft.v)}</td><td class="r">${Math.round(S.soft.q)}</td><td class="r">${rs(C.soft.v)}<br><span class="n">stock bought now</span></td><td class="r"><b class="${B3&&B3.sold&&B3.bought/B3.sold>.8?'dn':''}">${B3?pc(B3.bought,B3.sold):'…'}</b></td><td class="r">${B3?rs(B3.sold-B3.bought)+'<br><span class="n">3 months</span>':'…'}</td></tr>`;
   const names=(o)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<span>${esc(n)} · ${rs(v)}</span>`).join('')||'<span class="n">none</span>';
   const days=Object.keys(D).sort(), id='jc'+(days[0]||'d');
@@ -7142,10 +7167,45 @@ const SZ_RE=/\s*[\(\[]?\s*\b(FULL|HALF|QTR|QRT|QUARTER)\b\s*[\)\]]?\s*/;
 function sizeOf(n){ const u=String(n||'').trim().toUpperCase(), m=u.match(SZ_RE); if(!m) return {fam:u,s:null,lab:''};
   const w=m[1], s=w==='FULL'?1:w==='HALF'?.5:.25; return {fam:u.replace(SZ_RE,' ').replace(/\s+/g,' ').trim()||u, s, lab:s===1?'Full':s===.5?'Half':'Qtr'}; }
 function fullCost(fam){ const f=FCO&&FCO.full&&+FCO.full[fam]; if(f>0) return f; const L=FCO&&FCO.fixed; if(L){ const k=Object.keys(L).find(k=>{ const z=sizeOf(k); return z.fam===fam&&(z.s===1||z.s===null); }); if(k&&+L[k]>0) return +L[k]; } return 0; }
-function plateCost(n){ const u=String(n||'').trim().toUpperCase(), z=sizeOf(u);
-  const f=fullCost(z.fam); if(f>0) return {c:f*(z.s||1),fixed:true,derived:!!(z.s&&z.s<1),r:recOf(u)};
-  if(FCO&&FCO.fixed&&+FCO.fixed[u]>0) return {c:+FCO.fixed[u],fixed:true,r:recOf(u)};
-  const r=recOf(u); let c=0; MAT.forEach(m=>{ if(r[m[0]]) c+=r[m[0]]*matPrice(m[0]); }); return {c,fixed:false,r,own:!!((FCO&&FCO.rec&&FCO.rec[u])||(FCO&&FCO.recF&&FCO.recF[z.fam]))}; }
+/* v577 ONE COST MODEL (review: Food cost card, Menu profit and Groups & costs showed three costs for one plate).
+   Every page costs a plate with plateCost(): 1) your Full cost (Groups & costs; Half ½, Qtr ¼) · 2) your own recipe for that
+   name / weights for that dish (⚖) · 3) the Raw material card's weights (Majid's 16 Dec figures, settings/consume) × prices
+   (✎ Weights & prices, else the prices typed in the dish-cost sheet, else market). r = kg / L / pcs in the Raw material keys.
+   dine = share of plates eaten in (mandi rice is 650 g dining, 900 g parcel); unknown = half and half. */
+const CS_FROM={chicken:'ch',rice:'rice',oil:'oil',beef:'beef'};
+function recCs(u,R,s){ const o={}; Object.keys(R||{}).forEach(k=>{ if(R[k]===''||R[k]==null) return; const v=+R[k]*(s||1); if(!(v>=0)) return; if(k==='fish'){ if(/KING ?FISH|NEYMEEN|SEER/.test(u)) o.kf=v/(csw('kfPieceKg')||.1); else o.fish=v; } else if(CS_FROM[k]) o[CS_FROM[k]]=v; }); return o; }
+function csMix(u,dine){ const a=csUse(u,1,true); if(dine===1||dine===true) return a; const b=csUse(u,1,false); if(dine===0||dine===false) return b; const w=dine==null||isNaN(dine)?.5:+dine, o={}; Object.keys(a).forEach(k=>{ o[k]=a[k]*w+b[k]*(1-w); }); return o; }
+function matRec(u,dine){ const z=sizeOf(u); if(FCO&&FCO.rec&&FCO.rec[u]) return {r:recCs(u,FCO.rec[u]),own:true};
+  const g=csMix(u,dine), F=FCO&&FCO.recF&&FCO.recF[z.fam]; if(!F) return {r:g,own:false};
+  const o=recCs(u,F,z.s||1), r=Object.assign({},g); if('fish' in o||'kf' in o){ r.fish=0; r.kf=0; } Object.assign(r,o); return {r,own:true}; }
+const recCost=r=>CSM.reduce((c,[k])=>c+(r[k]>0?csCost(k,r[k]):0),0);
+const PCM={fco:undefined,csw:undefined,rcp:undefined,m:new Map()};
+function plateCost(n,dine){ if(PCM.fco!==FCO||PCM.csw!==CSW||PCM.rcp!==RCP){ PCM.fco=FCO; PCM.csw=CSW; PCM.rcp=RCP; PCM.m=new Map(); }
+  const dk2=dine==null||isNaN(dine)?'h':(+dine===1||dine===true)?'1':(+dine===0||dine===false)?'0':String(Math.round(+dine*20)/20), key=String(n||'')+'|'+dk2; let o=PCM.m.get(key);
+  if(!o){ o=plateCost0(n,dk2==='h'?null:+dk2); PCM.m.set(key,o); } return Object.assign({},o); }
+function plateCost0(n,dine){ const u=String(n||'').trim().toUpperCase().replace(/\s+/g,' '), z=sizeOf(u), M=matRec(u,dine);
+  const f=fullCost(z.fam); if(f>0) return {c:f*(z.s||1),fixed:true,derived:!!(z.s&&z.s<1),r:M.r,full:f};
+  if(FCO&&FCO.fixed&&+FCO.fixed[u]>0) return {c:+FCO.fixed[u],fixed:true,r:M.r};
+  let r=M.r, c=recCost(r), adj='';
+  /* a Half / Qtr is never heavier than its share of the Full (ALFAHAM MANDI HALF was typed with the Full's 1.1 kg chicken + 0.9 kg rice):
+     unless its own recipe is clearly smaller (under 1.4 × its share), use ½ / ¼ of the Full and flag it */
+  if(z.s&&z.s<1){ const F=plateCost0(z.fam+' FULL',dine); if(F.c>0&&c>F.c*z.s*1.4){ adj=`${z.lab} recipe costs ${rs(c)}, like the Full (${rs(F.c)}) · using ${z.s===.5?'½':'¼'} of the Full`; r={}; Object.keys(F.r||{}).forEach(k=>r[k]=F.r[k]*z.s); c=F.c*z.s; } }
+  return {c,fixed:false,r,own:M.own&&!adj,adj}; }
+/* how a plate's cost is built, in words (on the row / tooltip): "1 bird × 1.1 kg × ₹220 + oil 0.05 L × ₹200 = ₹252" */
+function costBuild(n,dine){ const u=String(n||'').trim().toUpperCase().replace(/\s+/g,' '), pc=plateCost(u,dine), z=sizeOf(u); if(!(pc.c>0)) return '';
+  if(pc.fixed) return pc.derived?`your Full cost ${rs(pc.full)} × ${z.s===.5?'½':'¼'} = ${rs(pc.c)}`:`your cost ${rs(pc.c)}`;
+  const nm={ch:'chicken',rice:'rice',beef:'beef',kf:'king fish',fish:'fish',flour:'flour',oil:'oil',egg:'egg',paneer:'paneer'}, f=v=>Math.round(v*1000)/1000, P=[];
+  CSM.forEach(([k,,unit])=>{ const v=pc.r&&pc.r[k]; if(!(v>0)) return; const cc=csCost(k,v);
+    if(k==='ch'){ const b=v/(csw('birdKg')||1.1); P.push(`${f(b)} bird × ${csw('birdKg')} kg × ₹${csp('chicken').v}`); }
+    else if(k==='kf') P.push(`king fish ${f(v)} pc × ${csw('kfPieceKg')} kg × ₹${csp('kingfish').v}`);
+    else P.push(`${nm[k]} ${f(v)} ${unit} × ₹${Math.round(cc/v)}`); });
+  return P.join(' + ')+' = '+rs(pc.c)+(pc.own?' (your recipe)':pc.adj?' (½ / ¼ of the Full)':''); }
+/* "check cost": a cost at or over the price, or a food cost over 60% (bottled drinks excepted - they run 75%+) = a weight or a price
+   that does not fit the dish. Such a dish shows a "check cost" pill and the way its cost is built, no profit, and stays out of the totals. */
+function costBad(n,c,price){ const u=String(n||'').trim().toUpperCase().replace(/\s+/g,' '); if(!(c>0)||!(price>0)) return '';
+  if(c>=price) return `cost ${rs(c)} is more than the price ${rs(price)}`;
+  if(c>0.6*price&&!(PS_MRP.test(u)||drKind(u)==='soft')) return `food cost ${Math.round(100*c/price)}% (over 60%)`; return ''; }
+const ckPill=why=>`<span class="pill ckc" title="${esc(why||'')}">check cost</span>`;
 /* monthly fixed costs (settings/costing): salary = AUTO from spends; ohl = your own lines paid outside the app
    (extra salaries, outside rent, power…) ₹/month; bulk = rice/oil/masala ₹/day (bought every 2-3 months, so the bills are kept out). */
 const SP_GAS=/\bgas\b|lpg|cylinder/i;
@@ -7164,16 +7224,16 @@ function fxMonth(m){ const c=FXM[m]; if(c&&(c.done||Date.now()-c.at<1800000)) re
     const sal={v:A.salary,src:'paid this month (spends)'};
     const extra=ohLines().map(x=>[x.n,x.v*k]), fixed=sal.v+A.running+A.gas+extra.reduce((a,x)=>a+x[1],0), sales=(S&&S.sales)||0;
     FXM[m]={at:Date.now(),done:!(S&&S.partial),v:{m,el,dim,sales,sal,run:A.running,gas:A.gas,goods:A.purchase,extra,fixed,pct:sales>0?fixed/sales:0}}; render(); }).catch(()=>{ FXM[m]={at:Date.now(),v:null}; }); return null; }
-function profitBlock(sales,estCost,sp,rng,estNoBulk){ const days=rng?calDays(rng.from,rng.to):1, k=days/30, A=spendSplit(sp), bd=bulkDay();
+function profitBlock(sales,estCost,sp,rng,estNoBulk){ const days=rng?calDays(rng.from,rng.to):1, mo=((rng&&rng.to)||DAY).slice(0,7), dimM=new Date(+mo.slice(0,4),+mo.slice(5,7),0).getDate(), k=days/dimM, A=spendSplit(sp), bd=bulkDay(), BE=beDay();
   const MX=fxMonth(((rng&&rng.to)||DAY).slice(0,7)), avg=x=>'this month so far ÷ '+(MX?MX.el:1)+' days';
   const sal=A&&A.salary>0?{v:A.salary,src:'from spends'}:MX&&MX.sal.v>0?{v:MX.sal.v/MX.el*days,src:avg()}:{v:0,src:'none in spends yet'};
-  const goods=A&&A.purchase>0?{v:A.purchase,src:bd?'goods bought (rice, oil, masala bills left out)':'goods bought'}:{v:bd?(estNoBulk!=null?estNoBulk:estCost):estCost,src:bd?'food cost estimate without rice & oil':'food cost estimate'};
+  const goods=A&&A.purchase>0?{v:A.purchase,src:bd?'goods bought (rice, oil, masala bills left out)':'goods bought'}:BE&&BE.gs!=null?{v:sales*BE.gs,src:`goods bought ÷ sales, ${new Date(BE.m+'-15T12:00:00').toLocaleDateString('en-IN',{month:'short'})} so far: ${Math.round(BE.gs*100)}% (the same as the break-even)`}:{v:bd?(estNoBulk!=null?estNoBulk:estCost):estCost,src:bd?'food cost estimate without rice & oil':'food cost estimate'};   /* v577: a day's goods = the month's goods share, so net and break-even agree */
   const run=A?A.running:(MX?MX.run/MX.el*days:0), gas=A?A.gas:(MX?MX.gas/MX.el*days:0), extra=ohLines().map(x=>[x.n,x.v*k]), bulk=bd*days;
   const gapG=rng?spGap(rng.from,rng.to):null, gap=gapG?gapG.amt:0;
-  const fixed=sal.v+run+gas+extra.reduce((a,x)=>a+x[1],0), food=goods.v+bulk, net=sales-food-fixed-gap, gp=sales?food/sales:0, be=gp<1?fixed/days/(1-gp):0;
-  const L=[['Sales',sales,''],['− '+(A&&A.purchase>0?'Goods bought':'Food cost (estimate)'),-goods.v,goods.src]].concat(gap>0?[['− Spend on paper, not yet in VMENU',-gap,(gapG.filled)+' day'+(gapG.filled>1?'s':'')+' · cashier book / photos']]:[]).concat(bulk>0?[['− Rice, oil, masala',-bulk,'your ₹'+Math.round(bd).toLocaleString('en-IN')+' a day × '+days]]:[]).concat([['− Salary',-sal.v,sal.src]]).concat(run>0?[['− Running costs',-run,A?'from spends':avg()]]:[]).concat(gas>0?[['− Gas (LPG)',-gas,A?'from spends':avg()]]:[]).concat(extra.map(x=>['− '+x[0],-x[1],'monthly × '+days+'/30']));
-  return `${rng?spGapNote(rng.from,rng.to):''}<h3 class="ssh">Profit after fixed costs ${days>1?'· '+days+' days':'· today'} <span class="n"><a href="#" id="ohEdit">set monthly costs</a></span></h3>
-    <div class="sstop"><div><small>Net profit</small><b class="${net<0?'dn':'up'}">${rs(net)}</b><em>${days>1?rs(net/days)+' a day':'after a day\'s share of fixed costs'}</em></div><div><small>Break-even sales</small><b>${be?rs(be):'—'}</b><em>a day · to cover fixed costs</em></div></div>
+  const fixed=sal.v+run+gas+extra.reduce((a,x)=>a+x[1],0), food=goods.v+bulk, net=sales-food-fixed-gap, be=BE?BE.be:0;   /* v577: one break-even (beDay) for every page */
+  const L=[['Sales',sales,''],['− '+(A&&A.purchase>0||BE&&BE.gs!=null?'Goods bought':'Food cost (estimate)'),-goods.v,goods.src]].concat(gap>0?[['− Spend on paper, not yet in VMENU',-gap,(gapG.filled)+' day'+(gapG.filled>1?'s':'')+' · cashier book / photos']]:[]).concat(bulk>0?[['− Rice, oil, masala',-bulk,'your ₹'+Math.round(bd).toLocaleString('en-IN')+' a day × '+days]]:[]).concat([['− Salary',-sal.v,sal.src]]).concat(run>0?[['− Running costs',-run,A?'from spends':avg()]]:[]).concat(gas>0?[['− Gas (LPG)',-gas,A?'from spends':avg()]]:[]).concat(extra.map(x=>['− '+x[0],-x[1],'monthly × '+days+'/'+dimM]));
+  return `${rng?spGapNote(rng.from,rng.to):''}<h3 class="ssh">Profit after fixed costs ${days>1?'· '+days+' days':'· '+(!rng&&DAY!==bizToday()?esc(rpName(DAY)):'today')} <span class="n"><a href="#" id="ohEdit">set monthly costs</a></span></h3>
+    <div class="sstop"><div><small>Net profit</small><b class="${net<0?'dn':'up'}">${rs(net)}</b><em>${days>1?rs(net/days)+' a day':'after a day\'s share of fixed costs'}</em></div><div><small>Break-even sales</small><b>${be?rs(be):'…'}</b><em>a day · to cover fixed costs</em></div></div><p class="note">${beLine(BE)}</p>
     <div class="scroll"><table class="prf nostack">${L.map(x=>`<tr><td>${esc(x[0])}${x[2]?`<small>${x[2]}</small>`:''}</td><td class="r"><b>${rs(Math.abs(x[1]))}</b></td></tr>`).join('')}<tr><td><b>= Net</b></td><td class="r"><b class="${net<0?'dn':''}">${rs(net)}</b></td></tr></table></div>
     ${!ohLines().length&&!bd?'<p class="note">Nothing set outside the app yet - tap “set monthly costs” for extra salaries, outside rent, power, and rice/oil/masala per day.</p>':''}`; }
 function ohSheet(){ const old=document.getElementById('drill'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='drill';
@@ -7191,38 +7251,67 @@ function ohSheet(){ const old=document.getElementById('drill'); if(old) old.remo
   $('ohSave').onclick=async()=>{ const ohl=$$('.ohl',box).map(r=>({n:r.querySelector('[data-ohn]').value.trim()||'Other',v:+r.querySelector('[data-ohv]').value||0})).filter(x=>x.v>0);
     FCO=Object.assign({},FCO||{},{ohl,bulk:+$('ohBulk').value>0?+$('ohBulk').value:0,ohAt:new Date().toISOString()}); delete FCO.oh; for(const k in FXM) delete FXM[k];
     try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','costing'),FCO); }catch(e){ alert('Could not save: '+(e.code||e)); return; } box.remove(); render(); }; }
+/* v577: what one plate costs for every money page - plateCost(), else a share of the price (bottled drinks ~78%, anything without
+   weights ~35%, the price simulator's rule). bad = "check cost" (costBad). */
+function dishCost(n,price,dine){ const pc=plateCost(n,dine); if(pc.c>0) return Object.assign(pc,{bad:costBad(n,pc.c,price),src:pc.derived?'from Full':pc.fixed?'your cost':pc.own?'your recipe':'weights'});
+  return {c:price>0?price*(PS_MRP.test(String(n||'').toUpperCase())?0.78:0.35):0,fixed:false,r:pc.r,src:'guess',pg:true,bad:''}; }
+/* food cost share of the last 28 finished days (customer bills, pre-bookings out), check-cost dishes left out */
+const FSH={k:'',v:null};
+function fcShare(){ const L=okDays().slice(-28); if(L.length<7) return null; const k=L[L.length-1]+'|'+L.length+'|'+DMV+'|'+JSON.stringify(FCO||{}).length+'|'+JSON.stringify(CSW||{}).length;
+  if(FSH.k===k) return FSH.v; const st=rgReady(L); if(st.need) return null; let c=0,v=0;
+  L.forEach(d=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>{ if(b.lg) return; const dine=b.seg==='DL'||b.seg==='DD'?1:0; b.it.forEach(([n,q,a])=>{ if(!(q>0)||!(a>0)) return; const dc=dishCost(n,a/q,dine); if(dc.bad) return; c+=dc.c*q; v+=a; }); }); });
+  FSH.k=k; FSH.v=v?c/v:null; return FSH.v; }
+/* v577 ONE BREAK-EVEN (Food cost card ₹52,481 vs Price & trend chart ₹57.8K; Majid "around ₹64K, we feel"): sales a day that pay
+   the fixed costs = fixed costs a day ÷ (1 − goods share). Month = this month so far, or last month while this one has < 10 days
+   (same as psFixed). Fixed a day = (salary + running costs + gas from spends + your monthly lines × days gone ÷ days in the month)
+   ÷ days gone, + rice/oil a day when set. Goods share = goods actually bought (spends, purchases) ÷ sales of that month - the real
+   money, with vegetables, masala, drinks and packing that the dish weights leave out; the weights' food cost (fcShare, last 28 days)
+   only when there are no purchases yet. Dec 2026 so far: ₹28,792 ÷ (1 − 54%) ≈ ₹63K. */
+function beDay(){ const m=bizToday().slice(0,7), d=new Date(bizToday()+'T12:00:00'); d.setDate(0); const pm=ymd(d).slice(0,7);
+  const a=fxMonth(m), b=fxMonth(pm), M=a&&a.el>=10?a:(b||a); if(!M||!(M.el>0)) return null;
+  const el=M.el, sal=M.sal.v/el, run=M.run/el, gas=M.gas/el, out=M.extra.reduce((t,x)=>t+x[1],0)/el, bulk=bulkDay(), fx=sal+run+gas+out+bulk;
+  const gs=M.sales>0&&M.goods>0?M.goods/M.sales:null, ws=fcShare(), fs=gs!=null?gs:ws; if(fs==null||fs>=1) return null;
+  return {be:fx/(1-fs),fx,fs,gs,ws,sal,run,gas,out,bulk,m:M.m,el,dim:M.dim,ohl:ohLines().reduce((t,x)=>t+(+x.v||0),0)}; }
+/* the break-even in one plain line, with every input */
+function beLine(B){ if(!B) return 'Break-even: working it out (spends of this month loading).'; const mn=new Date(B.m+'-15T12:00:00').toLocaleDateString('en-IN',{month:'short'});
+  return `Break-even ${rs(B.be)} a day = fixed costs ${rs(B.fx)} a day (salaries ${rs(B.sal)} + rent, power &amp; running ${rs(B.run)} + gas ${rs(B.gas)} + outside costs ${rs(B.out)}${B.ohl?' = '+rs(B.ohl)+' a month ÷ '+B.dim+' days':''}${B.bulk?' + rice, oil ₹'+Math.round(B.bulk).toLocaleString('en-IN')+' a day':''}, ${mn} ${B.el<B.dim?'so far, '+B.el+' days':''}) ÷ (1 − ${B.gs!=null?`goods bought ${Math.round(B.gs*100)}% of sales`:`food cost ${Math.round(B.fs*100)}% from the dish weights`}).${B.gs!=null&&B.ws!=null?` The dish weights alone say ${Math.round(B.ws*100)}% (they leave out vegetables, masala, drinks, packing).`:''}`; }
+try{ window.__OWNCOST={fxMonth:m=>fxMonth(m),beDay:()=>beDay(),fcShare:()=>fcShare(),plateCost:(n,d)=>plateCost(n,d),costBuild:(n,d)=>costBuild(n,d),dishCost:(n,p,d)=>dishCost(n,p,d),psFixed:()=>psFixed()}; }catch(e){}   /* test hook */
 function fcostCard(itemMap,sp,rng){ const rows=Object.values(itemMap||{}).filter(x=>x.q>0&&x.v>0).sort((a,b)=>b.v-a.v); if(!rows.length) return '';
-  const used={}; MAT.forEach(m=>used[m[0]]=0); let cost=0, sales=0, fixedSales=0;
+  const used={}; CSM.forEach(([k])=>used[k]=0); let cost=0, sales=0, ownSales=0, guessSales=0, allSales=0; const BAD=[];
   const MX=fxMonth(((rng&&rng.to)||DAY).slice(0,7)), ov=MX?MX.pct:0;
-  const D=rows.map(x=>{ const pc=plateCost(x.n), price=x.v/x.q; MAT.forEach(m=>{ if(pc.r[m[0]]) used[m[0]]+=pc.r[m[0]]*x.q; }); const c=pc.c*x.q; cost+=c; sales+=x.v; if(pc.fixed||pc.own) fixedSales+=x.v; return {n:x.n,q:x.q,price,pc:pc.c,fx:price*ov,fixed:pc.fixed,derived:pc.derived,own:pc.own,c,v:x.v}; });
-  const pct=sales?Math.round(1000*cost/sales)/10:0, known=sales?Math.round(100*fixedSales/sales):0, guessP=MAT.filter(m=>!priceSet(m[0])).length;
-  const band=pct>38?'dn':pct<25?'':'up';
-  return `<div class="card wide fco"><h2>Food cost · estimate <span class="n"><a href="#" id="fcoEdit">set prices &amp; dish costs</a> · <a href="#" data-tab="price">price simulator</a></span></h2>
-    <div class="sstop"><div><small>Raw material</small><b>${rs(cost)}</b><em>for ${rs(sales)} of food sold</em></div><div><small>Food cost · estimate</small><b class="${band}">${known<80?'≈ ':''}${pct}%</b><em>${known<80?`only ${known}% of sales from your own dish costs, the rest guessed · `:''}many restaurants aim ~30–35%</em></div><div><small>Gross margin</small><b>${rs(sales-cost)}</b><em>before salary, rent, gas</em></div><div><small>Fixed costs share</small><b>${MX?Math.round(MX.pct*1000)/10+'%':'…'}</b><em>${MX?'of every sale · '+rs(MX.fixed)+' ÷ '+rs(MX.sales)+' sales, '+MX.el+' days of '+MX.dim:'working it out'}</em></div><div><small>Your own numbers</small><b>${known}%</b><em>of sales${guessP?' · '+guessP+' prices still my guess':''}</em></div>${(()=>{ if(!sp||!sp.byDay) return ''; let g=0; Object.values(sp.byDay).forEach(L=>(L||[]).forEach(x=>{ if((x.g||spGrp(x.n,x.cat))==='purchase') g+=x.v; })); return g>0?`<div><small>Goods actually bought</small><b>${sales?Math.round(100*g/sales):0}%</b><em>${rs(g)} · the reality check (also drinks, packing, charcoal)</em></div>`:''; })()}</div>
-    <h3 class="ssh">Used (estimate)</h3><div class="fcmat">${MAT.filter(m=>used[m[0]]>0).map(m=>`<div><small>${m[1]}</small><b>${Math.round(used[m[0]]*10)/10} ${m[2]}</b><em>${rs(used[m[0]]*matPrice(m[0]))} · ₹${matPrice(m[0])}/${m[2]}${priceSet(m[0])?'':' (guess)'}</em></div>`).join('')}</div>
-    <h3 class="ssh">Per dish · top ${Math.min(15,D.length)}</h3><div class="scroll"><table class="fcd nostack"><tr><th>Dish</th><th class="r">Sold</th><th class="r m">Price</th><th class="r">Food / plate</th><th class="r m">Fixed share</th><th class="r">Profit / plate</th><th class="r">Food cost</th></tr>
-    ${D.slice(0,15).map(x=>{ const fp=x.price?Math.round(100*x.pc/x.price):0; return `<tr><td>${esc(x.n)}${x.derived?' <span class="pill counter">from Full</span>':x.fixed?' <span class="pill counter">your cost</span>':x.own?' <span class="pill counter">your recipe</span>':''}</td><td class="r">${Math.round(x.q*10)/10}</td><td class="r m">${rs(x.price)}</td><td class="r">${x.pc?rs(x.pc):'<span class="n">—</span>'}</td><td class="r m">${MX?rs(x.fx):'…'}</td><td class="r"><b class="${x.price-x.pc-x.fx<0?'dn':''}">${rs(x.price-x.pc-x.fx)}</b></td><td class="r ${fp>38?'dn':''}">${x.pc?fp+'%':'—'}</td></tr>`; }).join('')}</table></div>
-    <p class="note">Enter only the <b>Full</b> cost of a dish - Half = ½, Qtr = ¼ automatically. Blank = my estimate (Full mandi ≈ 1 bird + 0.6 kg rice; fish/beef mandi ≈ 1 kg). Drinks and sides have no recipe yet (cost 0). Fixed share = this month's salary, rent, power and running costs spread over every sale by price.</p>${profitBlock(sales,cost,sp,rng,Math.max(0,cost-used.rice*matPrice('rice')-used.oil*matPrice('oil')))}</div>`; }
+  const D=rows.map(x=>{ const price=x.v/x.q, dq=x.ch&&x.ch.dine?x.ch.dine[0]:0, dine=x.ch?Math.min(1,dq/x.q):null, dc=dishCost(x.n,price,dine);
+    CSM.forEach(([k])=>{ if(dc.r&&dc.r[k]>0) used[k]+=dc.r[k]*x.q; }); allSales+=x.v;
+    if(dc.bad) BAD.push(x.n); else { cost+=dc.c*x.q; sales+=x.v; if(dc.fixed||dc.own) ownSales+=x.v; if(dc.pg) guessSales+=x.v; }
+    return {n:x.n,q:x.q,price,pc:dc.c,pg:dc.pg,fx:price*ov,src:dc.src,bad:dc.bad,adj:dc.adj,build:dc.pg?'':costBuild(x.n,dine),c:dc.c*x.q,v:x.v}; });
+  const pct=sales?Math.round(1000*cost/sales)/10:0, known=sales?Math.round(100*ownSales/sales):0, gp=sales?Math.round(100*guessSales/sales):0;
+  const band=pct>38?'dn':pct<25?'':'up', usedCost=CSM.reduce((t,[k])=>t+(used[k]>0?csCost(k,used[k]):0),0);
+  const pill=x=>x.bad||x.adj?ckPill(x.bad||x.adj):x.src==='from Full'?' <span class="pill counter">from Full</span>':x.src==='your cost'?' <span class="pill counter">your cost</span>':x.src==='your recipe'?' <span class="pill counter">your recipe</span>':'';
+  return `<div class="card wide fco"><h2>Food cost · estimate <span class="n"><a href="#" id="fcoEdit">set dish costs</a> · <a href="#" data-tab="price">price simulator</a></span></h2>
+    ${BAD.length?`<p class="note rough">${BAD.length} dish${BAD.length>1?'es have':' has'} a cost to check (${esc(BAD.slice(0,3).map(n=>tcase(n)).join(', '))}${BAD.length>3?'…':''}): over 60% of the price, so a weight or a price is probably wrong - left out of the totals. <a href="#" data-itab="merge">Fix ${BAD.length===1?'it':'them'} in Groups &amp; costs ›</a></p>`:''}
+    <div class="sstop"><div><small>Raw material</small><b>${rs(cost)}</b><em>for ${rs(sales)} of food sold${BAD.length?' · '+rs(allSales-sales)+' with a check-cost dish left out':''}</em></div><div><small>Food cost · estimate</small><b class="${band}">${known<80?'≈ ':''}${pct}%</b><em>${known}% of sales from your own costs, ${gp}% a share of the price (drinks, no weights), the rest from the weights · many restaurants aim ~30–35%</em></div><div><small>Gross margin</small><b>${rs(sales-cost)}</b><em>before rent and salary</em></div><div><small>Fixed costs share</small><b>${MX?Math.round(MX.pct*1000)/10+'%':'…'}</b><em>${MX?'of every sale · '+rs(MX.fixed)+' ÷ '+rs(MX.sales)+' sales, '+MX.el+' days of '+MX.dim:'working it out'}</em></div>${(()=>{ if(!sp||!sp.byDay){ const B=beDay(); return B&&B.gs!=null?`<div><small>Goods actually bought</small><b>${Math.round(B.gs*100)}%</b><em>of sales, ${new Date(B.m+'-15T12:00:00').toLocaleDateString('en-IN',{month:'short'})} so far · the reality check (also vegetables, masala, drinks, packing)</em></div>`:''; } let g=0; Object.values(sp.byDay).forEach(L=>(L||[]).forEach(x=>{ if((x.g||spGrp(x.n,x.cat))==='purchase') g+=x.v; })); return g>0?`<div><small>Goods actually bought</small><b>${allSales?Math.round(100*g/allSales):0}%</b><em>${rs(g)} · the reality check (also drinks, packing, charcoal)</em></div>`:''; })()}</div>
+    <h3 class="ssh">Used (estimate) · the same weights as Raw material</h3><div class="fcmat">${CSM.filter(([k])=>used[k]>0.05).map(([k,lab,unit])=>`<div><small>${lab}</small><b>${csf(used[k],unit)} ${unit}</b><em>${rs(csCost(k,used[k]))}</em></div>`).join('')}</div>
+    <p class="note">Materials from the weights: ${rs(usedCost)}${allSales?' · '+Math.round(100*usedCost/allSales)+'% of sales':''}. Weights and prices: <a href="#" data-csedit="1">✎ Weights &amp; prices</a>.</p>
+    <h3 class="ssh">Per dish · top ${Math.min(15,D.length)}</h3><div class="scroll"><table class="fcd nostack fitw"><tr><th>Dish</th><th class="r">Sold</th><th class="r m">Price</th><th class="r">Food / plate</th><th class="r m">Fixed share</th><th class="r">Profit / plate<br><small>after rent, salary</small></th><th class="r">Food cost</th></tr>
+    ${D.slice(0,15).map(x=>{ const fp=x.price?Math.round(100*x.pc/x.price):0, pr=x.price-x.pc-x.fx; return `<tr><td title="${esc(x.build)}">${esc(tcase(x.n))}${pill(x)}${x.bad||x.adj?`<small class="dlsub">${esc(x.bad||x.adj)} · ${esc(x.build)}</small>`:''}</td><td class="r">${Math.round(x.q*10)/10}</td><td class="r m">${rs(x.price)}</td><td class="r">${x.pc?(x.pg?'≈ ':'')+rs(x.pc):'<span class="n">—</span>'}</td><td class="r m">${MX?rs(x.fx):'…'}</td><td class="r">${x.bad?'<span class="n">—</span>':MX?`<b class="${pr<0?'dn':''}">${rs(pr)}</b>`:'…'}</td><td class="r ${fp>38&&!x.bad?'dn':''}">${x.bad?'<span class="n">—</span>':x.pc?fp+'%':'—'}</td></tr>`; }).join('')}</table></div>
+    <p class="note">Every page uses the same cost a plate: your Full cost (Half = ½, Qtr = ¼), else your recipe, else the weights on Raw material × prices; drinks and dishes with no weights count a share of the price (≈). "check cost" = food cost over 60% of the price (bottled drinks excepted) - a weight or a price is probably wrong, so the dish is left out of the totals; or a Half / Qtr recipe as heavy as the Full - ½ / ¼ of the Full is used. Fix them in Groups &amp; costs. Fixed share = this month's salary, rent, power and running costs spread over every sale by price.</p>${(()=>{ const food=sales?cost*allSales/sales:cost, ro=csCost('rice',used.rice||0)+csCost('oil',used.oil||0); return profitBlock(allSales,food,sp,rng,Math.max(0,food-ro)); })()}</div>`; }
 function fcoSheet(itemMap){ const old=document.getElementById('drill'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='drill';
   const F={}; Object.values(itemMap||{}).filter(x=>x.q>0&&x.v>0).forEach(x=>{ const z=sizeOf(x.n), f=F[z.fam]||(F[z.fam]={fam:z.fam,v:0,sz:{},sized:false}); f.v+=x.v; if(z.s) f.sized=true; const k=z.lab||'One'; const e=f.sz[k]||(f.sz[k]={q:0,v:0}); e.q+=x.q; e.v+=x.v; });
   Object.keys((FCO&&FCO.full)||{}).forEach(k=>{ if(!F[k]) F[k]={fam:k,v:0,sz:{},sized:true}; });
   const fams=Object.values(F).sort((a,b)=>b.v-a.v);
-  const est=f=>{ const n=f.sized?f.fam+' FULL':f.fam; const r=recOf(n); let c=0; MAT.forEach(m=>{ if(r[m[0]]) c+=r[m[0]]*matPrice(m[0]); }); return Math.round(c); };
+  const est=f=>Math.round(plateCost(f.sized?f.fam+' FULL':f.fam).c);   /* v577: the one cost model */
   const kids=(f,v)=>f.sized&&v>0?`Half ${rs(v/2)} · Qtr ${rs(v/4)}`:'';
   box.innerHTML=`<div class="sheet"><h2>Prices &amp; dish costs <button class="x" id="drillX">✕</button></h2>
-    <p class="sub">1) What you pay per kg / litre. 2) Weights per Full plate. 3) Each dish: the <b>Full</b> cost if you know it - Half and Qtr follow (½, ¼) - or tap ⚖ to set that dish's own weights. Blank = my estimate. ${fams.length} dishes.</p>
-    <div class="fcmat">${MAT.map(m=>`<label><small>${m[1]} ₹ / ${m[2]}</small><input type="number" class="fld" data-fcp="${m[0]}" value="${priceSet(m[0])?FCO.price[m[0]]:''}" placeholder="${m[3]} (guess)"></label>`).join('')}</div>
-    <h3 class="ssh">Weights · used for every dish unless you change a dish below</h3><div class="fcmat">${WT_DEF.map(w=>`<label><small>${w[1]}</small><input type="number" step="0.01" class="fld" data-wt="${w[0]}" value="${FCO&&FCO.wt&&+FCO.wt[w[0]]>0?FCO.wt[w[0]]:''}" placeholder="${WT(w[0])}"></label>`).join('')}</div>
+    <p class="sub">Each dish: the <b>Full</b> cost if you know it - Half and Qtr follow (½, ¼) - or tap ⚖ to set that dish's own weights. Blank = worked out from the weights and prices. ${fams.length} dishes.</p>
+    <p class="note">Prices and weights are kept in one place for every page: ${CSP.slice(0,6).map(([k,lab,u])=>`${esc(lab)} ₹${csp(k).v}/${u}`).join(' · ')} · <a href="#" data-csedit="1">✎ Weights &amp; prices</a></p>
     <input class="fld" id="fcoQ" placeholder="Find a dish…" style="width:100%;margin:2px 0 8px">
     <div class="scroll"><table class="fcot"><tr><th>Dish</th><th class="r">Sold</th><th class="r">Full cost ₹</th><th>Half · Qtr</th></tr>
-    ${fams.map(f=>{ const v=fullCost(f.fam); const ORD={Full:0,Half:1,Qtr:2,One:3}; const sold=Object.entries(f.sz).sort((a,b)=>ORD[a[0]]-ORD[b[0]]).map(([k,e])=>`${k==='One'?'':k+' '}${rs(e.v/e.q)}`).join(' · '); return `<tr data-fam="${esc(f.fam)}"><td>${esc(f.fam)}<br><span class="n">${sold}</span></td><td class="r">${rs(f.v)}</td><td class="r"><input type="number" class="fld" data-k="full" value="${v||''}" placeholder="${est(f)||''}"></td><td class="n"><span data-kids="${f.sized?1:''}">${kids(f,v)}</span> <a href="#" data-wtg="${esc(f.fam)}" title="weights">⚖</a></td></tr>${(()=>{ const F=(FCO&&FCO.recF&&FCO.recF[f.fam])||{}, g=recGuess(f.sized?f.fam+' FULL':f.fam); return `<tr data-wtr="${esc(f.fam)}" style="display:${Object.keys(F).length?'':'none'}"><td colspan="4"><div class="fwt">${MAT.map(m=>`<label><small>${m[1]} ${m[2]} / Full</small><input type="number" step="0.01" class="fld" data-rf="${m[0]}" value="${F[m[0]]!=null?F[m[0]]:''}" placeholder="${g[m[0]]||0}"></label>`).join('')}</div></td></tr>`; })()}`; }).join('')}</table></div>
+    ${fams.map(f=>{ const v=fullCost(f.fam); const ORD={Full:0,Half:1,Qtr:2,One:3}; const sold=Object.entries(f.sz).sort((a,b)=>ORD[a[0]]-ORD[b[0]]).map(([k,e])=>`${k==='One'?'':k+' '}${rs(e.v/e.q)}`).join(' · '); return `<tr data-fam="${esc(f.fam)}"><td>${esc(f.fam)}<br><span class="n">${sold}</span></td><td class="r">${rs(f.v)}</td><td class="r"><input type="number" class="fld" data-k="full" value="${v||''}" placeholder="${est(f)||''}"></td><td class="n"><span data-kids="${f.sized?1:''}">${kids(f,v)}</span> <a href="#" data-wtg="${esc(f.fam)}" title="weights">⚖</a></td></tr>${(()=>{ const F=(FCO&&FCO.recF&&FCO.recF[f.fam])||{}, g=(()=>{ const r=csMix(f.sized?f.fam+' FULL':f.fam); return {chicken:Math.round((r.ch||0)*100)/100,rice:Math.round((r.rice||0)*100)/100,oil:Math.round((r.oil||0)*1000)/1000,beef:Math.round((r.beef||0)*100)/100,fish:Math.round(((r.fish||0)+(r.kf||0)*csw('kfPieceKg'))*100)/100}; })(); return `<tr data-wtr="${esc(f.fam)}" style="display:${Object.keys(F).length?'':'none'}"><td colspan="4"><div class="fwt">${MAT.map(m=>`<label><small>${m[1]} ${m[2]} / Full</small><input type="number" step="0.01" class="fld" data-rf="${m[0]}" value="${F[m[0]]!=null?F[m[0]]:''}" placeholder="${g[m[0]]||0}"></label>`).join('')}</div></td></tr>`; })()}`; }).join('')}</table></div>
     <div class="tabs" style="margin-top:10px"><button class="tab on" id="fcoSave">Save</button></div></div>`;
   document.body.appendChild(box); box.onclick=e=>{ if(e.target===box) box.remove(); const g=e.target.closest('[data-wtg]'); if(g){ e.preventDefault(); const r=box.querySelector(`[data-wtr="${CSS.escape(g.dataset.wtg)}"]`); if(r) r.style.display=r.style.display==='none'?'':'none'; } }; $('drillX').onclick=()=>box.remove();
   box.addEventListener('input',e=>{ const t=e.target; if(t.id==='fcoQ'){ const q=t.value.trim().toUpperCase(); $$('[data-fam]',box).forEach(tr=>tr.style.display=!q||tr.dataset.fam.includes(q)?'':'none'); $$('[data-wtr]',box).forEach(tr=>{ if(q&&!tr.dataset.wtr.includes(q)) tr.style.display='none'; }); return; }
     if(t.dataset.k==='full'){ const tr=t.closest('tr'), c=tr.querySelector('[data-kids]'); if(c&&c.dataset.kids) c.textContent=+t.value>0?`Half ${rs(t.value/2)} · Qtr ${rs(t.value/4)}`:''; } });
-  $('fcoSave').onclick=async()=>{ const price={}, full=Object.assign({},(FCO&&FCO.full)||{}), fixed=Object.assign({},(FCO&&FCO.fixed)||{});
-    $$('[data-fcp]',box).forEach(i=>{ if(+i.value>0) price[i.dataset.fcp]=+i.value; });
-    const wt={}; $$('[data-wt]',box).forEach(i=>{ if(+i.value>0) wt[i.dataset.wt]=+i.value; });
+  $('fcoSave').onclick=async()=>{ const price=Object.assign({},(FCO&&FCO.price)||{}), full=Object.assign({},(FCO&&FCO.full)||{}), fixed=Object.assign({},(FCO&&FCO.fixed)||{});
+    const wt=Object.assign({},(FCO&&FCO.wt)||{});   /* v577: prices and weights live on ✎ Weights & prices; kept as they were here */
     const recF=Object.assign({},(FCO&&FCO.recF)||{}); $$('[data-wtr]',box).forEach(tr=>{ const o={}; $$('[data-rf]',tr).forEach(i=>{ if(i.value!=='') o[i.dataset.rf]=+i.value; }); if(Object.keys(o).length) recF[tr.dataset.wtr]=o; else delete recF[tr.dataset.wtr]; });
     $$('[data-fam]',box).forEach(tr=>{ const fam=tr.dataset.fam, i=tr.querySelector('[data-k="full"]'); if(+i.value>0) full[fam]=+i.value; else delete full[fam];
       Object.keys(fixed).forEach(k=>{ if(sizeOf(k).fam===fam) delete fixed[k]; }); });   /* old per-size costs move to the one Full cost */
@@ -7407,7 +7496,7 @@ function psEl(n){ const u=String(n).toUpperCase(), z=sizeOf(u);
   if(/POROTTA|PAROTTA|CHAPATI|KUBOOS|ROTTI|\bRICE\b/.test(u)) return -0.2;
   return -0.8; }
 /* food cost of one plate: the app's own estimate (your dish costs / recipes); bottled drinks ~78% of price; anything without a recipe ~35% */
-function psCost(x){ const c=plateCost(x.n).c; if(c>0) return c; return x.avg*(PS_MRP.test(x.n)?0.78:0.35); }
+function psCost(x){ const d=dishCost(x.n,x.avg); return d.bad?x.avg*(PS_MRP.test(x.n)?0.78:0.35):d.c; }   /* v577: the one cost model; a check-cost dish counts a share of its price */
 function psDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0&&!oneOff(d)).sort().slice(-21); }
 async function psLoad(days){ PS.busy=true; render(); for(const d of days){ if(CACHE[d]===undefined) await loadDay(d); } PS.busy=false; PS.base=null; render(); }
 function psBase(){ if(PS.base) return PS.base; const days=psDays(); if(!days.length) return null;
@@ -7443,13 +7532,13 @@ function pricePage(){ const B=psBase();
   if(!B) return `<div class="card wide"><h2>Price simulator</h2><p class="note">${PS.busy?'Loading the last 21 days of bills…':'Needs finished days with a day log.'}</p></div>`;
   const F=psFixed(), S=psRun(B,PS.p,PS.sens), lo=psRun(B,PS.p,PS.sens*0.6), hi=psRun(B,PS.p,PS.sens*1.5);
   const SUGP={}; Object.keys(PS_SUG).forEach(k=>{ if(B.L.some(x=>x.n===k)) SUGP[k]=PS_SUG[k]; }); const S0=psRun(B,{},PS.sens), SP=psRun(B,SUGP,PS.sens);
-  const fx=F?F.v:0, net0=S.gross0-fx, chg=Object.keys(PS.p).filter(k=>B.L.some(x=>x.n===k&&+PS.p[k]!==x.p0)).length;
+  const fx=F?F.v:0, net0=psGs()!=null?S.sales0*(1-psGs())-fx:S.gross0-fx, chg=Object.keys(PS.p).filter(k=>B.L.some(x=>x.n===k&&+PS.p[k]!==x.p0)).length;
   const show=B.L.filter(x=>x.q>=0.3&&x.p0>=10).slice(0,PS.all?60:18), fams=[]; show.forEach(x=>{ const f=x.z.s?x.z.fam:x.n; if(!fams.includes(f)) fams.push(f); });
   const order=fams.flatMap(f=>show.filter(x=>(x.z.s?x.z.fam:x.n)===f).sort((a,b)=>(b.z.s||0)-(a.z.s||0)));
   const famC=f=>{ const F=B.L.find(y=>y.z.fam===f&&y.z.s===1); return F?F.c:0; };
   const row=x=>{ const o=S.R.find(k=>k.x===x), p=o.p, mn=Math.max(5,Math.floor(x.p0*0.7/5)*5), mxp=Math.ceil(x.p0*1.3/5)*5, st=x.p0>=100?5:1, d=o.prof-o.prof0;
-    const odd=x.c>=x.p0*0.95||(x.z.s&&x.z.s<1&&famC(x.z.fam)>0&&x.c>famC(x.z.fam)*x.z.s*1.5);   /* a Half that costs like a Full = a recipe typed for the wrong size */
-    return `<div class="psrow" data-psn="${esc(x.n)}"><div class="psn"><b>${esc(x.n)}</b><small>now ₹${x.p0} · ${Math.round(x.q*10)/10} a day · keeps ${rs(x.p0-x.c)} a plate</small>${odd?'<small class="pswarn">⚠ its food cost looks wrong · check it in dish costs</small>':''}</div>
+    const odd=!!costBad(x.n,plateCost(x.n).c,x.avg);   /* v577: the same check-cost rule as every Dishes page */
+    return `<div class="psrow" data-psn="${esc(x.n)}"><div class="psn"><b>${esc(tcase(x.n))}</b><small>now ₹${x.p0} · ${Math.round(x.q*10)/10} a day · keeps ${rs(x.p0-x.c)} a plate</small>${odd?'<small class="pswarn">⚠ check cost: its food cost looks wrong · <a href="#" data-golab="merge">fix it in Groups &amp; costs</a> (a share of the price is used here)</small>':''}</div>
       <input type="range" class="psl" min="${mn}" max="${mxp}" step="${st}" value="${p}" data-psl="${esc(x.n)}" aria-label="price of ${esc(x.n)}">
       <div class="psv"><b data-psp>₹${p}</b><small data-psq>${Math.round(o.q*10)/10} a day</small><small data-psd class="${d<-1?'dn':d>1?'up':''}">${d>=0?'+':'−'}${rs(Math.abs(d)).replace('−','')}/day</small>${o.save!=null?`<small data-pssv class="${o.save<40?'dn':''}">saves ${rs(o.save)} vs 2 Halves</small>`:''}</div></div>`; };
   return psTrendCard(S0,SP,chg?S:null,F?F.v:0)+psWomCard()+psDiagCard()+psHookCard(B,S0)+`<div class="card wide pscard"><h2>Price simulator <span class="n">base: ${B.nd} days ${esc(B.from)} → ${esc(B.to)}</span></h2>
@@ -7459,9 +7548,12 @@ function pricePage(){ const B=psBase();
       <span style="flex:1"></span><button type="button" class="tab" id="psSug">Try the review's prices</button><button type="button" class="tab" id="psReset">Back to today's prices${chg?' ('+chg+')':''}</button></div>
     <div class="pslist">${order.map(row).join('')}</div>
     <p class="note"><a href="#" id="psAll">${PS.all?'Show fewer dishes':'Show more dishes'}</a> · Other dishes stay at today's price and plates. Food cost per plate comes from <a href="#" id="fcoEdit">your dish costs</a> (or the app's estimate); bottled drinks ~78% of price. Fixed costs ${F?rs(fx)+' a day ('+esc(F.m)+', spends + your monthly lines)':'are still loading'}. This is a model built from one price change; treat the range as the honest answer.</p></div>`; }
-function psTiles(S,lo,hi,fx,net0){ const n=x=>x.gross-fx, mo=v=>(v>=0?'':'−')+'₹'+(Math.abs(v)*30/1e5).toFixed(2)+' L';
+/* v577: profit a day anchored on the goods actually bought (the break-even's share); a plan moves it by the model's change */
+const psGs=()=>{ const B=beDay(); return B&&B.gs!=null?B.gs:null; };
+function psNet(S,fx){ const gs=psGs(); if(gs==null) return S.gross-fx; return S.sales-(S.sales*gs+(S.food-S.food0*S.sales/S.sales0))-fx; }
+function psTiles(S,lo,hi,fx,net0){ const n=x=>psNet(x,fx), mo0=v=>(v>=0?'':'−')+'₹'+(Math.abs(v)*30/1e5).toFixed(2)+' L', mo=v=>fx>0?mo0(v):'…';
   const t=(k,a,b,sub)=>`<div><small>${k}</small><b class="${b-a>1?'up':b-a<-1?'dn':''}">${rs(b)}</b><em>now ${rs(a)} · ${b-a>=0?'+':'−'}${rs(Math.abs(b-a)).replace('−','')}${sub||''}</em></div>`;
-  return t('Sales a day',S.sales0,S.sales)+t('Profit a day',net0,n(S),' · after food and fixed costs')+
+  return t('Sales a day',S.sales0,S.sales)+(fx>0?t('Profit a day · last 21 days',net0,n(S),' · after food and fixed costs'):`<div><small>Profit a day · last 21 days</small><b>…</b><em>fixed costs loading</em></div>`)+
     `<div><small>Profit a month</small><b class="${n(S)-net0>1?'up':n(S)-net0<-1?'dn':''}">${mo(n(S))}</b><em>now ${mo(net0)} · range ${mo(Math.min(n(lo),n(hi)))} to ${mo(Math.max(n(lo),n(hi)))}</em></div>`+
     `<div><small>Plates a day</small><b>${Math.round(S.plates)}</b><em>now ${Math.round(S.plates0)}</em></div>`; }
 /* v302: TREND · WHAT CHANGED · PLANS (top of Insights → Price & trend).
@@ -7492,7 +7584,7 @@ function psSeg(days){ const o={n:0,sales:0,bills:0,c:{},item:{},wd:{},ses:{L:{v:
       add('k:'+(r.kind==='counter'?'CO · walk-in counter':r.kind==='delivery'?'Delivery':'Dine-in'));
       add('h:'+(hh<13?'11:00–13:00':hh<15?'13:00–15:00':hh<18?'15:00–18:00':hh<20?'18:00–20:00':hh<22?'20:00–22:00':'22:00–close'));
       add('s:'+(v<200?'under ₹200':v<400?'₹200–400':v<700?'₹400–700':v<1200?'₹700–1,200':'₹1,200 and up'));
-      (r.items||[]).forEach(i=>{ const k=String(i.n||'').trim().toUpperCase().replace(/\s+/g,' '); if(k&&i.q>0) o.item[k]=(o.item[k]||0)+i.q; }); });
+      (r.items||[]).forEach(i=>{ const k=i.n&&String(i.n).trim()?dk(String(i.n).trim(),'dish'):''; if(k&&i.q>0) o.item[k]=(o.item[k]||0)+i.q; }); });   /* v577: by dish group (merged names), not raw VMENU names */
     const w=new Date(d+'T12:00:00').getDay(), g=w===0||w===6?'Sat–Sun':w===5?'Friday':'Mon–Thu', x=o.wd[g]=o.wd[g]||{n:0,b:0}; x.n++; x.b+=nb; });
   return o; }
 function psDiag(){ const R=psRefDays(), A=psSeg(R.days), B=psSeg(psDays()); if(!A.n||!B.n) return null;
@@ -7510,9 +7602,9 @@ function psDiag(){ const R=psRefDays(), A=psSeg(R.days), B=psSeg(psDays()); if(!
   const falls=it.filter(x=>x.p<=-0.2).sort((x,y)=>x.d-y.d).slice(0,8), rises=it.filter(x=>x.p>=0.2).sort((x,y)=>y.d-x.d).slice(0,5);
   return {R,A,B,rows,falls,rises}; }
 function psTrendCard(S0,SP,SU,fx){ const W=psWeeks(); if(W.length<4) return '';
-  const fs=x=>x.sales?x.food/x.sales:0.45, m0=1, mP=SP.sales/S0.sales, mU=SU?SU.sales/S0.sales:null;
+  const gs0=psGs(), fs=x=>{ const m=x.sales?x.food/x.sales:0.45; return gs0!=null?gs0+m-(S0.sales?S0.food/S0.sales:0):m; }, m0=1, mP=SP.sales/S0.sales, mU=SU?SU.sales/S0.sales:null;
   const P0=psProject(m0), PP=psProject(mP), PU=SU?psProject(mU):null, wk=(P)=>{ const o={}; P.forEach(x=>{ const t=new Date(x.d+'T12:00:00'); t.setDate(t.getDate()-t.getDay()); const k=ymd(t); (o[k]=o[k]||[]).push(x.v); }); return Object.keys(o).sort().map(k=>({k,v:mean(o[k])})); };
-  const F0=wk(P0), FP=wk(PP), FU=PU?wk(PU):null, be=fx>0?fx/(1-fs(S0)):0;
+  const F0=wk(P0), FP=wk(PP), FU=PU?wk(PU):null, BE=beDay(), be=BE?BE.be:0;   /* v577: the one break-even (beDay), same as the Food cost card */
   const all=W.map(w=>w.v).concat(F0.map(x=>x.v),FP.map(x=>x.v),FU?FU.map(x=>x.v):[],be?[be]:[]), mx=Math.max(...all)*1.1, n=W.length+F0.length;
   const w=Math.max(340,n*30), h=220, pad=46, X=i=>pad+i*(w-pad-12)/Math.max(1,n-1), Y=v=>h-34-v/mx*(h-56), bw=Math.max(8,(w-pad)/n*0.55);
   const grid=[0,1,2,3].map(i=>{ const v=mx*i/3.3; return `<line x1="${pad}" x2="${w-6}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${pad-6}" y="${Y(v)+4}" text-anchor="end" class="gt">${kfmt(v)}</text>`; }).join('');
@@ -7532,9 +7624,9 @@ function psTrendCard(S0,SP,SU,fx){ const W=psWeeks(); if(W.length<4) return '';
   return `<div class="card wide"><h2>Trend · past 14 weeks and the next 6 <span class="n">sales a day incl. pre-bookings · bills a day under each week</span></h2>
     <div class="scroll">${svg}</div>
     <div class="ptkey"><span><i style="background:var(--s1)"></i>sales a day, each week</span><span><i class="psk0"></i>keep today's prices</span><span><i class="pskp"></i>fix a few items</span>${FU?'<span><i class="psku"></i>your slider prices</span>':''}<span><i class="pskb"></i>break-even</span><span><i class="pskL"></i>lunch (before 4 pm)</span><span><i class="pskE"></i>evening (after 4 pm)</span></div>
-    <div class="scroll"><table><tr><th>Next 6 weeks</th><th class="r">Sales a day</th><th class="r">Profit a day</th><th class="r">Profit a month</th></tr>
-    ${plans.map(p=>{ const pr=prof(p[1],p[2]); return `<tr><td><i class="${p[3]}" style="display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle"></i>${p[0]}</td><td class="r">${rs(mean(p[1].map(x=>x.v)))}</td><td class="r"><b class="${pr<0?'dn':''}">${rs(pr)}</b></td><td class="r">${mo(pr)}</td></tr>`; }).join('')}</table></div>
-    <p class="note">Last 4 weeks against the 4 before: all ${pc(ch)} · lunch ${pc(chL)} · evening ${pc(chE)} (lunch ₹${Math.round(mean(last4.map(x=>x.l))).toLocaleString('en-IN')}, evening ₹${Math.round(mean(last4.map(x=>x.e))).toLocaleString('en-IN')} a day). Projection = each weekday's level over the last 21 days, +10% on the 29th–4th (salary days), plus usual pre-bookings. It does not know about festivals, Sabarimala, rain or a new place opening nearby — mark those on "Why we grew" and read the bars with them in mind. Profit uses food cost from your dish costs and fixed costs ${fx?rs(fx)+' a day':'(loading)'}.</p></div>`; }
+    <div class="scroll"><table><tr><th>Next 6 weeks · projected</th><th class="r">Sales a day</th><th class="r">Profit a day<br><small>next 6 weeks</small></th><th class="r">Profit a month</th></tr>
+    ${plans.map(p=>{ const pr=prof(p[1],p[2]); return `<tr><td><i class="${p[3]}" style="display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle"></i>${p[0]}</td><td class="r">${rs(mean(p[1].map(x=>x.v)))}</td><td class="r">${fx>0?`<b class="${pr<0?'dn':''}">${rs(pr)}</b>`:'…'}</td><td class="r">${fx>0?mo(pr):'…'}</td></tr>`; }).join('')}</table></div>
+    <p class="note">Last 4 weeks against the 4 before: all ${pc(ch)} · lunch ${pc(chL)} · evening ${pc(chE)} (lunch ₹${Math.round(mean(last4.map(x=>x.l))).toLocaleString('en-IN')}, evening ₹${Math.round(mean(last4.map(x=>x.e))).toLocaleString('en-IN')} a day). Projection = each weekday's level over the last 21 days, +10% on the 29th–4th (salary days), plus usual pre-bookings. It does not know about festivals, Sabarimala, rain or a new place opening nearby — mark those on "Why we grew" and read the bars with them in mind. Profit uses food cost from your dish costs and fixed costs ${fx?rs(fx)+' a day':'(loading)'}. ${beLine(BE)} The same break-even as on Dishes › Food cost. The simulator below starts from the last 21 days' sales, so its "now" profit is lower or higher than these projected weeks.</p></div>`; }
 /* v304: SAME DAYS OF THE MONTH — this month and the two before, in blocks 1–7 / 8–14 / 15–21 / 22–28 / 29–31, lunch and evening
    sales a day (finished days only). Salary days fall in 29–31 and 1–7, so a fair week-on-week look compares the same block. */
 function psWomCard(){ const t=bizToday(), blk=d=>{ const n=+d.slice(8); return n<=7?0:n<=14?1:n<=21?2:n<=28?3:4; }, BL=['1st – 7th','8th – 14th','15th – 21st','22nd – 28th','29th – 31st'];
@@ -7558,12 +7650,12 @@ function psDiagCard(){ const G=psDiag(); if(!G) return `<div class="card wide"><
     ${big.length?`<p class="pscall">Fell most: ${big.map(r=>`<b>${esc(r.lab)}</b> ${Math.round(r.p*100)}%`).join(' · ')}</p>`:''}
     <div class="scroll"><table><tr><th>Per day</th><th class="r">Normal</th><th class="r">Now</th><th class="r">Change</th></tr>
     ${groups.map(g=>{ const L=G.rows.filter(r=>r.grp===g); return L.length?`<tr><td colspan="4" class="n" style="padding-top:10px"><b>${g}</b></td></tr>`+L.map(tr).join(''):''; }).join('')}</table></div>
-    ${G.falls.length?`<h3 class="ssh">Dishes selling fewer plates a day</h3><div class="scroll"><table>${G.falls.map(x=>`<tr><td>${esc(x.lab)}</td><td class="r">${Math.round(x.a*10)/10} → ${Math.round(x.b*10)/10}</td><td class="r"><b class="dn">${Math.round(x.p*100)}%</b></td></tr>`).join('')}</table></div>`:''}
-    ${G.rises.length?`<h3 class="ssh">Dishes selling more</h3><div class="scroll"><table>${G.rises.map(x=>`<tr><td>${esc(x.lab)}</td><td class="r">${Math.round(x.a*10)/10} → ${Math.round(x.b*10)/10}</td><td class="r"><b class="up">+${Math.round(x.p*100)}%</b></td></tr>`).join('')}</table></div>`:''}
+    ${G.falls.length?`<h3 class="ssh">Dishes selling fewer plates a day</h3><div class="scroll"><table>${G.falls.map(x=>`<tr><td>${esc(dkName(x.lab,'dish'))}</td><td class="r">${Math.round(x.a*10)/10} → ${Math.round(x.b*10)/10}</td><td class="r"><b class="dn">${Math.round(x.p*100)}%</b></td></tr>`).join('')}</table></div>`:''}
+    ${G.rises.length?`<h3 class="ssh">Dishes selling more</h3><div class="scroll"><table>${G.rises.map(x=>`<tr><td>${esc(dkName(x.lab,'dish'))}</td><td class="r">${Math.round(x.a*10)/10} → ${Math.round(x.b*10)/10}</td><td class="r"><b class="up">+${Math.round(x.p*100)}%</b></td></tr>`).join('')}</table></div>`:''}
     <p class="note">A fall in plates of a dish whose price did not change means fewer people came, not a price problem. Staff food and pre-bookings are left out.</p></div>`; }
 /* sliders repaint only their numbers - a full redraw while dragging would drop the slider out of the finger */
 function psPaint(){ const B=psBase(); if(!B) return; const F=psFixed(), fx=F?F.v:0, S=psRun(B,PS.p,PS.sens), lo=psRun(B,PS.p,PS.sens*0.6), hi=psRun(B,PS.p,PS.sens*1.5);
-  const T=$('psTiles'); if(T) T.innerHTML=psTiles(S,lo,hi,fx,S.gross0-fx);
+  const T=$('psTiles'); if(T) T.innerHTML=psTiles(S,lo,hi,fx,psGs()!=null?S.sales0*(1-psGs())-fx:S.gross0-fx);
   $$('.psrow').forEach(el=>{ const o=S.R.find(k=>k.x.n===el.dataset.psn); if(!o) return; const d=o.prof-o.prof0;
     el.querySelector('[data-psp]').textContent='₹'+o.p; el.querySelector('[data-psq]').textContent=(Math.round(o.q*10)/10)+' a day';
     const dd=el.querySelector('[data-psd]'); dd.textContent=(d>=0?'+':'−')+rs(Math.abs(d)).replace('−','')+'/day'; dd.className=d<-1?'dn':d>1?'up':'';
@@ -7872,10 +7964,8 @@ function trBase(R,d,id,ss){ const have=new Set(R.all), V=[]; for(let k=1;k<=8;k+
   if(V.length<2) return null; const m=V.slice(0,4).reduce((a,b)=>a+b,0)/Math.min(4,V.length), mu=V.reduce((a,b)=>a+b,0)/V.length, sd=Math.sqrt(V.reduce((a,b)=>a+(b-mu)*(b-mu),0)/V.length)||1; return {m,sd}; }
 function trSmart(R){ const L=trSeries(R), last=R.all[R.all.length-1], wd=TR_WD[wdOf(last)], pc=v=>(v>=0?'+':'')+Math.round(v*100)+'%';
   const tag=z=>Math.abs(z)>=2?' <span class="trtag">rare</span>':Math.abs(z)>=1.5?' <span class="trtag">unusual</span>':'';
-  /* yesterday (last finished day) */
-  const Y=L.map(s=>{ const v=trRaw(last,s.id,s.ss)[0], b=trBase(R,last,s.id,s.ss); if(!b) return null; const dv=v-b.m;
-    if(Math.abs(dv)<700||Math.abs(dv)<Math.max(.2*b.m,1.5*b.sd)) return null; return {s,v,m:b.m,dv,z:dv/b.sd}; }).filter(Boolean).sort((a,b)=>Math.abs(b.dv)-Math.abs(a.dv)).slice(0,7);
-  const yl=Y.length?Y.map(o=>`<li class="${o.dv<0?'trdn':'trup'}"><b>${esc(o.s.nm)}</b> ${rs(o.v)} — usually ${rs(o.m)} on ${wd}s <b>${pc(o.dv/o.m)}</b>${tag(o.z)}</li>`).join(''):`<li>Nothing far from a usual ${wd}.</li>`;
+  /* v577: the day part (each line vs the last 4 same weekdays) is gone - it answered the same question as Dishes › Unusual dishes
+     with another baseline (King Fish Mandi +₹3,305 here vs +₹2,387 there). That card is now the one answer; a link stays. */
   /* today so far, same minute on the last 4 same weekdays */
   const TD=bizToday(); let tl='';
   if(DAY===TD&&DOC&&DOC.records){ const x=dgDay(TD), nw=new Date(), nm=((nw.getHours()*60+nw.getMinutes())-BH0*60+1440)%1440;
@@ -7900,7 +7990,7 @@ function trSmart(R){ const L=trSeries(R), last=R.all[R.all.length-1], wd=TR_WD[w
       if(!(up||dn)||a<=0||Math.abs(z/a-1)<.12||Math.abs(z-a)<600) return null; return {s,a,z,up}; }).filter(Boolean).sort((x,y)=>Math.abs(y.z-y.a)-Math.abs(x.z-x.a)).slice(0,6);
     sl=T.length?`<h3>Moving steadily · 3 weeks in a row</h3><ul class="trl">${T.map(o=>`<li class="${o.up?'trup':'trdn'}"><b>${esc(o.s.nm)}</b> ${o.up?'rising':'falling'}: ${rs(o.a)} → ${rs(o.z)} a day <b>${pc(o.z/o.a-1)}</b></li>`).join('')}</ul>`:'<h3>Moving steadily</h3><p class="note">Nothing has risen or fallen 3 full weeks in a row.</p>'; }
   return `<div class="card wide trsm"><h2>What changed <span class="n">each against its own same weekdays</span></h2>${tl}
-    <h3>${esc(rpName(last))} · against the last 4 ${wd}s</h3><ul class="trl">${yl}</ul>${wl}${sl}
+    <p class="note">${esc(rpName(last))} dish by dish: <a href="#" data-itab="day">Dishes › Unusual dishes ›</a> (one baseline: the last 6 ${wd}s).</p>${wl}${sl}
     <p class="note">Rare = happens about 1 day in 20 for that line; unusual = about 1 in 10. Customer bills only, pre-bookings over ₹4,000 left out. Discounts = bills whose total is below their items (the offers).</p></div>`; }
 /* ---------- the compare chart ---------- */
 function trChart(R){ const S=TR.s.slice(0,8), m=TR.m, days=R.show;
@@ -8042,7 +8132,7 @@ function dgTypeOld(n){
 const dgAdd=(d,k)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+k); return ymd(x); };
 /* one day, counted once: bills and groups by session x channel, item totals, price mix per item+hall */
 function dgDay(d){ const live=d===bizToday(); if(!live&&DG.dd[d]) return DG.dd[d]; const doc=live?(DAY===d?DOC:null):CACHE[d]; if(!doc||!doc.records) return null;
-  const o={b:{},gt:{},gi:{},it:{},pr:{},ic:{},dc:{},bs:[]}; Object.defineProperty(o,'g',{get(){ return DGV==='ing'?this.gi:this.gt; }}); const add=(m,k,v,q)=>{ const x=m[k]=m[k]||[0,0]; x[0]+=v; x[1]+=q; };
+  const o={b:{},gt:{},gi:{},dg:{},it:{},pr:{},ic:{},dc:{},bs:[]}; Object.defineProperty(o,'g',{get(){ return DGV==='ing'?this.gi:this.gt; }}); const add=(m,k,v,q)=>{ const x=m[k]=m[k]||[0,0]; x[0]+=v; x[1]+=q; };
   Object.values(doc.records).forEach(r=>{ if(!isSale(r)||isLarge(r,d)) return;
     const h=+String(r.createdAt||r.settledAt||'').slice(11,13), ss=h>=5&&h<16?'L':'E', ch=r.kind, K=['Tall','T'+ch,ss+'all',ss+ch];
     K.forEach(k=>add(o.b,k,saleV(r),1));
@@ -8052,7 +8142,7 @@ function dgDay(d){ const live=d===bizToday(); if(!live&&DG.dd[d]) return DG.dd[d
     its.forEach(i=>{ const f=sizeOf(String(i.n).trim().toUpperCase().replace(/\s+/g,' ')).fam, x=fm[f]=fm[f]||[0,0]; x[0]+=(i.a||0)*df; x[1]+=i.q; });
     o.bs.push([ch,ss,saleV(r),disc,mn,fm]);
     (r.items||[]).forEach(i=>{ if(!i.n||!(i.q>0)) return; const n=String(i.n).trim().toUpperCase().replace(/\s+/g,' '), gT=dgFam(n,'type'), gI=dgFam(n,'ing'), g=o.gt[gT]=o.gt[gT]||{}, g2=o.gi[gI]=o.gi[gI]||{};
-      const na=(i.a||0)*df; K.forEach(k=>{ add(g,k,na,i.q); add(g2,k,na,i.q); }); add(o.it,n,na,i.q); const ic=o.ic[n]=o.ic[n]||{}; K.forEach(k=>add(ic,k,na,i.q));
+      const na=(i.a||0)*df, gd=dk(n,'dish'), g3=o.dg[gd]=o.dg[gd]||{}; K.forEach(k=>{ add(g,k,na,i.q); add(g2,k,na,i.q); add(g3,k,na,i.q); }); add(o.it,n,na,i.q); const ic=o.ic[n]=o.ic[n]||{}; K.forEach(k=>add(ic,k,na,i.q));
       if(i.p>0){ const pk=n+'|'+(r.section||'?'), m=o.pr[pk]=o.pr[pk]||{}; m[i.p]=(m[i.p]||0)+i.q; } }); });
   if(!live) DG.dd[d]=o; return o; }
 function dgDays(){ return Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort().slice(-(DG.n+28)); }
@@ -8082,16 +8172,18 @@ function dgPage(){ const days=dgDays(); if(!days.length) return `<div class="car
   const cell=(d,g)=>{ const v=val(d,g), u=usual(d,g), p=u>0?v/u-1:null, c=p==null?'':p<=-.25?'dg2':p<=-.1?'dg1':p>=.25?'ug2':p>=.1?'ug1':'';
     return `<td class="r ${c}${d===TD?' dgtd':''}" title="${esc(g||'All customer bills')} · ${d} · ${fmt(v)}${u!=null?' · usual '+fmt(u)+' ('+(p>=0?'+':'')+Math.round(p*100)+'%)':''}">${fmt(v)}</td>`; };
   const head=`<tr><th class="dgn">${DG.m==='v'?'₹ a day':'plates'}</th>${show.map(d=>{ const x=new Date(d+'T12:00:00'), c=chDay[d];
-    return `<th class="r${c?' dgc':''}${d===TD?' dgtd':''}" title="${c?'price change: '+esc(c.slice(0,6).join(', ')):''}">${c?'₹':''}${d===TD?'now':x.getDate()}<br><small>${d===TD?'so far':wl[x.getDay()]}</small></th>`; }).join('')}</tr>`;
+    return `<th class="r${c?' dgc':''}${d===TD?' dgtd':''}" title="${c?'price change: '+esc(c.slice(0,6).join(', ')):''}">${c?'₹':''}${d===TD?'now':x.getDate()}<br><small>${d===TD?'so far':wl[x.getDay()]}</small></th>`; }).join('')}<th class="r">Avg<br><small>a day</small></th><th class="r">Trend</th></tr>`;
   const allRow=`<tr class="dgall"><td class="dgn">${DG.m==='v'?'All sales':'Customer bills'}</td>${show.map(d=>{ const x=dgDay(d), r=x&&x.b[key]; const v=r?r[DG.m==='v'?0:1]:0;
     const L=d===TD?[]:[1,2,3,4].map(k=>dgAdd(d,-7*k)).filter(b=>days.includes(b)&&dgDay(b)).map(b=>{ const y=dgDay(b).b[key]; return y?y[DG.m==='v'?0:1]:0; }), u=L.length>=2?L.reduce((a,b)=>a+b,0)/L.length:null, p=u>0?v/u-1:null;
-    const c=p==null?'':p<=-.25?'dg2':p<=-.1?'dg1':p>=.25?'ug2':p>=.1?'ug1':''; return `<td class="r ${c}">${DG.m==='v'?fmt(v):Math.round(v)}</td>`; }).join('')}</tr>`;
-  const rows=G.map(g=>`<tr><td class="dgn">${esc(g)}</td>${show.map(d=>cell(d,g)).join('')}</tr>`).join('');
+    const c=p==null?'':p<=-.25?'dg2':p<=-.1?'dg1':p>=.25?'ug2':p>=.1?'ug1':''; return `<td class="r ${c}">${DG.m==='v'?fmt(v):Math.round(v)}</td>`; }).join('')}<td></td><td></td></tr>`;
+  const fin=show.filter(d=>d!==TD), h2=Math.floor(fin.length/2), half=(L,g)=>L.length?L.reduce((t,d)=>t+(val(d,g)||0),0)/L.length:0;
+  const tail=g=>{ const a=half(fin.slice(0,h2),g), b=half(fin.slice(fin.length-h2),g), av=half(fin,g), p=a>0?Math.round(100*(b/a-1)):null; return `<td class="r dgav">${fmt(av)}</td><td class="r ${p==null?'':p<=-10?'dn':p>=10?'up':''}">${p==null?'—':(p>0?'+':'')+p+'%'}</td>`; };
+  const rows=G.map(g=>`<tr><td class="dgn">${esc(g)}</td>${show.map(d=>cell(d,g)).join('')}${tail(g)}</tr>`).join('');
   const chip=(k,v,l,cur)=>`<button class="chip${cur===v?' on':''}" data-dg="${k}:${v}">${l}</button>`;
   const ctr=`<div class="chips dgchips">${chip('m','v','₹',DG.m)}${chip('m','q','Plates',DG.m)} · ${chip('ses','T','All day',DG.ses)}${chip('ses','L','Lunch',DG.ses)}${chip('ses','E','Evening',DG.ses)} · ${chip('ch','all','All',DG.ch)}${chip('ch','dine','Dine',DG.ch)}${chip('ch','counter','CO',DG.ch)}${chip('ch','delivery','Delivery',DG.ch)} · ${chip('n','14','14 days',String(DG.n))}${chip('n','28','28',String(DG.n))}${chip('n','56','56',String(DG.n))}</div>`;
-  const grid=`<div class="card wide"><h2>Categories day by day <span class="n"><a href="#" id="dgCsv">⬇ CSV</a></span></h2>${dgvSw()}${ctr}
-    <div class="scroll dgwrap" id="dgWrap"><table class="dgt">${head}${allRow}${rows}</table></div>
-    <p class="note">Each box against the same group on the last 4 same weekdays: <span class="ug1">&nbsp;+10%&nbsp;</span> <span class="ug2">&nbsp;+25%&nbsp;</span> <span class="dg1">&nbsp;−10%&nbsp;</span> <span class="dg2">&nbsp;−25%&nbsp;</span>. ₹ above a date = a price changed that day. Lunch = bills made before 4 pm. Customer bills only; staff food and pre-bookings over ₹4,000 left out. "now" = today so far (not coloured: the day is not over).</p></div>`;
+  const grid=`<div class="card wide"><h2>🍽 Categories, day by day <span class="n"><a href="#" id="dgCsv">⬇ CSV</a></span></h2>${dgvSw()}${ctr}
+    <div class="scroll dgwrap" id="dgWrap"><table class="dgt nostack">${head}${allRow}${rows}</table></div>
+    <p class="note">Each box against the same group on the last 4 same weekdays: <span class="ug1">&nbsp;+10%&nbsp;</span> <span class="ug2">&nbsp;+25%&nbsp;</span> <span class="dg1">&nbsp;−10%&nbsp;</span> <span class="dg2">&nbsp;−25%&nbsp;</span>. ₹ above a date = a price changed that day. Opens on the newest day; swipe right for older days. Avg = a finished day; Trend = the second half of the days against the first half. Lunch = bills made before 4 pm. Customer bills only; staff food and pre-bookings over ₹4,000 left out. "now" = today so far (not coloured: the day is not over).</p></div>`;
   return grid+dgChangeCard(days,CH,show); }
 function dgChangeCard(days,CH,show){ const recent=CH.filter(c=>show.includes(c.d)); if(!recent.length) return `<div class="card wide"><h2>Price changes</h2><p class="note">No price change found in these ${show.length} days.</p></div>`;
   const pc=v=>v==null||!isFinite(v)?'—':`<b class="${v<-.05?'dn':v>.05?'up':''}">${v>=0?'+':''}${Math.round(v*100)}%</b>`, r1=v=>Math.round(v*10)/10;
@@ -8101,17 +8193,17 @@ function dgChangeCard(days,CH,show){ const recent=CH.filter(c=>show.includes(c.d
     const fams=[...new Set(L.map(c=>dgFam(c.n)))];
     const fr=fams.map(f=>{ const e=dgEff(days,d,x=>{ const y=dgDay(x)||{g:{},b:{}}, g=(y.g[f]||{}).Tall||[0,0], b=y.b.Tall||[0,0]; return [g[0],g[1],b[1]]; }); if(!e.a||!e.b) return '';
       const per=e.a.q/e.a.bl/(e.b.q/e.b.bl)-1;
-      return `<tr class="dgfam"><td><b>${esc(f)}</b> · whole group</td><td class="r">${r1(e.b.q)} → ${r1(e.a.q)}</td><td class="r">${pc(per)}</td><td class="r">${rs(e.b.v)} → ${rs(e.a.v)}</td><td class="r">${pc(e.a.v/e.b.v-1)}</td></tr>`; }).join('');
+      return `<tr class="dgfam"><td><b>${esc(f)}</b> · whole group</td><td class="r">${r1(e.b.q)} → ${r1(e.a.q)} ${e.b.q>0?pc(e.a.q/e.b.q-1):''}</td><td class="r">${pc(per)}</td><td class="r">${rs(e.b.v)} → ${rs(e.a.v)}<br>${pc(e.a.v/e.b.v-1)}</td></tr>`; }).join('');
     const ir=L.slice(0,12).map(c=>{ const e=dgEff(days,d,x=>{ const y=dgDay(x)||{it:{},b:{}}, i=y.it[c.n]||[0,0], b=y.b.Tall||[0,0]; return [i[0],i[1],b[1]]; });
       const hs=c.h.map(h=>`${esc(h.hall)} ₹${h.a}→₹${h.b}`).join(', '), per=e.a&&e.b&&e.b.q>0?e.a.q/e.a.bl/(e.b.q/e.b.bl)-1:null;
-      return `<tr><td>${esc(c.n)}<br><small class="n">${hs}</small></td><td class="r">${e.b?r1(e.b.q):'—'} → ${e.a?r1(e.a.q):'—'}</td><td class="r">${pc(per)}</td><td class="r">${e.b?rs(e.b.v):'—'} → ${e.a?rs(e.a.v):'—'}</td><td class="r">${e.a&&e.b&&e.b.v>0?pc(e.a.v/e.b.v-1):'—'}</td></tr>`; }).join('');
+      return `<tr><td>${esc(tcase(c.n))}<br><small class="n">${hs}</small></td><td class="r">${e.b?r1(e.b.q):'—'} → ${e.a?r1(e.a.q):'—'} ${e.a&&e.b&&e.b.q>0?pc(e.a.q/e.b.q-1):''}</td><td class="r">${pc(per)}</td><td class="r">${e.b?rs(e.b.v):'—'} → ${e.a?rs(e.a.v):'—'}<br>${e.a&&e.b&&e.b.v>0?pc(e.a.v/e.b.v-1):''}</td></tr>`; }).join('');
     const nA=shop.nA, early=nA<7?`<p class="note rough">Only ${nA} day${nA>1?'s':''} since this change — an early read. Wait for 7 days (every weekday once) before deciding.</p>`:'';
-    const dl=new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+    const dl=rpName(d);
     return `<div class="dgblk"><h3>${dl} · ${L.length} price${L.length>1?'s':''} changed</h3>
       <p class="note">Whole shop on the same weekdays: customer bills a day ${shop.b?Math.round(shop.b.q):'—'} → ${shop.a?Math.round(shop.a.q):'—'} (${shop.a&&shop.b?pc(shop.a.q/shop.b.q-1):'—'}), sales ${shop.b?rs(shop.b.v):'—'} → ${shop.a?rs(shop.a.v):'—'}.</p>${early}
-      <div class="scroll"><table><tr><th>Item</th><th class="r">Plates a day<br><small>before → after</small></th><th class="r">Per 100 bills</th><th class="r">₹ a day</th><th class="r">₹</th></tr>${fr}${ir}</table></div></div>`; }).join('');
+      <div class="scroll"><table class="nostack fitw"><tr><th>Dish</th><th class="r">Plates a day<br><small>before → after</small></th><th class="r">Share who ordered it<br><small>per 100 bills</small></th><th class="r">₹ a day<br><small>before → after</small></th></tr>${fr}${ir}</table></div></div>`; }).join('');
   return `<div class="card wide"><h2>Price changes and what they did <span class="n">found in the bills</span></h2>${blocks}
-    <p class="note"><b>Per 100 bills</b> is the fair test: plates of the dish for every 100 customer bills, after the change vs the same weekdays in the 4 weeks before. It moves only when people choose the dish more or less, not when the whole shop is busier or quieter (festivals, Sabarimala, rain). Plates of the other sizes show whether people moved between Quarter, Half and Full.</p></div>`; }
+    <p class="note"><b>Share of customers who ordered it</b> (plates for every 100 customer bills) is the fair test, after the change vs the same weekdays in the 4 weeks before. It moves only when people choose the dish more or less, not when the whole shop is busier or quieter (festivals, Sabarimala, rain). Plates of the other sizes show whether people moved between Quarter, Half and Full.</p></div>`; }
 function dgWire(){ if(TAB!=='dgrp') return;
   $$('button[data-dg]').forEach(b=>{ b.onclick=()=>{ const [k,v]=b.dataset.dg.split(':'); DG[k]=k==='n'?+v:v; dgSave(); render(); }; });
   const w=$('dgWrap'); if(w) w.scrollLeft=w.scrollWidth;
@@ -8124,7 +8216,7 @@ const TABFWD={trend:'dish',growth:'drivers'};
 const TSUB={around:[['around','🗺 Around us'],['busyh','📈 Busyness history']],buy:[['buy','Spends'],['cash','Cash & bank']],patterns:[['dgrp','Categories'],['dish','Dishes & trends'],['lab','Forecast lab'],['price','Price & trend'],['drivers','What moved sales'],['patterns','Patterns'],['cmp','Compare'],['cal','Calendar'],['traffic','Traffic'],['ai','Ask Gemini']]};
 const SUBPRIM={patterns:5}; let INSMORE=localStorage.getItem('hayat-insmore')==='1';
 const TGRP={}; Object.entries(TSUB).forEach(([g,L])=>L.forEach(t=>TGRP[t[0]]=g)); const TLAST={patterns:'dgrp'}; TGRP.similar='patterns';   /* v391: Similar days has no chip of its own - it opens from the Days like today card; Trends lives on Dishes & trends, Why we grew on What moved sales */   /* v373: Insights opens on Dish groups (the most-used Insights page) */
-const PG_N={around:['Around us','competitors busy now, Google searches, Instagram'],busyh:['Around us','busyness history · every reading saved, all days'],gbiz:['Google & Instagram','where Hayat stands in Google searches, reviews, and the jobs that move it up'],ai:['Ask Gemini','send your numbers to Gemini for a second opinion'],drivers:['What moved sales','each event in ₹ a day, channel lines, the story by period · then why we grew'],dish:['Dishes & trends','every dish by lunch / evening, channel and price · then trends over time'],traffic:['Traffic','road trip times and speed, day by day'],floor:['Live','what is happening now'],sales:['Sales','money by hour, running total, bills'],buy:['Spends','money paid out'],cash:['Cash & bank','drawer and bank'],items:['Dishes','what sold, analyse any dish, channels, profit, big bills'],bills:['Bills','every bill'],voids:['❌ Cancellations','every removal and cancelled bill — who, when, before or after the bill, and the checks an auditor runs'],patterns:['Insights · Patterns',''],similar:['Insights · Similar days','days that went like this one'],lab:['Insights · Forecast lab',''],growth:['Insights · Why we grew','week by week, what grew, what we did'],price:['Insights · Price & trend','the trend, what changed, and what a price change would do'],comp:['Insights · Competitors','how busy the places around us are, now and day by day'],cal:['Insights · Calendar','holidays, school breaks, festivals and what each did to sales'],trend:['Insights · Trends','what changed, compare anything over time, combo and price ideas'],dgrp:['Insights · Dish groups','every day, every dish group, and what each price change did'],cmp:['Insights · Compare','']};
+const PG_N={around:['Around us','competitors busy now, Google searches, Instagram'],busyh:['Around us','busyness history · every reading saved, all days'],gbiz:['Google & Instagram','where Hayat stands in Google searches, reviews, and the jobs that move it up'],ai:['Ask Gemini','send your numbers to Gemini for a second opinion'],drivers:['What moved sales','each event in ₹ a day, channel lines, the story by period · then why we grew'],dish:['Dishes & trends','pushes and offers, then trends over time'],traffic:['Traffic','road trip times and speed, day by day'],floor:['Live','what is happening now'],sales:['Sales','money by hour, running total, bills'],buy:['Spends','money paid out'],cash:['Cash & bank','drawer and bank'],items:['Dishes','what sold, analyse any dish, channels, profit, big bills'],bills:['Bills','every bill'],voids:['❌ Cancellations','every removal and cancelled bill — who, when, before or after the bill, and the checks an auditor runs'],patterns:['Insights · Patterns',''],similar:['Insights · Similar days','days that went like this one'],lab:['Insights · Forecast lab',''],growth:['Insights · Why we grew','week by week, what grew, what we did'],price:['Insights · Price & trend','the trend, what changed, and what a price change would do'],comp:['Insights · Competitors','how busy the places around us are, now and day by day'],cal:['Insights · Calendar','holidays, school breaks, festivals and what each did to sales'],trend:['Insights · Trends','what changed, compare anything over time, combo and price ideas'],dgrp:['Insights · Dish groups','every day, every dish group, and what each price change did'],cmp:['Insights · Compare','']};
 function pgHead(){ const n=PG_N[TAB]; if(!n) return ''; return `<div class="pghead"><b>${n[0]}</b><span>${TAB==='busyh'?n[1]:`${esc(rpName(DAY))}${DAY===bizToday()&&!/today/i.test(rpName(DAY))?' · live':''}${n[1]?' · '+n[1]:''}`}</span>${TAB==='sales'||TAB==='floor'?`<a href="#" class="pgsim" data-tab="similar">🔍 Similar days</a>`:''}</div>`; }
 function subNav(){ const g=TGRP[TAB]; if(!g) return ''; const all=TSUB[g]; if(all.some(t=>t[0]===TAB)) TLAST[g]=TAB;
   const prim=SUBPRIM[g]||all.length, curIdx=all.findIndex(t=>t[0]===TAB), open=INSMORE||curIdx>=prim, show=all.length>prim&&!open?all.slice(0,prim):all;
@@ -8490,8 +8582,8 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='cmp'?`<div class="grid">${compare()}</div>`:
      TAB==='growth'?growthPage():
      TAB==='price'?`<div class="grid">${pricePage()}</div>`:
-     TAB==='dgrp'?`<div class="grid">${SAFE(dgHeat,'dgHeat')()}${dgPage()}</div>`:
-     TAB==='dish'?`<div class="grid">${SAFE(pushCard,'pushCard')()}${SAFE(ofCard,'ofCard')()}${SAFE(dishPage,'dishPage')()}</div><div class="pghead" id="trendsPart"><b>Trends</b><span>what changed, compare anything over time, combo and price ideas</span></div><div class="grid">${SAFE(trPage,'trPage')()}</div>`:
+     TAB==='dgrp'?`<div class="grid">${SAFE(dgPage,'dgPage')()}</div>`:   /* v577: one heatmap (dgHeat repeated this grid with another colour rule) */
+     TAB==='dish'?`<div class="grid">${SAFE(pushCard,'pushCard')()}${SAFE(ofCard,'ofCard')()}<div class="card wide"><h2>Every dish, any dates</h2><p class="note">The dish-by-dish table lives in one place: <a href="#" data-golab="lab">Dishes › Analyse ›</a> (any range, plates, ₹, trend, channel and size mix). To follow one dish day by day around an offer, add it to the Offer check above.</p></div></div><div class="pghead" id="trendsPart"><b>Trends</b><span>what changed, compare anything over time, combo and price ideas</span></div><div class="grid">${SAFE(trPage,'trPage')()}</div>`:
      TAB==='drivers'?`<div class="grid">${SAFE(mvPage,'mvPage')()}</div><div class="pghead" id="growPart"><b>Why we grew</b><span>week by week, what grew, what we did</span></div>${SAFE(growthPage,'growthPage')()}`:
      TAB==='ai'?`<div class="grid">${SAFE(aiPage,'aiPage')()}</div>`:
      TAB==='traffic'?`<div class="grid">${SAFE(trfPage,'trfPage')()}</div>`:
@@ -8607,7 +8699,7 @@ function dlAgg(L,lv,o){ o=o||{}; const K={}, tot={v:0,q:0,b:0,seg:{DL:0,DD:0,CO:
     b.it.forEach(([n,q,a,p])=>{ const k=dk(n,lv), r=K[k]=K[k]||{k,q:0,v:0,b:0,fe:0,seg:z4(),dq:{},dv:{},h:Array(24).fill(0),sz:{},raw:{},cost:0,cq:0,cg:0}; tot.q+=q;
       r.q+=q; r.v+=a; r.seg[b.seg][0]+=q; r.seg[b.seg][1]+=a; r.dq[d]=(r.dq[d]||0)+q; r.dv[d]=(r.dv[d]||0)+a; if(b.mn!=null) r.h[Math.floor(b.mn/60)%24]+=q;
       r.raw[n]=(r.raw[n]||0)+q; const sl=sizeLab(n,p); if(sl){ const s=r.sz[sl]=r.sz[sl]||[0,0]; s[0]+=q; s[1]+=a; } const z=sizeOf(String(n).toUpperCase().trim()); r.fe+=q*(z.s||1);
-      if(o.cost){ const pc=plateCost(n); if(pc.c>0){ r.cost+=pc.c*q; r.cq+=q; if(!pc.fixed&&!pc.own) r.cg+=q; } }
+      if(o.cost){ const dn=b.seg==='DL'||b.seg==='DD'?1:0, pc=plateCost(n,dn); if(pc.c>0){ const nk=String(n).trim().toUpperCase().replace(/\s+/g,' '), bad=costBad(nk,pc.c,q>0?a/q:0); if(pc.adj) (r.adj=r.adj||{})[nk]=pc.adj; if(bad){ r.bq=(r.bq||0)+q; if(!(r.bad=r.bad||{})[nk]) r.bad[nk]=bad+' · '+costBuild(nk,dn); } else { r.cost+=pc.c*q; r.cq+=q; r.cv=(r.cv||0)+a; if(!pc.fixed&&!pc.own) r.cg+=q; } } }   /* v577: one cost model; check-cost plates stay out */
       if(!seen[k]){ seen[k]=1; r.b++; } }); }); });
   const R=Object.values(K).sort((a,b)=>b.v-a.v); R.forEach(r=>{ r.nd=Object.keys(r.dq).length; r.name=dkName(r.k,lv); }); return {K,R,tot,nd}; }
 function trendPc(r,L){ if(L.length<6) return null; const h=Math.floor(L.length/2), A=L.slice(0,h), B=L.slice(L.length-h); const s=X=>X.reduce((t,d)=>t+(r.dq[d]||0),0)/X.length, a=s(A), b=s(B); if(a<=0&&b<=0) return null; if(a<=0) return 999; return Math.round(100*(b-a)/a); }
@@ -8651,7 +8743,7 @@ function labPage(){ const L=rgDays(), st=rgReady(L); const A=dlAgg(L,DL.lv), R=A
   const q=DL.q.toUpperCase(); let T=R.map(r=>Object.assign(r,{tr:trendPc(r,L)})); if(q) T=T.filter(r=>r.name.toUpperCase().includes(q)||Object.keys(r.raw).some(n=>String(n).toUpperCase().includes(q)));
   const so=DL.sort; T=T.slice().sort((a,b)=>so==='q'?b.q-a.q:so==='tr'?(b.tr==null?-1e9:b.tr)-(a.tr==null?-1e9:a.tr):so==='trd'?(a.tr==null?1e9:a.tr)-(b.tr==null?1e9:b.tr):so==='nd'?b.nd-a.nd:so==='n'?a.name.localeCompare(b.name):b.v-a.v);
   const cap=DL.all||q?T.length:40, th=(k,l,c)=>`<th class="${c||''}"><button type="button" class="dlso${so===k?' on':''}" data-dlsort="${k}">${l}</button></th>`;
-  const allT=`<div class="scroll"><table class="dlt nostack"><tr><th>#</th>${th('n','Dish')}${th('q','Plates','r')}${th('v','₹','r')}<th class="r hm">a day</th>${th('nd','Days','r hm')}${th('tr','Trend','r')}<th></th></tr>${T.slice(0,cap).map((r,i)=>`<tr${sel.includes(r.k)?' class="on"':''}><td>${i+1}</td><td>${esc(r.name)}${Object.keys(r.raw).length>1?` <small class="dlsub">${Object.keys(r.raw).length} names</small>`:''}</td><td class="r">${r1(r.q)}</td><td class="r">${rs(r.v)}</td><td class="r hm">${r1(r.q/nd)}</td><td class="r hm">${r.nd}</td><td class="r">${tpc(r.tr)}</td><td>${sel.includes(r.k)?`<button type="button" class="dlb" data-dlrm="${esc(r.k)}">✕</button>`:`<button type="button" class="dlb" data-dladd="${esc(r.k)}" aria-label="add to compare">+</button>`}</td></tr>`).join('')}</table></div>${T.length>cap?`<button type="button" class="linkbtn" data-dlall="1">Show all ${T.length} ›</button>`:''}`;
+  const allT=`<div class="scroll"><table class="dlt nostack fitw"><tr><th></th>${th('n','Dish')}${th('q','Plates','r')}${th('v','₹','r')}<th class="r hm">a day</th>${th('nd','Days','r hm')}${th('tr','Trend','r')}</tr>${T.slice(0,cap).map((r,i)=>`<tr${sel.includes(r.k)?' class="on"':''}><td class="dlbc">${sel.includes(r.k)?`<button type="button" class="dlb" data-dlrm="${esc(r.k)}" aria-label="take out of the compare">✕</button>`:`<button type="button" class="dlb" data-dladd="${esc(r.k)}" aria-label="add to compare">+</button>`}<small>${i+1}</small></td><td>${esc(r.name)}${Object.keys(r.raw).length>1?` <small class="dlsub">${Object.keys(r.raw).length} names</small>`:''}</td><td class="r">${r1(r.q)}</td><td class="r">${rs(r.v)}</td><td class="r hm">${r1(r.q/nd)}</td><td class="r hm">${r.nd}</td><td class="r">${tpc(r.tr)}</td></tr>`).join('')}</table></div>${T.length>cap?`<button type="button" class="linkbtn" data-dlall="1">Show all ${T.length} ›</button>`:''}`;   /* v577: the + / ✕ button first (it was cut off on the right on phones) */
   const tot=A.tot, top5=R.slice(0,5).reduce((t,r)=>t+r.v,0);
   return rgBar(L,st)+`<div class="grid">
    <div class="card wide dlcard"><h2>Compare dishes <span class="n">${R.length} ${DL.lv==='type'||DL.lv==='ing'?'groups':'dishes'} · ${rs(tot.v)}</span></h2>
@@ -8690,9 +8782,9 @@ function chPage(){ const L=rgDays(), st=rgReady(L), lv=DL.lv==='raw'?'dish':DL.l
    <div class="card wide"><h2>Top ${top.length} ${lv==='dish'?'dishes':'groups'} × channel <span class="n"><span class="chips dllv">${LVO.filter(x=>x[0]!=='raw').map(([k,l])=>`<button type="button" class="chip${lv===k?' on':''}" data-dllv="${k}">${l.replace(' (sizes merged)','')}</button>`).join('')}</span></span></h2>${mat}</div></div>`; }
 
 /* ================= Menu profit (menu engineering) ================= */
-function profitRows(L){ const A=dlAgg(L,'dish',{cost:true}), nd=A.nd||1; const R=A.R.filter(r=>r.q>=Math.max(3,nd*0.15)); R.forEach(r=>{ r.known=r.q>0&&r.cq/r.q>=0.8; r.guess=r.cq>0&&r.cg/r.cq>0.5; r.cm=r.known?(r.v-r.cost*(r.q/r.cq))/r.q:null; r.fc=r.known&&r.v>0?100*r.cost*(r.q/r.cq)/r.v:null; r.pd=r.q/nd; r.fam=(()=>{ const n=Object.entries(r.raw).sort((a,b)=>b[1]-a[1])[0][0]; return sizeOf(String(n).toUpperCase().replace(/\s+/g,' ').trim()).fam; })(); }); return {A,R,nd}; }
+function profitRows(L){ const A=dlAgg(L,'dish',{cost:true}), nd=A.nd||1; const R=A.R.filter(r=>r.q>=Math.max(3,nd*0.15)); R.forEach(r=>{ r.known=r.q>0&&r.cq/r.q>=0.8; r.guess=r.cq>0&&r.cg/r.cq>0.5; r.cm=r.known&&r.cq?((r.cv||0)-r.cost)/r.cq:null; r.fc=r.known&&r.cv>0?100*r.cost/r.cv:null; r.chk=!r.known&&r.bq>0&&(r.bq+r.cq)/r.q>=0.8; r.pd=r.q/nd; r.fam=(()=>{ const n=Object.entries(r.raw).sort((a,b)=>b[1]-a[1])[0][0]; return sizeOf(String(n).toUpperCase().replace(/\s+/g,' ').trim()).fam; })(); }); return {A,R,nd}; }
 function profitPage(){ const L=rgDays(), st=rgReady(L), {A,R,nd}=profitRows(L); if(!R.length) return rgBar(L,st)+`<div class="card wide"><p class="note">${st.need?'Loading the days…':'No sales in these days.'}</p></div>`;
-  const K=R.filter(r=>r.known&&r.cm!=null), U=R.filter(r=>!r.known).slice(0,15);
+  const K=R.filter(r=>r.known&&r.cm!=null), U=R.filter(r=>!r.known&&!r.chk).slice(0,15), CK=R.filter(r=>r.chk);
   if(K.length<4) return rgBar(L,st)+`<div class="card wide"><h2>Menu profit</h2><p class="note">Needs material costs for at least 4 dishes. Set them in <a href="#" data-itab="merge">Groups & costs</a>.</p></div>`;
   const Q=K.reduce((t,r)=>t+r.q,0), popT=0.7/K.length, cmT=K.reduce((t,r)=>t+r.cm*r.q,0)/Q;
   K.forEach(r=>{ const hp=r.q/Q>=popT, hc=r.cm>=cmT; r.qd=hp&&hc?'star':hp?'plow':hc?'puz':'dog'; });
@@ -8705,10 +8797,10 @@ function profitPage(){ const L=rgDays(), st=rgReady(L), {A,R,nd}=profitRows(L); 
     ${lab.map(r=>`<text x="${(xs(r.pd)+6).toFixed(1)}" y="${(ys(r.cm)-5).toFixed(1)}" class="sgt sgn">${esc(r.name.length>18?r.name.slice(0,17)+'…':r.name)}</text>`).join('')}
     <text x="${(W+pl)/2}" y="${H-6}" text-anchor="middle" class="sgt">plates a day →</text><text x="12" y="${(H-pb)/2}" class="sgt" transform="rotate(-90 12 ${(H-pb)/2})" text-anchor="middle">margin a plate ₹ →</text></svg>`;
   const list=k=>{ const X=K.filter(r=>r.qd===k).sort((a,b)=>k==='puz'?b.cm-a.cm:k==='plow'?b.q-a.q:b.v-a.v); if(!X.length) return ''; const d=QD[k];
-    return `<div class="pfq" style="border-left-color:${d[3]}"><h3>${d[0]} <small>${d[1]} · ${X.length}</small></h3><p class="note">${d[2]}</p><div class="scroll"><table class="dlt nostack"><tr><th>Dish</th><th class="r">a day</th><th class="r hm">₹ each</th><th class="r">Margin</th><th class="r">Food cost</th>${k==='plow'?'<th class="r">Try</th>':''}</tr>${X.slice(0,12).map(r=>`<tr><td>${esc(r.name)}${r.guess?' <small class="dlsub" title="cost worked out from the recipe guess">≈ cost</small>':''}</td><td class="r">${r1(r.pd)}</td><td class="r hm">${rs(r.v/r.q)}</td><td class="r"><b>${rs(r.cm)}</b></td><td class="r">${Math.round(r.fc)}%</td>${k==='plow'?`<td class="r">+₹${Math.max(10,Math.round(r.v/r.q*0.05/10)*10)} → ~${kfmt(Math.max(10,Math.round(r.v/r.q*0.05/10)*10)*r.q/nd*0.95)}/day</td>`:''}</tr>`).join('')}</table></div></div>`; };
+    return `<div class="pfq" style="border-left-color:${d[3]}"><h3>${d[0]} <small>${d[1]} · ${X.length}</small></h3><p class="note">${d[2]}</p><div class="scroll"><table class="dlt nostack fitw"><tr><th>Dish</th><th class="r">a day</th><th class="r hm">₹ each</th><th class="r">Margin<br><small>before rent, salary</small></th><th class="r">Food cost</th></tr>${X.slice(0,12).map(r=>{ const up=Math.max(10,Math.round(r.v/r.q*0.05/10)*10), aj=Object.keys(r.adj||{}); return `<tr><td>${esc(r.name)}${r.guess?' <small class="dlsub" title="cost worked out from the weights, not your own cost">≈ cost</small>':''}${aj.length?' '+ckPill(r.adj[aj[0]]):''}${k==='plow'?`<small class="dlsub pftry">try +₹${up} → ~${kfmt(up*r.q/nd*0.95)} more a day</small>`:''}</td><td class="r">${r1(r.pd)}</td><td class="r hm">${rs(r.v/r.q)}</td><td class="r"><b class="${r.cm<0?'dn':''}">${rs(r.cm)}</b></td><td class="r">${Math.round(r.fc)}%</td></tr>`; }).join('')}</table></div></div>`; };   /* v577: "Try" on the dish's second line (the column was cut off on phones) */
   const tm=K.reduce((t,r)=>t+r.cm*r.q,0), tv=K.reduce((t,r)=>t+r.v,0);
   return rgBar(L,st)+`<div class="grid"><div class="card wide pfcard"><h2>Menu profit <span class="n">${K.length} dishes with a cost · margin ${kfmt(tm)} on ${kfmt(tv)} (${tv?Math.round(100*tm/tv):0}%)</span></h2>
-    ${sc}<p class="note">Margin = what the plate sold for minus its material cost (no rent, salary or gas). Lines = the menu's average margin a plate (₹${Math.round(cmT)}) and 70% of an even share of plates. Dot size = money.</p>
+    ${CK.length?`<div class="fixl"><b>${CK.length} dish${CK.length>1?'es':''} left out · check cost</b>${CK.map(r=>`<div class="fixr"><b>${esc(r.name)}</b>${ckPill('')}<small>${esc(Object.entries(r.bad||{}).slice(0,2).map(([n,w])=>tcase(n)+': '+w).join(' · '))}</small></div>`).join('')}<button type="button" class="chip on" data-itab="merge">Fix in Groups &amp; costs ›</button></div>`:''}${sc}<p class="note">Margin = what the plate sold for minus its material cost, before rent, salary or gas (the Food cost card's "profit / plate" is after them). Lines = the menu's average margin a plate (₹${Math.round(cmT)}) and 70% of an even share of plates. Dot size = money.</p>
     ${list('puz')}${list('star')}${list('plow')}${list('dog')}</div>
    ${U.length?`<div class="card wide"><h2>No cost yet <span class="n">${U.length} of the top sellers</span></h2><p class="note">These are left out above. ${U.slice(0,8).map(r=>esc(r.name)).join(', ')}${U.length>8?'…':''}</p><button type="button" class="chip on" data-itab="merge">Set material costs ›</button></div>`:''}</div>`; }
 
@@ -8772,19 +8864,29 @@ function mergePage(){ const L=rgDays(), st=rgReady(L); const A=dlAgg(L,'dish'), 
   const sl=sug.map((s,i)=>`<div class="mgg sug"><div><b>${esc(s.name)}</b> <em>${kfmt(s.v)}</em></div><small>${s.M.slice(0,6).map(r=>esc(r.name)).join(' · ')}${s.M.length>6?` +${s.M.length-6}`:''}</small><span><button type="button" class="chip on" data-mgsug="${i}">Review & merge</button></span></div>`).join('');
   MGSUG=sug;
   /* costs per family (FULL plate) */
-  const FM={}; L.forEach(d=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>b.it.forEach(([n,q,a])=>{ const u=String(n).toUpperCase().replace(/\s+/g,' ').trim(), z=sizeOf(u), o=FM[z.fam]=FM[z.fam]||{fam:z.fam,v:0,fe:0,q:0}; o.v+=a; o.q+=q; o.fe+=q*(z.s||1); })); });
+  /* v577: the cost of a FULL plate from the same plateCost() as Menu profit and the Food cost card (an unsized dish is costed as it
+     is - "CHICKEN FRIED RICE FULL" used to count a whole bird); every sold name of the family is checked with costBad() */
+  const FM={}; L.forEach(d=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>{ const dn=b.seg==='DL'||b.seg==='DD'; b.it.forEach(([n,q,a])=>{ const u=String(n).toUpperCase().replace(/\s+/g,' ').trim(), z=sizeOf(u), o=FM[z.fam]=FM[z.fam]||{fam:z.fam,v:0,fe:0,q:0,dq:0,sized:false,it:{}}; o.v+=a; o.q+=q; o.fe+=q*(z.s||1); if(dn) o.dq+=q; if(z.s) o.sized=true; const t=o.it[u]=o.it[u]||{q:0,v:0}; t.q+=q; t.v+=a; }); }); });
+  const fcost=f=>{ const own=FCO&&FCO.full&&+FCO.full[f.fam]>0, dine=f.q?f.dq/f.q:null, pc=plateCost(f.sized?f.fam+' FULL':f.fam,dine); return {own,c:own?+FCO.full[f.fam]:pc.c,pc,dine}; };
+  const fbad=f=>{ const {dine}=fcost(f), W=[]; Object.entries(f.it).forEach(([u,t])=>{ if(!(t.q>0)) return; const pc=plateCost(u,dine), b=costBad(u,pc.c,t.v/t.q); if(b) W.push({u,w:b,build:costBuild(u,dine)}); else if(pc.adj) W.push({u,w:pc.adj,build:costBuild(u,dine),adj:1}); }); return W; };
   const F=Object.values(FM).sort((a,b)=>b.v-a.v).slice(0,40);
-  const crow=f=>{ const own=FCO&&FCO.full&&+FCO.full[f.fam]>0, pc=plateCost(f.fam), c=own?+FCO.full[f.fam]:(()=>{ const x=plateCost(f.fam+' FULL'); return x.c>0?x.c:pc.c; })(), pp=f.fe?f.v/f.fe:0;
-    return `<tr><td>${esc(tcase(f.fam))}</td><td class="r">${rs(pp)}</td><td class="r">${c>0?rs(c):'—'} <small class="dlsub">${own?'yours':c>0?'≈ guess':''}</small></td><td class="r hm">${c>0&&pp>0?Math.round(100*c/pp)+'%':'—'}</td><td class="r"><input class="mgin" type="number" min="0" step="1" inputmode="numeric" data-fcf="${esc(f.fam)}" placeholder="${c>0?Math.round(c):'₹'}" value="${own?Math.round(+FCO.full[f.fam]):''}"></td></tr>`; };
-  if(!window.__oldMerge) return rgBar(L,st)+`<div class="grid">${SAFE(dbPage,'dbPage')(L,st)}`+h_cost(F,crow)+`</div>`;
+  const crow=f=>{ const {own,c,dine,pc}=fcost(f), pp=f.fe?f.v/f.fe:0, W=fbad(f);
+    return `<tr><td>${esc(tcase(f.fam))}${W.length?' '+ckPill(W[0].w):''}</td><td class="r"><input class="mgin" type="number" min="0" step="1" inputmode="numeric" data-fcf="${esc(f.fam)}" placeholder="${c>0?Math.round(c):'₹'}" value="${own?Math.round(+FCO.full[f.fam]):''}"></td><td class="r">${rs(pp)}</td><td class="r" title="${esc(costBuild(f.sized?f.fam+' FULL':f.fam,dine))}">${c>0?rs(c):'—'} <small class="dlsub">${own?'yours':pc.own?'your recipe':c>0?'≈ weights':''}${c>0&&pp>0?' · '+Math.round(100*c/pp)+'%':''}</small></td></tr>`; };   /* v577: the box you type in comes right after the name (it was cut off on phones) */
+  /* "Fix these N costs" first (review: wrong costs read as losses) */
+  const FX=Object.values(FM).filter(f=>f.v>0).map(f=>({f,W:fbad(f)})).filter(x=>x.W.length).sort((a,b)=>b.f.v-a.f.v);
+  const fixCard=FX.length?`<div class="card wide"><h2>⚠ Fix these ${FX.length} cost${FX.length>1?'s':''} <span class="n">over 60% of the price = left out of profit · a Half as heavy as its Full = ½ of the Full used</span></h2>
+    <p class="note">Type what one FULL plate really costs you (Half = ½, Qtr = ¼), or fix the weights or prices (<a href="#" data-csedit="1">✎ Weights &amp; prices</a>). Each line says how the app built the cost now.</p>
+    <div class="fixl">${FX.slice(0,20).map(({f,W})=>{ const {own,c}=fcost(f); return `<div class="fixr"><b>${esc(tcase(f.fam))}</b>${ckPill(W[0].w)}<label class="n">${f.sized?'Full plate costs ₹':'A plate costs ₹'} <input class="mgin" type="number" min="0" step="1" inputmode="numeric" data-fcf="${esc(f.fam)}" placeholder="${c>0?Math.round(c):'₹'}" value="${own?Math.round(+FCO.full[f.fam]):''}"></label><small>${W.slice(0,3).map(x=>esc(tcase(x.u))+': '+esc(x.w)+' · '+esc(x.build)).join('<br>')}</small></div>`; }).join('')}
+    <div class="mgsave"><button type="button" class="chip on" data-fcfsave="1">Save costs</button><span class="note" data-fcfmsg></span></div></div></div>`:'';
+  if(!window.__oldMerge) return rgBar(L,st)+`<div class="grid">${fixCard}${SAFE(dbPage,'dbPage')(L,st)}`+h_cost(F,crow)+`</div>`;
   return rgBar(L,st)+`<div class="grid"><div class="card wide"><h2>Merged dishes <span class="n">${G.length} merge${G.length===1?'':'s'} · used on every Dishes page</span></h2>${gl}<button type="button" class="chip on" data-mgnew="1">+ New merge</button></div>
    ${sl?`<div class="card wide"><h2>Suggested merges <span class="n">names that look like one dish</span></h2>${sl}</div>`:''}
-   <div class="card wide"><h2>Material cost per full plate <span class="n">top ${F.length} by money · Half = ½, Qtr = ¼</span></h2><p class="note">Type what the ingredients of one FULL plate cost you. Blank = the app's guess from the recipe and material prices. Used for Menu profit and food cost.</p>
+   <div class="card wide"><h2>Material cost per full plate <span class="n">top ${F.length} by money · Half = ½, Qtr = ¼</span></h2><p class="note">Type what the ingredients of one FULL plate cost you. Blank = worked out from the weights and prices on ✎ Weights &amp; prices (tap a cost to see how). The same cost is used on Menu profit, Food cost and the price simulator.</p>
     <div class="scroll"><table class="dlt nostack"><tr><th>Dish</th><th class="r">Full price</th><th class="r">Cost now</th><th class="r hm">Food cost</th><th class="r">Yours ₹</th></tr>${F.map(crow).join('')}</table></div>
     <div class="mgsave"><button type="button" class="chip on" id="fcfSave">Save costs</button><button type="button" class="chip" id="fcoEdit">Recipes & material prices ›</button><span id="fcfMsg" class="note"></span></div></div></div>`; }
-function h_cost(F,crow){ return `<div class="card wide"><h2>Material cost per full plate <span class="n">top ${F.length} by money · Half = ½, Qtr = ¼</span></h2><p class="note">Type what the ingredients of one FULL plate cost you. Blank = the app's guess from the recipe and material prices. Used for Menu profit and food cost.</p>
-    <div class="scroll"><table class="dlt nostack"><tr><th>Dish</th><th class="r">Full price</th><th class="r">Cost now</th><th class="r hm">Food cost</th><th class="r">Yours ₹</th></tr>${F.map(crow).join('')}</table></div>
-    <div class="mgsave"><button type="button" class="chip on" id="fcfSave">Save costs</button><button type="button" class="chip" id="fcoEdit">Recipes & material prices ›</button><span id="fcfMsg" class="note"></span></div></div>`; }
+function h_cost(F,crow){ return `<div class="card wide"><h2>Material cost per full plate <span class="n">top ${F.length} by money · Half = ½, Qtr = ¼</span></h2><p class="note">Type what the ingredients of one FULL plate cost you. Blank = worked out from the weights and prices on ✎ Weights &amp; prices (tap a cost to see how). The same cost is used on Menu profit, Food cost and the price simulator.</p>
+    <div class="scroll"><table class="dlt nostack fitw"><tr><th>Dish</th><th class="r">Yours ₹</th><th class="r">Full price</th><th class="r">Cost now</th></tr>${F.map(crow).join('')}</table></div>
+    <div class="mgsave"><button type="button" class="chip on" id="fcfSave">Save costs</button><button type="button" class="chip" id="fcoEdit">Dish weights ›</button><button type="button" class="chip" data-csedit="1">✎ Weights &amp; prices</button><span id="fcfMsg" class="note"></span></div></div>`; }
 let MGSUG=[];
 function mergeSheet(name,pre){ const old=$('mgSheet'); if(old) old.remove(); const L=rgDays(); const s=MGI; MGI={}; for(const k in KC.dish||{}) delete KC.dish[k]; const R=dlAgg(L,'dish').R; MGI=s; for(const k in KC.dish||{}) delete KC.dish[k];
   const cur=new Set(((name&&DMG.g[name])||(pre&&pre.M.map(r=>r.k))||[]).map(x=>String(x).toUpperCase())), others=new Set(Object.entries(DMG.g||{}).filter(([g])=>g!==name).flatMap(([,M])=>M.map(x=>String(x).toUpperCase())));
@@ -8801,7 +8903,7 @@ function mergeSheet(name,pre){ const old=$('mgSheet'); if(old) old.remove(); con
     if(!nm){ msg.textContent='Give it a name.'; return; } if(M.length<2){ msg.textContent='Tick at least 2 dishes.'; return; } const G=Object.assign({},DMG.g||{}); if(name&&name!==nm) delete G[name]; G[nm]=M; save(G); };
   const dl=box.querySelector('#mgDel'); if(dl) dl.onclick=()=>{ if(dl.dataset.sure!=='1'){ dl.dataset.sure='1'; dl.textContent='Tap again to remove'; return; } const G=Object.assign({},DMG.g||{}); delete G[name]; save(G); }; }
 function dmSet(d){ DMG={g:Object.assign({},(d&&d.g)||{})}; MGI=dmIdx(); DMV++; for(const k in KC) delete KC[k]; }
-async function fcfSave(){ const msg=$('fcfMsg'), I=$$('[data-fcf]'), full={}; let n=0; I.forEach(x=>{ const f=x.dataset.fcf, v=x.value.trim(), had=FCO&&FCO.full&&+FCO.full[f]>0; if(v===''&&had){ full[f]=FB.fs.deleteField(); n++; } else if(v!==''&&+v>=0&&(!had||+FCO.full[f]!==+v)){ full[f]=+v; n++; } });
+async function fcfSave(){ const M=$$('#fcfMsg,[data-fcfmsg]'), msg={set textContent(t){ M.forEach(m=>m.textContent=t); }}, I=$$('[data-fcf]'), full={}; let n=0; I.forEach(x=>{ const f=x.dataset.fcf, v=x.value.trim(), had=FCO&&FCO.full&&+FCO.full[f]>0; if(v===''&&had){ full[f]=FB.fs.deleteField(); n++; } else if(v!==''&&+v>=0&&(!had||+FCO.full[f]!==+v)){ full[f]=+v; n++; } });
   if(!n){ if(msg) msg.textContent='Nothing changed.'; return; } try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','costing'),{full},{merge:true}); if(msg) msg.textContent='Saved '+n+' cost'+(n>1?'s':''); }catch(e){ if(msg) msg.textContent='Could not save: '+(e.code||e); } }
 
 /* ================= the Dishes page ================= */
@@ -8842,7 +8944,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
   proSave(); if(top) window.scrollTo(0,0); render(); },true);
 document.addEventListener('change',e=>{ const t=e.target; if(!t||!t.id) return; if(t.id==='rgFrom'||t.id==='rgTo'){ RG[t.id==='rgFrom'?'from':'to']=t.value; proSave(); render(); } });
 document.addEventListener('input',e=>{ const t=e.target; if(!t||t.id!=='dlq') return; DL.q=t.value; const pos=t.selectionStart; render(); const q2=$('dlq'); if(q2){ q2.focus(); try{ q2.setSelectionRange(pos,pos); }catch(x){} } });
-document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#fcfSave'); if(!t) return; e.preventDefault(); fcfSave(); });
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#fcfSave,[data-fcfsave]'); if(!t) return; e.preventDefault(); fcfSave(); });
 
 /* ===== v450 OWNER R2 (Majid, 16 Dec): dish finder + tracked dishes, top by week / month, unusual and unsteady dishes,
    hours map (weekday x hour, moving average), cash book audit (cashier ledger vs VMENU), sales vs spends vs materials,
@@ -8921,23 +9023,18 @@ function periodTop(){ const [a,b,lab]=ptRange(PTOP), L=inRg(a,b); if(!L.length) 
     <p class="note">Sizes and prices merged into one dish. “vs before” = ₹ a day against the ${P.length} days before (${P.length?dshort(P[0])+' – '+dshort(P[P.length-1]):'—'}); ▲▼ = places moved.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
 
 /* ---- unusual today (vs the same weekday) and unsteady over 28 days (hard to plan, maybe running out) ---- */
-function varCard(){ const cut=nowCut(DAY), Y=ydays(DAY,'wd6'), L28=okDays().filter(d=>d<DAY).slice(-28), st=rgReady(Y.concat(L28,[DAY]));
+function varCard(){ const cut=nowCut(DAY), Y=ydays(DAY,'wd6'), st=rgReady(Y.concat([DAY]));
   const T=dayRaw(DAY,cut); if(!T||Y.length<3) return '';
   const keys={}; const add=M=>{ if(M) for(const n in M) keys[dk(n,'dish')]=1; }; add(T); Y.forEach(d=>add(dayRaw(d,cut))); (WL||[]).forEach(k=>{ keys[k]=1; });
   const U=[]; Object.keys(keys).forEach(k=>{ const t=keyDay(k,DAY,cut)||[0,0], S=Y.map(d=>(keyDay(k,d,cut)||[0])[0]), m=S.reduce((a,b)=>a+b,0)/S.length; if(m<1.5&&t[0]<3) return;
     const sd=Math.sqrt(S.reduce((a,b)=>a+(b-m)*(b-m),0)/Math.max(1,S.length-1)), z=(t[0]-m)/Math.max(sd,1,m*.25), vu=(keyAvg(k,Y,cut)||{v:0}).v;
     if((Math.abs(z)>=1.8&&Math.abs(t[0]-m)>=3)||(m>=3&&t[0]<=m*.5&&m-t[0]>=2)) U.push({k,t,m,z,dv:t[1]-vu}); });
   const dn=U.filter(u=>u.z<0).sort((a,b)=>a.dv-b.dv).slice(0,8), up=U.filter(u=>u.z>0).sort((a,b)=>b.dv-a.dv).slice(0,6);
-  /* unsteady: daily plates jump around (coefficient of variation) or days with none at all */
-  const K28={}; L28.forEach(d=>add(dayRaw(d))); const V=[]; if(L28.length>=14) Object.keys(keys).forEach(k=>{ const S=L28.map(d=>(keyDay(k,d)||[0])[0]), m=S.reduce((a,b)=>a+b,0)/S.length; if(m<2) return;
-    const sd=Math.sqrt(S.reduce((a,b)=>a+(b-m)*(b-m),0)/S.length), zero=S.filter(x=>x===0).length, cv=sd/m; if(cv<0.6&&zero<3) return; const v=(keyAvg(k,L28)||{v:0}).v; if(v<250) return; V.push({k,m,cv,zero,S,v,sc:(cv+zero/L28.length)*Math.sqrt(v)}); });
-  V.sort((a,b)=>b.sc-a.sc); const V8=V.slice(0,8);
+  /* v577: the "Unsteady over the last 28 days" block is gone - it repeated Steady or unpredictable (prepCard) with other numbers */
   const row=u=>`<div class="vrow" data-trend="${esc(dsKey(u.k))}" title="open this dish"><span>${esc(dkName(u.k,'dish'))}</span><span><b>${r1(u.t[0])}</b> <small>usual ${r1(u.m)}</small></span><b class="${u.dv<0?'dn':'up'}">${u.dv<0?'−':'+'}${rs(Math.abs(u.dv)).replace('−','')}</b></div>`;
   return `<div class="card wide"><h2>⚠️ Unusual dishes · ${esc(rpName(DAY))}${cut!=null?' so far':''} <span class="n">vs the last ${Y.length} ${new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long'})}s</span></h2>
     ${dn.length||up.length?`<div class="vcols"><div><h3 class="dn">Way down</h3>${dn.map(row).join('')||'<p class="note">none</p>'}</div><div><h3 class="up">Way up</h3>${up.map(row).join('')||'<p class="note">none</p>'}</div></div>`:`<p class="note">No dish is far from its usual today.</p>`}
-    <h3 style="margin-top:12px">Unsteady over the last ${L28.length} days <small class="z">hard to plan · check if the kitchen runs out</small></h3>
-    ${V8.length?`<div class="scroll"><table><tr><th>Dish</th><th class="r">A day</th><th class="r">Days with none</th><th class="r hm">Swing</th><th>28 days</th></tr>${V8.map(v=>`<tr data-trend="${esc(dsKey(v.k))}" title="open this dish"><td>${esc(dkName(v.k,'dish'))} ›</td><td class="r">${r1(v.m)} <small>${kfmt(v.v)}</small></td><td class="r"><b class="${v.zero>=5?'dn':''}">${v.zero}</b></td><td class="r hm">${Math.round(v.cv*100)}%</td><td>${spark(v.S,'#eb6834')}</td></tr>`).join('')}</table></div>`:'<p class="note">Every regular dish sells steadily.</p>'}
-    <p class="note">Way down / up = far outside the usual spread for this weekday, or half the usual or less. Tracked dishes are always checked. Unsteady = dishes worth ₹250+ a day whose plates swing a lot or with days of none: fix supply or drop it.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
+    <p class="note">Way down / up = far outside the usual spread for this weekday, or half the usual or less. Tracked dishes are always checked. Dishes that swing a lot from day to day: Steady or unpredictable, below.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
 
 /* ---- hours map: weekday x hour, the usual week (last 8 weeks), hot and weak hours, daily line with a 7-day average ---- */
 /* hourMap moved to the v451 block */
@@ -9088,15 +9185,7 @@ function waShare(d){ const t=daySummary(d); if(navigator.share){ navigator.share
 
 /* ---- Insights · Dish groups by day: one heat table (group x day), colour = vs that group's own average ---- */
 let DGH=lsJ('hayat-dgh',{n:14,m:'v'});
-function dgHeat(){ const L=okDays().filter(d=>d<=DAY).slice(-DGH.n), st=rgReady(L); if(L.length<3) return '';
-  const G={}; L.forEach(d=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>b.it.forEach(([n,q,a])=>{ const g=dgFam(String(n).toUpperCase()), o=G[g]=G[g]||{d:{},t:0}; const v=DGH.m==='v'?a:q; o.d[d]=(o.d[d]||0)+v; o.t+=v; })); });
-  const R=Object.entries(G).sort((a,b)=>b[1].t-a[1].t).slice(0,16), f=v=>DGH.m==='v'?(v>=1000?(v/1000).toFixed(v>=10000?0:1)+'K':Math.round(v)):Math.round(v);
-  const tb=`<div class="scroll"><table class="hmap dgh nostack"><tr><th>Group</th>${L.map(d=>`<th class="${wkd(d)===0||wkd(d)===6?'we':''}">${new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'narrow'})}<br>${+d.slice(8)}</th>`).join('')}<th class="r">Avg</th><th class="r">Trend</th></tr>${R.map(([g,o])=>{ const avg=o.t/L.length, h=Math.floor(L.length/2), a=L.slice(0,h).reduce((s,d)=>s+(o.d[d]||0),0)/h, b=L.slice(-h).reduce((s,d)=>s+(o.d[d]||0),0)/h;
-    return `<tr><td><b>${esc(g)}</b></td>${L.map(d=>{ const v=o.d[d]||0, r=avg>0?v/avg:0, c=r>=1?`rgba(27,175,122,${Math.min(.75,(r-1)*1.2).toFixed(2)})`:`rgba(192,57,43,${Math.min(.75,(1-r)*1.2).toFixed(2)})`; return `<td style="background:${c}" title="${esc(g)} ${dshort(d)} ${f(v)}">${v?f(v):'·'}</td>`; }).join('')}<td class="r">${f(avg)}</td><td class="r">${pcb(pct(b,a))}</td></tr>`; }).join('')}</table></div>`;
-  return `<div class="card wide"><h2>🍽 Categories, day by day <span class="n">${DGH.m==='v'?'₹':'plates'} · green above the group's own average, red below</span></h2>
-    <div class="chips">${[7,14,28].map(k=>`<button type="button" class="chip${DGH.n===k?' on':''}" data-dgh="${k}">${k} days</button>`).join('')}<button type="button" class="chip${DGH.m==='v'?' on':''}" data-dghm="v">₹</button><button type="button" class="chip${DGH.m==='q'?' on':''}" data-dghm="q">Plates</button></div>
-    ${tb}<p class="note">Read across a row: a red run = that group is slipping (supply, price or staff). Trend = second half of the days vs the first half.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
-
+/* v577: dgHeat (a second Categories heatmap, coloured vs the group's own average) removed - Insights › Categories keeps dgPage's grid */
 /* ---- wiring ---- */
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-wl],[data-wly],[data-dfan],[data-ptop],[data-spr],[data-spc],[data-gemq],[data-rsk],[data-svs],[data-cbcard],[data-cbsave],[data-cbday],[data-wa],[data-dgh],[data-dghm],[data-cmppin]'); if(!t) return; const D=t.dataset; e.preventDefault();
   if(D.wl!=null) wlToggle(D.wl);
@@ -9309,15 +9398,17 @@ document.addEventListener('input',e=>{ if(e.target&&e.target.id==='dbQ'){ DBQ=e.
 /* ---- 🎯 Steady or unpredictable: which dish groups can be prepped ahead, which must be made to order ---- */
 let PRF=lsJ('hayat-prf','');
 function prepCard(){ const L=okDays().filter(d=>d<DAY||(DAY!==bizToday()&&d<=DAY)).filter(d=>d<bizToday()).slice(-56); if(L.length<14) return ''; const st=rgReady(L); if(st.need) return `<div class="card wide"><h2>🎯 Steady or unpredictable</h2><p class="note">Loading ${st.need} days of bills…</p></div>`;
-  const P={}; L.forEach((d,i)=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>b.it.forEach(([n,q,a])=>{ const g=dk(n,'dish'), o=P[g]=P[g]||{g,q:{},v:0}; o.q[d]=(o.q[d]||0)+q; o.v+=a; })); });
-  const nx=addD(DAY===bizToday()?bizToday():DAY,1), nw=wkd(nx), L28=L.slice(-28), W8=L.filter(d=>wkd(d)===nw).slice(-8), qs=(A,p)=>{ const s=A.slice().sort((a,b)=>a-b); return s.length?s[Math.min(s.length-1,Math.max(0,Math.ceil(s.length*p)-1))]:0; };
-  const rows=Object.values(P).map(o=>{ const D=L28.map(d=>o.q[d]||0), m=D.reduce((a,b)=>a+b,0)/D.length, sd=Math.sqrt(D.reduce((a,b)=>a+(b-m)*(b-m),0)/D.length), cv=m?sd/m:9, z=D.filter(v=>v===0).length, W=W8.map(d=>o.q[d]||0), vd=o.v/L.length;
+  const L28=L.slice(-28), S28=new Set(L28);   /* v577: ₹/day over the same 28 days as the header (it used all 56) */
+  const P={}; L.forEach((d,i)=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>b.it.forEach(([n,q,a])=>{ const g=dk(n,'dish'), o=P[g]=P[g]||{g,q:{},v:0}; o.q[d]=(o.q[d]||0)+q; if(S28.has(d)) o.v+=a; })); });
+  const nx=addD(DAY===bizToday()?bizToday():DAY,1), nw=wkd(nx), W8=L.filter(d=>wkd(d)===nw).slice(-8), qs=(A,p)=>{ const s=A.slice().sort((a,b)=>a-b); return s.length?s[Math.min(s.length-1,Math.max(0,Math.ceil(s.length*p)-1))]:0; };
+  const rows=Object.values(P).map(o=>{ const D=L28.map(d=>o.q[d]||0), m=D.reduce((a,b)=>a+b,0)/D.length, sd=Math.sqrt(D.reduce((a,b)=>a+(b-m)*(b-m),0)/D.length), cv=m?sd/m:9, z=D.filter(v=>v===0).length, W=W8.map(d=>o.q[d]||0), vd=o.v/L28.length;
     const verdict=vd<300&&m<1.2?'drop':m>=3&&cv<=.4?'steady':cv<=.7&&z<=4?'care':'order';
     return {g:o.g,m,cv,z,lo:qs(D,.2),hi:qs(D,.8),vd,prep:Math.round(qs(W,.7)),wm:W.reduce((a,b)=>a+b,0)/(W.length||1),verdict,c:dbCat(o.g)}; }).filter(r=>r.vd>=60&&r.c!=='Soft drinks & water');
   const VN={steady:['🟢 Steady','prep ahead to the "prep" number'],care:['🟡 Prep with care','prep the usual, keep a quick backup'],order:['🔴 Make to order','sales jump around, do not stock ahead'],drop:['⚫ Think about dropping','sells very little']};
   const cnt=k=>rows.filter(r=>r.verdict===k).length, show=rows.filter(r=>!PRF||r.verdict===PRF).sort((a,b)=>b.vd-a.vd).slice(0,20);
   const chip=(k,t)=>`<button type="button" class="chip${PRF===k?' on':''}" data-prf="${k}">${t}</button>`, nn=new Date(nx+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'});
-  const tb=`<div class="scroll"><table class="dlt nostack prept"><tr><th>Dish group</th><th class="r">A day</th><th class="r">Swing</th><th class="r">Prep ${esc(nn)}</th></tr>${show.map(r=>`<tr><td><b>${VN[r.verdict][0].slice(0,2)} ${esc(tcase(r.g))}</b><br><small class="dlsub">${esc(r.c)} · ${kfmt(r.vd)}/day · sold on ${L28.length-r.z} of ${L28.length} days</small></td><td class="r">${r1(r.m)}<br><small class="dlsub">${Math.round(r.lo)}–${Math.round(r.hi)}</small></td><td class="r"><b class="${r.cv>.7?'dn':r.cv<=.4?'up':''}">${Math.round(r.cv*100)}%</b></td><td class="r"><b>${r.verdict==='order'||r.verdict==='drop'?'to order':r.prep}</b></td></tr>`).join('')}</table></div>`;
+  /* v577 (phones): what to act on - Prep - comes right after the name; Swing moves onto the dish's second line (it was cut off) */
+  const tb=`<div class="scroll"><table class="dlt nostack prept fitw"><tr><th>Dish group</th><th class="r">Prep ${esc(nn)}</th><th class="r">A day</th></tr>${show.map(r=>`<tr><td><b>${VN[r.verdict][0].slice(0,2)} ${esc(tcase(r.g))}</b><br><small class="dlsub">${esc(r.c)} · ${kfmt(r.vd)}/day · sold on ${L28.length-r.z} of ${L28.length} days · swing <b class="${r.cv>.7?'dn':r.cv<=.4?'up':''}">${Math.round(r.cv*100)}%</b></small></td><td class="r"><b>${r.verdict==='order'||r.verdict==='drop'?'to order':r.prep}</b></td><td class="r">${r1(r.m)}<br><small class="dlsub">${Math.round(r.lo)}–${Math.round(r.hi)}</small></td></tr>`).join('')}</table></div>`;
   return `<div class="card wide"><h2>🎯 Steady or unpredictable <span class="n">dish groups · plates a day · last ${L28.length} days</span></h2>
     <div class="chips">${chip('','All '+rows.length)}${chip('steady','🟢 Steady '+cnt('steady'))}${chip('care','🟡 Care '+cnt('care'))}${chip('order','🔴 To order '+cnt('order'))}${chip('drop','⚫ Drop? '+cnt('drop'))}</div>${tb}
     <p class="note">Swing = how much plates jump day to day (standard deviation ÷ average): under 40% is steady, over 70% means you cannot guess, so make it to order. Usual range = most days fall inside it. Prep = enough for 7 of 10 recent ${esc(nn)}s. ${Object.entries(VN).map(([k,v])=>`${v[0]}: ${v[1]}`).join(' · ')}.</p>${R3PIC('prep guide')}</div>`; }
@@ -9380,8 +9471,9 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
    Majid 16 Dec: "full Mandi has 650 grams in dining and around 900 grams in delivery and counter, chickens in mandi alfaham consumes around 1.1 kg,
    Beef Mandi full consumes around 300", "calculate consumption of king fish pieces daily", "beef consumption every day",
    "monthly weekly avg salaries and fixed and variable consumption curve". Weights live in settings/consume; Half = ½ and Qtr = ¼ of Full. */
+/* v577: kfPieceKg .1 → .25 (4 pieces = 1 kg a Full king fish mandi, the old food-cost weight; at 100 g king fish read as 81–91% margin - Majid: "crazy"). An estimate until Majid gives the real weight. */
 const CSD={riceDine:.65,riceOther:.9,birdKg:1.1,beefMandi:.3,beefDish:.35,kfMandi:4,kfPlate:1,kfMeals:1,
-  riceBiri:.18,riceMeals:.2,riceFried:.15,kfPieceKg:.1,fishPlate:.25,prawnPlate:.2,flourPorotta:.08,flourChapati:.04,oilFry:.05,oilOther:.015,paneerDish:.2,eggDish:1};
+  riceBiri:.18,riceMeals:.2,riceFried:.15,kfPieceKg:.25,fishPlate:.25,prawnPlate:.2,flourPorotta:.08,flourChapati:.04,oilFry:.05,oilOther:.015,paneerDish:.2,eggDish:1};
 /* [key, label, 1 = Majid's own figure (16 Dec), 0 = my estimate] */
 const CSL=[['riceDine','Mandi rice, kg per Full · dining',1],['riceOther','Mandi rice, kg per Full · delivery & counter',1],['birdKg','Chicken, kg per Full alfaham / mandi / 8 pc broast',1],
   ['beefMandi','Beef, kg per Full beef mandi',1],['beefDish','Beef, kg per Full beef fry / roast / curry',1],['kfMandi','King fish pieces per Full king fish mandi',1],['kfPlate','King fish pieces per King fish plate',1],['kfMeals','King fish pieces per King fish meals',1],
@@ -9394,9 +9486,9 @@ const CSP=[['chicken','Chicken (dressed)','kg',240,'Kerala meat list, 14 Dec 202
   ['flour','Maida / atta','kg',45,'estimate, no source found'],['oil','Oil','L',170,'estimate, no source found'],['egg','Egg','pc',8,'Kerala Kaumudi, 15 Nov 2026'],['paneer','Paneer','kg',400,'estimate, no source found']];
 let CSW=null;   /* settings/consume: weights + price{} */
 const csw=k=>{ const v=CSW&&CSW[k]; return (v!=null&&v!==''&&+v>=0)?+v:CSD[k]; };
-const csOldP={chicken:'chicken',beef:'beef',kingfish:'fish',rice:'rice',oil:'oil'};
+const csOldP={chicken:'chicken',beef:'beef',rice:'rice',oil:'oil'};   /* v577: king fish keeps its own price (₹800/kg, Majid 20 Dec) - the dish-cost sheet's one 'fish' ₹850 is not used for it */
 const csOld=k=>{ const o=csOldP[k], f=o&&FCO&&FCO.price&&+FCO.price[o]; return f>0?f:0; };   /* the Menu profit page's own saved price */
-function csp(k){ const v=CSW&&CSW.price&&+CSW.price[k]; if(v>0) return {v,src:'yours'}; const m=CSP.find(p=>p[0]===k); return {v:m[3],src:'market'}; }
+function csp(k){ const v=CSW&&CSW.price&&+CSW.price[k]; if(v>0) return {v,src:'yours'}; const o=csOld(k); if(o>0) return {v:o,src:'yours'}; const m=CSP.find(p=>p[0]===k); return {v:m[3],src:'market'}; }   /* v577: then the price typed in the dish-cost sheet (one price for every page) */
 const SEA_OTHER=/AILA|POMFRET|HAMMOOR|MANDAL|CHEMBALLY|VATTA|MATHI|AYALA|SARDINE|FISH/, PRAWN_RE=/PRAWN|CHEMMEEN|KUNTHAL|KOONTHAL|SQUID|CRAB/;
 function csUse(n,q,dine){ const u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(), z=sizeOf(u), s=z.s||1, o={ch:0,rice:0,beef:0,kf:0,fish:0,flour:0,oil:0,egg:0,paneer:0};
   const b=chickenOf(u); if(b>0) o.ch=b*csw('birdKg')*q;
@@ -9418,9 +9510,13 @@ function csUse(n,q,dine){ const u=String(n||'').toUpperCase().replace(/\s+/g,' '
 const CSM=[['ch','Chicken','kg','#d9822b','Chicken','chicken',1],['rice','Rice','kg','#8a6d3b',null,'rice',1],['beef','Beef','kg','#a23b3b','Beef & mutton','beef',1],['kf','King fish','pcs','#2f6fb0','Fish & seafood','kingfish',1],
   ['fish','Other fish & prawns','kg','#4a90a4','Fish & seafood','fish',0],['flour','Maida & atta','kg','#b39b6b',null,'flour',0],['oil','Oil','L','#c9a227',null,'oil',0],['egg','Eggs','pcs','#e0b84a',null,'egg',0],['paneer','Paneer','kg','#9b8',null,'paneer',0]];
 const csCost=(k,v)=>{ const m=CSM.find(x=>x[0]===k); if(k==='kf') return v*csw('kfPieceKg')*csp('kingfish').v; if(k==='fish') return v*csp('fish').v; return v*csp(m[5]).v; };
-function csDay(d){ const x=dlDay(d); if(!x) return null; const o={by:{}}; CSM.forEach(([k])=>{ o[k]=0; o.by[k]={}; });
-  x.B.forEach(b=>{ const dine=b.seg==='DL'||b.seg==='DD'; b.it.forEach(([n,q])=>{ const u=csUse(n,q,dine); CSM.forEach(([k])=>{ if(u[k]>0){ o[k]+=u[k]; const g=dbGroup(n); o.by[k][g]=(o.by[k][g]||0)+u[k]; } }); }); });
-  return o; }
+/* v577 ONE WEIGHT MODEL: the Raw material card counts each plate with plateCost()'s recipe - the same kg the Food cost card shows
+   (your own recipe for a dish, a Half never heavier than ½ its Full, else these weights). Cached per finished day and model. */
+const CSC={};
+function csDay(d){ const live=d===bizToday(); if(!live&&CSC[d]&&CSC[d].fco===FCO&&CSC[d].csw===CSW&&CSC[d].rcp===RCP) return CSC[d].o;
+  const x=dlDay(d); if(!x) return null; const o={by:{},v:0}; CSM.forEach(([k])=>{ o[k]=0; o.by[k]={}; });
+  x.B.forEach(b=>{ const dine=b.seg==='DL'||b.seg==='DD'?1:0; b.it.forEach(([n,q,a])=>{ const r=plateCost(n,dine).r||{}; o.v+=a||0; CSM.forEach(([k])=>{ const u=(r[k]||0)*q; if(u>0){ o[k]+=u; const g=dbGroup(n); o.by[k][g]=(o.by[k][g]||0)+u; } }); }); });
+  if(!live) CSC[d]={o,fco:FCO,csw:CSW,rcp:RCP}; return o; }
 let CSN=28; try{ CSN=+localStorage.getItem('hayat-csn')||28; }catch(e){}
 const csf=(v,u)=>u==='pcs'?String(Math.round(v)):(v>=10?Math.round(v):Math.round(v*10)/10)+'';
 function csBars(vals,days,col,unit){ const W=320,H=74,n=vals.length,mx=Math.max(1e-9,...vals),bw=W/n; let o='';
@@ -9454,12 +9550,12 @@ function consumeCard(o){ const L=o&&o.L?okDays().filter(d=>o.L.includes(d)):okDa
   const costDay=CSM.reduce((a,[k])=>a+csCost(k,tot[k]),0)/nd;
   const tiles=CSM.filter(m=>m[6]).map(([k,lab,unit])=>{ const v=last.u[k], u=same.length?same.reduce((a,x)=>a+x.u[k],0)/same.length:null, dif=u?Math.round(100*(v-u)/u):null;
     return `<div class="kpi"><small>${lab} · ${last.d.slice(8)}/${last.d.slice(5,7)}</small><b>${csf(v,unit)} ${unit}</b><em>${u!=null?`usual ${WDS[wd]} ${csf(u,unit)}${dif!=null?` · ${dif>=0?'▲':'▼'} ${Math.abs(dif)}%`:''}`:'&nbsp;'}</em></div>`; }).join('')
-    +`<div class="kpi"><small>Materials a day</small><b>${kfmt(costDay)}</b><em>${sales?Math.round(100*costDay*nd/sales):0}% of sales · ₹ at the prices below</em></div>`;
+    +(()=>{ const cl=CSM.reduce((a,[k])=>a+csCost(k,last.u[k]),0), sl=last.u.v||cnrev(last.d); return `<div class="kpi"><small>Materials · ${last.d.slice(8)}/${last.d.slice(5,7)}</small><b>${kfmt(cl)}</b><em>${sl?Math.round(100*cl/sl):0}% of that day's dish sales · ${nd}-day average ${kfmt(costDay)} a day (${sales?Math.round(100*costDay*nd/sales):0}%)</em></div>`; })();
   const charts=CSM.filter(m=>m[6]).map(([k,lab,unit,col])=>{ const vals=D.map(x=>x.u[k]), av=vals.reduce((a,b)=>a+b,0)/vals.length; return `<div class="csch"><div class="cschh"><b>${lab}</b><span>${csf(av,unit)} ${unit} a day · dashed = average</span></div>${csBars(vals,D.map(x=>x.d),col,unit)}</div>`; }).join('');
   const list=CSM.map(([k,lab,unit])=>{ const ad=tot[k]/nd, c=csCost(k,tot[k])/nd; const pc=sales?100*c*nd/sales:0; return `<tr><td><b>${lab}</b></td><td class="r">${csf(ad,unit)} ${unit}</td><td class="r">${kfmt(c)}</td><td class="r">${pc<1?pc.toFixed(1):Math.round(pc)}% · ${kfmt(c)}</td></tr>`; }).join('');
   const top=k=>{ const G={}; D.forEach(x=>Object.entries(x.u.by[k]).forEach(([g,v])=>G[g]=(G[g]||0)+v)); const T=Object.entries(G).sort((a,b)=>b[1]-a[1]).slice(0,5), s=tot[k]||1;
     return T.map(([g,v])=>({n:tcase(g),v,t:Math.round(100*v/s)+'%',c:'#999'})); };
-  const prices=CSP.map(([k,lab,u,m,src])=>{ const p=csp(k); return `<tr><td>${lab}</td><td class="r"><b>₹${p.v}</b>/${u}</td><td class="r">₹${m}</td><td class="m">${p.src==='market'?esc(src):'your price · market '+esc(src)}${csOld(k)&&csOld(k)!==p.v?` · Menu profit uses ₹${csOld(k)}`:''}</td></tr>`; }).join('');
+  const prices=CSP.map(([k,lab,u,m,src])=>{ const p=csp(k); return `<tr><td>${lab}</td><td class="r"><b>₹${p.v}</b>/${u}</td><td class="r">₹${m}</td><td class="m">${p.src==='market'?esc(src):'your price · market '+esc(src)}</td></tr>`; }).join('');
   return `<div class="card wide" data-ck2="consume"><h2>🥩 Raw material used per day <span class="n">dishes sold × weights</span></h2>
     <div class="chips">${o&&o.L?`<span class="z">${esc(o.span||'')} · ${nd} days with sales</span>`:[7,28,56].map(n=>`<button type="button" class="chip ${CSN===n?'on':''}" data-csn="${n}">${n} days</button>`).join('')}<button type="button" class="chip" data-csedit="1">✎ Weights & prices</button></div>
     <div class="kpis">${tiles}</div><div class="csgrid">${charts}</div>
