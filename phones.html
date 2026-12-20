@@ -37,7 +37,7 @@ main{padding:10px 12px 60px;max-width:1100px;margin:0 auto}
 .usarow{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:14px;border-top:1px solid var(--line)}
 .tag.bad{color:var(--bad);border-color:var(--bad)}.tag.ok{color:var(--ok);border-color:var(--ok)}.ok{color:var(--ok)}.bad{color:var(--bad)}.tag.wa{color:var(--wa);border-color:var(--wa)}.tag.warn{color:var(--warn);border-color:var(--warn)}.tag.ph{color:inherit;font-weight:600}
 .bars{display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:6px}.bars div{flex:1;display:flex;flex-direction:column-reverse;gap:1px}
-.bars i{display:block;background:var(--ok);border-radius:2px}.bars i.ms{background:var(--bad)}.hx{display:flex;gap:3px;font-size:10px;color:var(--mute)}.hx span{flex:1;text-align:center}
+.bars i{display:block;background:var(--ok);border-radius:2px}.bars i.ms{background:var(--bad)}.bars div.now{outline:1.5px solid var(--ok);outline-offset:1px;border-radius:3px}.bars div.fut{opacity:.3;border-bottom:1px dashed var(--mute)}.hx span.now{color:var(--ok);font-weight:700}.hx span.fut{opacity:.45}.hx{display:flex;gap:3px;font-size:10px;color:var(--mute)}.hx span{flex:1;text-align:center}
 .txt{white-space:pre-wrap;word-break:break-word}
 input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);max-width:100%}
 .code{font-size:40px;letter-spacing:6px;font-weight:700;text-align:center;margin:8px 0}
@@ -427,6 +427,9 @@ function pgToday(){
   const H=[]; for(let h=11;h<=24;h++) H.push({h:h%24,a:0,m:0});
   ins.forEach(c=>{ const hh=+new Date(c.at+5.5*3600e3).toISOString().slice(11,13); const b=H.find(x=>x.h===hh); if(b){ if(c.type==='in'||c.type==='elsewhere') b.a++; else b.m++; } });
   const mx=Math.max(1,...H.map(b=>b.a+b.m));
+  /* Majid, 20 Dec: on today, mark the current hour "now" and fade the hours still to come. Past days unchanged. */
+  const isT=ST.day===biz(Date.now()), ih=+new Date(Date.now()+5.5*3600e3).toISOString().slice(11,13), pn=!isT?99:ih<5?ih+13:ih<11?-1:ih-11;
+  const bc=i=>i===pn?' class="now"':i>pn?' class="fut"':'';
   let h=`<div class="card"><h2>Calls coming in · ${ST.day===biz(Date.now())?'today':esc(ST.day)}</h2><div class="kp">
     <div class="k"><b>${ins.length}</b><span>calls came in</span></div>
     <div class="k ok"><b>${ans}</b><span>answered</span></div>
@@ -434,8 +437,8 @@ function pgToday(){
     <div class="k ${never.length?'bad':'ok'}"><b>${never.length}</b><span>never called back</span></div>
     <div class="k"><b>${backs.length?'~'+Math.round(medg/60000)+' min':'—'}</b><span>typical call-back time${late.length?` · <span class="bad">${late.length} slow</span>`:''}</span></div>
     <div class="k"><b>${wa.length}</b><span>WhatsApp alerts${waCall.length?` · <span class="bad">${waCall.length} missed WA calls</span>`:''}</span></div></div>
-    <div class="bars">${H.map(b=>`<div title="${b.h}:00 · ${b.a} answered · ${b.m} not picked"><i style="height:${b.a/mx*84}px"></i><i class="ms" style="height:${b.m/mx*84}px"></i></div>`).join('')}</div>
-    <div class="hx">${H.map(b=>`<span>${b.h%12||12}</span>`).join('')}</div><div class="sub">green = answered, red = not picked, by hour</div></div>`;
+    <div class="bars">${H.map((b,i)=>`<div${bc(i)} title="${b.h}:00${i===pn?' (now)':i>pn?' (not yet)':''} · ${b.a} answered · ${b.m} not picked"><i style="height:${b.a/mx*84}px"></i><i class="ms" style="height:${b.m/mx*84}px"></i></div>`).join('')}</div>
+    <div class="hx">${H.map((b,i)=>`<span${bc(i)}>${i===pn?'now':b.h%12||12}</span>`).join('')}</div><div class="sub">green = answered, red = not picked, by hour${isT&&pn>=0&&pn<H.length?' · faded hours have not come yet':''}</div></div>`;
   h+=`<div class="card"><h2>🔴 Not picked and never called back (${never.length})</h2><p class="sub">A missed or cut call where no shop phone later spoke to that number. Call these people.</p>
     ${never.length?never.sort((a,b)=>b.c.at-a.c.at).map(o=>rowCall(o.c,` · rang ${o.tries}× unanswered · ${ago(o.c.at)}`)).join(''):'<div class="empty">None 👍</div>'}</div>`;
   if(late.length) h+=`<div class="card"><h2>🟠 Called back late (over 15 min) (${late.length})</h2>${late.map(o=>rowCall(o.c,` · called back ${tm(o.back.at)} (${Math.round((o.back.at-o.c.at)/60000)} min later, ${esc(devName(o.back.dev))})`)).join('')}</div>`;

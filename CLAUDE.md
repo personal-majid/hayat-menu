@@ -2522,3 +2522,6 @@ Majid, 17 Dec (the APK three of the six).
 ## v606 — active tables & new-orders icons back in the top bar (phone)
 - Majid, 20 Dec: "the top active icons for active tables and active bills are missing; need single icons reachable easily". The v577 shell hid 🧾/🍽 on phones.
 - Mobile top-bar rule no longer hides .tblbtn (still hides bell, Apps, version). #ordBtn 🧾 and #tblBtn 🍽 (30px) sit on the right of the slim top line, each appears ONLY when active: tblBadge sets #tblBtn.hidden=!busyTables (count in #tblN), ordBadge sets #ordBtn.hidden=!newOrders-last-60-min (#ordN). One tap opens the Tables / New-orders overlay (existing click handler, both widths). They stay in More › Pages too.
+
+## v607 (20 Dec, Majid): Phones page hourly chart marks now
+- phones.html Calls coming in: on today the current hour's bar has a green outline and the label 'now'; later hours are faded with a dashed base. Past days unchanged.
