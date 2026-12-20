@@ -1154,7 +1154,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v629';
+const BOARD='v630';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -7509,7 +7509,7 @@ function sddCard(end){ const P=spPer(); end=P.to; const from=P.from;
     <div class="hdk"><div><small>Spent (${U.n} day${U.n===1?'':'s'})</small><b>${rs(U.t)}</b><em>${U.n?rs(U.v)+' a day':''}</em></div><div><small>Sales same days</small><b>${rs(U.s)}</b><em>${U.s?Math.round(100*U.t/U.s)+'% spent':''}</em></div><div><small>Days not in VMENU</small><b class="${bad.length?'dn':''}">${bad.length}</b><em>${bad.length?bad.slice().reverse().map(r=>new Date(r.d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})).join(', '):'none in these days'}</em></div></div>
     <div class="sddk"><span><i class="s"></i>spent</span><span><i class="v"></i>sales</span><span>tap a date for its lines</span></div>
     <div class="sddl">${rows}</div>
-    <p class="note">Spent = the biggest of: VMENU, the cashier's Day close page, the paper day-close book. Profit uses the same figure. Sales = customer bills (staff food out). The period is the chip at the top of the page.</p></div>`; }
+    <p class="note">Spent = the biggest of: VMENU, the cashier's Day close page, the paper day-close book. Profit uses the same figure. Sales = customer bills (staff food out). The period is the Period box in the first card.</p></div>`; }
 function sddBody(r){ const doc=r.today?DOC:SDD.docs[r.d];
   if(doc===undefined){ SDD.docs[r.d]=null; loadDay(r.d).then(x=>{ SDD.docs[r.d]=x||{}; render(); }); return '<div class="note">Loading the day…</div>'; }
   if(doc===null) return '<div class="note">Loading the day…</div>';
