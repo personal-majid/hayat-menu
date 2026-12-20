@@ -201,6 +201,7 @@ button:active{transform:scale(.96)}
 .fr{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}.fr:first-child{border-top:0}.fr small{display:block;color:var(--mut);font-size:12.5px}
 .fb{display:flex;gap:6px}.fb .pill{width:48px;padding:0;font-size:20px}
 .wq{font-weight:800;font-size:15px;margin:14px 0 8px}
+.wph{display:flex;gap:8px;flex-wrap:wrap} .wpi{position:relative} .wpi img{width:72px;height:72px;object-fit:cover;border-radius:10px} .wpi .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#111;color:#fff;font-size:12px} .wpadd{width:72px;height:72px;border:2px dashed var(--line,#cbd5e1);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer} .wnote{font-size:12px;opacity:.7;margin-top:4px}
 .wlist{display:flex;flex-direction:column;gap:6px} .wrow{display:grid;grid-template-columns:32px 1fr 92px 84px;align-items:center;gap:8px;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:6px 8px} .wrow.on{border-color:#00a884;background:#e7f8f2} .wrow .wi{font-size:22px;text-align:center} .wrow .wn{font-weight:600;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:14px} .wwhy{border:0;background:transparent;color:#00a884;font-size:12px;padding:0;font-weight:600} .wqin{width:100%;height:40px;font-size:18px;font-weight:700;text-align:right;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:0 8px} .wun{height:40px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:#f1f5f9;font-size:13px;font-weight:600} .wtot{text-align:center;font-weight:700;margin-bottom:6px;min-height:18px}
 .wsub{font-size:12px;color:var(--mut,#667);margin:8px 2px 4px;font-weight:600}
 .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wgrid.st{grid-template-columns:repeat(3,1fr)}
@@ -501,7 +502,7 @@ const TX={
  auto:['auto','अपने आप','തനിയെ'],
  w_what:['What was thrown?','क्या फेंका?','എന്താണ് കളഞ്ഞത്?'], w_other:['Other item','दूसरा आइटम','മറ്റ് ഐറ്റം'], w_pick:['Pick the item','आइटम चुनें','ഐറ്റം തിരഞ്ഞെടുക്കുക'],
  w_howmuch:['How much?','कितना?','എത്ര?'], w_why:['Why?','क्यों?','എന്തുകൊണ്ട്?'], w_addline:['Add, then the next food','जोड़ें, फिर अगला','ചേർക്കുക, അടുത്തത്'], w_list:['In this entry','इस एंट्री में','ഈ എൻട്രിയിൽ'],
- w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_typeamt:['type the amount thrown','फेंकी मात्रा लिखें','കളഞ്ഞ അളവ് എഴുതുക'], w_morefoods:['More foods','और खाना','കൂടുതൽ ഭക്ഷണം'], w_fromnote:['for foods with no station','जिनका स्टेशन नहीं','സ്റ്റേഷൻ ഇല്ലാത്തവയ്ക്ക്'], w_editday:['today\'s entry, edit or add','आज की एंट्री, बदलें या जोड़ें','ഇന്നത്തെ എൻട്രി, മാറ്റുക/ചേർക്കുക'], w_daily:['Made once a day','दिन में एक बार बनता है','ദിവസം ഒരിക്കൽ ഉണ്ടാക്കുന്നത്'], w_others:['Others','बाकी','മറ്റുള്ളവ'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
+ w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_photos:['Photos for Telegram','टेलीग्राम के लिए फोटो','ടെലിഗ്രാമിനുള്ള ഫോട്ടോ'], w_photonote:['Sent to the Telegram chat when you save. Not kept in the app.','सेव करने पर टेलीग्राम में जाती हैं, ऐप में नहीं रखी जातीं।','സേവ് ചെയ്യുമ്പോൾ ടെലിഗ്രാമിലേക്ക് പോകും, ആപ്പിൽ സൂക്ഷിക്കില്ല.'], w_photook:['{n} photo(s) sent to Telegram','{n} फोटो टेलीग्राम पर गईं','{n} ഫോട്ടോ ടെലിഗ്രാമിലേക്ക് പോയി'], w_photofail:['{n} photo(s) not sent, try again','{n} फोटो नहीं गईं, फिर कोशिश करें','{n} ഫോട്ടോ പോയില്ല, വീണ്ടും ശ്രമിക്കുക'], w_photodemo:['Demo: photos are not sent','डेमो: फोटो नहीं भेजी जातीं','ഡെമോ: ഫോട്ടോ അയക്കില്ല'], w_typeamt:['type the amount thrown','फेंकी मात्रा लिखें','കളഞ്ഞ അളവ് എഴുതുക'], w_morefoods:['More foods','और खाना','കൂടുതൽ ഭക്ഷണം'], w_fromnote:['for foods with no station','जिनका स्टेशन नहीं','സ്റ്റേഷൻ ഇല്ലാത്തവയ്ക്ക്'], w_editday:['today\'s entry, edit or add','आज की एंट्री, बदलें या जोड़ें','ഇന്നത്തെ എൻട്രി, മാറ്റുക/ചേർക്കുക'], w_daily:['Made once a day','दिन में एक बार बनता है','ദിവസം ഒരിക്കൽ ഉണ്ടാക്കുന്നത്'], w_others:['Others','बाकी','മറ്റുള്ളവ'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
  d_today:['Today','आज','ഇന്ന്'], d_yest:['Yesterday','कल (बीता)','ഇന്നലെ'], d_tmrw:['Tomorrow','कल (आने वाला)','നാളെ'], d_savingS:['saving','सेव हो रहा','സേവ് ആകുന്നു'], d_savedS:['saved','सेव','സേവ് ആയി'],
  who_q:['Who is using this phone?','यह फोन कौन चला रहा है?','ഈ ഫോൺ ആരാണ് ഉപയോഗിക്കുന്നത്?'], who_sub:['once per phone · your name goes on what you save','एक बार · आपका नाम आपकी एंट्री पर जाएगा','ഒരിക്കൽ മാത്രം · നിങ്ങളുടെ പേര് എൻട്രിയിൽ വരും'],
  who_other:['Or type your name','या अपना नाम लिखें','അല്ലെങ്കിൽ പേര് എഴുതുക'], who_save:['Save my name','मेरा नाम सेव करें','എന്റെ പേര് സേവ് ചെയ്യുക'], who_type:['Type your name','अपना नाम लिखें','പേര് എഴുതുക'],
@@ -618,6 +619,9 @@ function openWaste(m,editId){ let ED=editId?msgs().find(x=>x.id===editId):null; 
 function closeWaste(){ const a=$('bsheet'),c=$('bscrim'); if(a) a.remove(); if(c) c.remove(); WS=null; if(!anyOv()) ovPop(); }
 function wFood(k){ return WFOOD.find(f=>f[0]===k)||[k,[item(k).n],'🗑',[item(k).u],'']; }
 function wUnits(k){ const f=wFood(k), u=item(k).u; return f[3].includes(u)||!u?f[3]:f[3].concat(u); }
+/* v625 (Majid): the list in the order foods were thrown the last 14 days (how many days, then how much), the rest as set */
+function wRank(){ const since=dayAdd(bizDay(),-14), R={}; msgs().filter(x=>x.kind==='waste'&&x.day>=since&&x.day<bizDay()).forEach(x=>{ const seen=new Set(); (x.lines||[]).forEach(l=>{ const o=R[l.k]=R[l.k]||{d:new Set(),q:0}; o.d.add(x.day); o.q+=+l.q||0; }); }); return R; }
+function wOrder(ks){ const R=wRank(), i0=k=>ks.indexOf(k); return ks.slice().sort((a,b)=>((R[b]?R[b].d.size:0)-(R[a]?R[a].d.size:0))||((R[b]?R[b].q:0)-(R[a]?R[a].q:0))||(i0(a)-i0(b))); }
 function wRows(){ const W=WS; return Object.entries(W.rows).filter(([k,r])=>+r.q>0); }
 function wTotal(){ const T={}; wRows().forEach(([k,r])=>{ const u=r.u||wUnits(k)[0]; T[u]=(T[u]||0)+(+r.q); }); W_=Object.entries(T); return W_.length?W_.map(([u,q])=>fmtQ(Math.round(q*100)/100,u)).join(' + '):''; }
 let W_=null;
@@ -626,7 +630,7 @@ function wRow(k){ const W=WS, f=wFood(k), r=W.rows[k]||{}, us=wUnits(k), u=r.u||
     <input class="wqin" type="number" inputmode="decimal" step="any" min="0" placeholder="0" value="${esc(r.q||'')}" data-wq="${esc(k)}">
     <button class="wun" data-wun="${esc(k)}"${us.length>1?'':' disabled'}>${esc(L3(UNAME[u]||[u]))}${us.length>1?' ▾':''}</button></div>`; }
 function drawWaste(){ const el=$('bsheet'); if(!el||!WS) return; const W=WS, keep=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.wq:null;
-  const daily=WFOOD.filter(f=>f[5]).map(f=>f[0]), rest=WFOOD.filter(f=>!f[5]).map(f=>f[0]).concat(Object.keys(W.rows).filter(k=>!WFOOD.some(f=>f[0]===k)));
+  const daily=wOrder(WFOOD.filter(f=>f[5]).map(f=>f[0])), rest=WFOOD.filter(f=>!f[5]).map(f=>f[0]).concat(Object.keys(W.rows).filter(k=>!WFOOD.some(f=>f[0]===k)));
   const needSt=W.m==='waster'||W.m==='store';
   let h=`<div class="grab"></div><div class="sh"><div class="ki">🗑</div><h2>${W.ed?'✏️ ':''}${esc(lbl('waste'))}<small>${esc(dayTalk(bizDay()))}${W.ed?' · '+esc(t('w_editday')):''}</small></h2><button class="ib" id="wx" aria-label="Close">✕</button></div><div class="body" style="overflow:auto;padding:0 16px 8px">`;
   h+=`<div class="wsub">${esc(t('w_daily'))} · ${esc(t('w_typeamt'))}</div><div class="wlist">${daily.map(wRow).join('')}</div>`;
@@ -635,6 +639,7 @@ function drawWaste(){ const el=$('bsheet'); if(!el||!WS) return; const W=WS, kee
     const ks=Array.from(new Set(listOf(W.m==='waster'||W.m==='store'?(W.st||'chinese'):W.m,'waste').concat(wasterItems()))).filter(k=>!WFOOD.some(f=>f[0]===k)&&!W.rows[k]);
     h+=`<select id="wsel" class="wsel"><option value="">${esc(t('w_pick'))}</option>${ks.map(k=>`<option value="${esc(k)}">${esc(iname(k))}</option>`).join('')}</select>`; }
   if(needSt) h+=`<div class="wsub" style="margin-top:12px">${esc(t('w_from'))} <small>(${esc(t('w_fromnote'))})</small></div><div class="wgrid st">${masters().map(x=>`<button class="wb${W.st===x.id?' on':''}" data-wst="${esc(x.id)}"><i>${x.emo}</i>${esc(x.role.split('/')[0].trim())}</button>`).join('')}</div>`;
+  h+=`<div class="wsub" style="margin-top:12px">📷 ${esc(t('w_photos'))}</div><div class="wph">${(W.pics||[]).map((p,i)=>`<span class="wpi"><img src="${p.d}" alt=""><button class="x" data-wpdel="${i}" aria-label="Remove">✕</button></span>`).join('')}<label class="wpadd">＋<input type="file" accept="image/*" capture="environment" multiple id="wpin" hidden></label></div><div class="wnote">${esc(t('w_photonote'))}</div>`;
   const n=wRows().length, tot=wTotal();
   h+=`</div><div class="foot" style="padding:10px 16px 16px"><div class="wtot" id="wtot">${n?esc(n+' · '+tot):''}</div><button class="btn wide pri" id="wsave" style="height:52px;font-size:17px"${n?'':' disabled'}>${esc(t(W.ed?'update':'save'))} ✓${n?' · '+n:''}</button></div>`;
   el.innerHTML=h;
@@ -647,7 +652,14 @@ function drawWaste(){ const el=$('bsheet'); if(!el||!WS) return; const W=WS, kee
   el.querySelectorAll('[data-wwhy]').forEach(b=>b.onclick=()=>{ const k=b.dataset.wwhy, r=W.rows[k], i=WHY.findIndex(x=>x[0]===(r.why||'left')); r.why=WHY[(i+1)%WHY.length][0]; drawWaste(); });
   const sel=$('wsel'); if(sel) sel.onchange=()=>{ const k=sel.value; if(!k) return; W.rows[k]=W.rows[k]||{q:'',why:'left'}; drawWaste(); const j=el.querySelector(`[data-wq="${CSS.escape(k)}"]`); if(j) j.focus(); };
   if(keep){ const j=el.querySelector(`[data-wq="${CSS.escape(keep)}"]`); if(j) j.focus(); }
+  const pin=$('wpin'); if(pin) pin.onchange=async()=>{ const fs=[...pin.files].slice(0,6); for(const f of fs){ try{ (W.pics=W.pics||[]).push(await shrink(f,1280)); }catch(e){} } drawWaste(); };
+  el.querySelectorAll('[data-wpdel]').forEach(b=>b.onclick=()=>{ W.pics.splice(+b.dataset.wpdel,1); drawWaste(); });
   $('wsave').onclick=saveWaste; }
+/* v625: wastage photos go straight to the Telegram chat through the worker; nothing is saved in the database */
+const KPHOTO='https://hayat-traffic.majidkhn.workers.dev/kphoto';
+async function wSendPics(pics,cap){ if(!pics||!pics.length) return; if(DEMO){ toast(t('w_photodemo')); return; } let ok=0;
+  for(let i=0;i<pics.length;i++){ try{ const fd=new FormData(); fd.append('photo',pics[i].file); fd.append('caption',(pics.length>1?'('+(i+1)+'/'+pics.length+') ':'')+cap); const r=await fetch(KPHOTO,{method:'POST',body:fd}); if(r.ok) ok++; }catch(e){} }
+  toast(ok===pics.length?t('w_photook',{n:ok}):t('w_photofail',{n:pics.length-ok})); }
 /* the typed line goes into the list; false (and a message) when something is missing or the amount looks wrong */
 function addWLine(){ const W=WS, q=+W.q; if(!W.food) return true; if(!(q>0)){ toast(t('needqty')); return false; } if(!W.why) W.why='left';   /* v589 (Majid): no reason picked = Left over */
   const st=W.m==='waster'||W.m==='store'?(wFood(W.food)[4]||W.st):W.m; if(!st){ toast(t('w_needst')); return false; }
@@ -662,7 +674,8 @@ function saveWaste(){ const W=WS; if(!W||W.sending) return; if(W.food&&W.q&&!add
   const x={id:old?old.id:newId(W.m,'waste'),m:W.m,kind:'waste',lines:W.lines.map(l=>({k:l.k,n:l.n||item(l.k).n,q:+l.q,u:l.u,why:l.why||'',st:l.st||''})),text:''};
   if((W.m==='waster'||W.m==='store')&&sts.length===1) x.to=sts[0];
   if(old){ x.edited=true; x.firstAt=old.firstAt||old.at; x.day=old.day; if(old.mergedFrom&&old.mergedFrom.length) x.replaces=old.mergedFrom.slice(); x.photos=(old.photos||[]).slice(); }
-  closeWaste(); send(x,[]); }
+  const pics=W.pics||[], w=whoAmI(), cap='🗑 Wastage · '+dayTalk(bizDay())+(w?' · '+w.n:'')+(x.to?' · '+M(x.to).role.split('/')[0].trim():'')+'\n'+x.lines.map(l=>'• '+iname(l.k,l.n)+' '+fmtQ(l.q,l.u)+(l.why&&l.why!=='left'?' ('+whyName(l.why)+')':'')).join('\n');
+  closeWaste(); send(x,[]); wSendPics(pics,cap); }
 
 /* owner: what was thrown on one day, by food and by station, against the last 4 same weekdays */
 function wasteDay(day){ const by={}, st={}; let n=0, rs=0, rsKnown=0;

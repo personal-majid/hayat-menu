@@ -2560,3 +2560,7 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v624 (20 Dec, Majid: wastage 'list them all, fast, edit or add more for the day')
 - kitchen.html wastage sheet: one list of WFOOD 'made once a day' rows, each with its own amount box + unit toggle (▾ cycles) + reason (default Left over, tap to cycle); '＋ More foods' shows the rest + Other item select. Live total in the footer, Save once. wasteToday(m): opening Wastage again the same day opens that page's entry to edit (one entry per page per day). Station = food's own (WFOOD[4]); foods without one take the 'From' pick (waster/store pages, remembered P wst). addWLine kept (tests).
+
+## v625 (20 Dec, Majid: wastage list ordered by past wastage; photos per day to Telegram, not saved)
+- kitchen.html wOrder(): daily foods sorted by days thrown in the last 14 days, then quantity. Wastage sheet: '📷 Photos for Telegram' (up to 6, shrink 1280 px, kept in memory only); on Save, wSendPics POSTs each to the worker /kphoto with a caption (day, person, station, lines). Demo: not sent.
+- cloudflare/traffic/worker.js: POST /kphoto (site origin only, 1 photo ≤ 2 MB, 40 per 10 min per isolate) -> tgPhoto to settings/telegram.chat. Nothing stored. NEEDS a worker deploy (DEPLOY-TELEGRAM.bat) before photos send.

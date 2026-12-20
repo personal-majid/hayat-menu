@@ -39,6 +39,7 @@ export default {
   async fetch(req, env){ const J = o => new Response(JSON.stringify(o, null, 1), { headers: { 'content-type': 'application/json' } });
     if(new URL(req.url).pathname === '/ai') return ai(req, env);   /* v323: Ask Gemini from the owner app */
     if(new URL(req.url).pathname === '/tg') return tgPull(req, env);   /* v429: "Check now" from the owner app */
+    if(new URL(req.url).pathname === '/kphoto') return kPhoto(req, env);   /* v625: kitchen wastage photos -> Telegram, never stored */
     if(new URL(req.url).pathname === '/mentions') return mentionsPull(req, env);   /* v518: articles that name Hayat */
     try{ const site = await siteKeys(env), h = await firestore(Object.assign({}, env, { FIREBASE_API_KEY: env.FIREBASE_API_KEY || site.fb })).get('settings/trf_health');
       if(h && h.at && Date.now() - new Date(h.at).getTime() < 10 * 60000) return J(Object.assign({ note: 'last run (runs by itself every 15 minutes)' }, h)); }catch(e){}
@@ -86,6 +87,25 @@ export async function run(env, now){
 export const TG_CRON = '* * * * *';   /* v497: every minute, so cashier spends + payments alert instantly; bills stay hourly (minute 2) */
 /* v429: the owner app's "Check now". Public URL, so at most one run every 20 s per Worker copy; a run only ever sends what really changed. */
 let TG_LAST = 0;
+/* v625 (Majid, 20 Dec: wastage "options to add images per day and send that to telegram, not to save on db"): the kitchen page
+   POSTs one shrunk JPEG (≤ 2 MB) + a caption; it goes straight to the Telegram chat with sendPhoto and is not kept anywhere.
+   Only from the site's own pages; at most 40 photos per 10 minutes per worker copy. */
+let KP = { t: 0, n: 0 };
+async function kPhoto(req, env){
+  const origin = req.headers.get('origin') || '', ok = AI_ORIGINS.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin);
+  const H = { 'content-type': 'application/json', 'access-control-allow-origin': ok ? origin : AI_ORIGINS[0], 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'vary': 'origin' };
+  const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: H });
+  if(req.method === 'OPTIONS') return new Response(null, { headers: H });
+  if(req.method !== 'POST' || !ok) return J({ error: 'not allowed' }, 403);
+  if(!env.TG_TOKEN) return J({ error: 'no TG_TOKEN secret' }, 503);
+  if(Date.now() - KP.t > 600000) KP = { t: Date.now(), n: 0 }; if(++KP.n > 40) return J({ error: 'too many photos, try in a few minutes' }, 429);
+  let fd; try{ fd = await req.formData(); }catch(e){ return J({ error: 'bad form' }, 400); }
+  const f = fd.get('photo'); if(!f || typeof f === 'string' || !f.size || f.size > 2e6 || !/^image\//.test(f.type || 'image/jpeg')) return J({ error: 'one photo up to 2 MB' }, 400);
+  const cap = String(fd.get('caption') || '').replace(/[<>]/g, '').slice(0, 900);
+  try{ const site = await siteKeys(Object.assign({ TOMTOM_KEY: 'x' }, env)), fs = firestore(Object.assign({}, env, { FIREBASE_API_KEY: env.FIREBASE_API_KEY || site.fb }));
+    const cfg = (await fs.get('settings/telegram')) || {}; if(!cfg.chat) return J({ error: 'Telegram chat not connected' }, 503);
+    const r = await tgPhoto(env.TG_TOKEN, cfg.chat, await f.arrayBuffer(), cap); return J({ r }, r === 'ok' ? 200 : 502); }
+  catch(e){ return J({ error: String(e.message || e).slice(0, 120) }, 500); } }
 async function tgPull(req, env){
   const origin = req.headers.get('origin') || '', ok = AI_ORIGINS.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin);
   const H = { 'content-type': 'application/json', 'access-control-allow-origin': ok ? origin : AI_ORIGINS[0], 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'vary': 'origin' };
