@@ -25,12 +25,12 @@
   const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
   const snapDoc=(p)=>({id:p.split('/').pop(),exists:()=>S[p]!=null,data:()=>clone(S[p])||undefined,get:k=>S[p]?S[p][k]:undefined});
   const snapCol=c=>{ const docs=Object.keys(S).filter(k=>k.startsWith(c+'/')&&k.split('/').length===c.split('/').length+1).map(k=>({id:k.split('/').pop(),exists:()=>true,data:()=>clone(S[k])})); return {docs,size:docs.length,empty:!docs.length,forEach:f=>docs.forEach(f)}; };
-  const L=[], fire=()=>L.forEach(f=>{ try{ f(); }catch(e){} });
+  const L=[], fire=p=>L.forEach(f=>{ if(p&&f.p&&!(f.p===p||p.startsWith(f.p+'/'))) return; try{ f(); }catch(e){} });   /* only listeners of the written path */
   const fs={ doc:(db,...a)=>{ const p=a.join('/'); return {path:p,id:p.split('/').pop()}; }, collection:(db,...a)=>({col:a.join('/')}), query:c=>c, where:()=>null, orderBy:()=>null, limit:()=>null, documentId:()=>'__name__', deleteField:()=>({__del:1}),
     getDoc:r=>Promise.resolve(snapDoc(r.path)), getDocs:c=>Promise.resolve(snapCol(c.col)),
-    onSnapshot:(r,cb)=>{ const run=()=>cb(r.col?snapCol(r.col):snapDoc(r.path)); L.push(run); setTimeout(run,30); return ()=>{}; },
-    setDoc:(r,o,opt)=>{ S[r.path]=opt&&opt.merge?Object.assign(S[r.path]||{},clone(o)):clone(o); setTimeout(fire,10); return Promise.resolve(); },
-    updateDoc:(r,o)=>{ S[r.path]=Object.assign(S[r.path]||{},clone(o)); setTimeout(fire,10); return Promise.resolve(); }, deleteDoc:r=>{ delete S[r.path]; return Promise.resolve(); }, addDoc:()=>Promise.resolve({id:'x'+Date.now()}),
+    onSnapshot:(r,cb)=>{ const run=()=>cb(r.col?snapCol(r.col):snapDoc(r.path)); run.p=r.col||r.path; L.push(run); setTimeout(run,30); return ()=>{}; },
+    setDoc:(r,o,opt)=>{ const was=JSON.stringify(S[r.path]); S[r.path]=opt&&opt.merge?Object.assign(S[r.path]||{},clone(o)):clone(o); if(JSON.stringify(S[r.path])!==was) setTimeout(()=>fire(r.path),10); return Promise.resolve(); },
+    updateDoc:(r,o)=>{ const was=JSON.stringify(S[r.path]); S[r.path]=Object.assign(S[r.path]||{},clone(o)); if(JSON.stringify(S[r.path])!==was) setTimeout(()=>fire(r.path),10); return Promise.resolve(); }, deleteDoc:r=>{ delete S[r.path]; return Promise.resolve(); }, addDoc:()=>Promise.resolve({id:'x'+Date.now()}),
     runTransaction:(db,f)=>Promise.resolve(f({get:r=>fs.getDoc(r),set:()=>{},update:()=>{},delete:()=>{}})).catch(()=>null),
     writeBatch:()=>({set(){},update(){},delete(){},commit:()=>Promise.resolve()}), serverTimestamp:()=>new Date().toISOString(), arrayUnion:(...v)=>v, arrayRemove:(...v)=>v, increment:n=>n };
   const ctx={fs,db:{},user:{uid:'sample'},role:'office',crewId:'sample',name:'Sample'};

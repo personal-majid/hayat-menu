@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@600;700&display=swap">
 <script src="config.js"></script>
 <script src="nav.js" onerror="0"></script>
+<script src="hayat-ui.js" onerror="0"></script>
 <script src="owner-ux.js" onerror="0"></script>
 <script src="hayat-auth.js"></script>
 <script>if(/[?&]sample\b/.test(location.search)) document.write('<script src="owner-sample.js"><\/script>');</script>
@@ -836,7 +837,7 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .vndi.vk-none{background:rgba(192,57,43,.07)}.vndi.vk-wait b,.vndi.vk-ahead b{color:#b06a00}.vndi.vk-none b{color:var(--bad)}.vndi.vk-pre{color:var(--muted)}
 .vndp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between;font-size:12.5px;padding:8px 0 0}.vndp small{color:var(--muted)}.vndp label{white-space:nowrap}.vndp select{max-width:190px;font-size:13px;min-height:34px}
 .vndstrip{padding-top:8px;padding-bottom:8px}.vndstrip button{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;font-size:14px;padding:2px 0;cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.vndstrip .n{margin-left:auto}
-.sptop{margin:0 0 10px}.sptop .chips{margin:0 0 6px}.splain{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);font-size:14px;line-height:1.45}.splain b.dn{color:var(--bad,#c33)}.splain b.up{color:var(--good,#2a7)}.splain small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.sptop{margin:0 0 10px}.sptop .chips{margin:0 0 6px}.sppick{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:12.5px;color:var(--muted)}.sppick select{font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line2);background:var(--card);color:var(--text)}.splain{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);font-size:14px;line-height:1.45}.splain b.dn{color:var(--bad,#c33)}.splain b.up{color:var(--good,#2a7)}.splain small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .kpis.fvk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));overflow:visible}@media (max-width:640px){.kpis.fvk{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis.fvk .kpi{min-width:0}}
 .gpb{min-height:40px;min-width:52px}.gpg.small summary{color:var(--muted)}.spaid{font-size:13px;margin:4px 0 8px}.spaid b{white-space:nowrap}.sppb{font-size:11px;white-space:nowrap}.bvu table{width:100%;table-layout:fixed;min-width:0}.bvu td,.bvu th{white-space:normal!important;overflow-wrap:anywhere;padding:6px 4px;vertical-align:top}.bvu th:first-child{width:30%}.bvu small{display:block;line-height:1.25}.bvu .gapw,.bvu .gapw b,.bvu .gapw small{color:#b06a00}:root[data-theme="dark"] .bvu .gapw,:root[data-theme="dark"] .bvu .gapw b,:root[data-theme="dark"] .bvu .gapw small{color:#f0a640}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bvu .gapw,:root:not([data-theme="light"]) .bvu .gapw b,:root:not([data-theme="light"]) .bvu .gapw small{color:#f0a640}}
 .card.spmiss.ok{--cx:var(--c-out,#4d7c5a)}.card.spmiss.ok h2{margin:0}
@@ -1153,7 +1154,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v626';
+const BOARD='v627';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -10090,7 +10091,10 @@ function fvCalc(L){ const td=bizToday(), D=L.filter(d=>d<td&&(mnSales(d)>0||spen
 function spTop(){ const P=spPer(), F=fvCalc(P.L), mo=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{month:'short'});
   const span=!F.nd?'':F.from.slice(0,7)===F.to.slice(0,7)?(P.k==='m0'&&F.from.slice(8)==='01'?`${mo(F.to)} so far (1–${+F.to.slice(8)} ${mo(F.to)})`:`${+F.from.slice(8)}–${+F.to.slice(8)} ${mo(F.to)}`):`${+F.from.slice(8)} ${mo(F.from)} – ${+F.to.slice(8)} ${mo(F.to)}`;
   const line=F.nd?`<b>${span}:</b> sales ${rs(F.sales)} − spends ${rs(F.spent)}${F.oh?` − outside costs ${rs(F.out)}`:''} = <b class="${F.left<0?'dn':'up'}">${F.left<0?'−':'+'}${rs(Math.abs(F.left))}</b>.${F.nd>=7&&F.be>0?` Break-even <b>${rs(F.be)} a day</b>; we average <b>${rs(F.avgS)}</b>.`:''}${F.B?`<small>${beLine(F.B)}</small>`:''}<small>${F.nd} finished day${F.nd===1?'':'s'} · sales = customer bills (staff food out) · spends = what VMENU, the cashier page or the paper book says, the biggest${F.oh?` · outside costs = ${rs(F.oh)} a month paid outside the app`:''}${F.st.need?' · loading '+F.st.need+' days…':''}</small>`:'No finished day in this period yet.';
-  return `<div class="sptop">${spPerChips()}<div class="splain">${line}</div></div>`; }
+  return `<div class="sptop"><div class="splain">${line}${spPerPick()}</div></div>`; }
+/* v627 (Majid: no menu on top): the period of this line is picked inside its own card; the day is the bottom date bar */
+function spPerPick(){ return `<label class="sppick">Period <select data-sppsel>${SPP_K.map(([k,l])=>`<option value="${k}"${SPP===k?' selected':''}>${l}</option>`).join('')}</select></label>`; }
+document.addEventListener('change',e=>{ const t=e.target; if(!t||!t.matches||!t.matches('[data-sppsel]')) return; SPP=t.value; try{ localStorage.setItem('hayat-spp',SPP); }catch(x){} (renderNow||render)(); });
 function fvCard(){ const P=spPer(), F=fvCalc(P.L); if(F.nd<7) return F.nd?`<div class="card wide"><h2>💼 Salaries · fixed vs variable costs</h2><p class="note">Only ${F.nd} finished day${F.nd===1?'':'s'} in ${esc(P.label.toLowerCase())} — pick a longer period at the top for the break-even.</p></div>`:'';
   const {nd,fixDay,vPct,be,avgS,sales,vr,sal,oh,ohDay}=F;
   const WK=Object.values(F.W).filter(w=>w.n>=5).sort((a,b)=>a.k<b.k?-1:1).slice(-13), salW=WK.length?WK.reduce((a,w)=>a+w.sal,0)/WK.length:0, salM=sal/nd*30.4;

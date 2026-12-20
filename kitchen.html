@@ -9,6 +9,7 @@
      Reads (never writes) settings/stock_items from the Stock app. ?demo = everything stays on this phone. No PIN. -->
 <script src="config.js" onerror="window.CONFIG=window.CONFIG||null"></script>
 <script src="nav.js" onerror="0"></script>
+<script src="hayat-ui.js" onerror="0"></script>
 <script src="hayat-auth.js" onerror="0"></script>
 <script src="stock-read.js" onerror="0"></script>
 <script src="kitchen-seed.js" onerror="window.KSEED={hist:[]}"></script>
@@ -873,7 +874,14 @@ const APPURL=()=>location.origin+location.pathname;
 function draw(){ const app=$('app'); const keep=document.activeElement&&document.activeElement.id;
   app.innerHTML=VIEW.v==='m'?masterView():VIEW.v==='store'?storeView():VIEW.v==='waster'?wasterView():VIEW.v==='sup'?supView():VIEW.v==='own'?ownerView():VIEW.v==='hist'?histView():homeView();
   if(MENU) app.insertAdjacentHTML('beforeend',menuView());
-  wire(); if(keep&&$(keep)&&keep==='ifind'){ const n=$(keep); n.focus(); } loadPhotos(); }
+  wire(); if(keep&&$(keep)&&keep==='ifind'){ const n=$(keep); n.focus(); } loadPhotos(); kDayBar(); }
+/* v627 one date bar for every Hayat page (hayat-ui.js): supervisor (order, verify, stock) and owner pick the day at the bottom,
+   ‹ date ›, Today, any past date; it sits just above the supervisor's own bottom tabs */
+function kDayBar(){ if(!window.HUI) return; const on=(VIEW.v==='sup'&&!['vend','items','team'].includes(SUPTAB))||VIEW.v==='own'; if(!on||SH||WS){ HUI.hide(); return; }
+  const d=SUPDAY||bizDay();
+  HUI.onDay(x=>{ if(x>bizDay()) return; SUPDAY=x; DB.orders(SUPDAY,o=>{ ORD=o; if(VIEW.v==='sup') draw(); }); draw(); });
+  HUI.day({day:d,max:bizDay(),today:bizDay(),label:VIEW.v==='sup'&&SUPTAB==='list'?(d===bizDay()?'Tonight':dayTalk(d))+' → '+dayName(dayAdd(d,1)):dayTalk(d)});
+  const bn=document.querySelector('#app .bnav'); HUI.lift(bn?bn.offsetHeight:0); }
 function demoTag(){ return DEMO?' <span class="demo">DEMO</span>':''; }
 function topBar(title,sub,right){ return `<div class="top"><div class="tt"><small>${sub}</small><h1>${title}</h1></div>${right||''}</div>`; }
 function hd(av,title,sub,right){ return `<div class="hd"><button class="ib ghost" data-back aria-label="Back">←</button>${av}<div class="who"><b>${title}</b><small>${sub}</small></div>${demoTag()}${right||''}</div>`; }
@@ -975,7 +983,7 @@ function salesCard(day){ if(!Object.keys(SALES).length) return `<div class="card
   <p class="hint">Sold = dishes on the bills × a portion guess (Full 1 bird, Half ½, Qtr ¼; mandi rice 0.65 kg raw a Full dine-in, 0.9 kg raw counter / delivery; shawarma 100 g chicken). The app learns the real portion from the counts and uses the bills for a master only after 4 days within ±20 %. Until then masters see their own usual numbers.</p></div></div>`; }
 function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters();
   let h=hd('<div class="av" style="background:#b8860b22">👑</div>','Owner',esc(dayTalk(day))+' · predict and verify','<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
-  h+='<div class="sup" style="padding-bottom:40px">'+dayPills(d=>dayTalk(d));
+  h+='<div class="sup" style="padding-bottom:40px">';
   const S=stockRows(day), flags=[]; S.forEach(s=>s.rows.forEach(r=>{ if(r.bad) flags.push({m:s.m,r}); }));
   const V=verifyRows(day), short=V.filter(r=>vStat(r).t==='bad'), nNeed=ms.filter(m=>needsOf(day).some(x=>x.m===m.id)).length, nClose=S.filter(s=>s.c).length;
   h+=`<div class="glance" style="grid-template-columns:1fr 1fr"><div class="gc">${ring(nNeed,ms.length,'#00a884')}<b>Requests sent</b><small>for ${esc(dayName(dayAdd(day,1)))}</small></div><div class="gc">${ring(nClose,ms.length,'#3b82f6')}<b>Closing stock</b><small>${esc(dayTalk(day))}</small></div><div class="gc">${ab(flags.length)}<b>Stock alerts</b><small>count far from predicted</small></div><div class="gc">${ab(short.length)}<b>Short deliveries</b><small>got less than asked</small></div></div>`;
@@ -1125,9 +1133,7 @@ function supView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY; const setup=[
   const T={list:'Order list',verify:'Verify deliveries',stock:'Stock check'};
   let h=hd('<div class="av" style="background:#37474f22">📋</div>','Supervisor',esc(T[SUPTAB]||'Setup')+(setup?'':SUPTAB==='list'?' · for '+esc(dayName(dayAdd(day,1))):' · '+esc(dayTalk(day))),'<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
   h+='<div class="sup">';
-  if(SUPTAB==='list') h+=dayPills((d,i)=>(i===0?'Tonight → ':'→ ')+dayName(dayAdd(d,1)));
-  else if(!setup) h+=dayPills(d=>dayTalk(d));
-  else h+='<div class="days">'+[['vend','🚚 Vendors'],['items','🧾 Items'],['team','👥 Team']].map(([k,n])=>`<button class="pill sm${SUPTAB===k?' on':''}" data-tab="${k}">${n}</button>`).join('')+'</div>';
+  if(setup) h+='<div style="padding:12px 16px 0">'+(window.HUI?HUI.tabs([['vend','🚚 Vendors'],['items','🧾 Items'],['team','👥 Team']],SUPTAB,'data-tab'):'')+'</div>';   /* v627 shared sub-tabs; days = shared bottom bar */
   h+=SUPTAB==='list'?supList(day):SUPTAB==='verify'?supVerify(day):SUPTAB==='stock'?supStock(day):SUPTAB==='vend'?supVend():SUPTAB==='items'?supItems():supTeam();
   const sf=supFlags(bizDay()), vs=verifyRows(bizDay()).filter(r=>vStat(r).t==='bad').length;
   h+='</div><div class="bnav" style="grid-template-columns:repeat(4,1fr)">'+[['list','🛒','Order',0],['verify','🚚','Verify',vs],['stock','📦','Stock',sf],['vend','⚙️','Setup',0]].map(([k,i,n,b])=>`<button class="${SUPTAB===k||(k==='vend'&&setup)?'on':''}" data-tab="${k}"><i>${i}${b?`<span class="badge red">${b}</span>`:''}</i>${n}</button>`).join('')+'</div>';

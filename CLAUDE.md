@@ -2567,3 +2567,9 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v626 owner.html?sample
 - owner-sample.js (loaded only with ?sample): in-memory HayatAuth stand-in with 60 made-up days (vm_daylog + vm_meta/days), writes stay in the tab, own IndexedDB name (hayat-owner-sample), the phones/bank token is hidden, yellow SAMPLE strip. For screenshots and UI checks without real data.
+
+## v627 (21 Dec) one shared date bar (hayat-ui.js) · Majid: "all at once"
+- New hayat-ui.js (no data): HUI.day({day,max,today,label,marks}) draws a fixed bottom bar ‹ [date ▾ native picker] › [Today], ⚠ chips for problem days; HUI.onDay(fn); HUI.hide(); HUI.lift(px) above another bottom bar; HUI.tabs(list,on,attr) = .hsub sub-tabs; .hcard card. z-index 30 (under sheets).
+- cash.html: top-right date inputs removed; Closing + Spends use the bottom bar (lifted above the fixed savebar on phones); ⚠ chips = saved closes of the last 14 days off by > ₹100.
+- kitchen.html: supervisor (order/verify/stock) + owner day pills removed → bottom bar above the supervisor tabs; setup tabs use HUI.tabs.
+- owner.html: Spends period chips moved off the top into the totals card (Period select). Date bar stays the dock's (same look). owner-sample.js: writes only wake listeners of that path (page no longer redraws itself).

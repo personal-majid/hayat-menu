@@ -9,6 +9,7 @@
      (writing to the VMENU database is a separate plan that waits for Majid's yes). -->
 <script src="config.js" onerror="window.CONFIG=window.CONFIG||null"></script>
 <script src="nav.js" onerror="0"></script>
+<script src="hayat-ui.js" onerror="0"></script>
 <script src="hayat-auth.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600;700&display=swap">
@@ -225,7 +226,7 @@ function closeTab(){ const f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), A=aud
   const ap=x=>(A.est?'≈ ':'')+rs(x);
   const v=k=>f[k]==null?'':esc(f[k]);
   const ex=EXP[DAY]||{}, L=Object.values(ex.lines||{}), ec=L.reduce((a,l)=>a+lineCash(l),0), eg=L.reduce((a,l)=>a+lineGpay(l),0);
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Closing · ${esc(nice(DAY))}</h2><input type="date" id="day" value="${DAY}" max="${bizDay()}" style="width:auto"></div>
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Closing · ${esc(nice(DAY))}</h2></div>
     ${done?`<p class="note">✓ Saved by ${esc(CB[DAY].by||'')} · you can still correct it.${(CB[DAY].edits||[]).length?` Changed ${CB[DAY].edits.length}× · last by ${esc(CB[DAY].edits[CB[DAY].edits.length-1].by||'')}`:''}</p>`:''}
     ${PEND.close&&PEND.close[DAY]?'<p class="note">⏳ Saved on this phone · sends when the signal comes back.</p>':''}
   ${(()=>{ const N=nowSplit(DAY,eg,f); if(N.wait) return `<div class="now"><div class="nh">${DAY===bizDay()?'Right now':'End of day'} · should be in the counter</div><div class="ln"><span>Enter yesterday's cash and GPay once below, then this fills in.</span></div></div>`; const tm=N.at?new Date(N.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):''; const ne=estNote(N.E,N.pc), az=ne?'≈ ':'';
@@ -298,7 +299,7 @@ function spendsTab(){ const ex=EXP[DAY]||{}, L=Object.entries(ex.lines||{}).sort
   const ec=L.reduce((a,[,l])=>a+lineCash(l),0), eg=L.reduce((a,[,l])=>a+lineGpay(l),0), tot=ec+eg, vm=vmSpend(DAY).vm, past=DAY!==bizDay();
   const vi=vendorInfo(EF.vendor), q=num(EF.q), a=num(EF.amt), unitp=q>0&&a>0?a/q:null, lp=EF.vm?lastPrice(EF.vm.trim().toUpperCase(),EF.unit):null;
   return `${past?`<div class="warn">✎ You are on <b>${esc(nice(DAY))}</b>, not today. Anything you change here re-checks that day's balance and the short / extra the owner sees. Today: <a href="#" data-go="${bizDay()}">jump back</a>.</div>`:''}
-  <div class="card"><div class="row" style="justify-content:space-between"><h2>${EF.edit?'Edit a spend':'Add a spend'}</h2><input type="date" id="day" value="${DAY}" max="${bizDay()}" style="width:auto"></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h2>${EF.edit?'Edit a spend':'Add a spend'} · ${esc(nice(DAY))}</h2></div>
     <label class="f">Amount ₹<input inputmode="decimal" id="eamt" value="${esc(EF.amt)}" placeholder="0" style="font-size:24px;font-weight:800"></label>
     <div class="f">Paid to</div><div class="cats vchips">${vendorList().slice(0,8).map(v=>`<button type="button" data-vpick="${esc(v.name)}" class="${EF.vendor&&EF.vendor.toUpperCase()===v.name.toUpperCase()?'on':''}">${esc(v.name)}</button>`).join('')}<button type="button" data-vopen>${EF.vendor&&!vendorList().slice(0,8).some(v=>v.name.toUpperCase()===EF.vendor.toUpperCase())?'✓ '+esc(EF.vendor):'＋ Other / new'}</button></div>
     <div class="pm"><button data-pm="cash" class="${EF.mode==='cash'?'on':''}">💵 Cash</button><button data-pm="gpay" class="${EF.mode==='gpay'?'on':''}">📱 GPay</button><button data-pm="card" class="${EF.mode==='card'?'on':''}">💳 Card</button></div>
@@ -342,9 +343,16 @@ function homeTab(){ const d=bizDay(), c=CB[d], ex=EXP[d]||{}, L=Object.values(ex
   <div class="big3"><button class="bx wide${c&&c.cash!=null?' done':''}" data-tab="close"><i>💵</i>${esc(T('close'))}<small>${c&&c.cash!=null?esc(T('done_at',{t:hm(c.at||Date.now())})):esc(T('close_sub'))}</small>${c&&c.cash!=null?'<em>✓</em>':''}</button>
   <button class="bx${L.length?' done':''}" data-tab="exp"><i>🧾</i>${esc(T('spend'))}<small>${L.length?esc(T('n_sp',{n:L.length,a:rs(tot)})):esc(T('spend_sub'))}</small></button>
   <button class="bx" data-tab="bal"><i>📊</i>${esc(T('bal'))}<small>${esc(T('bal_sub'))}</small></button></div>`; }
+/* v627 one date bar for every page (hayat-ui.js): bottom, ‹ date ›, Today, ⚠ days that don't match (last 14 days, saved closes only) */
+function dayMarks(){ const out=[]; for(let i=1;i<=14;i++){ const d=dayAdd0(bizDay(),-i), c=CB[d]; if(!c||c.cash==null) continue; const A=audit(d,c); if(A.diff!=null&&Math.abs(A.diff)>100) out.push({d,t:nice(d).replace(/^\w+,?\s*/,'')+' '+(A.diff<0?'short ':'extra ')+rs(Math.abs(A.diff))}); } return out; }
+function dayAdd0(d,n){ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); }
+function dayBar(){ if(!window.HUI) return; if(TAB!=='close'&&TAB!=='exp'){ HUI.hide(); return; }
+  HUI.onDay(d=>{ if(d>bizDay()) return; DAY=d; EF.edit=null; loadDay(DAY); render(); });
+  let mk=[]; try{ mk=TAB==='close'?dayMarks():[]; }catch(e){}
+  HUI.day({day:DAY,max:bizDay(),today:bizDay(),marks:mk}); const sb=$('savebar'); HUI.lift(sb&&!sb.hidden&&getComputedStyle(sb).position==='fixed'?sb.offsetHeight:0); }
 function render(){ const s=window.scrollY;
   $('app').innerHTML=TAB==='home'?homeTab():`<div class="back"><button data-back aria-label="Back">←</button><b>${esc(T(TAB==='close'?'close':TAB==='exp'?'spend':'bal'))}</b></div>`+(TAB==='close'?closeTab():TAB==='exp'?spendsTab():balanceTab())+vendorSheet();
-  $('savebar').hidden=TAB!=='close'; $('save').textContent=T('save'); $('wa').textContent=T('wa'); window.scrollTo(0,s); if(VSHEET){ const q=$('vq'); if(q&&document.activeElement!==q) {} } }
+  $('savebar').hidden=TAB!=='close'; $('save').textContent=T('save'); $('wa').textContent=T('wa'); dayBar(); window.scrollTo(0,s); if(VSHEET){ const q=$('vq'); if(q&&document.activeElement!==q) {} } }
 
 /* ---------- photo ---------- */
 async function shrink(file){ const img=await new Promise((ok,no)=>{ const u=URL.createObjectURL(file), i=new Image(); i.onload=()=>{ URL.revokeObjectURL(u); ok(i); }; i.onerror=no; i.src=u; });
