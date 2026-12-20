@@ -826,7 +826,7 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .arbar{display:flex;flex-direction:column;gap:6px}.arhrs,.arkind{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.arhrs .chip,.arkind .chip{flex:none}
 .armap{height:440px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.armapin{height:100%;width:100%}@media (max-width:640px){.armap{height:340px}}
 .arleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:6px}.arleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
-.arlab span{display:inline-block;white-space:nowrap;background:var(--card,#fff);border:2px solid #999;border-radius:999px;padding:1px 7px;font:600 11px/1.4 system-ui;color:var(--ink,#1b1a17);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.arlab{display:flex;align-items:center;justify-content:center}.arlab .arpin.hy{font-weight:800;border-width:3px}.arlab span{display:inline-block;white-space:nowrap;background:var(--card,#fff);border:2px solid #999;border-radius:999px;padding:1px 7px;font:600 11px/1.4 system-ui;color:var(--ink,#1b1a17);box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .artip{font-weight:700}.artab{width:100%;border-collapse:collapse;font-size:13px}.artab td,.artab th{padding:4px 6px;border-bottom:1px solid var(--line)}.artab th{text-align:left;font-size:11px;color:var(--muted)}.artot td{font-weight:700}
 .ardb{display:inline-block;min-width:44px;font-weight:700;font-size:12px;color:var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,transparent) var(--w),transparent var(--w));border-radius:4px;padding:0 4px}
 .arhy{margin:4px 0 8px}.arsvg{width:100%;height:auto;max-height:300px}.arcur{stroke:var(--pri);stroke-width:1;stroke-dasharray:2 3;opacity:.5}.trax.arnow{font-weight:800;fill:var(--pri)}
@@ -1003,7 +1003,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v578';
+const BOARD='v579';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3850,7 +3850,14 @@ function sgCard(){ const head=n=>`<div class="card wide"><h2>🔍 What people se
    not read), n, top:[names], at}. Results depend on where the phone is: check from the shop for a fair trend. */
 const RK_Q=['mandi perinthalmanna','mandhi perinthalmanna','kuzhimandi perinthalmanna','kuzhimanthi perinthalmanna','mandi malappuram','mandhi malappuram','kuzhimandi malappuram','alfaham mandi perinthalmanna','broast perinthalmanna','fish perinthalmanna','fish fry perinthalmanna','king fish perinthalmanna','choorum meenum perinthalmanna','meals perinthalmanna','restaurant makkaraparamba','restaurant perinthalmanna','mandi near me','restaurants','restaurants near me','mandhi shop near me','mandi shop near me','yemen mandi','fish restaurant near me','seafood restaurant','party hall perinthalmanna','birthday party restaurant near me','mandi catering near me','seafood restaurant perinthalmanna','kuzhimandi near me'];
 let RK={d:null,busy:false,at:0,pin:localStorage.getItem('hayat-rkpin')!=='0'};
-const rkKey=q=>q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''), rkUrl=q=>'https://www.google.com/search?q='+encodeURIComponent(q)+'&udm=local&hl=en'+(RK.pin?'&uule='+encodeURIComponent(rkUule()):'');
+/* v579 (Majid 20 Dec: "you say Hayat is #1 for mandi perinthalmanna, when I click it doesn't even appear"): until 20 Dec the PC read
+   every search on Google Maps with the map ON OUR SHOP (and signed in), so Hayat came first as the nearest place, while the row link
+   opened Google Search at the phone's own spot. Busy Board 3.8 reads a search that names a town with the map on that town (zoom 14),
+   signed out when "Allow in Incognito" is on, and saves v (town or 'shop') + inc. The row link opens that same Maps view. */
+const RK_TOWN={perinthalmanna:[10.9765,76.2265],malappuram:[11.0510,76.0711],kottakkal:[10.9985,75.9920],manjeri:[11.1205,76.1200],tirurkad:[10.9950,76.1850],thirurkad:[10.9950,76.1850],padaparamba:[11.0190,76.1460],makkaraparamba:[11.0066,76.1270],koottilangadi:[11.0240,76.0990],angadipuram:[10.9830,76.2010]};
+const rkView=q=>{ const t=Object.keys(RK_TOWN).find(k=>new RegExp('\\b'+k+'\\b','i').test(q)); return t?{v:t,ll:RK_TOWN[t],z:14}:{v:'shop',ll:[11.0065785,76.1270507],z:13}; };
+const rkKey=q=>q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''), rkUrl=q=>{ const V=rkView(q.replace(/ near me$/,'')); return 'https://www.google.com/maps/search/'+encodeURIComponent(q.replace(/ near me$/,'')).replace(/%20/g,'+')+(RK.pin?'/@'+V.ll[0]+','+V.ll[1]+','+V.z+'z':'')+'?hl=en'; };
+const rkFrom=a=>!a?'':a.v?(a.v==='shop'?'from the shop':'from '+a.v.charAt(0).toUpperCase()+a.v.slice(1))+(a.inc===false?' · signed in':''):'from the shop ⚠';
 /* "search as if at the shop": Google's uule location parameter (text form, base64) at Hayat's map point, so the list does not
    change with where the phone happens to be. Not an official Google feature; if Google ignores it, the phone's own place is used. */
 const RK_AT=[11.0065785,76.1270507];
@@ -3886,10 +3893,10 @@ function rkCard(){ const head=n=>`<div class="card wide"><h2>🔎 Where Hayat ra
     :v<'1.2'?`<p class="note">⚠ Your Hayat script is version ${esc(v)}. Open <a href="collector/hayat-busy.user.js" target="_blank" rel="noopener">the script</a> again and update it to 1.2 for the rank check.</p>`:'';
   const pl=x=>!x?'—':x.r>0?'#'+x.r:x.r===0?'not shown':'?';
   const rows=RK_Q.map(q=>{ const k=rkKey(q), a=last[k], b=prev[k]; const dl=a&&b&&a.r>0&&b.r>0?b.r-a.r:a&&b&&a.r>0&&b.r===0?1:a&&b&&a.r===0&&b.r>0?-1:0;
-    return `<tr><td><a href="${rkUrl(q)}" target="_blank" rel="noopener" data-rank-run='${esc(JSON.stringify([q]))}'>${esc(q)}</a></td><td><b>${pl(a)}</b>${a&&a.n?`<small> of ${a.n}</small>`:''}${dl?` <small class="${dl>0?'up':'dn'}">${dl>0?'▲':'▼'}${b.r>0&&a.r>0?Math.abs(dl):''}</small>`:''}</td><td><small>${a?esc(a.day.slice(5)):''}</small></td><td><small>${a&&a.top?a.top.slice(0,3).map(x=>/hayat/i.test(x)?'<b>'+esc(x)+'</b>':esc(x)).join(' · '):''}</small></td></tr>`; }).join('');
+    return `<tr><td><a href="${rkUrl(q)}" target="_blank" rel="noopener" data-rank-run='${esc(JSON.stringify([q]))}'>${esc(q)}</a></td><td><b>${pl(a)}</b>${a&&a.n?`<small> of ${a.n}</small>`:''}${dl?` <small class="${dl>0?'up':'dn'}">${dl>0?'▲':'▼'}${b.r>0&&a.r>0?Math.abs(dl):''}</small>`:''}</td><td><small>${a?esc(new Date(a.day+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})):''}${a?'<br>'+esc(rkFrom(a)):''}</small></td><td><small>${a&&a.top?a.top.slice(0,3).map(x=>/hayat/i.test(x)?'<b>'+esc(x)+'</b>':esc(x)).join(' · '):''}</small></td></tr>`; }).join('');
   return head(any?`in Google's list for ${inTop} of ${any} searches`:'not checked yet')+
-    `<p class="note"><b>Automatic:</b> the Busy Board extension in Chrome checks every search once a day on Google Maps (map on the shop) and fills this table by itself. By hand, if you want: tap <b>Check all</b>: one Google tab opens and goes through all ${RK_Q.length} searches by itself (about 30 seconds), then come back here. Free - it is just your phone searching Google. With 📍 on, Google is asked for results as if you stood at the shop, wherever the phone is.</p>${setup}
-    <div class="row"><a class="chip" href="${rkUrl(RK_Q[0])}" target="_blank" rel="noopener" data-rank-run='${esc(JSON.stringify(RK_Q))}' style="font-weight:700">▶ Check all ${RK_Q.length}</a><button class="chip${RK.pin?' on':''}" id="rkPin">📍 ${RK.pin?'As if at the shop (Makkaraparamba)':'Where this phone is'}</button>${RK.busy?' <small class="note">loading…</small>':''}</div>
+    `<p class="note"><b>Read this first:</b> until 20 Dec the shop PC checked every search with Google Maps' map on <b>our shop</b>, so Hayat came first simply as the nearest place ("from the shop ⚠"). From 21 Dec it checks a search that names a town with the map on <b>that town</b>, as a customer there sees it, and signed out if the extension is allowed in Incognito. Expect lower places; they are the real ones.</p><p class="note"><b>Automatic:</b> the Busy Board extension in Chrome checks every search once a day on Google Maps and fills this table by itself. Tap a search to open the same Google Maps view. By hand, if you want: tap <b>Check all</b>: one Google tab opens and goes through all ${RK_Q.length} searches by itself (about 30 seconds), then come back here. Free - it is just your phone searching Google. With 📍 on, Google is asked for results as if you stood at the shop, wherever the phone is.</p>${setup}
+    <div class="row"><a class="chip" href="${rkUrl(RK_Q[0])}" target="_blank" rel="noopener" data-rank-run='${esc(JSON.stringify(RK_Q))}' style="font-weight:700">▶ Check all ${RK_Q.length}</a><button class="chip${RK.pin?' on':''}" id="rkPin">📍 ${RK.pin?'Map on the town in the search':'Where this phone is'}</button>${RK.busy?' <small class="note">loading…</small>':''}</div>
     <div style="overflow-x:auto"><table class="gbrk" style="margin-top:8px"><tr><th>Search</th><th>Hayat</th><th>When</th><th>Top 3</th></tr>${rows}</table></div>
     <p class="note">#1 = first in Google's list of places. “not shown” = Hayat is not among the places Google lists for that search. Google shows each person a slightly different list, so watch the trend week to week. Tap a search to check just that one.</p></div>`; }
 /* ===== v505 WhatsApp Status maker: a branded poster from a dish + price, shared to WhatsApp Status ===== */
@@ -9643,7 +9650,7 @@ function mapCard(doc, P){
   return `<div class="card wide" data-ck="arMap"><h2>🗺 Around us at ${hl(AR.h)} <span class="n">${DAY === bizToday() ? 'roads: live TomTom traffic' : 'roads: see Roads below'}</span></h2>
     <div id="arMap" class="armap"></div>
     <div class="arleg"><span><i style="background:${C_UP}"></i>busier than usual</span><span><i style="background:#c9a227"></i>about usual</span><span><i style="background:${C_DN}"></i>quieter</span><span><i style="background:${C_NA}"></i>no live figure</span><span>bigger = busier now · ★ Hayat</span></div>
-    ${!anyPin || noPin ? `<p class="note">${anyPin ? noPin + ' places' : 'Places'} sit near their town's centre until Busy Board 3.7 reads their exact pin (it does on its next run).</p>` : ''}</div>`;
+</div>`;
 }
 function loadLF(){ if (window.L && window.L.map) return Promise.resolve(window.L); if (AR.lfP) return AR.lfP;
   AR.lfP = new Promise((res, rej) => { const B = ['https://unpkg.com/leaflet@1.9.4/dist/', 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/']; let i = 0;
@@ -9656,7 +9663,9 @@ function mapWire(){
   if (!AR.mapEl) { AR.mapEl = document.createElement('div'); AR.mapEl.className = 'armapin'; }
   host.appendChild(AR.mapEl);   /* the same map element survives every re-render */
   loadLF().then(LF => {
-    if (!AR.map) { AR.map = LF.map(AR.mapEl, { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([11.02, 76.14], 11);
+    if (!AR.map) { const touch = LF.Browser.mobile || matchMedia('(pointer:coarse)').matches;   /* v579: one finger scrolls the page on phones; two fingers zoom */
+      AR.map = LF.map(AR.mapEl, { zoomControl: true, attributionControl: true, scrollWheelZoom: false, dragging: !touch, tap: !touch }).fitBounds(LF.latLngBounds(Object.values(AREA_C)), { padding: [28, 28] });
+      AR.map.on('zoomend', () => { try { drawMap(LF); } catch (e) {} });
       LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(AR.map);
       AR.lay = LF.layerGroup().addTo(AR.map); }
     const key = DAY === bizToday() ? trfKey() : '';
@@ -9670,14 +9679,23 @@ function posOf(o, i){ if (o.lat && o.lng) return [o.lat, o.lng]; const c = AREA_
 function drawMap(LF){
   if (!AR.lay) return; AR.lay.clearLayers(); const D = data() || {}, doc = D[DAY] || {}, P = places(D), byA = {};
   const show = Object.values(P).filter(o => !o.off || rd(doc, o.id, AR.h)).filter(o => AR.kind === 'all' || o.k === AR.kind || o.hy);
+  const labs = [];   /* v579: Hayat / Nahl / area names placed without overlapping (Majid: "labels overlapping, unnecessary text for Hayat and Nahl") */
   show.forEach((o, i) => { const r = rd(doc, o.id, AR.h), d = r && r.usual != null ? r.now - r.usual : null, p = posOf(o, i);
     (byA[o.area] = byA[o.area] || []).push({ p, d, k: o.k });
+    if (o.hy || o.nahl) { const t = o.hy ? '★ Hayat' : String(o.name).split(/\s+/)[0]; labs.push({ ll: p, pri: o.hy ? 0 : 1, txt: t + (r ? ' ' + r.now : ''), html: `<span class="arpin${o.hy ? ' hy' : ''}" style="border-color:${dcol(d)}">${esc(t)}${r ? ' <b>' + r.now + '</b>' : ''}</span>` }); }
     const m = LF.circleMarker(p, { radius: o.hy ? 13 : 5 + (r ? r.now : 0) / 100 * 12, color: o.hy ? '#1b1a17' : '#fff', weight: o.hy ? 3 : 1.5, fillColor: dcol(d), fillOpacity: r ? .9 : .35 });
-    m.bindTooltip(`${o.hy ? '★ ' : KI[o.k] + ' '}<b>${esc(o.name)}</b><br>${r ? `busy ${r.now}${r.usual != null ? ` · usually ${r.usual} (${sgn(d)})` : ''}` : 'no live figure at ' + hl(AR.h)}<br><small>${esc(o.area)}${o.lat ? '' : ' · approximate pin'}</small>`, { direction: 'top', permanent: o.hy || o.nahl, className: o.hy || o.nahl ? 'artip' : '' });
+    m.bindTooltip(`${o.hy ? '★ ' : KI[o.k] + ' '}<b>${esc(o.name)}</b><br>${r ? `busy ${r.now}${r.usual != null ? ` · usually ${r.usual} (${sgn(d)})` : ''}` : 'no live figure at ' + hl(AR.h)}<br><small>${esc(o.area)}</small>`, { direction: 'top' });
     m.addTo(AR.lay); });
   Object.entries(byA).forEach(([a, L]) => { const c = AREA_C[a]; if (!c) return; const g = L.filter(x => x.d != null), d = g.length ? mean(g.map(x => x.d)) : null;
     const off = { Padaparamba: [0.03, 0.025], Makkaraparamba: [-0.022, -0.012], Tirurkad: [-0.02, 0] }[a] || [0.012, 0];
-    LF.marker([c[0] + off[0], c[1] + off[1]], { interactive: false, icon: LF.divIcon({ className: 'arlab', html: `<span style="border-color:${dcol(d)}">${esc(a)} ${d == null ? '' : '<b>' + sgn(d) + '</b>'}</span>`, iconSize: null }) }).addTo(AR.lay); });
+    labs.push({ ll: [c[0] + off[0], c[1] + off[1]], pri: 2, txt: a + (d == null ? '' : ' ' + sgn(d)), html: `<span style="border-color:${dcol(d)}">${esc(a)} ${d == null ? '' : '<b>' + sgn(d) + '</b>'}</span>` }); });
+  const M = AR.map, box = M.getSize(), put = [];
+  labs.sort((x, y) => x.pri - y.pri).forEach(L => { const w = L.txt.length * 7 + 22, h = 22, pt = M.latLngToContainerPoint(L.ll);
+    const tries = L.pri < 2 ? [[0, -20], [w / 2 + 10, 0], [-w / 2 - 10, 0], [0, 22], [0, -44], [w / 2 + 10, -22], [-w / 2 - 10, -22]] : [[0, 0], [0, 22], [0, -22], [w / 2, 0], [-w / 2, 0], [0, 44], [0, -44], [w / 2, 30], [-w / 2, 30], [w / 2, -30], [-w / 2, -30], [0, 66], [0, -66]];
+    for (const [dx, dy] of tries) { const x = Math.min(Math.max(pt.x + dx - w / 2, 2), box.x - w - 2), y = Math.min(Math.max(pt.y + dy - h / 2, 2), box.y - h - 2);
+      if (put.some(b => x < b.x + b.w && x + w > b.x && y < b.y + b.h && y + h > b.y)) continue;
+      put.push({ x, y, w, h }); LF.marker(M.containerPointToLatLng([x + w / 2, y + h / 2]), { interactive: false, icon: LF.divIcon({ className: 'arlab', html: L.html, iconSize: [w, h], iconAnchor: [w / 2, h / 2] }) }).addTo(AR.lay); return; }
+  });
 }
 
 /* 2. area board */
