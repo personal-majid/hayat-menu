@@ -268,7 +268,7 @@ body.period #dPrev,body.period #dNext{visibility:hidden}
 .bcard .l2{font-size:12px;color:var(--muted);margin-top:2px} .bcard .l3{font-size:13px;margin-top:4px;line-height:1.35} .bcard .l4{font-size:12px;color:var(--bad);margin-top:3px}
 .sh{border:0;background:transparent;cursor:pointer;font-size:14px;padding:0 4px;margin-left:6px;opacity:.55;vertical-align:middle} .sh:hover{opacity:1} .kpis{position:relative} .kpish{position:absolute;right:0;top:-24px}
 /* v577 phone row-cards: child combinators only, so a table inside a stacked row keeps its own layout and labels */ table.stack{display:block} table.stack>thead,table.stack>:is(tbody,tfoot)>tr.sthd,table.stack>tbody>tr:first-child:has(>th):not(:has(>td)){display:none} table.stack>:is(tbody,tfoot){display:block} table.stack>:is(tbody,tfoot)>tr{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;padding:8px 2px;border-top:1px solid var(--line)} table.stack>tbody>tr.rowlink{cursor:pointer}
-table.stack>:is(tbody,tfoot)>tr>td{display:block;border:0;padding:1px 0;font-size:13px} table.stack>:is(tbody,tfoot)>tr>td:empty{display:none} table.stack>:is(tbody,tfoot)>tr>td.m{display:block} table.stack>:is(tbody,tfoot)>tr>td::before{content:attr(data-h);display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em} table.stack>:is(tbody,tfoot)>tr>td:first-child{grid-column:1/-1;font-weight:700;font-size:14px} table.stack>:is(tbody,tfoot)>tr>td:first-child::before,table.stack>:is(tbody,tfoot)>tr>td[data-h=""]::before{display:none} table.stack>:is(tbody,tfoot)>tr>td[colspan]{grid-column:1/-1} table.stack>:is(tbody,tfoot)>tr>td.r{text-align:left}
+table.stack>:is(tbody,tfoot)>tr>td{display:block;border:0;padding:1px 0;font-size:13px} table.stack>:is(tbody,tfoot)>tr>td:empty:not(.stc){display:none} table.stack>:is(tbody,tfoot)>tr>td.m{display:block} table.stack>:is(tbody,tfoot)>tr>td::before{content:attr(data-h);display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em} table.stack>:is(tbody,tfoot)>tr>td:first-child{grid-column:1/-1;font-weight:700;font-size:14px} table.stack>:is(tbody,tfoot)>tr>td:first-child::before,table.stack>:is(tbody,tfoot)>tr>td[data-h=""]::before{display:none} table.stack>:is(tbody,tfoot)>tr>td[colspan]{grid-column:1/-1} table.stack>:is(tbody,tfoot)>tr>td.r{text-align:left}
 .bc{position:relative;display:flex;align-items:flex-end;height:100%} .bc .bar{width:100%} .avgm{position:absolute;left:-1px;right:-1px;border-top:2px dotted var(--muted);pointer-events:none;z-index:2}
 .ym{position:absolute;left:12%;right:12%;border-top:3px solid var(--line2);border-radius:2px;pointer-events:none;z-index:2;opacity:.95}
 .ym.over::before,.avgm.over::before{content:'▲';position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:9px;color:var(--muted)}
@@ -1013,6 +1013,7 @@ details.moreg>.grid,details.moreg>.kpis{padding:10px 10px 12px}
 .dseg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:0 10px;min-height:30px;cursor:pointer;white-space:nowrap}
 .dseg button.on{background:var(--pri);color:var(--onpri)}
 .top>.tday{flex:0 1 560px}
+.top a.tb{display:inline-flex;align-items:center;min-height:38px;box-sizing:border-box}
 /* More sheet: Pages · Other apps · Settings */
 #dockSheet{max-height:64vh}
 #dock .dsh b{font-size:12px;letter-spacing:.1em}
@@ -1063,7 +1064,8 @@ body.tophid #verBar{top:0}
   #dock .tday .dpill b{font-size:15px}
   #dock .tday .dpill small{font-size:11.5px}
   @media (max-width:420px){ #dock .tday .dpill small{display:none} }
-  #dock .dseg button{min-height:36px;padding:0 9px}
+  #dock .dseg button{min-height:40px;padding:0 9px}
+  #dock .tday .dn,#dock .tday .dpill{height:44px}
   /* the calendar: full width, 40 px days, this month and the quick spans at the bottom by the thumb */
   #calPop{left:0;right:0;max-width:none;border-radius:18px 18px 0 0;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:14px;padding:12px 12px 10px}
   .cm{min-width:0;width:100%} .cm h4{font-size:13px}
@@ -1077,7 +1079,10 @@ body.tophid #verBar{top:0}
   #main button.chip,#main a.chip,.sheet button.chip{min-height:40px}
   #main a.chip{display:inline-flex;align-items:center}
   #main summary{min-height:40px}
-  #main .card .n a:not(.chip):not(.tab),#main .card .note a:not(.chip):not(.tab),#main .take a:not(.chip):not(.tab){display:inline-block;padding:11px 4px;margin:-11px -4px}
+  #main .card .n a:not(.chip):not(.tab),#main .card .note a:not(.chip):not(.tab),#main .take a:not(.chip):not(.tab),#main .card :is(p,small,.spgap) a:not([class]),#main .dsopen .dsa{display:inline-block;padding:12px 4px;margin:-12px -4px}
+  #main select,#main .linkbtn{min-height:40px}
+  .ckmore{height:40px;top:-9px}
+  .pghead .pgsim{display:inline-flex;align-items:center;min-height:40px;padding:0 13px}
 }
 </style>
 </head>
@@ -1270,7 +1275,7 @@ function simpleMain(live){
   if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(sddCard,'sddCard')(DAY)+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
   return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
-  $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; loadPeriod(p[1],p[2],p[0]); });
+  $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; TPICK=true; loadPeriod(p[1],p[2],p[0]); });
   }
 /* v577: Simple view, Sign out and "full analysis" work on EVERY screen. They were wired only in simpleWire(), which the morning
    screen (today before the first bill) never reaches, so More → Simple view / Sign out here did nothing there. Page-wide now,
@@ -7368,8 +7373,8 @@ function waiters(){
 }
 
 /* swipe left / right = the next / previous tab of the bottom bar (the date changes with ‹ › and the calendar) */
-function swipeTab(dir){ if(MODE==='day'){ const L=VIEW==='simple'?['floor','days','buy','items']:['floor','around','sales','items','patterns'], cur=TGRP[TAB]||TAB, i=L.indexOf(cur); if(i<0) return; const j=i+dir; if(j<0||j>=L.length) return; TAB=TLAST[L[j]]&&TGRP[TLAST[L[j]]]===L[j]?TLAST[L[j]]:L[j]; }
-  else { const L=VIEW==='simple'?['overview','money','items']:['overview','items'], cur=PTAB==='cash'?'money':PTAB, i=L.indexOf(cur); if(i<0) return; const j=i+dir; if(j<0){ MODE='day'; TAB='floor'; if(DAY!==bizToday()) setDay(bizToday()); } else if(j<L.length) PTAB=L[j]; else return; }
+function swipeTab(dir){ if(MODE==='day'){ const L=VIEW==='simple'?['floor','days','buy','items']:['floor','sales','buy','items'], cur=TGRP[TAB]||TAB, i=L.indexOf(cur); if(i<0) return; const j=i+dir; if(j<0||j>=L.length) return; TAB=TLAST[L[j]]&&TGRP[TLAST[L[j]]]===L[j]?TLAST[L[j]]:L[j]; }
+  else { const L=['overview','money','items'], cur=PTAB==='cash'?'money':PTAB, i=L.indexOf(cur); if(i<0) return; const j=i+dir; if(j<0){ MODE='day'; TAB='floor'; TPICK=true; if(DAY!==bizToday()) setDay(bizToday()); } else if(j<L.length) PTAB=L[j]; else return; }
   window.scrollTo(0,0); render(); }
 /* the dock at the bottom: the mode's tabs, the range chips, the day pill. Collapsible; swipe the page to change tab. */
 /* Money and Insights each hold a few pages; a chip row on top switches between them and the tab remembers the last one */
@@ -8154,7 +8159,7 @@ function dock(){
   $$('details.catg').forEach(d=>d.ontoggle=()=>{ CATOPEN[d.dataset.cat]=d.open; });
   const ft=$('fcTile'); if(ft) ft.onclick=fcSheet; const fg=$('fcGear'); if(fg) fg.onclick=e=>{ e.stopPropagation(); FCSET.open=!FCSET.open; render(); };
   $$('[data-scn]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); FC_SCN=b.dataset.scn; try{ localStorage.setItem('hayat-fc-scn',FC_SCN); }catch(x){} render(); });
-  { const fw=$('fcWeeks'); if(fw) fw.onclick=e=>{ e.preventDefault(); const d=document.getElementById('drill'); if(d) d.remove(); const P=periodPresets(); const m=P[2]; MODE='period'; PTAB='overview'; loadPeriod(m[1],m[2],m[0]); }; }
+  { const fw=$('fcWeeks'); if(fw) fw.onclick=e=>{ e.preventDefault(); const d=document.getElementById('drill'); if(d) d.remove(); const P=periodPresets(); const m=P[2]; MODE='period'; PTAB='overview'; TPICK=true; loadPeriod(m[1],m[2],m[0]); }; }
   const pa=$('preAdd'); if(pa) pa.onclick=e=>{ e.stopPropagation(); preSheet(); };
   if(DAY===bizToday()&&DOC&&FB&&FB.fs&&FCL.day===DAY&&!FC_SAVED[DAY+':'+fcNow().nowH]&&!((FCL.doc||{}).at||{})[fcNow().nowH]) fcRecord(fcToday(true));   /* v338: any phone; the first save of an hour is kept */   /* fcRecord saves once an hour: check its guard before building a forecast */
   const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], kind=perKind();
@@ -8282,7 +8287,7 @@ function fOthers(q){ const o=$('fother'); if(!o) return; const ql=q.toLowerCase(
   R.sort((a,b)=>(a[0][0]===here[0]?0:1)-(b[0][0]===here[0]?0:1));
   o.innerHTML=R.length?`<small>On other pages</small>`+R.slice(0,8).map(([k,h])=>`<button type="button" data-fgo="${esc(k)}"><b>${esc(fName(k))}</b>${h.toLowerCase()!==fName(k).toLowerCase()?' · '+esc(h):''}</button>`).join(''):'';
   $$('[data-fgo]',o).forEach(b=>b.onclick=()=>fGo(b.dataset.fgo)); }
-function fGo(k){ const t=k.slice(2); FIND.i=0; FIND.jump=true; window.scrollTo(0,0);
+function fGo(k){ const t=k.slice(2); FIND.i=0; FIND.jump=true; TPICK=true; window.scrollTo(0,0);
   if(k[0]==='p'){ PTAB=t; if(MODE!=='period'||!PER.from){ MODE='period'; const p=periodPresets()[2]; loadPeriod(p[1],p[2],p[0]); return; } MODE='period'; }
   else { MODE='day'; TAB=t; if(t==='cmp'&&!WEEK) loadWeek(); }
   render(); }
@@ -8374,13 +8379,13 @@ function dayStart(){ const y=lastOpen(), wd=rpWd(DAY), Y=INDEX[y]; let M=null; t
   const pre=(()=>{ try{ return preFor(DAY).add||0; }catch(e){ return 0; } })(), plan=M&&M.plan?M.plan+pre:null;
   const yU=Y?dayUsual(y):null, yv=Y?nrev(y):0, yd=yU&&yv?(cnrev(y)-yU.v)/yU.v:null;   /* v577: the same "usual" as the day's top box (was the last 4 same weekdays) */
   /* when does the day usually start: first ordered hour on the last 4 same weekdays */
-  const w4=Object.keys(INDEX).filter(d=>d<DAY&&rpWd(d)===wd&&OHS[d]&&OHS[d].h).sort().slice(-4), firsts=w4.map(d=>OHS[d].h.findIndex(v=>v>0)).filter(i=>i>=0).sort((a,b)=>a-b), first=firsts.length?firsts[Math.floor(firsts.length/2)]:null;
+  const first=firstUsual(DAY);   /* v577: the same helper as the status line */
   const nowIdx=fcNow().nowH, late=first!=null&&nowIdx>first+1;
-  let peaks=''; if(M&&M.prof){ const P=M.prof.map(v=>v*M.f), pk=(a,b)=>{ let m=a; for(let h=a;h<=b;h++) if(P[h]>P[m]) m=h; return hlabel(m)+':00'; }; peaks='lunch '+pk(6,11)+' · dinner '+pk(12,20); }
+  let peaks=''; if(M&&M.prof){ const P=M.prof.map(v=>v*M.f), pk=(a,b)=>{ let m=a; for(let h=a;h<=b;h++) if(P[h]>P[m]) m=h; return h12(m); }; peaks='lunch '+pk(6,11)+' · dinner '+pk(12,20); }
   const P=periodPresets(), wk=perSales(P[0][1],P[0][2]), mo=perSales(P[2][1],P[2][2]);   /* v577: one period total (pre-bookings in) */
   const wx=(()=>{ try{ const L=WX.at?wxSpans(DAY,0):null; return L==null?'':L.length?'🌧 rain '+L.map(x=>hlabel(x.a)+'–'+hlabel(x.b+1)+' '+x.p+'%').join(', '):''; }catch(e){ return ''; } })();
   const btn=(k,t,s2)=>`<button type="button" class="dsb" data-ds="${k}"><b>${t}</b>${s2?`<small>${s2}</small>`:''}</button>`;
-  return `<div class="pghead"><b>Today · ${esc(new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))}</b><span>not started yet${first!=null?` · first bill usually around ${hlabel(first)}:00`:''}</span></div>
+  return `<div class="pghead"><b>Today · ${esc(new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))}</b><span>not started yet${first!=null?` · first bill usually around ${h12(first)}`:''}</span></div>
   <div class="grid">
     <div class="card dscard"><h2>☀️ Today's outlook <span class="n">${esc(wd)}</span></h2>${plan?`<div class="dsbig">${rs(plan)}</div><p class="note">expected sales${pre?` · incl. pre-bookings ${rs(pre)}`:''}${peaks?` · busiest ${peaks}`:''}</p>`:'<p class="note">Not enough past days for a forecast yet.</p>'}${wx?`<p class="note">${wx}</p>`:''}</div>
     ${Y?`<div class="card dscard"><h2>🌙 ${y===addDays(DAY,-1)?'Yesterday':'Last open day'} · ${esc(rpName(y))}</h2><div class="dsbig">${rs(yv)}</div><p class="note">${Y.bills||0} bills${Y.bills?` · avg ${rs(yv/Y.bills)}`:''}${yd!=null?` · <b class="${yd>=0?'up':'dn'}">${yd>=0?'▲':'▼'} ${Math.round(Math.abs(yd)*100)}%</b> vs ${esc(yU.lab)} (${kfmt(yU.v)})`:''}${Y.big>0?` · incl. pre-booking ${kfmt(Math.min(yv,Y.big))}`:''}</p>
@@ -9760,7 +9765,7 @@ function scrollUncut(){ document.querySelectorAll('#main tr.xcut').forEach(r=>r.
 function stackTable(t){ const rows=[...t.rows]; let heads=[];
   for(const tr of rows){ const cells=[...tr.cells]; if(!cells.length) continue; if(cells.some(c=>c.tagName==='TD')) break;
     tr.classList.add('sthd'); heads=[]; let col=0; cells.forEach(c=>{ const n=Math.max(1,c.colSpan||1), tx=txt(c); for(let k=0;k<n;k++) heads[col+k]=k?'\u00a0':tx; col+=n; }); }
-  rows.forEach(tr=>{ if(tr.classList.contains('sthd')) return; let col=0; [...tr.cells].forEach(c=>{ const n=Math.max(1,c.colSpan||1); if(c.tagName==='TD') c.dataset.h=n>1&&n>=heads.length?'':(heads[col]||''); col+=n; }); });
+  rows.forEach(tr=>{ if(tr.classList.contains('sthd')) return; let col=0; [...tr.cells].forEach(c=>{ const n=Math.max(1,c.colSpan||1); if(c.tagName==='TD'){ c.dataset.h=n>1&&n>=heads.length?'':(heads[col]||''); c.classList.toggle('stc',c.dataset.h==='\u00a0'); } col+=n; }); });
   t.classList.add('stack'); }
 /* v577 ONE plain status line in the top bar (Majid: plain words; no red dot when nothing is wrong, no "from Firebase", no ISO dates).
    grey, no dot = nothing to do (a past day, before the first bill, shop closed) · green dot = live and fine · red dot = look at it.
@@ -9772,7 +9777,7 @@ function liveLine(){ const l=$('live'); if(!l) return; const t=l.lastElementChil
   let k='calm', s='', tip=HEALTH&&HEALTH.at?'shop PC last check-in '+hm(T(HEALTH.at))+(HEALTH.disk?' · disk free '+HEALTH.disk+' GB':''):'';
   const bads=HEALTH?Object.entries(HEALTH.tasks||{}).filter(([x,v])=>!v.ok).map(([x])=>x.replace('Hayat ','')):[];
   if(bads.length) tip+=(tip?' · ':'')+'not running: '+bads.join(', ');
-  if(MODE==='period'){ s=PER.from?(PER.label&&!/→/.test(PER.label)?PER.label+' · ':'')+spanName(PER.from,PER.to)+(PER.doc&&PER.doc.partial?' · so far':''):'Loading…'; }
+  if(MODE==='period'){ s=PER.from?(/^(This|Last) /.test(PER.label||'')?PER.label+' · ':'')+spanName(PER.from,PER.to)+(PER.doc&&PER.doc.partial?' · so far':''):'Loading…'; }
   else if(LIVE_ERR&&DAY===bizToday()){ k='bad'; s='Can’t reach the sales data · check the internet'; tip=LIVE_ERR; }
   else if(DAY!==bizToday()){ const x=new Date(DAY+'T12:00:00'); s=rpWd(DAY)+' '+x.getDate()+' '+MON3[x.getMonth()]+(DOC?' · final':DOCWAIT?' · loading…':' · no day log'); }
   else if(!DOC){ const f=firstUsual(DAY), v=nowMinOf(), late=f!=null&&v>(f+1)*60+60;
