@@ -1140,7 +1140,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v599';
+const BOARD='v600';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -6998,7 +6998,17 @@ function balFwd(){
   const known=[]; for(let i=1;i<40;i++){ const d=addDays(td,-i), r=balDay(d); if(r&&r.total!=null) known.push({d,v:r.total}); } known.reverse();
   const nets=[]; for(let i=1;i<known.length;i++){ const dn=known[i].v-known[i-1].v; if(Math.abs(dn)<150000) nets.push(dn); }
   const mn=nets.length?nets.reduce((n,v)=>n+v,0)/nets.length:0, sd=nets.length>1?Math.sqrt(nets.reduce((n,v)=>n+(v-mn)*(v-mn),0)/(nets.length-1)):15000;
-  const fwd=[]; for(let i=0;i<=14;i++) fwd.push({d:addDays(td,i),total:Math.round(B0+rate*i),band:Math.round(sd*Math.sqrt(i))});
+  /* v600 (Majid 20 Dec: "balance forecast shall also consider most salaries are paid on Sunday"): each future day = that weekday's usual
+     sales − the usual non-salary spend − the weekly salary placed on the weekdays it is really paid (spend lines grouped 'salary' in the
+     month docs, last 8 weeks; Sunday when the lines say so). Falls back to the flat rate while the month docs load. */
+  const wdOf=d=>new Date(d+'T12:00:00').getDay(), S8=cr.slice(-56), salBy=[0,0,0,0,0,0,0]; let salT=0, salOk=false;
+  try{ const ms=[...new Set(S8.map(r=>r.d.slice(0,7)))], MS=ms.map(m=>mspGet(m)); if(MS.every(Boolean)){ salOk=true;
+    MS.forEach(S=>Object.entries((S.spend&&S.spend.byDay)||{}).forEach(([d,L])=>{ if(!S8.some(r=>r.d===d)) return; (L||[]).forEach(x=>{ if((x.g||spGrp(x.n,x.cat))==='salary'){ salBy[wdOf(d)]+=x.v||0; salT+=x.v||0; } }); })); } }catch(e){}
+  const wkN=Math.max(1,S8.length/7), salWeek=salT/wkN, salShare=salBy.map(v=>salT>0?v/salT:1/7), salDays=salBy.map((v,i)=>[i,v]).filter(x=>salT>0&&x[1]/salT>=0.25).map(x=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x[0]]);
+  const sBy=[[],[],[],[],[],[],[]]; S8.forEach(r=>sBy[wdOf(r.d)].push(r.sales||0)); const avgS=S8.reduce((n,r)=>n+(r.sales||0),0)/Math.max(1,S8.length);
+  const salesWd=sBy.map(L=>L.length?L.reduce((n,v)=>n+v,0)/L.length:avgS), otherDay=Math.max(0,(S8.reduce((n,r)=>n+(r.spent||0),0)-salT)/Math.max(1,S8.length));
+  const netOf=d=>salOk?salesWd[wdOf(d)]-otherDay-salWeek*salShare[wdOf(d)]:rate;
+  const fwd=[]; let run=B0; for(let i=0;i<=14;i++){ const d=addDays(td,i); if(i>0) run+=netOf(d); fwd.push({d,total:Math.round(run),band:Math.round(sd*Math.sqrt(i)),net:i?Math.round(netOf(d)):null}); }
   const d7=fwd[7], d14=fwd[14], dn=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
   const hist=known.slice(-10).map(r=>({v:r.v,f:false})), line=hist.concat(fwd.map(r=>({v:r.total,f:true})));
   const W=320,H=96,PX=4,PT=8,PB=14, vals=line.map(p=>p.v).concat(fwd.map(r=>r.total+r.band)).concat(fwd.map(r=>r.total-r.band));
@@ -7008,15 +7018,15 @@ function balFwd(){
   const band=fwd.map((r,i)=>(i?'L':'M')+X(j0+i).toFixed(1)+' '+Y(r.total+r.band).toFixed(1)).join(' ')+' '+fwd.map((r,i)=>'L'+X(j0+i).toFixed(1)+' '+Y(r.total-r.band).toFixed(1)).reverse().join(' ')+' Z';
   const chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:104px;margin:6px 0 2px"><path d="${band}" fill="var(--pri,#0a7)" opacity=".12"/>${sPath?`<path d="${sPath}" fill="none" stroke="var(--pri,#0a7)" stroke-width="2"/>`:''}<path d="${dPath}" fill="none" stroke="var(--pri,#0a7)" stroke-width="2" stroke-dasharray="4 3" opacity=".8"/>
     <text x="2" y="10" font-size="9" fill="var(--muted)">solid = counts so far · dashed = from today at ${(rate>=0?'+':'−')+rs(Math.abs(rate))} a day</text><text x="${W-2}" y="${Math.max(10,Y(d14.total)-3).toFixed(0)}" text-anchor="end" font-size="9" fill="var(--muted)">${rs(d14.total)}</text></svg>`;
-  return `<div class="card wide" data-ck="balFwd"><h2>&#128302; Balance forecast <span class="n">from today, one rate</span></h2>
+  return `<div class="card wide" data-ck="balFwd"><h2>&#128302; Balance forecast <span class="n">${salOk?'by weekday · salaries on '+(salDays.join(', ')||'the days paid'):'from today, one rate'}</span></h2>
     <div class="kpis balk">
       <div class="k"><small>Today (${esc(dn(td))})</small><b>${rs(B0)}</b><small>money now, cash + bank</small></div>
       <div class="k"><small>Grows a day</small><b style="color:${rate<0?'var(--dn,#c33)':'var(--up,#2a7)'}">${(rate>=0?'+':'−')+rs(Math.abs(rate))}</b><small>sales − spent, ${cr.length} counted days</small></div>
       <div class="k"><small>In 7 days (${esc(dn(d7.d))})</small><b>${rs(d7.total)}</b><small>&plusmn;${rs(d7.band)}</small></div>
       <div class="k"><small>In 14 days (${esc(dn(d14.d))})</small><b>${rs(d14.total)}</b><small>&plusmn;${rs(d14.band)}</small></div>
     </div>${chart}
-    <div class="scroll" style="max-height:none"><table class="nostack bfwd"><thead><tr><th>Date</th><th class="r">Should have about</th></tr></thead><tbody>${fwd.slice(0,8).concat([d14]).map((r,i)=>`<tr><td><b>${esc(dn(r.d))}</b>${i===0?' <small>today</small>':''}</td><td class="r">${rs(r.total)}${i?` <small class="n">&plusmn;${rs(r.band)}</small>`:''}</td></tr>`).join('')}</tbody></table></div>
-    <div class="note" style="margin-top:6px">Rate = the balance sheet&rsquo;s sales &minus; spent over its ${cr.length} counted days (${rs(tS)} &minus; ${rs(tE)}), so it moves with the chip above. Money banked or taken out is not in it: every ₹1 deposited or taken home lowers this by ₹1. &plusmn; = how much the count usually moves day to day.</div>
+    <div class="scroll" style="max-height:none"><table class="nostack bfwd"><thead><tr><th>Date</th><th class="r">That day</th><th class="r">Should have about</th></tr></thead><tbody>${fwd.slice(0,8).concat([d14]).map((r,i)=>`<tr><td><b>${esc(dn(r.d))}</b>${i===0?' <small>today</small>':''}${salOk&&i&&salShare[wdOf(r.d)]>=0.25?' <small class="n">salaries</small>':''}</td><td class="r">${r.net==null?'':(r.net>=0?'+':'−')+rs(Math.abs(r.net))}</td><td class="r">${rs(r.total)}${i?` <small class="n">&plusmn;${rs(r.band)}</small>`:''}</td></tr>`).join('')}</tbody></table></div>
+    <div class="note" style="margin-top:6px">${salOk?`Each day = that weekday&rsquo;s usual sales &minus; usual spends without salaries (${rs(otherDay)} a day) &minus; salaries (about ${rs(salWeek)} a week, paid mostly on ${esc(salDays.join(', ')||'the days in the spends')}), from the last ${S8.length} counted days.`:`Rate = the balance sheet&rsquo;s sales &minus; spent over its ${cr.length} counted days (${rs(tS)} &minus; ${rs(tE)}), so it moves with the chip above.`} Money banked or taken out is not in it: every ₹1 deposited or taken home lowers this by ₹1. &plusmn; = how much the count usually moves day to day.</div>
   </div>`;
 }
 
