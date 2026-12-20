@@ -2538,3 +2538,6 @@ Majid, 17 Dec (the APK three of the six).
 ## v611 (20 Dec, Majid: find the payment before calling a bill missing; today's spends missing)
 - vndRun: each entry gets vp = 'pay' (the line is itself a VMENU payment row) or 'bill' (the day's VMENU purchase bill is covered by purchase payments). Order of proof for a line with no bank match: VMENU payment -> cashier page (cash_exp) -> else 'wait' = 'No payment record found' (looked in VMENU spends, cashier page, bank SMS). The old 'not bank-usual = assume cash' rule is gone. Labels: 'no payment record ₹X'; cash line names its source.
 - spPer: in the current month, This month / 28 / 91 days run to today even when an earlier day is viewed (today's row was missing while 19 Dec was picked). sddRow today with no spends: 'no spends in VMENU yet · shop PC last sent <time>'.
+
+## v612 (20 Dec, Majid: cashier types spends in VMENU as he pays, they didn't show)
+- VMENU keeps typed spend lines on its purchase screen (temp_purchase etc.) until the bill is saved; the shop PC sends them as vm_daylog/{day}.drafts + draftTotal (read_drafts). Saved: purchases (BARATH TRADERS bill) + payments (one CASHOUT). sddRow today: tdDoc() reads today's vm_daylog every 60 s when another day is viewed; status shows saved ₹ and typed-not-saved ₹.
