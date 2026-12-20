@@ -2518,3 +2518,7 @@ Majid, 17 Dec (the APK three of the six).
 - simCard: DN = live ? 'today' : rpName(DAY). Button "▶ Play <day> + N day", Best-matches subtitle "how alike that day is to <day>", simkey "about the same as <day>". (black line in Replay = the day you are viewing, gold = the day you ticked — unchanged, now clear from the wording.)
 - raceCard (Running total): "today after now = forecast (dashed)" shown only when today is in the replayed set.
 - rpPaint: the forecast strip (fa) is hidden when the base day is a finished past day with no real saved forecast (n1/n2 both 0, real null) — stops the empty "Forecast made at…" box. (A past day keeps its forecast box only if a real forecast was saved then.)
+
+## v606 — active tables & new-orders icons back in the top bar (phone)
+- Majid, 20 Dec: "the top active icons for active tables and active bills are missing; need single icons reachable easily". The v577 shell hid 🧾/🍽 on phones.
+- Mobile top-bar rule no longer hides .tblbtn (still hides bell, Apps, version). #ordBtn 🧾 and #tblBtn 🍽 (30px) sit on the right of the slim top line, each appears ONLY when active: tblBadge sets #tblBtn.hidden=!busyTables (count in #tblN), ordBadge sets #ordBtn.hidden=!newOrders-last-60-min (#ordN). One tap opens the Tables / New-orders overlay (existing click handler, both widths). They stay in More › Pages too.
