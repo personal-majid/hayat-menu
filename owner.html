@@ -1152,7 +1152,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v612';
+const BOARD='v613';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5368,7 +5368,8 @@ function vmWatchCard(){ const W=((DOC&&DOC.vmWatch)||[]).filter(e=>e.row).slice(
   const show=r=>Object.entries(r).filter(([k])=>!/^(sync|LastUpdated|id)$/i.test(k)).slice(0,8).map(([k,v])=>`<b>${esc(k)}</b> ${esc(v)}`).join(' · ');
   return `<div class="card wide"><h2>Entered in VMENU just now <span class="n">read straight from VMENU's database every minute · newest first</span></h2><div class="scroll"><table><tr><th>Seen</th><th>Where</th><th>Entry</th></tr>${W.map(e=>`<tr><td>${esc(String(e.at||'').slice(11,16))}</td><td><small>${esc(e.t)}</small></td><td><small>${show(e.row)}</small></td></tr>`).join('')}</table></div><p class="note">Raw rows as VMENU stores them. Once we see which table the spend screen writes to, these turn into named lines with amounts in "Being entered now".</p></div>`; }
 function drafts(){
-  const D=Object.values((DOC&&DOC.drafts)||{}); if(!D.length) return vmWatchCard();
+  const D=Object.values((DOC&&DOC.drafts)||{}); if(!D.length){ const sp=Object.values((DOC&&DOC.payments)||{}).filter(p=>p&&!p.deleted&&p.flow!=='in').reduce((n,p)=>n+(+p.amount||0),0), u=(INDEX[bizToday()]||{}).updatedAt||(DOC&&DOC.updatedAt);
+    return vmWatchCard()+`<div class="card wide" data-ck="drafts"><h2>Today's spends in VMENU <span class="n">${sp?rs(sp)+' saved':'nothing yet'}</span></h2><p class="note">${sp?'Saved spends are listed below.':'Nothing typed on the VMENU purchase screen and nothing saved yet today.'} Lines show here the moment the cashier types them${u?' · shop PC last sent '+esc(new Date(typeof u==='number'?u:Date.parse(u)).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})):''}.</p></div>`; }
   return vmWatchCard()+`<div class="card wide" style="border-color:var(--s3)"><h2>Being entered now <span class="n">on the VMENU purchase screen · not saved yet · ${rs(DOC.draftTotal||0)}</span></h2><table><tr><th>Since</th><th>Supplier</th><th>By</th><th class="r">Lines</th><th class="r">Total</th><th>Items</th></tr>${D.map(d=>`<tr class="rowlink" data-pur="${esc(d.key)}"><td>${hm(d.at)}</td><td>${esc(d.supplier||'—')}</td><td>${esc(d.by||'')}</td><td class="r">${d.lines}</td><td class="r">${rs(d.total)}</td><td>${(d.items||[]).map(i=>esc(i.n)+' '+(i.q||'')+(i.unit?' '+esc(i.unit):'')+(i.cost?' @'+rs(i.cost):'')+(i.total?' = '+rs(i.total):'')).join(', ')}</td></tr>`).join('')}</table><p class="note">Updates about every 5 minutes while the cashier types; disappears once the bill is saved (then it is under Spends · day by day).</p></div>`;
 }
 /* purchases() removed in v292: supplier bills + item-wise purchases repeated the day's spend lines (Majid, Oct 2026 + 15 Oct) */
@@ -8629,7 +8630,7 @@ function dock(){
   if(pv){ pv.style.visibility=PER_&&!kind?'hidden':'visible'; pv.title=PER_?'previous '+kind:'previous day'; }
   if(nx){ const last=PER_?(!kind||PER.to>=bizToday()):DAY>=bizToday(); nx.style.visibility=last?'hidden':'visible'; nx.disabled=last; nx.title=PER_?'next '+kind:'next day'; }
   $$('#dSeg [data-seg]').forEach(b=>{ const on=b.dataset.seg===(PER_?kind:'day'); b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
-  { const tb=$('dToday'), td=bizToday(); if(tb) tb.hidden=PER_?(PER.to>=td&&PER.from<=td&&kind!==''):DAY===td; }   /* v594: Today shows only when you are away from today */
+  { const tb=$('dToday'), td=bizToday(); if(tb){ const on=PER_?(PER.to>=td&&PER.from<=td&&kind!==''):DAY===td; tb.hidden=on&&TAB!=='buy'; tb.textContent=on?'Today ✓':'Today'; tb.classList.toggle('on',on); } }   /* v613 (Majid: "there is no today button"): on Spends it always shows; on today it reads Today ✓ */   /* v594: Today shows only when you are away from today */
   placeDay(); { const td=document.querySelector('.tday'); if(td) td.classList.add('ok'); }
   subDock(); try{ liveLine(); }catch(e){ console.warn('liveLine',e); }
   document.documentElement.style.setProperty('--dockh',d.offsetHeight+'px');

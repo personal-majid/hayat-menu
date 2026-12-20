@@ -2541,3 +2541,6 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v612 (20 Dec, Majid: cashier types spends in VMENU as he pays, they didn't show)
 - VMENU keeps typed spend lines on its purchase screen (temp_purchase etc.) until the bill is saved; the shop PC sends them as vm_daylog/{day}.drafts + draftTotal (read_drafts). Saved: purchases (BARATH TRADERS bill) + payments (one CASHOUT). sddRow today: tdDoc() reads today's vm_daylog every 60 s when another day is viewed; status shows saved ₹ and typed-not-saved ₹.
+
+## v613 (20 Dec, Majid: 'there is no today button')
+- Date bar: Today stays visible on the Spends tab (TAB buy); on today it reads 'Today ✓' (class on). drafts() with no typed lines draws 'Today's spends in VMENU · nothing yet / ₹ saved' + shop PC last sent, never blank.
