@@ -657,7 +657,7 @@ function wasteTodayCard(day){ const W=wasteDay(day); if(!W.n) return `<div class
 /* ================== v554: MANDI + MEALS (rice cooked in two batches) ==================
    Mandi master writes the rice put in for the lunch and the evening batch (mandi rice, meals rice).
    Plates = rice kg / kg per Full plate (Half = 1/2, Qtr = 1/4); meals = rice kg x meals per kg. Sold = today's bills. Left = cooked - sold. */
-const MANDI_KG=()=>+((CFG.calc||{}).mandiKgFull)||.7, STD_RICE=()=>+((CFG.calc||{}).stdRice)||20, MANDI_KG_TAKE=()=>+((CFG.calc||{}).mandiKgTake)||.9, MEALS_PER_KG=()=>+((CFG.calc||{}).mealsPerKg)||6;
+const MANDI_KG=()=>+((CFG.calc||{}).mandiKgFull)||.7, STD_RICE=()=>+((CFG.calc||{}).stdRice)||6, MANDI_KG_TAKE=()=>+((CFG.calc||{}).mandiKgTake)||.9, MEALS_PER_KG=()=>+((CFG.calc||{}).mealsPerKg)||6;
 const isMandiDish=u=>/MANDH?I|KABSA|MAJBOOS/.test(u), isMealDish=u=>/\bMEALS?\b|THALI|SADHYA|OONU/.test(u)&&!isMandiDish(u);
 function batchOf(day){ return msgs().filter(x=>x.m==='mandi'&&x.kind==='batch'&&x.day===day).pop()||null; }
 function soldToday(day){ const S=SALES[day]||{}; let fe=0,kg=0,full=0,half=0,qtr=0,meals=0; Object.entries(S).forEach(([n,q])=>{ const u=n.toUpperCase();
@@ -696,7 +696,7 @@ const bT0=b=>b.t0||b.firstAt||b.at;
 function openBatchOf(day){ const B=mbatches(day); const last=B[B.length-1]; return last&&!last.end?last:null; }
 function riceIn(day,k){ const o={lunch:0,eve:0}; const b=batchOf(day); if(b) (b.lines||[]).forEach(l=>{ if(l.k===k) o[l.slot==='eve'?'eve':'lunch']+=+l.q||0; });
   mbatches(day).forEach(x=>(x.lines||[]).forEach(l=>{ if(l.k===k) o[new Date(bT0(x)).getHours()>=16?'eve':'lunch']+=+l.q||0; }));
-  /* v577 (Majid, 20 Dec): no mandi rice entered for a slot -> count the standard 20 kg (lunch from 11 am, evening from 4 pm, whole past days) */
+  /* v577 (Majid, 20 Dec): no mandi rice entered for a slot -> count the standard 6 kg (lunch from 11 am, evening from 4 pm, whole past days) */
   if(k==='mandi-rice'){ const past=day<bizDay(), h=new Date().getHours(); if(!o.lunch&&(past||h>=11||h<5)){ o.lunch=STD_RICE(); o.stdL=true; } if(!o.eve&&(past||h>=16||h<5)){ o.eve=STD_RICE(); o.stdE=true; } }
   o.all=o.lunch+o.eve; return o; }
 /* bills by time: [[t, mandi kg, meals]] for one day (today fresh, past days kept on the phone) */

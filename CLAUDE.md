@@ -2420,3 +2420,4 @@ Majid, 17 Dec (the APK three of the six).
 ## v577 kitchen.html (Majid 20 Dec)
 - Mandi rice per Full plate: 0.7 kg dine-in (was 0.65), 0.9 kg counter / delivery. Half = ½, Qtr = ¼.
 - No mandi rice entered for a slot -> standard 20 kg counted (lunch from 11 am, evening from 4 pm, whole past days); CFG.calc.stdRice overrides; panel says so.
+- v578: standard mandi rice per slot 6 kg (Majid: 20 was way too much).
