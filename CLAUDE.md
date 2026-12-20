@@ -2544,3 +2544,6 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v613 (20 Dec, Majid: 'there is no today button')
 - Date bar: Today stays visible on the Spends tab (TAB buy); on today it reads 'Today ✓' (class on). drafts() with no typed lines draws 'Today's spends in VMENU · nothing yet / ₹ saved' + shop PC last sent, never blank.
+
+## v614 (20 Dec, Majid: 'check today's spends, verify with payment details if claimed by GPay')
+- spCheckCard(DAY) first on Money → Spends: one row per spend (VMENU saved + VMENU typed-not-saved today + cashier page cash_exp, same ₹ ±1 merged), proof per row: bank SMS debit same day same ₹ (GPay claims matched first) / ⚠ GPay claimed no bank debit / cash per source; bank debits with no spend line listed; 'Days to check (last 14)' chips from sddRow cls dn/unp, tap = setDay.
