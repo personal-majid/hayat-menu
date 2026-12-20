@@ -835,6 +835,38 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .aran{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.arani{border:1px solid var(--line);border-radius:10px;padding:8px}.aranh{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.arsc{width:100%;height:auto;max-height:150px}
 .arv{font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;white-space:nowrap}.arv.n{background:var(--line);color:var(--muted)}.arv.w{background:#f5e6b3;color:#7a5b00}.arv.ok{background:#d3f0dc;color:#1e7a3c}.arv.bad{background:#fbd9cc;color:#a33a14}
 .arplain{margin:6px 0}.arpcap{font-size:11px;color:var(--muted);margin-bottom:4px}.arpb{display:grid;grid-template-columns:1fr 70px 44px;gap:6px;align-items:center;font-size:12.5px;margin:3px 0}.arpl small{color:var(--muted)}.arpt{position:relative;height:10px;background:var(--line);border-radius:5px}.arpt:before{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}.arpt i{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--c);left:min(50%,var(--x));right:calc(100% - max(50%,var(--x)))}.arpb b{text-align:right}.arsay{font-size:13px;margin:6px 0 2px}.ardots summary{font-size:12px;color:var(--muted);cursor:pointer}
+/* v581 Busyness history (Around → 📈 Busyness history): rows are divs, not tables, so phone table-stacking never touches them */
+.bhexp{font-size:13.5px;margin:0 0 6px;line-height:1.45}.bhsum{font-size:13.5px;margin:4px 0 8px;line-height:1.5}.bhsum .n{color:var(--muted)}
+.bhctl{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.bhctl .chips{margin:0}.bhm span{white-space:nowrap}.bhgap{font-size:12px;color:var(--muted);text-align:center;padding:4px 0;border-top:1px dashed var(--line2)}
+@media (max-width:640px){.bhctl .bhcr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.bhctl .bhcr::-webkit-scrollbar{display:none}.bhctl .bhcr .chip{flex:none}}
+.bhax{font-size:12px;fill:var(--muted)}.bhkey{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}.linkbtn.bhgo{margin:0 0 12px;color:var(--ink)}
+.bhlist{display:flex;flex-direction:column}
+.bhrow{display:grid;grid-template-columns:22px minmax(0,1fr) 84px 12px;grid-template-areas:'i n v g' '. m m m';gap:2px 8px;align-items:center;padding:9px 6px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px;--bhc:#c4532a}
+.bhrow:focus-visible{outline:2px solid var(--pri);outline-offset:1px}.bhrow.on{background:var(--soft2)}
+.bhi{grid-area:i;font-size:12px;color:var(--muted);font-weight:700;text-align:right}.bhrow .bhn{grid-area:n}
+.bhn{display:flex;flex-direction:column;min-width:0}.bhn b{font-size:14px;overflow-wrap:anywhere}.bhn small,.bhm{font-size:12px;color:var(--muted)}
+.bhv{grid-area:v;display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:right}.bhv b{font-size:18px;font-variant-numeric:tabular-nums;line-height:1.1}
+.bhv i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--bhc) var(--w),var(--line) var(--w))}
+.bhm{grid-area:m;line-height:1.4}.bhgo{grid-area:g;color:var(--muted);font-weight:700}
+.bhrow.hy{background:color-mix(in srgb,var(--tp2,#eb6834) 13%,transparent);--bhc:var(--tp2,#eb6834)}.bhrow.nl{background:color-mix(in srgb,var(--tp1,#2a78d6) 12%,transparent);--bhc:var(--tp1,#2a78d6)}
+.bhrow.few{opacity:.5}.bhrow.few .bhv b{font-size:14px}
+@media (min-width:900px){.bhrow{grid-template-columns:28px minmax(170px,1.1fr) 120px minmax(0,2.2fr) 14px;grid-template-areas:'i n v m g'}}
+.bhdet{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin:2px 0 12px}.bhdh{font-size:15px;margin-bottom:2px}.bhdh .n{font-size:12.5px;color:var(--muted)}
+.bhdg{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 16px}@media (min-width:900px){.bhdg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.bhhm{display:grid;grid-template-columns:42px repeat(8,minmax(0,1fr));gap:2px;font-size:11.5px;margin-top:4px}
+.bhhm b{font-weight:600;color:var(--muted);font-size:10.5px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.bhhm i{font-style:normal;display:flex;align-items:center;justify-content:center;height:24px;border-radius:4px;background:rgba(196,83,42,var(--a,0));font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+.bhhm i.e{background:var(--soft)}.bhhm i.one{font-weight:400;opacity:.7}.bhhm i:nth-child(9n){outline:1px solid var(--line2);outline-offset:-1px}
+.bhsvg{width:100%;height:auto;max-height:230px;display:block}
+.bhahd{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(80px,1fr) 56px;gap:8px;font-size:11px;color:var(--muted);padding:2px 0}.bhahd span:last-child{text-align:right}
+.bharow{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(80px,1fr) 56px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.bhspk{width:100%;height:auto;display:block}.bhspl{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}.bhspd{fill:var(--ink);stroke:var(--card);stroke-width:1}
+.bhav{display:flex;flex-direction:column;align-items:flex-end}.bhav b{font-size:17px;font-variant-numeric:tabular-nums}.bhch{font-size:12px;color:var(--muted);font-weight:700}
+.bhev{display:flex;flex-direction:column;gap:1px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.4}.bhev small{color:var(--muted)}.bhev b.dn{color:var(--k-dn,#b3261e)}.bhev b.up{color:var(--k-up,#1e7a3c)}
+.bhcal{display:grid;grid-template-columns:16px repeat(var(--n),minmax(0,1fr));gap:2px;font-size:10px;margin:6px 0 2px}
+.bhcal b{font-weight:600;color:var(--muted);text-align:center;overflow:visible;white-space:nowrap}.bhcal i{height:16px;border-radius:3px;background:rgba(29,102,184,var(--a))}.bhcal i.z{background:var(--soft2)}.bhcal i.x{background:transparent}
+.bhhr{display:flex;align-items:stretch;gap:2px;height:64px;margin-top:4px}.bhhr span{flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.bhhr span i{display:block;background:rgba(29,102,184,.6);border-radius:2px 2px 0 0;min-height:1px}.bhhr span em{font-style:normal;font-size:9.5px;color:var(--muted);height:14px;line-height:14px;text-align:center;white-space:nowrap;overflow:visible}
 .cnow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:6px 0 10px}.cnow>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.cnow small{display:block;color:var(--muted);font-size:11.5px}.cnow b{font-size:20px}.cnow em{display:block;font-style:normal;font-size:12px;font-weight:700}.cnow .ok em{color:var(--k-up,#1e7a3c)}.cnow .bad em{color:#c92a2a}
 .cparea{margin:6px 0 10px}.cparh{display:flex;align-items:center;gap:8px;margin-bottom:4px}.cparh .chip{margin-left:auto}
 .bbh-st{padding:9px 11px;border-radius:10px;font-weight:600;margin:4px 0 8px}.bbh-st.ok{background:color-mix(in srgb,#1f9d55 14%,transparent);color:#17803f}.bbh-st.warn{background:color-mix(in srgb,#d97a14 16%,transparent);color:#a85a08}.bbh-st.bad{background:color-mix(in srgb,#d33 13%,transparent);color:#b42318}
@@ -3651,79 +3683,12 @@ function compPage(parts){ setTimeout(compAsk,0); if(!CMP2.data||Date.now()-CMP2.
   return now+est+cmp+sg+setup; }
 /* v423 AROUND US (bottom bar, Majid 12 Dec): what is happening outside Hayat, in one place, readings first.
    Reuses the Competitors, Google & Insta cards and their loaders - no new Firestore reads. Setup steps sit folded at the end. */
-/* v425 (Majid, 12 Dec): the old Busy Board history on Around. Worker "busyboard" + Cloudflare D1 (repo personal-majid/scrap_any): public GET /api/hist?kind=b, CORS *, no key. Read at most every 6 h; only a small summary is kept (localStorage hayat-bbh). */
-const BB_URL='https://busyboard.majid-develop-fast.workers.dev';
-let BBH={s:null,busy:false,err:'',dow:'all',at:0};
-function bbhSum(rows){ const P={}; let first='',last='',n=0,live=0;
-  (Array.isArray(rows)?rows:[]).forEach(r=>{ const t=String(r&&r.t||''), h=+t.slice(11,13), v=r.n!=null?+r.n:(r.u!=null?+r.u:null); if(!t||!r.p||v==null||isNaN(v)||isNaN(h)) return;
-    const d=t.slice(0,10), w=new Date(d+'T00:00:00Z').getUTCDay(); if(isNaN(w)) return;
-    n++; if(+r.l===1) live++; if(!first||d<first) first=d; if(d>last) last=d;
-    const x=P[r.p]||(P[r.p]={a:r.a||'',k:r.k||'food',c:{}}), c=x.c[w+'_'+h]||(x.c[w+'_'+h]=[0,0]); c[0]+=v; c[1]++; });
-  return {first,last,n,live,P,at:Date.now()}; }
-/* v516: ALL busyness ever saved (crowd_hist, every day - incl. the Oct-Dec laptop CSV backfill, src 'csv').
-   Readings exist only when a Chrome with Busy Board was open, so mostly evenings. Busy % = Google's, relative to EACH
-   place's own busiest hour: compare a place with its own usual, and rank places only loosely. */
+/* v516: every busyness reading saved (crowd_hist, one doc a business day: p.{placeId}.{HH} = {now, usual, at, src}, n.{placeId} = name/area/kind).
+   Loaded whole by chaLoad (30 min); read by the Around page (window.AR) and its "📈 Busyness history" sub-page (AR.hist, v581). */
 let CHA={d:null,at:0,busy:false};
 async function chaLoad(){ if(CHA.busy) return; CHA.busy=true;
   try{ const q=await FB.fs.getDocs(FB.fs.collection(FB.db,'crowd_hist')); const d={}; q.docs.forEach(sn=>{ d[sn.id]=sn.data(); }); CHA.d=d; }catch(e){ CHA.d=CHA.d||{}; }
   CHA.at=Date.now(); CHA.busy=false; render(); }
-function crowdAll(){ if(!FB) return '';
-  if(!CHA.d||Date.now()-CHA.at>30*60000){ chaLoad(); if(!CHA.d) return `<div class="card wide" data-ck="crowdAll"><h2>📊 Busyness · everything saved <span class="n">loading…</span></h2></div>`; }
-  const D=CHA.d, days=Object.keys(D).filter(d=>Object.keys((D[d]||{}).p||{}).length).sort();
-  if(!days.length) return `<div class="card wide" data-ck="crowdAll"><h2>📊 Busyness · everything saved</h2><p class="note">Nothing saved yet. Busy Board saves a reading every hour while its Chrome is open.</p></div>`;
-  const P={}, hrs={}; let N=0;
-  days.forEach(d=>{ const x=D[d]; Object.entries(x.p||{}).forEach(([pid,H])=>{ const nm=((x.n||{})[pid]||{}); if((nm.kind||'food')!=='food') return;
-    const o=P[pid]||(P[pid]={name:nm.name||pid,area:nm.area||'',r:[]}); Object.entries(H).forEach(([hh,v])=>{ if(v&&v.now!=null){ o.r.push({d,h:+hh,now:+v.now,u:v.usual!=null?+v.usual:null}); N++; hrs[+hh]=(hrs[+hh]||0)+1; } }); }); });
-  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null, eve=r=>r.h>=19&&r.h<=22;
-  const L=Object.entries(P).map(([pid,o])=>{ const e=o.r.filter(eve), du=o.r.filter(r=>r.u!=null).map(r=>r.now-r.u);
-    return {pid,name:o.name,area:o.area,n:o.r.length,e:avg(e.map(r=>r.now)),en:e.length,vs:avg(du)}; }).filter(x=>x.en>=8).sort((a,b)=>b.e-a.e);
-  const hy=P[HAYAT_PID], rank=L.findIndex(x=>x.pid===HAYAT_PID)+1;
-  const busyH=Object.entries(hrs).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).sort((a,b)=>a-b);
-  const H12=[16,17,18,19,20,21,22,23], hv=h=>{ const a=(hy?hy.r:[]).filter(r=>r.h===h); return {n:a.length,now:avg(a.map(r=>r.now)),u:avg(a.filter(r=>r.u!=null).map(r=>r.u))}; },
-    ov=h=>avg(L.filter(x=>x.pid!==HAYAT_PID).map(x=>avg(P[x.pid].r.filter(r=>r.h===h).map(r=>r.now))).filter(v=>v!=null));
-  const hl=h=>(h%12||12)+(h<12?' am':' pm'), dd=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
-  /* does Google's % follow Hayat's real money in that hour? */
-  const X=[],Y=[]; if(hy) hy.r.forEach(r=>{ const I=INDEX[r.d]; if(!I||!I.hours) return; const v=I.hours[(r.h-BH0+24)%24]; if(v>0){ X.push(r.now); Y.push(v); } });
-  const C=corr(X,Y), rtxt=C.r==null?`only ${C.n} hours with both a reading and sales — not enough yet`:`link ${C.r.toFixed(2)} over ${C.n} hours · ${Math.abs(C.r)>=.5?'Google\'s % follows our real sales well':Math.abs(C.r)>=.3?'Google\'s % follows our sales a little':'Google\'s % hardly follows our real sales — read it as a rough sign only'}`;
-  const pc=v=>v==null?'—':Math.round(v)+'%', sg=v=>v==null?'':`<span class="${v>=5?'up':v<=-5?'dn':'fl'}">${v>0?'+':''}${Math.round(v)}</span>`;
-  return `<div class="card wide" data-ck="crowdAll"><h2>📊 Busyness · everything saved <span class="n">${days.length} days · ${dd(days[0])} – ${dd(days[days.length-1])} · ${N.toLocaleString('en-IN')} readings of food places</span></h2>
-    <p class="note">Saved only while a Chrome with Busy Board was open, so mostly ${busyH.map(hl).join(', ')} and only on some days. Google's % is each place against its own busiest hour, so the ranking is rough.</p>
-    <h3>Evening 7–11 pm · how busy each place usually was</h3>
-    <div class="scroll"><table class="itw nostack"><tr><th>#</th><th>Place</th><th>Busy</th><th>vs its usual</th><th>Readings</th></tr>
-    ${L.slice(0,15).map((x,i)=>`<tr${x.pid===HAYAT_PID?' style="font-weight:700;background:var(--accentwash)"':''}><td>${i+1}</td><td>${esc(x.name)} <small>${esc(x.area)}</small></td><td>${pc(x.e)}</td><td>${sg(x.vs)}</td><td>${x.en}</td></tr>`).join('')}</table></div>
-    ${hy?`<p class="note">Hayat ${rank?`is <b>#${rank} of ${L.length}</b> food places in the evening`:'has too few evening readings to rank'}. "vs its usual" = live % minus Google's usual for that hour: + means busier than normal for that place when it was read.</p>
-    <h3>Hayat hour by hour</h3>
-    <div class="scroll"><table class="nostack"><tr><th>Hour</th><th>Hayat live</th><th>Google's usual</th><th>Other places</th><th>n</th></tr>
-    ${H12.map(h=>{ const v=hv(h); return v.n?`<tr><td>${hl(h)}</td><td>${pc(v.now)}</td><td>${pc(v.u)}</td><td>${pc(ov(h))}</td><td>${v.n}</td></tr>`:''; }).join('')}</table></div>
-    <p class="note">Check against our own bills: ${rtxt}.</p>`:''}
-  </div>`; }
-async function bbhLoad(force){ if(BBH.busy) return; BBH.busy=true; BBH.err=''; let hit=false;
-  if(!force){ try{ const c=JSON.parse(localStorage.getItem('hayat-bbh')||'null'); if(c&&c.at&&Date.now()-c.at<6*3600e3){ BBH.s=c; hit=true; } }catch(e){} }
-  if(!hit){ try{ const r=await fetch(BB_URL+'/api/hist?kind=b&months=12',{cache:'no-store'}); if(!r.ok) throw new Error('Busy Board answered '+r.status);
-      const S=bbhSum(await r.json()); BBH.s=S; try{ localStorage.setItem('hayat-bbh',JSON.stringify(S)); }catch(e){} }
-    catch(e){ BBH.err=String(e&&e.message||e); if(!BBH.s){ try{ BBH.s=JSON.parse(localStorage.getItem('hayat-bbh')||'null'); }catch(x){} } } }
-  BBH.busy=false; BBH.at=Date.now(); if(TAB==='around') render(); }
-function bbhCard(){ const head=n=>`<div class="card wide"><h2>📈 Past busyness <span class="n">${n}</span></h2>`;
-  if(!BBH.s&&!BBH.err){ if(!BBH.busy) setTimeout(()=>bbhLoad(false),0); return head('loading')+`<p class="note">⏳ Reading what Busy Board saved…</p></div>`; }
-  const S=BBH.s, again=`<div class="chips"><button class="chip" id="bbhAgain">${BBH.busy?'⏳ Reading…':'↻ Read again'}</button></div>`;
-  if(!S||!S.n) return head(BBH.err?'could not read':'nothing saved')+`<p class="note">${BBH.err?'⚠ '+esc(BBH.err)+'. ':''}No saved readings came back from Busy Board.</p>${again}</div>`;
-  const D=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], ws=BBH.dow==='all'?[0,1,2,3,4,5,6]:[+BBH.dow], us=p=>/hayat/i.test(p);
-  const hs=new Set(); Object.values(S.P).forEach(x=>Object.keys(x.c).forEach(k=>{ const w=+k.split('_')[0], h=+k.split('_')[1]; if(ws.includes(w)) hs.add(h); }));
-  const H=[...hs].sort((a,b)=>a-b);
-  const cell=(x,h)=>{ let s=0,c=0; ws.forEach(w=>{ const v=x.c[w+'_'+h]; if(v){ s+=v[0]; c+=v[1]; } }); return c?s/c:null; };
-  const rows=Object.keys(S.P).filter(p=>S.P[p].k==='food'||us(p)).map(p=>{ const x=S.P[p], v=H.map(h=>cell(x,h)), ok=v.filter(y=>y!=null);
-      return {p,a:x.a,v,avg:ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null}; }).filter(r=>r.avg!=null).sort((a,b)=>(us(b.p)-us(a.p))||(b.avg-a.avg));
-  const hl=h=>h===0?'12a':h<12?h+'a':h===12?'12p':(h-12)+'p', dd=d=>{ const x=new Date(d+'T00:00:00Z'); return isNaN(x)?d:x.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getUTCMonth()]; };
-  const tint=v=>v==null?'':` style="background:rgba(196,83,42,${(Math.min(100,v)/100*.42).toFixed(2)})"`;
-  const me=rows.find(r=>us(r.p)); let peak='';
-  if(me){ const i=me.v.reduce((b,v,j)=>v!=null&&(b<0||v>me.v[b])?j:b,-1); const dw=[0,1,2,3,4,5,6].map(w=>{ let s=0,c=0; H.forEach(h=>{ const v=S.P[me.p].c[w+'_'+h]; if(v){ s+=v[0]; c+=v[1]; } }); return c?s/c:null; });
-    const bw=dw.reduce((b,v,j)=>v!=null&&(b<0||v>dw[b])?j:b,-1), rank=[...rows].sort((a,b)=>b.avg-a.avg).indexOf(me)+1;
-    peak=`<p class="note"><b>Hayat:</b> busiest around ${i>=0?hl(H[i]):'—'}${BBH.dow==='all'&&bw>=0?' · busiest day '+D[bw]:''} · ${rank} of ${rows.length} places on average busyness${BBH.dow==='all'?'':' on '+['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'][+BBH.dow]}.</p>`; }
-  const old=S.last&&(Date.now()-new Date(S.last+'T00:00:00Z'))>3*864e5;
-  return head(`${dd(S.first)} – ${dd(S.last)} · ${S.n} readings`)+
-    `<p class="note">Average Google busyness by hour, from the readings Busy Board saved. 100 = the busiest that place ever gets.${old?` No new readings since ${dd(S.last)}; new ones now come from the phone reader.`:''}${BBH.err?' ⚠ '+esc(BBH.err)+', showing the last copy on this phone.':''}</p>${peak}
-    <div class="chips trchips"><button class="chip${BBH.dow==='all'?' on':''}" data-bbd="all">All days</button>${D.map((d,i)=>`<button class="chip${BBH.dow===String(i)?' on':''}" data-bbd="${i}">${d}</button>`).join('')}</div>
-    <div class="scroll"><table style="font-size:12px"><tr><th>Place</th><th class="r">Avg</th>${H.map(h=>`<th class="r">${hl(h)}</th>`).join('')}</tr>${rows.map(r=>`<tr${us(r.p)?' class="psbad"':''}><td>${esc(r.p)}${us(r.p)?' <b>(us)</b>':''}${r.a?` <small class="n">${esc(r.a)}</small>`:''}</td><td class="r"><b>${Math.round(r.avg)}</b></td>${r.v.map(v=>`<td class="r"${tint(v)}>${v==null?'·':Math.round(v)}</td>`).join('')}</tr>`).join('')}</table></div>${again}</div>`; }
 /* v522 Busy Board on the shop PC: download + steps + is it really saving to Firebase (settings/busyboard_health,
    written by the extension 3.3 at Chrome start, run start and run end). Chrome is opened hourly by the PC task "Hayat Busy Chrome". */
 let BBHL=null, BBLATEST=null;
@@ -3765,7 +3730,7 @@ function aroundPage(){ const sec=(b,t)=>`<div class="pghead"><b>${b}</b><span>${
   const plc=(()=>{ const L=((COMPS&&COMPS.list)||[]); const n=L.length||(cmpPlaces()||[]).length; return n?(L.length?L.filter(x=>!x.off).length:n)+' on (max '+cmpMax()+')':'choose places'; })();
   const setup=bbOk?moreG('arSetup','Busy Board · status & places','working · '+plc+' · tap to change',SAFE(bbSetupCard,'bbSetupCard')()+SAFE(placesCard,'placesCard')({}),true)
     :`<div class="grid">${SAFE(bbSetupCard,'bbSetupCard')()}</div>${moreG('bbPlaces','Places Busy Board reads',plc+' · tap to choose',SAFE(placesCard,'placesCard')({}),true)}`;
-  return `${window.AR?SAFE(AR.page,'arPage')():''}${sec('Busy Board','status, places, everything saved')}${setup}${moreG('arHist','Past busyness · everything saved','by place, weekday and hour',SAFE(crowdAll,'crowdAll')()+SAFE(bbhCard,'bbhCard')(),true)}${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(rkShareCard,'rkShareCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>`; }
+  return `${window.AR?SAFE(AR.page,'arPage')():''}<button type="button" class="linkbtn bhgo" data-bhgo="1">📈 Busyness history: busiest places, hours and towns, from every reading saved ›</button>${sec('Busy Board','status and places')}${setup}${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(rkShareCard,'rkShareCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>`; }
 /* v526: at most CMP_MAX places on (settings/competitors.max, 15 or 20; default 20). Busy Board 3.6 enforces the same cap. */
 const cmpMax=()=>{ const m=+(COMPS&&COMPS.max)||20; return Math.max(5,Math.min(40,m)); };
 async function compSave(list,max){ const m=max||cmpMax(); COMPS=Object.assign({},COMPS||{},{list,max:m}); render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','competitors'),{list,max:m,at:new Date().toISOString()},{merge:true}); }catch(e){ alert('Could not save: '+(e.code||e)); } }
@@ -4129,7 +4094,6 @@ function gbWire(){ if(TAB!=='gbiz'&&TAB!=='around') return;
   $$('[data-gbsel]').forEach(b=>b.onclick=()=>{ GBZ.sel=b.dataset.gbsel; render(); });
   { const rp=$('rkPin'); if(rp) rp.onclick=()=>{ RK.pin=!RK.pin; localStorage.setItem('hayat-rkpin',RK.pin?'1':'0'); render(); }; }
   $$('[data-sgo]').forEach(b=>b.onclick=()=>{ SG.open=SG.open===b.dataset.sgo?'':b.dataset.sgo; render(); });
-  $$('[data-bbd]').forEach(b=>b.onclick=()=>{ BBH.dow=b.dataset.bbd; render(); }); { const a=$('bbhAgain'); if(a) a.onclick=()=>bbhLoad(true); }   /* v425 */
   { const a=$('sgAgain'); if(a) a.onclick=()=>sgLoad(true); }
   $$('[data-gbt]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.gbt, wk=b.dataset.gbw==='1', mon=gbMon(), T=GBZ.todo=GBZ.todo||{}; let o;
     if(wk){ T.wk=T.wk||{}; o=T.wk[mon]=T.wk[mon]||{}; } else o=T.done=T.done||{};
@@ -7964,11 +7928,11 @@ function dgWire(){ if(TAB!=='dgrp') return;
       Object.keys(G).sort().forEach(g=>{ const m=(x.g[g]||{})[key]||[0,0]; rows.push([d,wd,DG.ses,DG.ch,g,Math.round(m[0]),m[1],bl]); }); });
     download('dish-groups-'+days[0]+'-to-'+days[days.length-1]+'.csv','﻿'+rows.map(r=>r.join(',')).join('\n')); }; }
 const TABFWD={trend:'dish',growth:'drivers'};
-const TSUB={buy:[['buy','Spends'],['cash','Cash & bank']],patterns:[['dgrp','Categories'],['dish','Dishes & trends'],['lab','Forecast lab'],['price','Price & trend'],['drivers','What moved sales'],['patterns','Patterns'],['cmp','Compare'],['cal','Calendar'],['traffic','Traffic'],['ai','Ask Gemini']]};
+const TSUB={around:[['around','🗺 Around us'],['busyh','📈 Busyness history']],buy:[['buy','Spends'],['cash','Cash & bank']],patterns:[['dgrp','Categories'],['dish','Dishes & trends'],['lab','Forecast lab'],['price','Price & trend'],['drivers','What moved sales'],['patterns','Patterns'],['cmp','Compare'],['cal','Calendar'],['traffic','Traffic'],['ai','Ask Gemini']]};
 const SUBPRIM={patterns:5}; let INSMORE=localStorage.getItem('hayat-insmore')==='1';
 const TGRP={}; Object.entries(TSUB).forEach(([g,L])=>L.forEach(t=>TGRP[t[0]]=g)); const TLAST={patterns:'dgrp'}; TGRP.similar='patterns';   /* v391: Similar days has no chip of its own - it opens from the Days like today card; Trends lives on Dishes & trends, Why we grew on What moved sales */   /* v373: Insights opens on Dish groups (the most-used Insights page) */
-const PG_N={around:['Around us','competitors busy now, Google searches, Instagram'],gbiz:['Google & Instagram','where Hayat stands in Google searches, reviews, and the jobs that move it up'],ai:['Ask Gemini','send your numbers to Gemini for a second opinion'],drivers:['What moved sales','each event in ₹ a day, channel lines, the story by period · then why we grew'],dish:['Dishes & trends','every dish by lunch / evening, channel and price · then trends over time'],traffic:['Traffic','road trip times and speed, day by day'],floor:['Live','what is happening now'],sales:['Sales','money by hour, running total, bills'],buy:['Spends','money paid out'],cash:['Cash & bank','drawer and bank'],items:['Dishes','what sold, analyse any dish, channels, profit, big bills'],bills:['Bills','every bill'],voids:['❌ Cancellations','every removal and cancelled bill — who, when, before or after the bill, and the checks an auditor runs'],patterns:['Insights · Patterns',''],similar:['Insights · Similar days','days that went like this one'],lab:['Insights · Forecast lab',''],growth:['Insights · Why we grew','week by week, what grew, what we did'],price:['Insights · Price & trend','the trend, what changed, and what a price change would do'],comp:['Insights · Competitors','how busy the places around us are, now and day by day'],cal:['Insights · Calendar','holidays, school breaks, festivals and what each did to sales'],trend:['Insights · Trends','what changed, compare anything over time, combo and price ideas'],dgrp:['Insights · Dish groups','every day, every dish group, and what each price change did'],cmp:['Insights · Compare','']};
-function pgHead(){ const n=PG_N[TAB]; if(!n) return ''; return `<div class="pghead"><b>${n[0]}</b><span>${esc(rpName(DAY))}${DAY===bizToday()&&!/today/i.test(rpName(DAY))?' · live':''}${n[1]?' · '+n[1]:''}</span>${TAB==='sales'||TAB==='floor'?`<a href="#" class="pgsim" data-tab="similar">🔍 Similar days</a>`:''}</div>`; }
+const PG_N={around:['Around us','competitors busy now, Google searches, Instagram'],busyh:['Around us','busyness history · every reading saved, all days'],gbiz:['Google & Instagram','where Hayat stands in Google searches, reviews, and the jobs that move it up'],ai:['Ask Gemini','send your numbers to Gemini for a second opinion'],drivers:['What moved sales','each event in ₹ a day, channel lines, the story by period · then why we grew'],dish:['Dishes & trends','every dish by lunch / evening, channel and price · then trends over time'],traffic:['Traffic','road trip times and speed, day by day'],floor:['Live','what is happening now'],sales:['Sales','money by hour, running total, bills'],buy:['Spends','money paid out'],cash:['Cash & bank','drawer and bank'],items:['Dishes','what sold, analyse any dish, channels, profit, big bills'],bills:['Bills','every bill'],voids:['❌ Cancellations','every removal and cancelled bill — who, when, before or after the bill, and the checks an auditor runs'],patterns:['Insights · Patterns',''],similar:['Insights · Similar days','days that went like this one'],lab:['Insights · Forecast lab',''],growth:['Insights · Why we grew','week by week, what grew, what we did'],price:['Insights · Price & trend','the trend, what changed, and what a price change would do'],comp:['Insights · Competitors','how busy the places around us are, now and day by day'],cal:['Insights · Calendar','holidays, school breaks, festivals and what each did to sales'],trend:['Insights · Trends','what changed, compare anything over time, combo and price ideas'],dgrp:['Insights · Dish groups','every day, every dish group, and what each price change did'],cmp:['Insights · Compare','']};
+function pgHead(){ const n=PG_N[TAB]; if(!n) return ''; return `<div class="pghead"><b>${n[0]}</b><span>${TAB==='busyh'?n[1]:`${esc(rpName(DAY))}${DAY===bizToday()&&!/today/i.test(rpName(DAY))?' · live':''}${n[1]?' · '+n[1]:''}`}</span>${TAB==='sales'||TAB==='floor'?`<a href="#" class="pgsim" data-tab="similar">🔍 Similar days</a>`:''}</div>`; }
 function subNav(){ const g=TGRP[TAB]; if(!g) return ''; const all=TSUB[g]; if(all.some(t=>t[0]===TAB)) TLAST[g]=TAB;
   const prim=SUBPRIM[g]||all.length, curIdx=all.findIndex(t=>t[0]===TAB), open=INSMORE||curIdx>=prim, show=all.length>prim&&!open?all.slice(0,prim):all;
   const more=all.length>prim?`<button type="button" class="submore" data-insmore>${open?'× less':'⋯ more'}</button>`:'';
@@ -8267,7 +8231,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   { const cut=cutTs(); if(cut!=null&&MODE==='day'&&cut<NOW) NOW=cut; }
   const m=$('main');
   if(!DOC&&MODE==='day'&&DOCWAIT){ m.innerHTML=`<div class="card wide"><h2>Loading today's sales…</h2><p class="note">Today's bills come first; the rest of the page follows. · app ${BOARD}</p>${DOCSLOW?`<p class="note"><b>Still waiting for the database.</b> Weak signal or the phone is offline. <button class="chip on" id="docRetry">↻ Try again</button></p>`:''}</div>`; { const b=$('docRetry'); if(b) b.onclick=()=>watchDay(); } document.body.classList.remove('period'); dock(); return; }
-  const NODOC_OK=['around','patterns','drivers','ai','dish','traffic','trend','cal','comp','gbiz','price','growth','dgrp'];   /* v321: analysis pages work before today's first bill */
+  const NODOC_OK=['around','busyh','patterns','drivers','ai','dish','traffic','trend','cal','comp','gbiz','price','growth','dgrp'];   /* v321: analysis pages work before today's first bill */
   if(!DOC&&MODE==='day'&&!NODOC_OK.includes(TAB)){ m.innerHTML=DAY===bizToday()?dayStart():'<div class="note">No day log for '+esc(DAY)+' yet. Is the shop PC running <b>Hayat Day Log</b>?</div>'; document.body.classList.remove('period'); dock(); wireDayStart(); fAfter(); return; }
   const live=DAY===bizToday();
   document.body.classList.toggle('period',MODE==='period');
@@ -8296,6 +8260,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='trend'?`<div class="grid">${trPage()}</div>`:
      TAB==='cal'?`<div class="grid">${SAFE(calPage,'calPage')()}</div>`:
      TAB==='around'?aroundPage():
+     TAB==='busyh'?(window.AR&&AR.hist?SAFE(AR.hist,'arHist')():''):
      TAB==='comp'?`<div class="grid">${SAFE(compPage,'compPage')()}</div>`:
      TAB==='gbiz'?`<div class="grid">${SAFE(gbPage,'gbPage')()}</div>`:
      TAB==='cash'?`<div class="grid">${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(gapsCard,'gapsCard')()}${SAFE(bankCard,'bankCard')()}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${cashCard(DAY)}${payments()}</div>`:itemsPage())+
@@ -9673,7 +9638,7 @@ function data(){ if (typeof CHA === 'undefined') return null; if (!CHA.d || Date
 function liveToday(){   /* today's doc changes every hour: listen to it while Around is open */
   const td = bizToday(); if (!FB || !FB.fs || TAB !== 'around' || DAY !== td) { if (AR.live) { AR.live(); AR.live = null; } return; }
   if (AR.live && AR.liveDay === td) return; if (AR.live) AR.live();
-  AR.liveDay = td; AR.live = FB.fs.onSnapshot(FB.fs.doc(FB.db, 'crowd_hist', td), sn => { if (!CHA.d) return; CHA.d[td] = sn.exists() ? sn.data() : {}; AR.an = null; if (TAB === 'around') render(); }, () => {}); }
+  AR.liveDay = td; AR.live = FB.fs.onSnapshot(FB.fs.doc(FB.db, 'crowd_hist', td), sn => { if (!CHA.d) return; CHA.d[td] = sn.exists() ? sn.data() : {}; AR.an = null; if (AR.bh) AR.bh.S = null; if (TAB === 'around') render(); }, () => {}); }
 function places(D){   /* every place ever read + the owner app list, newest name/area/kind/pin wins */
   const P = {}; Object.keys(D || {}).sort().forEach(d => Object.entries((D[d] || {}).n || {}).forEach(([id, x]) => { P[id] = Object.assign(P[id] || { id }, x); }));
   ((typeof COMPS !== 'undefined' && COMPS && COMPS.list) || []).forEach(x => { if (!x.placeId) return; const o = P[x.placeId] = Object.assign(P[x.placeId] || { id: x.placeId }, { name: x.name || (P[x.placeId] || {}).name, area: x.area || (P[x.placeId] || {}).area, kind: x.kind || (P[x.placeId] || {}).kind }); o.off = !!x.off; });
@@ -9864,14 +9829,234 @@ function anCard(D, P){
     <p class="note">A link only says two things move together, not that one causes the other. Busy Board readings exist only for the hours its Chrome was open (mostly 7–11 pm so far), so these get firmer as days are added. Pre-bookings are left out of our sales.</p></div>`;
 }
 
+/* ---------- 7. v581 BUSYNESS HISTORY: sub-page "📈 Busyness history" (TAB 'busyh', second chip under Around) ----------
+   Majid, 20 Dec: "how to check historical busyness in all the hotels and where is the analysis for this". Reads every
+   crowd_hist day (the same CHA.d as the map) and shows, with the number of readings behind every figure:
+     1. Busiest places: evening (readings at 7–10 pm) or lunch (12–3 pm) average busy, weekdays vs weekends, last 14 days vs
+        the 14 before (both counted back from the newest saved day), against Google's usual. Under 8 readings = greyed
+        "too few readings", never ranked. Tap a row for:
+     2. that place: weekday × hour (median), busy vs usual hour by hour, evening day by day; Hayat adds the check against
+        our bills (Google's own figure for Hayat is noisy).
+     3. Towns week by week: evening average per area (Hayat left out), last 4 weeks vs the 4 before on the same places.
+     4. They were busy, we were not: past hours when the restaurants next to us (Makkaraparamba + Padaparamba) were 10+
+        above their usual while our real sales (INDEX hours vs normalHour) were 20%+ under ours; and the reverse.
+     5. Coverage: which days and hours have readings.
+   Replaces the fold "Past busyness · everything saved" (crowdAll + bbhCard; the old Busy Board Worker history is empty).
+   Open source looked at (populartimes, LivePopularTimes, gmaps-live-popular-times, BestTime): they only FETCH Google's
+   figures; none analyses a saved history, so this is our own, inline SVG, no new library. */
+const BH = AR.bh = { kind: 'food', area: 'all', win: 'eve', sel: null, all: false, rv: 'a', rall: false, S: null, key: '', V: null, vkey: '' };
+const BWIN = { eve: { n: 'Evening', t: '7–10 pm', hs: [19, 20, 21, 22] }, lun: { n: 'Lunch', t: '12–3 pm', hs: [12, 13, 14, 15] } };
+const BMIN = 8, NEAR = ['Makkaraparamba', 'Padaparamba'];
+const WDN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dO = d => new Date(d + 'T12:00:00');
+const dl = d => { const x = dO(d); return WDN[x.getDay()] + ' ' + x.getDate() + ' ' + MON[x.getMonth()]; };
+const dm = d => { const x = dO(d); return x.getDate() + ' ' + MON[x.getMonth()]; };
+const h12 = h => { h = +h; return (h % 12 || 12) + (h < 12 ? ' am' : ' pm'); };
+const bo = h => (+h - BH0 + 24) % 24;   /* business order: 5 am first, after-midnight readings last */
+const r0 = v => v == null ? '—' : String(Math.round(v));
+const sg0 = v => { if (v == null) return ''; const r = Math.round(v); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r); };
+const bmed = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+function bhAll(D, P){   /* every reading, by place; cached until crowd_hist changes */
+  const key = Object.keys(D).length + '|' + (CHA.at || 0) + '|' + Object.keys(P).length;
+  if (BH.S && BH.key === key) return BH.S;
+  const R = {}, dayN = {}, hourN = {}; let n = 0;
+  Object.keys(D).sort().forEach(d => { const x = D[d] || {}, w = dO(d).getDay();
+    Object.entries(x.p || {}).forEach(([id, H]) => Object.entries(H || {}).forEach(([hh, v]) => { if (!v || v.now == null || isNaN(+v.now)) return;
+      (R[id] = R[id] || []).push({ d, h: +hh, w, now: +v.now, u: v.usual != null && !isNaN(+v.usual) ? +v.usual : null });
+      const c = dayN[d] = dayN[d] || { n: 0, p: {}, pc: 0 }; c.n++; c.p[id] = 1; if (v.src !== 'csv') c.pc++; hourN[+hh] = (hourN[+hh] || 0) + 1; n++; })); });
+  const days = Object.keys(dayN).sort();
+  BH.S = { R, n, dayN, hourN, days, first: days[0], last: days[days.length - 1] }; BH.key = key; BH.V = null; return BH.S;
+}
+function bhStat(L, hs, last){
+  const r = L.filter(x => hs.includes(x.h)), av = a => a.length ? mean(a.map(x => x.now)) : null;
+  const wk = r.filter(x => x.w >= 1 && x.w <= 5), we = r.filter(x => x.w === 0 || x.w === 6);
+  const c1 = addDays(last, -14), c2 = addDays(last, -28), rec = r.filter(x => x.d > c1), pre = r.filter(x => x.d > c2 && x.d <= c1), U = r.filter(x => x.u != null);
+  return { n: r.length, nd: new Set(r.map(x => x.d)).size, a: av(r), wk: wk.length >= 4 ? av(wk) : null, nwk: wk.length, we: we.length >= 4 ? av(we) : null, nwe: we.length,
+    tr: rec.length >= 4 && pre.length >= 4 ? av(rec) - av(pre) : null, nrec: rec.length, npre: pre.length, vs: U.length >= 4 ? mean(U.map(x => x.now - x.u)) : null };
+}
+/* line chart: xs = 0..1 positions; series {n, c, vals, dash, dots, w}; o.ticks [{x, t}], o.tip(seriesIndex, i) */
+function bhChart(S, xs, o){ o = o || {}; const ph = (window.innerWidth || 640) < 700, W = ph ? 380 : o.wide ? 1100 : 640, H = Math.round((o.h || 180) * (ph ? .72 : 1)), l = 28, r = 12, t = 10, b = 24, mx = 100;
+  const X = x => l + x * (W - l - r), Y = v => t + (H - t - b) * (1 - Math.max(0, Math.min(v, mx)) / mx);
+  const path = vals => { let d = '', on = false; vals.forEach((v, i) => { if (v == null) { if (!o.join) on = false; return; } d += (on ? 'L' : 'M') + X(xs[i]).toFixed(1) + ' ' + Y(v).toFixed(1); on = true; }); return d; };
+  const grid = [0, 50, 100].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" class="trg"/><text x="${l - 5}" y="${Y(v) + 4}" text-anchor="end" class="bhax">${v}</text>`).join('');
+  const ticks = (o.ticks || []).map(k => `<text x="${X(k.x).toFixed(1)}" y="${H - 7}" text-anchor="${k.x < .04 ? 'start' : k.x > .96 ? 'end' : 'middle'}" class="bhax">${esc(k.t)}</text>`).join('');
+  const dots = (s, si) => s.dots ? s.vals.map((v, i) => v == null ? '' : `<g><circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${s.dots}" fill="${s.c}" stroke="var(--card)" stroke-width="1.5"/><circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="10" fill="transparent"><title>${esc(o.tip ? o.tip(si, i) : s.n + ' ' + Math.round(v))}</title></circle></g>`).join('') : '';
+  return `<svg viewBox="0 0 ${W} ${H}" class="bhsvg" role="img" aria-label="${esc(o.label || '')}">${grid}${S.map((s, si) => `<path d="${path(s.vals)}" stroke="${s.c}" fill="none" stroke-width="${s.w || 2}"${s.dash ? ' stroke-dasharray="5 4"' : ''} stroke-linecap="round" stroke-linejoin="round"/>${dots(s, si)}`).join('')}${ticks}</svg>
+    <div class="ptkey">${S.map(s => `<span><i class="bhkey" style="border-top-color:${s.c};border-top-style:${s.dash ? 'dashed' : 'solid'}"></i>${esc(s.n)}</span>`).join('')}</div>`; }
+
+AR.hist = function(){
+  const D = data();
+  if (!D) return `<div class="grid"><div class="card wide" data-ck="bhLoad"><p class="note">Loading every busyness reading saved…</p></div></div>`;
+  const P = places(D), S = bhAll(D, P);
+  if (!S.n) return `<div class="grid"><div class="card wide" data-ck="bhLoad"><p class="note">Nothing saved yet. Busy Board on the shop PC saves a reading every hour while its Chrome is open.</p></div></div>`;
+  const head = `<div class="card wide bhhead" data-ck="bhHead"><p class="bhexp"><b>Busy</b> = Google's estimate of how busy a place is, 0–100. <b>100 = that place's own busiest hour</b>, not a head count, so 60 at a small shop and 60 at a big one are not the same crowd. <b>Usual</b> = what Google says is normal for that place at that hour.</p>
+    <p class="note">${plural(S.n, 'reading').replace(/^\d+/, m => (+m).toLocaleString('en-IN'))} on ${plural(S.days.length, 'day')} between ${dl(S.first)} and ${dl(S.last)}. Readings exist only while a Chrome with Busy Board was open, mostly 7–11 pm, so every figure says how many readings it rests on. Coverage is at the bottom.</p></div>`;
+  return `<div class="grid">${head}${SAFE(bhRank, 'bhRank')(S, P)}${SAFE(bhAreas, 'bhAreas')(S, P)}${SAFE(bhRivals, 'bhRivals')(S, P)}${SAFE(bhCover, 'bhCover')(S)}</div>`;
+};
+
+/* 1. ranking (+ 2. detail of the tapped place, right under its row) */
+function bhRank(S, P){
+  const w = BWIN[BH.win], wo = BWIN[BH.win === 'eve' ? 'lun' : 'eve'], kOk = o => BH.kind === 'all' || o.k === BH.kind;
+  const areas = [...new Set(Object.values(P).filter(o => S.R[o.id] && kOk(o)).map(o => o.area))].sort((a, b) => (AREA_ORD.indexOf(a) + 1 || 99) - (AREA_ORD.indexOf(b) + 1 || 99));
+  if (BH.area !== 'all' && !areas.includes(BH.area)) BH.area = 'all';
+  const rows = Object.values(P).filter(o => S.R[o.id] && kOk(o) && (BH.area === 'all' || o.area === BH.area)).map(o => ({ o, s: bhStat(S.R[o.id], w.hs, S.last), x: bhStat(S.R[o.id], wo.hs, S.last) }));
+  const good = rows.filter(r => r.s.n >= BMIN).sort((a, b) => b.s.a - a.s.a), few = rows.filter(r => r.s.n < BMIN).sort((a, b) => b.s.n - a.s.n);
+  const KL = { food: ['🍽 Restaurants', 'restaurants'], shop: ['🛒 Supermarkets', 'supermarkets'], bus: ['🚌 Bus stands', 'bus stands'], all: ['Everything', 'places'] };
+  const chips = `<div class="bhctl"><div class="chips bhcr">${Object.keys(KL).map(k => `<button type="button" class="chip${BH.kind === k ? ' on' : ''}" data-bhk="${k}">${KL[k][0]}</button>`).join('')}</div>
+    <div class="chips bhcr">${['all', ...areas].map(a => `<button type="button" class="chip${BH.area === a ? ' on' : ''}" data-bha="${esc(a)}">${a === 'all' ? 'All areas' : esc(a)}</button>`).join('')}</div>
+    <div class="chips bhcr">${['eve', 'lun'].map(k => `<button type="button" class="chip${BH.win === k ? ' on' : ''}" data-bhw="${k}">${BWIN[k].n} ${BWIN[k].t}</button>`).join('')}</div></div>`;
+  /* plain answer first */
+  const pos = o => { const i = good.findIndex(r => r.o.id === o.id); return i >= 0 ? i + 1 : 0; }, find = f => rows.find(r => f(r.o));
+  const hy = find(o => o.hy), nl = find(o => o.nahl && !o.off) || find(o => o.nahl), say = [];
+  if (good.length) say.push(`Busiest ${KL[BH.kind][1]} ${BH.win === 'eve' ? 'in the evening' : 'at lunch'}${BH.area === 'all' ? '' : ' in ' + esc(BH.area)}: ${good.slice(0, 3).map(r => `<b>${r.o.hy ? '★ Hayat' : esc(r.o.name)}</b> ${r0(r.s.a)}`).join(', ')}.`);
+  [[hy, '★ Hayat'], [nl, 'Nahl']].forEach(([r, n]) => { if (!r) return; const p = pos(r.o);
+    say.push(p ? `${n} is <b>#${p} of ${good.length}</b> (busy ${r0(r.s.a)}, ${plural(r.s.n, 'reading')}).` : `${n}: too few ${w.n.toLowerCase()} readings so far (${r.s.n}).`); });
+  if (hy && BH.kind !== 'shop' && BH.kind !== 'bus') say.push(`<span class="n">Google's figure for Hayat often misses our real rush, so judge Hayat by our bills (card "They were busy, we were not" below).</span>`);
+  const row = (r, i) => { const o = r.o, s = r.s, few = s.n < BMIN, sel = BH.sel === o.id;
+    const meta = few ? `too few readings · ${s.n} so far` : [
+      s.wk != null ? `weekdays ${r0(s.wk)}` : '', s.we != null ? `weekends ${r0(s.we)}` : '',
+      s.tr != null ? `last 2 weeks ${s.tr >= 0.5 ? '▲' : s.tr <= -0.5 ? '▼' : ''} ${sg0(s.tr)}` : '',
+      s.vs != null ? `vs usual ${sg0(s.vs)}` : '',
+      r.x.n >= BMIN ? `${wo.n.toLowerCase()} ${r0(r.x.a)}` : ''].filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
+    return `<div class="bhrow${o.hy ? ' hy' : o.nahl ? ' nl' : ''}${few ? ' few' : ''}${sel ? ' on' : ''}" data-bhp="${esc(o.id)}" role="button" tabindex="0" aria-expanded="${sel}">
+      <span class="bhi">${few ? '' : i + 1}</span><span class="bhn"><b>${o.hy ? '★ Hayat' : esc(o.name)}</b><small>${esc(o.area)} · ${plural(s.n, 'reading')}</small></span>
+      <span class="bhv"><b>${few ? '—' : r0(s.a)}</b><i style="--w:${few ? 0 : Math.min(100, Math.max(0, s.a)).toFixed(0)}%"></i></span><span class="bhm">${meta}</span><span class="bhgo">${sel ? '▾' : '›'}</span></div>${sel ? SAFE(bhDetail, 'bhDetail')(S, P, o) : ''}`; };
+  const CAP = 10, show = BH.all ? good : good.filter((r, i) => i < CAP || r.o.hy || r.o.nahl || r.o.id === BH.sel), rest = good.length - show.length + few.length;
+  const fewSel = few.filter(r => BH.all || r.o.hy || r.o.nahl || r.o.id === BH.sel);
+  const c1 = addDays(S.last, -13), c0 = addDays(S.last, -27);
+  return `<div class="card wide" data-ck="bhRank"><h2>🏆 Busiest places <span class="n">average busy ${BH.win === 'eve' ? 'in the evening' : 'at lunch'} (${w.t}) · tap a place for its hours</span></h2>${chips}
+    ${say.length ? `<p class="bhsum">${say.join(' ')}</p>` : ''}${rows.length && !good.length ? `<p class="note">No place has ${BMIN} ${w.n.toLowerCase()} readings yet: Busy Board has read mostly in the evening. Greyed rows show what there is.</p>` : ''}
+    ${rows.length ? `<div class="bhlist">${show.map((r, i) => { const k = good.indexOf(r), gap = i > 0 && k > good.indexOf(show[i - 1]) + 1 ? `<div class="bhgap">⋯ ${plural(k - good.indexOf(show[i - 1]) - 1, 'place')} in between</div>` : ''; return gap + row(r, k); }).join('')}${fewSel.map(r => row(r, 0)).join('')}</div>
+    ${rest > 0 || BH.all ? `<button type="button" class="linkbtn" data-bhall="1">${BH.all ? 'Show fewer' : `Show all ${good.length + few.length}${few.length ? ` (${few.length} with too few readings)` : ''}`}</button>` : ''}` : `<p class="note">No ${KL[BH.kind][1]} read here yet.</p>`}
+    <p class="note">Number = average busy over every ${w.n.toLowerCase()} reading of that place; the bar shows it out of 100. <b>Last 2 weeks</b> = ${dm(c1)} – ${dm(S.last)} against ${dm(c0)} – ${dm(addDays(c1, -1))} (shown when both have 4+ readings). <b>vs usual</b> = busy minus Google's usual for the same hours: + means busier than normal for that place.${(() => { const v = good.map(r => r.s.vs).filter(x => x != null); return v.length >= 5 ? ` Google's live figure runs under its usual for almost every place (${sg0(mean(v))} on average here), so compare places with each other, not with zero.` : ''; })()} Places with fewer than ${BMIN} readings are greyed and not ranked.</p></div>`;
+}
+
+/* 2. one place: weekday × hour, busy vs usual by hour, evening day by day */
+function bhDetail(S, P, o){
+  const L = S.R[o.id] || [], days = [...new Set(L.map(x => x.d))].sort(), col = o.hy ? C_HY : o.nahl ? C_NL : 'var(--ink,#1b1a17)';
+  const hrs = [...new Set(L.map(x => x.h))].sort((a, b) => bo(a) - bo(b)), cols = [1, 2, 3, 4, 5, 6, 0];
+  const cell = (a, lab) => { if (!a.length) return `<i class="e" title="${esc(lab)} · no reading"></i>`; const v = bmed(a.map(x => x.now));
+    return `<i class="${a.length === 1 ? 'one' : ''}" style="--a:${(.06 + Math.min(100, v) / 100 * .52).toFixed(2)}" title="${esc(lab)} · middle value ${Math.round(v)} from ${plural(a.length, 'reading')}">${Math.round(v)}</i>`; };
+  const heat = `<div class="bhhm"><b></b>${cols.map(w => `<b>${WDN[w]}</b>`).join('')}<b>All</b>${hrs.map(h => `<b>${h12(h)}</b>${cols.map(w => cell(L.filter(x => x.h === h && x.w === w), WDN[w] + ' ' + h12(h))).join('')}${cell(L.filter(x => x.h === h), 'Every day ' + h12(h))}`).join('')}</div>`;
+  /* hour by hour */
+  const hx = hrs.length > 1 ? hrs.map((h, i) => i / (hrs.length - 1)) : [0.5], at = h => L.filter(x => x.h === h);
+  const oth = o.k === 'food' ? Object.values(P).filter(p => p.k === 'food' && !p.hy && p.id !== o.id) : [];
+  const othAt = h => { const a = []; oth.forEach(p => (S.R[p.id] || []).forEach(x => { if (x.h === h) a.push(x.now); })); return a.length >= 5 ? mean(a) : null; };
+  const HS = [{ n: (o.hy ? 'Hayat' : o.name) + ' busy', c: col, w: 2.6, dots: 3, vals: hrs.map(h => at(h).length >= 3 ? mean(at(h).map(x => x.now)) : null) },
+    { n: 'its usual', c: col, dash: 1, w: 1.6, vals: hrs.map(h => { const u = at(h).filter(x => x.u != null); return u.length ? mean(u.map(x => x.u)) : null; }) }];
+  if (oth.length) HS.push({ n: 'other restaurants (average)', c: '#8a8478', w: 1.6, vals: hrs.map(othAt) });
+  const step = hrs.length > 9 ? 2 : 1, hourCh = hrs.length > 1 ? bhChart(HS, hx, { h: 190, label: 'busy by hour', ticks: hrs.map((h, i) => ({ x: hx[i], t: h12(h) })).filter((k, i) => i % step === 0),
+    tip: (si, i) => `${h12(hrs[i])} · busy ${Math.round(HS[si].vals[i])} · ${plural(at(hrs[i]).length, 'reading')}` }) : '<p class="note">Readings at one hour only.</p>';
+  /* evening day by day, on the shared calendar so every place lines up */
+  const ev = days.map(d => { const a = L.filter(x => x.d === d && BWIN.eve.hs.includes(x.h)), u = a.filter(x => x.u != null); return a.length ? { d, v: mean(a.map(x => x.now)), u: u.length ? mean(u.map(x => x.u)) : null, n: a.length } : null; }).filter(Boolean);
+  const t0 = dO(S.first).getTime(), span = Math.max(1, dO(S.last).getTime() - t0), px = d => (dO(d).getTime() - t0) / span;
+  const mt = []; for (let d = S.first.slice(0, 8) + '01'; d <= S.last; d = addDays(d.slice(0, 8) + '01', 32).slice(0, 8) + '01') { const x = px(d); if (x > .1 && x < .9) mt.push({ x, t: '1 ' + MON[+d.slice(5, 7) - 1] }); }
+  const DS = [{ n: 'evening busy', c: col, w: 2, dots: 3.2, vals: ev.map(e => e.v) }, { n: 'its usual', c: col, dash: 1, w: 1.4, vals: ev.map(e => e.u) }];
+  const dayCh = ev.length >= 2 ? bhChart(DS, ev.map(e => px(e.d)), { h: 170, wide: 1, join: 1, label: 'evening busy day by day', ticks: [{ x: 0, t: dm(S.first) }, ...mt, { x: 1, t: dm(S.last) }],
+    tip: (si, i) => `${dl(ev[i].d)} · evening busy ${Math.round(ev[i].v)}${ev[i].u != null ? ' (usual ' + Math.round(ev[i].u) + ')' : ''} · ${plural(ev[i].n, 'reading')}` }) : `<p class="note">${ev.length ? 'Only one evening read so far.' : 'No evening readings yet.'}</p>`;
+  const best = ev.slice().sort((a, b) => b.v - a.v)[0], worst = ev.slice().sort((a, b) => a.v - b.v)[0];
+  /* Hayat: does Google's figure follow our bills? (from the old "Busyness · everything saved" card) */
+  let us = '';
+  if (o.hy) { const X = [], Y = [], miss = []; L.forEach(x => { const I = INDEX[x.d]; if (!I || !I.hours || x.d >= bizToday()) return; const v = +I.hours[bo(x.h)] || 0; if (v > 0) { X.push(x.now); Y.push(v); if (x.now <= 10) miss.push({ x, v }); } });
+    const C = corr(X, Y), m = miss.sort((a, b) => b.v - a.v)[0];
+    us = `<p class="note"><b>Check against our bills:</b> ${C.r == null ? `only ${plural(C.n, 'hour')} with both a reading and sales, not enough yet.` : `over ${C.n} hours Google's busy for Hayat and our sales that hour move together ${Math.abs(C.r) >= .5 ? 'well' : Math.abs(C.r) >= .3 ? 'a little' : 'hardly at all'} (link ${C.r.toFixed(2)}).`}${m ? ` Example: ${dl(m.x.d)} ${h12(m.x.h)}, Google said busy ${m.x.now} while we sold ${rs(m.v)} that hour.` : ''} So for Hayat, trust the bills.</p>`; }
+  return `<div class="bhdet" data-ck="bhDetail"><div class="bhdh"><b>${o.hy ? '★ Hayat' : esc(o.name)}</b> <span class="n">${esc(o.area)} · ${plural(L.length, 'reading')} on ${plural(days.length, 'day')} · ${dm(days[0])} – ${dm(days[days.length - 1])}</span></div>
+    <div class="bhdg"><div><h3>By weekday and hour</h3>${heat}<p class="note">Each box = the middle value of that weekday and hour; darker = busier; empty = no reading; faint = one reading only.</p></div>
+    <div><h3>Busy vs usual, hour by hour</h3>${hourCh}<p class="note">All days together. Hours with fewer than 3 readings are left out of the busy line.</p></div></div>
+    <h3>Evening (7–10 pm), day by day</h3>${dayCh}${best && ev.length >= 3 ? `<p class="note">Busiest evening read: ${dl(best.d)} (${Math.round(best.v)}). Quietest: ${dl(worst.d)} (${Math.round(worst.v)}).</p>` : ''}${us}</div>`;
+}
+
+/* 3. towns week by week */
+function bhAreas(S, P){
+  const hs = BWIN.eve.hs, kOk = o => !o.hy && (BH.kind === 'all' || o.k === BH.kind), KN2 = { food: 'restaurants', shop: 'supermarkets', bus: 'bus stands', all: 'all places' };
+  const mon = d => addDays(d, -((dO(d).getDay() + 6) % 7)), weeks = []; for (let w = mon(S.first); w <= S.last; w = addDays(w, 7)) weeks.push(w);
+  const c1 = addDays(S.last, -28), c2 = addDays(S.last, -56);
+  const areas = [...new Set(Object.values(P).map(o => o.area))].sort((a, b) => (AREA_ORD.indexOf(a) + 1 || 99) - (AREA_ORD.indexOf(b) + 1 || 99));
+  const rows = areas.map(a => { const ps = Object.values(P).filter(o => o.area === a && kOk(o) && S.R[o.id]); if (!ps.length) return null;
+    const by = {}; ps.forEach(o => { by[o.id] = S.R[o.id].filter(x => hs.includes(x.h)); }); const all = [].concat(...Object.values(by)); if (!all.length) return null;
+    const wv = weeks.map(w => { const e = addDays(w, 7), x = all.filter(r => r.d >= w && r.d < e); return x.length >= 5 ? { v: mean(x.map(r => r.now)), n: x.length, w } : null; });
+    const rec = all.filter(r => r.d > c1), ch = []; Object.values(by).forEach(L => { const A = L.filter(r => r.d > c1), B = L.filter(r => r.d > c2 && r.d <= c1); if (A.length >= 3 && B.length >= 3) ch.push(mean(A.map(r => r.now)) - mean(B.map(r => r.now))); });
+    return { a, np: ps.length, n: all.length, wv, now: rec.length >= 5 ? mean(rec.map(r => r.now)) : null, nrec: rec.length, ch: ch.length ? mean(ch) : null, nch: ch.length }; }).filter(Boolean);
+  const nW = weeks.length, X = i => nW > 1 ? 4 + i / (nW - 1) * 192 : 100, Y = v => 40 - Math.min(100, v) / 100 * 36;
+  const spark = wv => { let d = '', on = false; wv.forEach((p, i) => { if (!p) return; d += (on ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1); on = true; });
+    return `<svg viewBox="0 0 200 44" class="bhspk" aria-hidden="true"><line x1="4" x2="196" y1="${Y(50)}" y2="${Y(50)}" class="trg"/><path d="${d}" class="bhspl"/>${wv.map((p, i) => p ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="2.6" class="bhspd"><title>week of ${dm(p.w)} · busy ${Math.round(p.v)} · ${plural(p.n, 'reading')}</title></circle>` : '').join('')}</svg>`; };
+  const arrow = v => v == null ? '' : `<small class="bhch">${v >= 2 ? '▲ ' : v <= -2 ? '▼ ' : ''}${sg0(v)}</small>`;
+  const up = rows.filter(r => r.ch != null && r.ch >= 3).sort((a, b) => b.ch - a.ch), dn = rows.filter(r => r.ch != null && r.ch <= -3).sort((a, b) => a.ch - b.ch);
+  const say = up.length || dn.length ? `${up.length ? `Getting busier: ${up.map(r => `<b>${esc(r.a)}</b> ${sg0(r.ch)}`).join(', ')}.` : ''} ${dn.length ? `Quieter: ${dn.map(r => `<b>${esc(r.a)}</b> ${sg0(r.ch)}`).join(', ')}.` : ''}` : rows.some(r => r.ch != null) ? 'No town moved by 3 points or more.' : 'Not enough readings in both 4-week spells to compare yet.';
+  return `<div class="card" data-ck="bhAreas"><h2>🏘 Towns, week by week <span class="n">${KN2[BH.kind]} at 7–10 pm · Hayat left out</span></h2>
+    <p class="bhsum">${say}</p>
+    ${rows.length ? `<div class="bhahd"><span>Town</span><span>weeks ${dm(weeks[0])} → ${dm(weeks[nW - 1])}</span><span>last 4 weeks</span></div>${rows.map(r => `<div class="bharow"><span class="bhn"><b>${esc(r.a)}</b><small>${plural(r.np, 'place')} · ${plural(r.n, 'reading')}</small></span>${spark(r.wv)}<span class="bhav"><b>${r0(r.now)}</b>${arrow(r.ch)}</span></div>`).join('')}` : '<p class="note">No readings for these places yet.</p>'}
+    <p class="note">Line = average evening busy of the places read in that town, week by week (a gap = under 5 readings that week). <b>Last 4 weeks</b> = ${dm(addDays(c1, 1))} – ${dm(S.last)}; the arrow compares each place with itself in the 4 weeks before, so a change in which places are read does not move it. Follows the Restaurants / Supermarkets / Bus stands choice above.</p></div>`;
+}
+
+/* 4. they were busy, we were not (and the reverse) — our side from our own bills, never from Google */
+function bhRivalCalc(S, P){
+  const td = bizToday(), near = Object.values(P).filter(o => o.k === 'food' && !o.hy && NEAR.includes(o.area) && S.R[o.id]), at = {};
+  near.forEach(o => (S.R[o.id] || []).forEach(x => { if (x.u == null) return; (at[x.d + '|' + x.h] = at[x.d + '|' + x.h] || []).push({ o, dv: x.now - x.u }); }));   /* one place alone is too noisy: 2+ read that hour */
+  const H = [];
+  S.days.filter(d => d < td && INDEX[d] && INDEX[d].hours && cnrev(d) > 0).forEach(d => { for (let h = 12; h <= 23; h++) { const g = at[d + '|' + h]; if (!g || g.length < 2) continue;
+    const i = bo(h); let nh = null; try { nh = normalHour(d, i); } catch (e) {} if (!(nh > 300)) continue;
+    const v = +INDEX[d].hours[i] || 0; H.push({ d, h, v, nh, y: v / nh - 1, rv: mean(g.map(x => x.dv)), g: g.slice().sort((a, b) => b.dv - a.dv) }); } });
+  const by = (a, b) => b.d < a.d ? -1 : b.d > a.d ? 1 : b.h - a.h;
+  return { H, A: H.filter(x => x.rv >= 10 && x.y <= -.2).sort(by), B: H.filter(x => x.rv <= -10 && x.y >= .2).sort(by), near };
+}
+function bhRivals(S, P){
+  const key = BH.key + '|' + Object.keys(INDEX).length + '|' + Object.keys(OHS).length; if (!BH.V || BH.vkey !== key) { BH.V = bhRivalCalc(S, P); BH.vkey = key; }
+  const V = BH.V, L = BH.rv === 'b' ? V.B : V.A, CAP = 6, show = BH.rall ? L : L.slice(0, CAP);
+  const often = a => { const c = {}; a.forEach(x => { const k = WDN[dO(x.d).getDay()] + ' ' + h12(x.h); c[k] = (c[k] || 0) + 1; }); const t = Object.entries(c).filter(e => e[1] >= 2).sort((x, y) => y[1] - x[1]).slice(0, 2); return t.length ? ' Most often ' + t.map(e => `${e[0]} (${e[1]}×)`).join(', ') + '.' : ''; };
+  const pc = y => `${y >= 0 ? '+' : '−'}${Math.abs(Math.round(y * 100))}%`;
+  const item = x => `<div class="bhev"><b>${dl(x.d)} · ${h12(x.h)}</b><span>Next door: ${sg0(x.rv)} vs their usual <small>(${x.g.length} places: ${(BH.rv === 'b' ? x.g.slice().reverse() : x.g).slice(0, 3).map(g => `${esc(g.o.nahl ? 'Nahl' : g.o.name)} ${sg0(g.dv)}`).join(', ')})</small></span><span>Us: <b>${rs(x.v)}</b> · usual for that hour ${rs(x.nh)} <b class="${x.y < 0 ? 'dn' : 'up'}">${pc(x.y)}</b></span></div>`;
+  const nm = V.near.map(o => o.nahl ? 'Nahl' : o.name);
+  return `<div class="card" data-ck="bhRivals"><h2>⚔️ They were busy, we were not <span class="n">restaurants next to us vs our own bills</span></h2>
+    ${V.H.length ? `<p class="bhsum">Of <b>${plural(V.H.length, 'past hour')}</b> with 2+ places read next door and our bills: <b>${V.A.length}</b> when they were busier than usual while we sold 20%+ under our usual; <b>${V.B.length}</b> the other way round.${often(L)}</p>
+    <div class="chips"><button type="button" class="chip${BH.rv !== 'b' ? ' on' : ''}" data-bhr="a">They busy, we quiet · ${V.A.length}</button><button type="button" class="chip${BH.rv === 'b' ? ' on' : ''}" data-bhr="b">We busy, they quiet · ${V.B.length}</button></div>
+    ${L.length ? show.map(item).join('') + (L.length > CAP ? `<button type="button" class="linkbtn" data-bhrall="1">${BH.rall ? 'Show fewer' : 'Show all ' + L.length}</button>` : '') : `<p class="note">None so far.</p>`}` : '<p class="note">No past hour yet has both readings next door and our bills.</p>'}
+    <p class="note">Next door = ${esc(nm.slice(0, 6).join(', '))}${nm.length > 6 ? ' and others' : ''} (Makkaraparamba, Padaparamba). "Busier than usual" = 10+ above Google's usual for that hour. Our usual = the middle of the same hour on the last 8 same weekdays; big pre-booked orders are left out.</p></div>`;
+}
+
+/* 5. coverage: which days and hours have readings */
+function bhCover(S){
+  const mon = d => addDays(d, -((dO(d).getDay() + 6) % 7)), weeks = []; for (let w = mon(S.first); w <= S.last; w = addDays(w, 7)) weeks.push(w);
+  const mx = Math.max(1, ...Object.values(S.dayN).map(c => c.n)), td = bizToday();
+  const cell = d => { if (d < S.first || d > td) return '<i class="x"></i>'; const c = S.dayN[d];
+    if (!c) return `<i class="z" title="${dl(d)} · no readings"></i>`;
+    return `<i style="--a:${(.18 + c.n / mx * .72).toFixed(2)}" title="${dl(d)} · ${plural(c.n, 'reading')} of ${plural(Object.keys(c.p).length, 'place')}${c.pc ? ' · Busy Board on the shop PC' : ' · old laptop file'}"></i>`; };
+  const mlab = w => w === weeks[0] || w.slice(5, 7) !== addDays(w, -7).slice(5, 7) ? MON[+w.slice(5, 7) - 1] : '';
+  const cal = `<div class="bhcal" style="--n:${weeks.length}"><b></b>${weeks.map(w => `<b>${mlab(w)}</b>`).join('')}${[0, 1, 2, 3, 4, 5, 6].map(k => `<b>${WDN[(k + 1) % 7][0]}</b>${weeks.map(w => cell(addDays(w, k))).join('')}`).join('')}</div>`;
+  const hrs = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1];
+  const hm = Math.max(1, ...hrs.map(h => S.hourN[h] || 0));
+  const strip = `<div class="bhhr">${hrs.map(h => `<span title="${h12(h)} · ${plural(S.hourN[h] || 0, 'reading')}"><i style="height:${Math.round((S.hourN[h] || 0) / hm * 48)}px"></i><em>${h % 3 === 0 ? h12(h).replace(' ', '') : ''}</em></span>`).join('')}</div>`;
+  const total = Math.round((dO(S.last) - dO(S.first)) / 864e5) + 1, pcD = S.days.filter(d => S.dayN[d].pc).length, eve = [19, 20, 21, 22].reduce((a, h) => a + (S.hourN[h] || 0), 0), lun = [12, 13, 14, 15].reduce((a, h) => a + (S.hourN[h] || 0), 0);
+  return `<div class="card" data-ck="bhCover"><h2>🗓 How much is saved <span class="n">how far to trust the figures</span></h2>
+    <p class="bhsum">Readings on <b>${S.days.length} of ${total} days</b> (${dm(S.first)} – ${dm(S.last)}). <b>${Math.round(eve / S.n * 100)}%</b> of them at 7–10 pm, only ${lun.toLocaleString('en-IN')} at lunch (12–3 pm), so lunch figures are thin.</p>
+    ${cal}<p class="note">Each box = a day (rows Mon → Sun); darker = more readings; empty = none. ${pcD ? `${plural(pcD, 'day')} came from Busy Board on the shop PC, the rest from the old laptop file.` : 'All from the old laptop file.'}</p>
+    <h3>Readings by hour</h3>${strip}</div>`;
+}
+function bhWire(){
+  const on = (sel, f) => document.querySelectorAll(sel).forEach(b => b.onclick = e => { e.preventDefault(); f(b); render(); });
+  on('[data-bhk]', b => { BH.kind = b.dataset.bhk; BH.area = 'all'; BH.sel = null; BH.all = false; });
+  on('[data-bha]', b => { BH.area = b.dataset.bha; BH.sel = null; BH.all = false; });
+  on('[data-bhw]', b => { BH.win = b.dataset.bhw; });
+  on('[data-bhall]', () => { BH.all = !BH.all; });
+  on('[data-bhr]', b => { BH.rv = b.dataset.bhr; BH.rall = false; });
+  on('[data-bhrall]', () => { BH.rall = !BH.rall; });
+  document.querySelectorAll('[data-bhp]').forEach(r => { const go = () => { const id = r.dataset.bhp, y0 = r.getBoundingClientRect().top; BH.sel = BH.sel === id ? null : id; render();
+      const n = [...document.querySelectorAll('[data-bhp]')].find(x => x.dataset.bhp === id); if (n) window.scrollBy(0, n.getBoundingClientRect().top - y0); };   /* the tapped row stays under the finger */
+    r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+}
+
 /* ---------- wiring (called from owner.html after every render) ---------- */
 AR.wire = function(){
+  if (typeof TAB !== 'undefined' && TAB === 'busyh') bhWire();
   if (typeof TAB === 'undefined' || TAB !== 'around') { if (AR.live) { AR.live(); AR.live = null; } return; }
+  document.querySelectorAll('[data-bhgo]').forEach(b => b.onclick = e => { e.preventDefault(); TAB = 'busyh'; window.scrollTo(0, 0); render(); });
   document.querySelectorAll('[data-arh]').forEach(b => b.onclick = () => { AR.h = +b.dataset.arh; render(); });
   document.querySelectorAll('[data-ark]').forEach(b => b.onclick = () => { AR.kind = b.dataset.ark; render(); });
   mapWire();
 };
-AR.__test = { places, group, rd, hoursOf, analysis, verdict, kindOf, day: () => DAY, setDay: d => setDay(d), tab: () => TAB };
+AR.__test = { places, group, rd, hoursOf, analysis, verdict, kindOf, bhAll, bhStat, bhRivalCalc, day: () => DAY, setDay: d => setDay(d), tab: () => TAB };
 })();
 
 go();
