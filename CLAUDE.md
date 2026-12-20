@@ -2574,3 +2574,4 @@ Majid, 17 Dec (the APK three of the six).
 - kitchen.html: supervisor (order/verify/stock) + owner day pills removed → bottom bar above the supervisor tabs; setup tabs use HUI.tabs.
 - owner.html: Spends period chips moved off the top into the totals card (Period select). Date bar stays the dock's (same look). owner-sample.js: writes only wake listeners of that path (page no longer redraws itself).
 - v628: kitchen days are YYYYMMDD; kDayBar converts to/from the bar's YYYY-MM-DD. HUI.day ignores a bad day instead of throwing.
+- v629: owner.html?tab=<id> opens that page (e.g. ?tab=buy = Money → Spends).
