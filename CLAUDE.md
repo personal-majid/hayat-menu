@@ -2557,3 +2557,6 @@ Majid, 17 Dec (the APK three of the six).
 ## v623 (20 Dec, Majid 'Both'): cashier day close counts VMENU spends live; one-screen Add a spend
 - cash.html: VLD = live onSnapshot of vm_daylog/{bizDay} (re-pointed each minute) -> vmSpend(d) {saved: paidOut, typed: draftTotal}; dayVal('paidOut') = max(VMENU saved+typed, cashier page cash_exp total) so one spend never counts twice; src 'typed' noted. Paid-out line shows 'of which typed in VMENU, not saved yet'. Spends tab VMENU figure live too.
 - Add a spend: Amount first, 8 vendor chips (+ Other / new = vendor sheet), Cash / GPay / Card; item, group (auto from vendor), qty, rate, note, split under 'More details'. Group no longer blocks a save. mode 'card' counts as bank (lineGpay).
+
+## v624 (20 Dec, Majid: wastage 'list them all, fast, edit or add more for the day')
+- kitchen.html wastage sheet: one list of WFOOD 'made once a day' rows, each with its own amount box + unit toggle (▾ cycles) + reason (default Left over, tap to cycle); '＋ More foods' shows the rest + Other item select. Live total in the footer, Save once. wasteToday(m): opening Wastage again the same day opens that page's entry to edit (one entry per page per day). Station = food's own (WFOOD[4]); foods without one take the 'From' pick (waster/store pages, remembered P wst). addWLine kept (tests).

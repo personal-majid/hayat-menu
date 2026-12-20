@@ -201,6 +201,7 @@ button:active{transform:scale(.96)}
 .fr{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}.fr:first-child{border-top:0}.fr small{display:block;color:var(--mut);font-size:12.5px}
 .fb{display:flex;gap:6px}.fb .pill{width:48px;padding:0;font-size:20px}
 .wq{font-weight:800;font-size:15px;margin:14px 0 8px}
+.wlist{display:flex;flex-direction:column;gap:6px} .wrow{display:grid;grid-template-columns:32px 1fr 92px 84px;align-items:center;gap:8px;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:6px 8px} .wrow.on{border-color:#00a884;background:#e7f8f2} .wrow .wi{font-size:22px;text-align:center} .wrow .wn{font-weight:600;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:14px} .wwhy{border:0;background:transparent;color:#00a884;font-size:12px;padding:0;font-weight:600} .wqin{width:100%;height:40px;font-size:18px;font-weight:700;text-align:right;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:0 8px} .wun{height:40px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:#f1f5f9;font-size:13px;font-weight:600} .wtot{text-align:center;font-weight:700;margin-bottom:6px;min-height:18px}
 .wsub{font-size:12px;color:var(--mut,#667);margin:8px 2px 4px;font-weight:600}
 .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wgrid.st{grid-template-columns:repeat(3,1fr)}
 .wb{border:0;background:var(--surf2);border-radius:16px;min-height:76px;padding:8px 6px;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;line-height:1.15}
@@ -500,7 +501,7 @@ const TX={
  auto:['auto','अपने आप','തനിയെ'],
  w_what:['What was thrown?','क्या फेंका?','എന്താണ് കളഞ്ഞത്?'], w_other:['Other item','दूसरा आइटम','മറ്റ് ഐറ്റം'], w_pick:['Pick the item','आइटम चुनें','ഐറ്റം തിരഞ്ഞെടുക്കുക'],
  w_howmuch:['How much?','कितना?','എത്ര?'], w_why:['Why?','क्यों?','എന്തുകൊണ്ട്?'], w_addline:['Add, then the next food','जोड़ें, फिर अगला','ചേർക്കുക, അടുത്തത്'], w_list:['In this entry','इस एंट्री में','ഈ എൻട്രിയിൽ'],
- w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_daily:['Made once a day','दिन में एक बार बनता है','ദിവസം ഒരിക്കൽ ഉണ്ടാക്കുന്നത്'], w_others:['Others','बाकी','മറ്റുള്ളവ'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
+ w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_typeamt:['type the amount thrown','फेंकी मात्रा लिखें','കളഞ്ഞ അളവ് എഴുതുക'], w_morefoods:['More foods','और खाना','കൂടുതൽ ഭക്ഷണം'], w_fromnote:['for foods with no station','जिनका स्टेशन नहीं','സ്റ്റേഷൻ ഇല്ലാത്തവയ്ക്ക്'], w_editday:['today\'s entry, edit or add','आज की एंट्री, बदलें या जोड़ें','ഇന്നത്തെ എൻട്രി, മാറ്റുക/ചേർക്കുക'], w_daily:['Made once a day','दिन में एक बार बनता है','ദിവസം ഒരിക്കൽ ഉണ്ടാക്കുന്നത്'], w_others:['Others','बाकी','മറ്റുള്ളവ'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
  d_today:['Today','आज','ഇന്ന്'], d_yest:['Yesterday','कल (बीता)','ഇന്നലെ'], d_tmrw:['Tomorrow','कल (आने वाला)','നാളെ'], d_savingS:['saving','सेव हो रहा','സേവ് ആകുന്നു'], d_savedS:['saved','सेव','സേവ് ആയി'],
  who_q:['Who is using this phone?','यह फोन कौन चला रहा है?','ഈ ഫോൺ ആരാണ് ഉപയോഗിക്കുന്നത്?'], who_sub:['once per phone · your name goes on what you save','एक बार · आपका नाम आपकी एंट्री पर जाएगा','ഒരിക്കൽ മാത്രം · നിങ്ങളുടെ പേര് എൻട്രിയിൽ വരും'],
  who_other:['Or type your name','या अपना नाम लिखें','അല്ലെങ്കിൽ പേര് എഴുതുക'], who_save:['Save my name','मेरा नाम सेव करें','എന്റെ പേര് സേവ് ചെയ്യുക'], who_type:['Type your name','अपना नाम लिखें','പേര് എഴുതുക'],
@@ -603,43 +604,60 @@ const L3=a=>a[LIDX[LANG]||0]||a[0];
 const whyName=w=>{ const r=WHY.find(x=>x[0]===w); return r?L3(r[1]):(w||''); };
 const lineSt=(x,l)=>l.st||(x.m==='waster'||x.m==='store'?x.to||'':x.m);
 let WS=null;
-function openWaste(m,editId){ const ED=editId?msgs().find(x=>x.id===editId):null;
-  WS={m,st:ED?(ED.to||(ED.m!=='waster'?ED.m:null)):(m==='waster'?null:m),lines:ED?(ED.lines||[]).map(l=>Object.assign({},l)):[],food:null,u:null,q:'',why:null,ed:ED?ED.id:null,other:false,sending:false};
-  if(ED&&!ED.lines.some(l=>l.why)){ const w=WHY.find(r=>r[1].some(n=>(ED.text||'').toLowerCase().includes(n.toLowerCase().split(' ')[0]))); if(w) WS.lines.forEach(l=>l.why=w[0]); }
+/* v624 (Majid, 20 Dec: "list them all and allow them to add, it should be fast, edit or add more for the day"): one list of every
+   food made once a day, each row with its own amount box; type down the list, Save once. More foods under "＋ More foods".
+   One wastage entry per person (page) per day: opening Wastage again the same day opens that entry to edit, never a second one.
+   Station = the food's own station; foods without one (mayonnaise, chutney, kuboos …) take the "From" pick, else the page's station. */
+function wasteToday(m){ const L=msgs().filter(x=>x.kind==='waste'&&x.m===m&&x.day===bizDay()&&!x.deleted); return L.length?L[L.length-1]:null; }
+function openWaste(m,editId){ let ED=editId?msgs().find(x=>x.id===editId):null; if(!ED&&!editId) ED=wasteToday(m);
+  WS={m,st:ED?(ED.to||(ED.m!=='waster'?ED.m:null)):(m==='waster'||m==='store'?(P.get('wst',null)):m),lines:[],rows:{},food:null,u:null,q:'',why:null,ed:ED?ED.id:null,other:false,more:false,sending:false};
+  if(ED) (ED.lines||[]).forEach(l=>{ WS.rows[l.k]={q:String(l.q),u:l.u,why:l.why||'left',st:l.st||'',n:l.n}; if(!WFOOD.some(f=>f[0]===l.k&&f[5])) WS.more=true; });
   const old=$('bsheet'); if(old){ old.remove(); const s=$('bscrim'); if(s) s.remove(); }
   document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="bscrim"></div><div class="sheet k-waste" id="bsheet"></div>'); ovPush();
   $('bscrim').onclick=closeWaste; drawWaste(); }
 function closeWaste(){ const a=$('bsheet'),c=$('bscrim'); if(a) a.remove(); if(c) c.remove(); WS=null; if(!anyOv()) ovPop(); }
 function wFood(k){ return WFOOD.find(f=>f[0]===k)||[k,[item(k).n],'🗑',[item(k).u],'']; }
-function drawWaste(){ const el=$('bsheet'); if(!el||!WS) return; const W=WS, f=W.food?wFood(W.food):null;
-  let h=`<div class="grab"></div><div class="sh"><div class="ki">🗑</div><h2>${W.ed?'✏️ ':''}${esc(lbl('waste'))}<small>${esc(dayTalk(bizDay()))}</small></h2><button class="ib" id="wx" aria-label="Close">✕</button></div><div class="body" style="overflow:auto;padding:0 16px 8px">`;
-  if(W.m==='waster'||W.m==='store'){ h+=`<div class="wq">${esc(t('w_from'))}</div><div class="wgrid st">${masters().map(x=>`<button class="wb${W.st===x.id?' on':''}" data-wst="${esc(x.id)}"><i>${x.emo}</i>${esc(x.role.split('/')[0].trim())}</button>`).join('')}</div>`; }
-  h+=`<div class="wq">${esc(t('w_what'))}</div>${(()=>{ const b=([k,n,ic])=>`<button class="wb${W.food===k?' on':''}" data-wf="${esc(k)}"><i>${ic}</i>${esc(L3(n))}</button>`; return `<div class="wsub">${esc(t('w_daily'))}</div><div class="wgrid">${WFOOD.filter(f=>f[5]).map(b).join('')}</div><div class="wsub">${esc(t('w_others'))}</div>`; })()}<div class="wgrid">${WFOOD.filter(f=>!f[5]).map(([k,n,ic])=>`<button class="wb${W.food===k?' on':''}" data-wf="${esc(k)}"><i>${ic}</i>${esc(L3(n))}</button>`).join('')}<button class="wb${W.other?' on':''}" data-wf="__other"><i>➕</i>${esc(t('w_other'))}</button></div>`;
-  if(W.other){ const ks=Array.from(new Set(listOf(W.m==='waster'?(W.st||'chinese'):W.m,'waste').concat(wasterItems()))).filter(k=>!WFOOD.some(f=>f[0]===k));
-    h+=`<select id="wsel" class="wsel"><option value="">${esc(t('w_pick'))}</option>${ks.map(k=>`<option value="${esc(k)}"${W.food===k?' selected':''}>${esc(iname(k))}</option>`).join('')}</select>`; }
-  if(f){ const us=f[3].includes(item(W.food).u)?f[3]:f[3].concat(item(W.food).u); if(!W.u) W.u=us[0];
-    h+=`<div class="wq">${esc(t('w_howmuch'))}</div><div class="wamt"><input id="wq" type="number" inputmode="decimal" step="any" placeholder="0" value="${esc(W.q)}"><div class="wu">${us.map(u=>`<button class="pill sm${W.u===u?' on':''}" data-wu="${esc(u)}">${esc(L3(UNAME[u]||[u]))}</button>`).join('')}</div></div>`;
-    h+=`<div class="wq">${esc(t('w_why'))}</div><div class="tools" style="padding:0;flex-wrap:wrap">${WHY.map(([w,n])=>`<button class="pill${W.why===w?' on':''}" data-wy="${w}">${esc(L3(n))}</button>`).join('')}</div>`;
-    h+=`<button class="btn wide" id="wadd" style="margin-top:10px">＋ ${esc(t('w_addline'))}</button>`; }
-  if(W.lines.length){ h+=`<div class="wq">${esc(t('w_list'))}</div><div class="wl">${W.lines.map((l,i)=>`<div class="wli"><span><b>${esc(iname(l.k,l.n))}</b><small>${esc(whyName(l.why))}${l.st?' · '+esc(M(l.st).role.split('/')[0].trim()):''}</small></span><b>${esc(fmtQ(l.q,l.u))}</b><button class="x" data-wdel="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>`; }
-  h+=`</div><div class="foot" style="padding:10px 16px 16px"><button class="btn wide pri" id="wsave" style="height:52px;font-size:17px"${W.lines.length||(f&&W.q)?'':' disabled'}>${esc(t(W.ed?'update':'save'))} ✓${W.lines.length?' · '+W.lines.length:''}</button></div>`;
+function wUnits(k){ const f=wFood(k), u=item(k).u; return f[3].includes(u)||!u?f[3]:f[3].concat(u); }
+function wRows(){ const W=WS; return Object.entries(W.rows).filter(([k,r])=>+r.q>0); }
+function wTotal(){ const T={}; wRows().forEach(([k,r])=>{ const u=r.u||wUnits(k)[0]; T[u]=(T[u]||0)+(+r.q); }); W_=Object.entries(T); return W_.length?W_.map(([u,q])=>fmtQ(Math.round(q*100)/100,u)).join(' + '):''; }
+let W_=null;
+function wRow(k){ const W=WS, f=wFood(k), r=W.rows[k]||{}, us=wUnits(k), u=r.u||us[0], on=+r.q>0;
+  return `<div class="wrow${on?' on':''}" data-wk="${esc(k)}"><span class="wi">${f[2]}</span><span class="wn">${esc(L3(f[1]))}${on?`<button class="wwhy" data-wwhy="${esc(k)}">${esc(whyName(r.why||'left'))} ▾</button>`:''}</span>
+    <input class="wqin" type="number" inputmode="decimal" step="any" min="0" placeholder="0" value="${esc(r.q||'')}" data-wq="${esc(k)}">
+    <button class="wun" data-wun="${esc(k)}"${us.length>1?'':' disabled'}>${esc(L3(UNAME[u]||[u]))}${us.length>1?' ▾':''}</button></div>`; }
+function drawWaste(){ const el=$('bsheet'); if(!el||!WS) return; const W=WS, keep=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.wq:null;
+  const daily=WFOOD.filter(f=>f[5]).map(f=>f[0]), rest=WFOOD.filter(f=>!f[5]).map(f=>f[0]).concat(Object.keys(W.rows).filter(k=>!WFOOD.some(f=>f[0]===k)));
+  const needSt=W.m==='waster'||W.m==='store';
+  let h=`<div class="grab"></div><div class="sh"><div class="ki">🗑</div><h2>${W.ed?'✏️ ':''}${esc(lbl('waste'))}<small>${esc(dayTalk(bizDay()))}${W.ed?' · '+esc(t('w_editday')):''}</small></h2><button class="ib" id="wx" aria-label="Close">✕</button></div><div class="body" style="overflow:auto;padding:0 16px 8px">`;
+  h+=`<div class="wsub">${esc(t('w_daily'))} · ${esc(t('w_typeamt'))}</div><div class="wlist">${daily.map(wRow).join('')}</div>`;
+  h+=`<button class="btn wide ghost" id="wmore" style="margin-top:8px">${W.more?'▴':'＋'} ${esc(t('w_morefoods'))}</button>`;
+  if(W.more){ h+=`<div class="wlist">${rest.map(wRow).join('')}</div>`;
+    const ks=Array.from(new Set(listOf(W.m==='waster'||W.m==='store'?(W.st||'chinese'):W.m,'waste').concat(wasterItems()))).filter(k=>!WFOOD.some(f=>f[0]===k)&&!W.rows[k]);
+    h+=`<select id="wsel" class="wsel"><option value="">${esc(t('w_pick'))}</option>${ks.map(k=>`<option value="${esc(k)}">${esc(iname(k))}</option>`).join('')}</select>`; }
+  if(needSt) h+=`<div class="wsub" style="margin-top:12px">${esc(t('w_from'))} <small>(${esc(t('w_fromnote'))})</small></div><div class="wgrid st">${masters().map(x=>`<button class="wb${W.st===x.id?' on':''}" data-wst="${esc(x.id)}"><i>${x.emo}</i>${esc(x.role.split('/')[0].trim())}</button>`).join('')}</div>`;
+  const n=wRows().length, tot=wTotal();
+  h+=`</div><div class="foot" style="padding:10px 16px 16px"><div class="wtot" id="wtot">${n?esc(n+' · '+tot):''}</div><button class="btn wide pri" id="wsave" style="height:52px;font-size:17px"${n?'':' disabled'}>${esc(t(W.ed?'update':'save'))} ✓${n?' · '+n:''}</button></div>`;
   el.innerHTML=h;
   $('wx').onclick=closeWaste;
-  el.querySelectorAll('[data-wst]').forEach(b=>b.onclick=()=>{ W.st=W.st===b.dataset.wst?null:b.dataset.wst; drawWaste(); });
-  el.querySelectorAll('[data-wf]').forEach(b=>b.onclick=()=>{ const k=b.dataset.wf; if(k==='__other'){ W.other=!W.other; W.food=null; } else { W.other=false; W.food=W.food===k?null:k; } W.u=null; W.q=''; W.why=null; drawWaste(); const q=$('wq'); if(q) q.focus(); });
-  const sel=$('wsel'); if(sel) sel.onchange=()=>{ W.food=sel.value||null; W.u=null; W.q=''; drawWaste(); const q=$('wq'); if(q) q.focus(); };
-  el.querySelectorAll('[data-wu]').forEach(b=>b.onclick=()=>{ W.u=b.dataset.wu; drawWaste(); });
-  el.querySelectorAll('[data-wy]').forEach(b=>b.onclick=()=>{ W.why=b.dataset.wy; drawWaste(); });
-  el.querySelectorAll('[data-wdel]').forEach(b=>b.onclick=()=>{ W.lines.splice(+b.dataset.wdel,1); drawWaste(); });
-  const q=$('wq'); if(q) q.oninput=()=>{ W.q=q.value; const s=$('wsave'); if(s) s.disabled=!(W.lines.length||W.q); };
-  const add=$('wadd'); if(add) add.onclick=()=>{ if(addWLine()) drawWaste(); };
+  $('wmore').onclick=()=>{ W.more=!W.more; drawWaste(); };
+  el.querySelectorAll('[data-wst]').forEach(b=>b.onclick=()=>{ W.st=W.st===b.dataset.wst?null:b.dataset.wst; if(W.st) P.set('wst',W.st); drawWaste(); });
+  const upd=()=>{ const n=wRows().length, s=$('wsave'), tt=$('wtot'); if(s){ s.disabled=!n; s.textContent=t(W.ed?'update':'save')+' ✓'+(n?' · '+n:''); } if(tt) tt.textContent=n?n+' · '+wTotal():''; };
+  el.querySelectorAll('[data-wq]').forEach(i=>{ i.oninput=()=>{ const k=i.dataset.wq, r=W.rows[k]=W.rows[k]||{}; r.q=i.value; if(!r.why) r.why='left'; const row=i.closest('.wrow'), was=row.classList.contains('on'), now=+i.value>0; if(was!==now){ drawWaste(); const j=el.querySelector(`[data-wq="${CSS.escape(k)}"]`); if(j){ j.focus(); const v=j.value; j.value=''; j.value=v; } } else upd(); }; });
+  el.querySelectorAll('[data-wun]').forEach(b=>b.onclick=()=>{ const k=b.dataset.wun, us=wUnits(k), r=W.rows[k]=W.rows[k]||{}, u=r.u||us[0]; r.u=us[(us.indexOf(u)+1)%us.length]; drawWaste(); });
+  el.querySelectorAll('[data-wwhy]').forEach(b=>b.onclick=()=>{ const k=b.dataset.wwhy, r=W.rows[k], i=WHY.findIndex(x=>x[0]===(r.why||'left')); r.why=WHY[(i+1)%WHY.length][0]; drawWaste(); });
+  const sel=$('wsel'); if(sel) sel.onchange=()=>{ const k=sel.value; if(!k) return; W.rows[k]=W.rows[k]||{q:'',why:'left'}; drawWaste(); const j=el.querySelector(`[data-wq="${CSS.escape(k)}"]`); if(j) j.focus(); };
+  if(keep){ const j=el.querySelector(`[data-wq="${CSS.escape(keep)}"]`); if(j) j.focus(); }
   $('wsave').onclick=saveWaste; }
 /* the typed line goes into the list; false (and a message) when something is missing or the amount looks wrong */
 function addWLine(){ const W=WS, q=+W.q; if(!W.food) return true; if(!(q>0)){ toast(t('needqty')); return false; } if(!W.why) W.why='left';   /* v589 (Majid): no reason picked = Left over */
-  const st=W.m==='waster'||W.m==='store'?W.st:W.m; if(!st){ toast(t('w_needst')); return false; }
+  const st=W.m==='waster'||W.m==='store'?(wFood(W.food)[4]||W.st):W.m; if(!st){ toast(t('w_needst')); return false; }
   if(q>(ULIM[W.u]||100)&&!confirm(t('w_big',{q:fmtQ(q,W.u)}))) return false;
   W.lines.push({k:W.food,n:item(W.food).n,q,u:W.u,why:W.why,st}); W.food=null; W.u=null; W.q=''; W.why=null; W.other=false; return true; }
-function saveWaste(){ const W=WS; if(!W||W.sending) return; if(W.food&&W.q&&!addWLine()) return; if(!W.lines.length){ toast(t('needqty')); return; } W.sending=true;
+function saveWaste(){ const W=WS; if(!W||W.sending) return; if(W.food&&W.q&&!addWLine()) return;
+  const pageSt=W.m==='waster'||W.m==='store'?null:W.m;
+  const add=[]; for(const [k,r] of wRows()){ const u=r.u||wUnits(k)[0], q=+r.q, st=pageSt||wFood(k)[4]||W.st; if(!st){ toast(t('w_needst')); W.more=true; drawWaste(); return; }
+    if(q>(ULIM[u]||100)&&!confirm(t('w_big',{q:fmtQ(q,u)}))) return; add.push({k,n:r.n||item(k).n,q,u,why:r.why||'left',st}); }
+  W.lines=W.lines.concat(add); W.rows={}; if(!W.lines.length){ toast(t('needqty')); return; } W.sending=true;
   const old=W.ed?msgs().find(y=>y.id===W.ed):null, sts=Array.from(new Set(W.lines.map(l=>l.st)));
   const x={id:old?old.id:newId(W.m,'waste'),m:W.m,kind:'waste',lines:W.lines.map(l=>({k:l.k,n:l.n||item(l.k).n,q:+l.q,u:l.u,why:l.why||'',st:l.st||''})),text:''};
   if((W.m==='waster'||W.m==='store')&&sts.length===1) x.to=sts[0];
