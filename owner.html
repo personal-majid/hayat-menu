@@ -145,6 +145,7 @@ tr.open td{background:color-mix(in srgb,var(--s1) 8%,transparent)} tr.due td{bac
 /* ---- the dock: everything you touch, at the bottom, within a thumb ---- */
 
 #main{padding-bottom:calc(var(--dockh,120px) + 16px)}
+#kitWrap{position:fixed;left:0;right:0;top:var(--toph,44px);bottom:var(--dockh,120px);z-index:3;background:var(--bg);display:flex;flex-direction:column}#kitWrap[hidden]{display:none}#kitWrap iframe{flex:1;width:100%;border:0;background:var(--bg)}.kitbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 12px;font-size:13px;border-bottom:1px solid var(--line)}.kitbar span{color:var(--muted);flex:1}.kitbar a{font-weight:700;min-height:36px;display:inline-flex;align-items:center}body.kitopen #main{min-height:60vh}
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line2);padding:0 0 env(safe-area-inset-bottom,0px);box-shadow:0 -8px 30px rgba(0,0,0,.08)}
 #dock .drow{display:flex;gap:6px;align-items:center;padding:6px 12px;flex-wrap:wrap}
 #dock .tabs.main .tab{padding:6px 11px;font-size:12.5px}
@@ -1140,7 +1141,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v600';
+const BOARD='v601';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -8311,8 +8312,8 @@ function dock(){
   const prim=SIM_?(PER_?[['@live','Today','live'],['overview','Sales','sales'],['money','Money','money'],['items','Dishes','items']]:[['floor','Today','live'],['days','Days','over'],['buy','Money','money'],['items','Dishes','items']])
     :PER_?[['@live','Live','live'],['overview','Sales','sales'],['money','Money','money'],['items','Dishes','items']]:[['floor','Live','live'],['sales','Sales','sales'],['items','Dishes','items'],['around','Around','around'],['buy','Money','money']];   /* v596: by use (owner_ux 6-20 Dec): Sales, Dishes, Around, Money, Live */
   /* More › Pages: [key, label, short label on the More tab while that page is open, d = a day page / p = a week-month page] */
-  const pages=PER_?[['patterns','Insights','Insights','d'],['around','Around us','Around','d'],['people','People','People','p'],['voids','Cancellations','Cancels','p']]
-    :[['patterns','Insights','Insights','d'],['bills','Bills','Bills','d'],['voids','Cancellations','Cancels','d']];
+  const pages=PER_?[['kitchen','🍳 Kitchen app','Kitchen','d'],['patterns','Insights','Insights','d'],['around','Around us','Around','d'],['people','People','People','p'],['voids','Cancellations','Cancels','p']]
+    :[['kitchen','🍳 Kitchen app','Kitchen','d'],['patterns','Insights','Insights','d'],['bills','Bills','Bills','d'],['voids','Cancellations','Cancels','d']];   /* v601: the kitchen app inside the owner app */
   const cur=PER_?(PTAB==='cash'?'money':PTAB):(TGRP[TAB]||TAB), attr=PER_?'data-ptab':'data-tab', inSec=SIM_?null:pages.find(t=>t[0]===cur&&(t[3]==='p')===PER_);
   const live=MODE==='day'&&DAY===bizToday();
   const phoneBtn=SIM_?'':`<a class="dtab" href="phones.html" target="_blank" rel="noopener" title="shop phones: missed calls, call-backs, WhatsApp, SMS">${svg('phone')}<span>Phones</span></a>`;
@@ -8620,7 +8621,14 @@ const RQ={t:null,last:0,boot:Date.now()};
 function render(){ const ev=window.event, user=ev&&ev.isTrusted&&/^(click|input|change|keydown|keyup|submit|pointerup|touchend|popstate|hashchange)$/.test(ev.type);
   if(user) return renderNow(); const gap=(!ESS||Date.now()-RQ.boot<15000)?1200:400, wait=RQ.last+gap-Date.now();
   if(wait<=0&&!RQ.t) return renderNow(); if(!RQ.t) RQ.t=setTimeout(()=>{ RQ.t=null; renderNow(); },Math.max(0,wait)); }
-function renderNow(){ if(RQ.t){ clearTimeout(RQ.t); RQ.t=null; } RQ.last=Date.now(); try{ if(TBLV) setTimeout(tblView,0); setTimeout(ordBadge,0); }catch(e){} if(PS.drag){ PS.pend=true; return; } FC_MEMO={}; const AN=anchorGet(), P0=window.__PERF, t0=P0?performance.now():0; try{ render0(); if(P0){ P0.n++; const dt=performance.now()-t0; P0.ms+=dt; P0.list.push(Math.round(dt)); } } finally{ FC_MEMO=null; } try{ cardFrame(); }catch(e){ console.warn('cardFrame',e); } try{ if(window.OwnerUX) OwnerUX.after(); }catch(e){ console.warn('OwnerUX',e); } try{ ckHold(); }catch(e){} try{ anchorSet(AN); ancTake(); }catch(e){} }
+/* v601 (Majid 20 Dec: "embed the other app we built for request, wastage etc"): kitchen.html's owner view (#/o: requests, received,
+   wastage, fridge steps, mandi batches, perishables) shown inside the owner app, same site so same sign-in. The frame lives OUTSIDE
+   #main and is only shown or hidden, because every redraw of #main would otherwise reload it (and lose the kitchen app's place). */
+const KIT={el:null};
+function kitVis(on){ if(on&&!KIT.el){ const w=document.createElement('div'); w.id='kitWrap'; w.innerHTML='<div class="kitbar"><b>🍳 Kitchen app</b><span>requests · received · wastage · fridge · mandi batches</span><a href="kitchen.html#/o" target="_blank" rel="noopener">full screen ↗</a></div><iframe src="kitchen.html#/o" title="Kitchen app"></iframe>'; document.body.appendChild(w); KIT.el=w; }
+  if(KIT.el) KIT.el.hidden=!on; document.body.classList.toggle('kitopen',!!on); }
+function kitchenEmbed(){ setTimeout(()=>kitVis(TAB==='kitchen'&&MODE==='day'),0); return '<div class="kitspace"></div>'; }
+function renderNow(){ if(RQ.t){ clearTimeout(RQ.t); RQ.t=null; } try{ if(KIT.el&&!(TAB==='kitchen'&&MODE==='day')) kitVis(false); }catch(e){} RQ.last=Date.now(); try{ if(TBLV) setTimeout(tblView,0); setTimeout(ordBadge,0); }catch(e){} if(PS.drag){ PS.pend=true; return; } FC_MEMO={}; const AN=anchorGet(), P0=window.__PERF, t0=P0?performance.now():0; try{ render0(); if(P0){ P0.n++; const dt=performance.now()-t0; P0.ms+=dt; P0.list.push(Math.round(dt)); } } finally{ FC_MEMO=null; } try{ cardFrame(); }catch(e){ console.warn('cardFrame',e); } try{ if(window.OwnerUX) OwnerUX.after(); }catch(e){ console.warn('OwnerUX',e); } try{ ckHold(); }catch(e){} try{ anchorSet(AN); ancTake(); }catch(e){} }
 /* v298: a card that cannot draw shows a small note in its place - it no longer blanks the rest of the page.
    Every card's first element also carries data-ck="<its function>" so usage + Arrange know which card it is. */
 const CARD_ERR={};
@@ -8644,7 +8652,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   { const cut=cutTs(); if(cut!=null&&MODE==='day'&&cut<NOW) NOW=cut; }
   const m=$('main');
   if(!DOC&&MODE==='day'&&DOCWAIT){ m.innerHTML=`<div class="card wide"><h2>Loading today's sales…</h2><p class="note">Today's bills come first; the rest of the page follows. · app ${BOARD}</p>${DOCSLOW?`<p class="note"><b>Still waiting for the database.</b> Weak signal or the phone is offline. <button class="chip on" id="docRetry">↻ Try again</button></p>`:''}</div>`; { const b=$('docRetry'); if(b) b.onclick=()=>watchDay(); } document.body.classList.remove('period'); dock(); return; }
-  const NODOC_OK=['around','busyh','patterns','drivers','ai','dish','traffic','trend','cal','comp','gbiz','price','growth','dgrp'];   /* v321: analysis pages work before today's first bill */
+  const NODOC_OK=['kitchen','around','busyh','patterns','drivers','ai','dish','traffic','trend','cal','comp','gbiz','price','growth','dgrp'];   /* v321: analysis pages work before today's first bill */
   if(!DOC&&MODE==='day'&&!NODOC_OK.includes(TAB)){ m.innerHTML=DAY===bizToday()?dayStart():'<div class="note">No day log for '+esc(DAY)+' yet. Is the shop PC running <b>Hayat Day Log</b>?</div>'; document.body.classList.remove('period'); dock(); wireDayStart(); fAfter(); return; }
   const live=DAY===bizToday();
   document.body.classList.toggle('period',MODE==='period');
@@ -8657,6 +8665,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · tomorrow\'s dishes · kitchens',`<div class="grid">${outlook()}${SAFE(tmDishes,'tmDishes')()}${kitchens()}</div>`)}${layoutFoot()}`:
      TAB==='floor'?`<div class="grid">${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens · tomorrow\'s dishes',`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}${SAFE(tmDishes,'tmDishes')()}</div>`,1)}${layoutFoot()}`:
      TAB==='voids'?`<div class="grid">${SAFE(cxCard,'cxCard')()}${SAFE(rdCard,'rdCard')()}${SAFE(riskCard,'riskCard')()}</div>`:
+     TAB==='kitchen'?kitchenEmbed():
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
      TAB==='buy'?`${SAFE(spTop,'spTop')()}<div class="grid">${DAY===bizToday()?drafts():''}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')(spPer())}${SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${payments()}</div>`:
      TAB==='patterns'?patterns():

@@ -2491,3 +2491,7 @@ Majid, 17 Dec (the APK three of the six).
 ## v600 — Balance forecast by weekday, salaries on the days they are paid (Sunday)
 - Majid, 20 Dec: "Balance forecast shall also consider most salaries are paid on Sunday".
 - balFwd: last ≤ 56 counted days (balChain) → usual sales per weekday, usual non-salary spend a day, weekly salary from the month docs' spend lines grouped 'salary' (mspGet / spGrp) placed on each weekday by its share of past salary payments (weekdays ≥ 25 % named in the title: "by weekday · salaries on Sun"). Table gains "That day" (+/− net) and a "salaries" tag. Falls back to the old flat rate while month docs load. 20 Dec: salaries ≈ ₹1,06,517 a week, Sundays −₹21,431, other days +₹1.2K…+₹18.4K.
+
+## v601 — Kitchen app inside the owner app (More › Pages › 🍳 Kitchen app)
+- Majid, 20 Dec: "embed the other app we built for request, wastage etc".
+- TAB 'kitchen' (day page, also from a week/month via data-dtab; in NODOC_OK so it works before the first bill): kitchenEmbed() leaves an empty .kitspace in #main and kitVis(true) shows #kitWrap — a fixed panel between the top line (--toph) and the dock (--dockh) holding an iframe of kitchen.html#/o (owner view: requests, closing stock, alerts, short deliveries, wastage, fridge steps, mandi batches) plus a "full screen ↗" link. The frame lives outside #main and is only hidden/shown (renderNow hides it on any other page), so redraws never reload it or lose its place. Same site → same sign-in.
