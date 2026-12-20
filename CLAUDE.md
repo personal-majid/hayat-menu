@@ -2531,3 +2531,6 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v609 (20 Dec, Majid: 'why do you guess we didn't pay for petrol gas and soft drinks')
 - vndCalc: 6b likely match: a payment to an unknown payee (@) = the newest open entries of exactly ONE vendor within 10 days (sum ±10) -> kind 'likely' (amber, 'pick the payee below to confirm'). Cash evidence: VCX/vcxLoad reads cash_exp lines for the span; an open entry with a cashier-page line of the same ₹ (±1) on its day or ±1 day = paid in cash (e.cx). Wording: never 'we owe' -> 'not matched yet ₹X' + summary says probably paid in cash, check the cash book. Test /tmp/vtest.js: 1,000 to a person = 5 × PETROL 200 likely; GAS 5,780 cash via cashier page.
+
+## v610 (20 Dec, Majid: ₹1,000 to Mohammed Rahim was salary)
+- vndCalc 6a before 6b: a round (×100) payment to a staff or unknown payee, with a salary entry that day or the day before (left ≥ payment) = part of that salary paid by bank (kind 'part', sal:1). Vendor 'likely' guesses come only after.

@@ -1152,7 +1152,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v609';
+const BOARD='v610';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -6860,6 +6860,11 @@ function vndCalc(sp,E0,B0,one,AL,CX0){ AL=AL||{};
     put('ahead',C.map(e=>({e,a:e.left})),[{b,a:b.left}],{x:b.left-t}); C.forEach(e=>{ e.paid+=e.left; e.left=0; }); b.ahead=b.left-t; b.left=0; });
   /* 6b (Majid, 20 Dec): a payment to an unknown payee whose ₹ equals the newest open entries of exactly one vendor (10 days before)
      = a likely match (e.g. ₹1,000 to a person = 5 × PETROL ₹200). Shown as "likely", not as sure. */
+  const salNear=b=>b.a%100===0?E.filter(e=>e.k==='__staff'&&e.left>=b.left&&lagOk(gap(e,b),0,1)).sort((x,y)=>gap(x,b)-gap(y,b)||y.left-x.left)[0]:null;
+  /* 6a (Majid, 20 Dec: "we paid salary to Mohammed Rahim of 1000"): a round payment to a person with no vendor name, on a day with a
+     salary entry (that day or the day before) = part of that salary paid by bank. Comes before any vendor guess. */
+  B.forEach(b=>{ if(!b.left) return; const k0=vb(b); if(!(k0==='__staff'||k0.startsWith('@'))) return; const sal=salNear(b); if(!sal) return;
+    put('part',[{e:sal,a:b.left}],[{b,a:b.left}],{sal:1}); sal.paid+=b.left; sal.left-=b.left; b.left=0; });
   B.forEach(b=>{ if(!b.left) return; const k0=vb(b); if(k0==='__other'||k0==='__staff'||!k0.startsWith('@')) return; const hit=[];
     keys.forEach(k=>{ const C=openE(k,e=>lagOk(gap(e,b),0,10)&&e.d>=sp.full).sort((x,y)=>y.d.localeCompare(x.d)||y.i-x.i); let t=0; const X=[];
       for(const e of C){ X.push(e); t+=e.left; if(Math.abs(t-b.left)<=10){ hit.push({k,X:X.slice()}); break; } if(t>b.left+10||X.length>20) break; } });
