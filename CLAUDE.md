@@ -2534,3 +2534,7 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v610 (20 Dec, Majid: ₹1,000 to Mohammed Rahim was salary)
 - vndCalc 6a before 6b: a round (×100) payment to a staff or unknown payee, with a salary entry that day or the day before (left ≥ payment) = part of that salary paid by bank (kind 'part', sal:1). Vendor 'likely' guesses come only after.
+
+## v611 (20 Dec, Majid: find the payment before calling a bill missing; today's spends missing)
+- vndRun: each entry gets vp = 'pay' (the line is itself a VMENU payment row) or 'bill' (the day's VMENU purchase bill is covered by purchase payments). Order of proof for a line with no bank match: VMENU payment -> cashier page (cash_exp) -> else 'wait' = 'No payment record found' (looked in VMENU spends, cashier page, bank SMS). The old 'not bank-usual = assume cash' rule is gone. Labels: 'no payment record ₹X'; cash line names its source.
+- spPer: in the current month, This month / 28 / 91 days run to today even when an earlier day is viewed (today's row was missing while 19 Dec was picked). sddRow today with no spends: 'no spends in VMENU yet · shop PC last sent <time>'.
