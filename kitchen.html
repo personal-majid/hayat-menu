@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#008069"><title>Hayat Kitchen</title>
 <!-- Hayat Kitchen (v540): simple entry screens for the kitchen masters, saved straight to the Hayat database.
      Who are you? -> master home (Request · Closing stock · Received · Wastage) | Supervisor (Order · Verify · Stock · Setup) | Owner (predicted vs actual, deliveries, wastage) | History (app + old WhatsApp group, everyone sees it).
@@ -203,7 +203,7 @@ button:active{transform:scale(.96)}
 .wq{font-weight:800;font-size:15px;margin:14px 0 8px}
 .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wgrid.st{grid-template-columns:repeat(3,1fr)}
 .wb{border:0;background:var(--surf2);border-radius:16px;min-height:76px;padding:8px 6px;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;line-height:1.15}
-.wb i{font-style:normal;font-size:24px}.wb.on{background:var(--acc);color:#fff;box-shadow:var(--e1)}
+.wb i{font-style:normal;font-size:24px}.wb small{display:block;font-size:11.5px}.wb.on{background:var(--acc);color:#fff;box-shadow:var(--e1)}
 .wamt{display:flex;flex-direction:column;gap:8px}.wamt input{font-size:28px;font-weight:800;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surf);color:var(--ink);width:100%}
 .wu{display:flex;gap:6px;flex-wrap:wrap}.wsel{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surf);color:var(--ink)}
 .wl{display:grid;gap:6px}.wli{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;background:var(--surf2);border-radius:14px;padding:10px 12px}.wli small{display:block;color:var(--mut);font-size:12.5px}
@@ -297,7 +297,7 @@ const bizDay=(t=Date.now())=>{const d=new Date(t-5*3600e3);return ''+d.getFullYe
 const dayDate=day=>new Date(+day.slice(0,4),+day.slice(4,6)-1,+day.slice(6,8),12);
 const dayAdd=(day,n)=>{const d=dayDate(day);d.setDate(d.getDate()+n);return ''+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());};
 const dayName=day=>{const d=dayDate(day);return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});};
-const dayTalk=day=>day===bizDay()?'Today':day===dayAdd(bizDay(),-1)?'Yesterday':day===dayAdd(bizDay(),1)?'Tomorrow':dayName(day);
+const dayTalk=day=>day===bizDay()?t('d_today'):day===dayAdd(bizDay(),-1)?t('d_yest'):day===dayAdd(bizDay(),1)?t('d_tmrw'):dayName(day);
 const hm=t=>{const d=new Date(t);let h=d.getHours(),m=d.getMinutes();const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+pad(m)+' '+ap;};
 const slug=s=>(window.StockRead?StockRead.slug(s):String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))||'x';
 const r1=x=>Math.round(x*100)/100;
@@ -435,7 +435,7 @@ function demoDay(id){ const d=new Date(id+'T12:00:00'), w=d.getDay(), k=(w===5||
 function deep(a,b){ if(Array.isArray(b)||typeof b!=='object'||b===null) return b; const o=Object.assign({},a&&typeof a==='object'&&!Array.isArray(a)?a:{}); Object.keys(b).forEach(k=>o[k]=deep(o[k],b[k])); return o; }
 async function fireDB(){ const C=await HayatAuth.start({cache:true}); const fs=C.fs, db=C.db;
   return {name:'fire',
-    msgs:f=>fs.onSnapshot(fs.query(fs.collection(db,'kchat_msgs'),fs.where('day','>=',dayAdd(bizDay(),-40))),q=>f(q.docs.map(d=>Object.assign({id:d.id},d.data()))),e=>{toast('Offline — messages will send when the signal is back');}),
+    msgs:f=>fs.onSnapshot(fs.query(fs.collection(db,'kchat_msgs'),fs.where('day','>=',dayAdd(bizDay(),-40))),q=>f(q.docs.map(d=>Object.assign({id:d.id},d.data()))),e=>{toast(t('d_off'));}),
     cfg:f=>fs.onSnapshot(fs.doc(db,'kchat_cfg','main'),d=>f(d.exists()?d.data():{}),()=>f({})),
     stock:f=>fs.onSnapshot(fs.doc(db,'settings','stock_items'),d=>{const x=d.exists()?d.data():{};f({items:x.items||{},sup:x.sup||{}});},()=>{}),
     orders:(d,f)=>{ if(fireDB._o) fireDB._o(); fireDB._o=fs.onSnapshot(fs.doc(db,'kchat_orders',d),s=>f(s.exists()?s.data():{}),()=>f({})); },
@@ -466,17 +466,18 @@ function share(x,files){ const text=shareText(x);
 function outbox(id,x){ const o=P.get('outbox',{}); if(x) o[id]=x; else delete o[id]; P.set('outbox',o); }
 async function flushOutbox(){ const o=P.get('outbox',{}); for(const [id,x] of Object.entries(o)){ if(LIVE.find(y=>y.id===id&&y.at>=x.at)){ outbox(id,null); continue; } LOCAL[id]=Object.assign({pending:true},x); try{ await DB.saveMsg(x); outbox(id,null); delete LOCAL[id]; }catch(e){} } bump(); draw(); }
 function send(x,photos,quiet){ /* save to the database first; WhatsApp is an optional tap afterwards */
-  x.v=1; x.at=Date.now(); { const mm=M(x.m); if(mm&&mm.n){ x.mn=mm.n; x.mr=mm.role||''; } } x.day=x.day||bizDay(); x.by=P.get('me','')||x.m; x.dev=P.get('dev',''); x.src='app'; const ph0=x.photos||[]; x.photos=ph0.concat(photos.map((p,i)=>x.id+'-p'+(ph0.length+i)));
+  if(!whoAmI()&&!window.__NOWHO){ pickWho(()=>send(x,photos,quiet)); return; }
+  x.v=1; x.at=Date.now(); { const mm=M(x.m); if(mm&&mm.n){ x.mn=mm.n; x.mr=mm.role||''; } } x.day=x.day||bizDay(); { const w=whoAmI(); if(x.edited&&x.by0==null){} x.by=w?w.id:(P.get('me','')||x.m); if(w) x.byn=w.n; } x.dev=P.get('dev',''); x.src='app'; const ph0=x.photos||[]; x.photos=ph0.concat(photos.map((p,i)=>x.id+'-p'+(ph0.length+i)));
   LOCAL[x.id]=Object.assign({pending:true},x); bump(); draw(); if(!quiet) doneSheet(x,photos);
   outbox(x.id,x); (async()=>{ try{ await DB.saveMsg(x); outbox(x.id,null); delete LOCAL[x.id]; bump(); draw(); if(!quiet) doneState(true); }catch(e){ if(!quiet) doneState(false); }
     for(let i=0;i<photos.length;i++){ try{ await DB.savePhoto(x.photos[i],photos[i].d,x.id); }catch(e){} } })();
 }
 function doneSheet(x,photos){ const k=KINDS[x.kind]; const old=$('dsheet'); if(old){ old.remove(); $('dscrim').remove(); }
-  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="dscrim"></div><div class="sheet ${KC[x.kind]||''}" id="dsheet"><div class="grab"></div><div class="done"><div class="dok">✓</div><h2>${esc(lbl(x.kind))} · ${esc(t('saved'))}</h2><p id="dst">${x.lines.length} item${x.lines.length===1?'':'s'}${photos.length?' · '+photos.length+' photo'+(photos.length===1?'':'s'):''} · saving to the Hayat database…</p>${SHAREWA?'<button class="btn wa wide" id="dwa">'+esc(t('postwa'))+'</button>':''}${SHARETG&&x.kind==='need'?'<button class="btn tg wide" id="dtg">'+esc(t('posttg'))+'</button>':''}<button class="btn wide" id="dx">${esc(t('done'))}</button></div></div>`);
+  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="dscrim"></div><div class="sheet ${KC[x.kind]||''}" id="dsheet"><div class="grab"></div><div class="done"><div class="dok">✓</div><h2>${esc(lbl(x.kind))} · ${esc(t('saved'))}</h2><p id="dst">${esc(t('d_saving',{n:x.lines.length}))}${photos.length?' · 📷 '+photos.length:''}</p>${SHAREWA?'<button class="btn wa wide" id="dwa">'+esc(t('postwa'))+'</button>':''}${SHARETG&&x.kind==='need'?'<button class="btn tg wide" id="dtg">'+esc(t('posttg'))+'</button>':''}<button class="btn wide" id="dx">${esc(t('done'))}</button></div></div>`);
   ovPush(); const close=()=>{ const a=$('dsheet'), b=$('dscrim'); if(a) a.remove(); if(b) b.remove(); if(!anyOv()) ovPop(); };
   $('dscrim').onclick=close; $('dx').onclick=close; if($('dwa')) $('dwa').onclick=()=>{ share(x,photos.map(p=>p.file)); close(); }; if($('dtg')) $('dtg').onclick=()=>{ shareTg(shareText(x)); close(); };
   try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){} }
-function doneState(ok){ const s=$('dst'); if(s) s.textContent=ok?(DB&&DB.name==='demo'?'Saved on this phone (demo).':'✓ Saved in the Hayat database.'):'No signal — saved on this phone, it will upload when online.'; }
+function doneState(ok){ const s=$('dst'); if(s) s.textContent=ok?(DB&&DB.name==='demo'?t('d_demo'):t('d_ok')):t('d_off'); }
 
 /* ================== languages (per person) ================== */
 const TX={
@@ -499,6 +500,16 @@ const TX={
  w_what:['What was thrown?','क्या फेंका?','എന്താണ് കളഞ്ഞത്?'], w_other:['Other item','दूसरा आइटम','മറ്റ് ഐറ്റം'], w_pick:['Pick the item','आइटम चुनें','ഐറ്റം തിരഞ്ഞെടുക്കുക'],
  w_howmuch:['How much?','कितना?','എത്ര?'], w_why:['Why?','क्यों?','എന്തുകൊണ്ട്?'], w_addline:['Add, then the next food','जोड़ें, फिर अगला','ചേർക്കുക, അടുത്തത്'], w_list:['In this entry','इस एंट्री में','ഈ എൻട്രിയിൽ'],
  w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
+ d_today:['Today','आज','ഇന്ന്'], d_yest:['Yesterday','कल (बीता)','ഇന്നലെ'], d_tmrw:['Tomorrow','कल (आने वाला)','നാളെ'], d_savingS:['saving','सेव हो रहा','സേവ് ആകുന്നു'], d_savedS:['saved','सेव','സേവ് ആയി'],
+ who_q:['Who is using this phone?','यह फोन कौन चला रहा है?','ഈ ഫോൺ ആരാണ് ഉപയോഗിക്കുന്നത്?'], who_sub:['once per phone · your name goes on what you save','एक बार · आपका नाम आपकी एंट्री पर जाएगा','ഒരിക്കൽ മാത്രം · നിങ്ങളുടെ പേര് എൻട്രിയിൽ വരും'],
+ who_other:['Or type your name','या अपना नाम लिखें','അല്ലെങ്കിൽ പേര് എഴുതുക'], who_save:['Save my name','मेरा नाम सेव करें','എന്റെ പേര് സേവ് ചെയ്യുക'], who_type:['Type your name','अपना नाम लिखें','പേര് എഴുതുക'],
+ m_share:['Share to WhatsApp again','फिर से WhatsApp पर भेजें','വീണ്ടും WhatsApp-ൽ അയയ്ക്കുക'], m_copy:['Copy text','टेक्स्ट कॉपी करें','ടെക്സ്റ്റ് കോപ്പി ചെയ്യുക'], m_del:['Delete','डिलीट करें','ഡിലീറ്റ് ചെയ്യുക'], m_del2:['Tap again to delete','डिलीट के लिए फिर दबाएं','ഡിലീറ്റ് ചെയ്യാൻ വീണ്ടും അമർത്തുക'],
+ m_close:['Close','बंद करें','അടയ്ക്കുക'], m_nodel:['Only the person who saved it, or the office, can delete it.','सिर्फ़ सेव करने वाला या ऑफिस डिलीट कर सकता है।','സേവ് ചെയ്ത ആളിനോ ഓഫീസിനോ മാത്രമേ ഡിലീറ്റ് ചെയ്യാനാകൂ.'],
+ m_deleted:['Deleted','डिलीट हो गया','ഡിലീറ്റ് ആയി'], m_nodelnet:['Could not delete. Check the signal.','डिलीट नहीं हुआ। सिग्नल देखें।','ഡിലീറ്റ് ആയില്ല. സിഗ്നൽ നോക്കുക.'],
+ d_saving:['{n} items · saving…','{n} आइटम · सेव हो रहा है…','{n} ഐറ്റം · സേവ് ആകുന്നു…'], d_ok:['✓ Saved in the Hayat database.','✓ हयात डेटाबेस में सेव हो गया।','✓ ഹയാത് ഡാറ്റാബേസിൽ സേവ് ആയി.'], d_demo:['Saved on this phone (demo).','इस फोन में सेव (डेमो)।','ഈ ഫോണിൽ സേവ് ആയി (ഡെമോ).'],
+ d_off:['No signal. Saved on this phone, it sends when the signal is back.','सिग्नल नहीं। फोन में सेव है, सिग्नल आते ही जाएगा।','സിഗ്നൽ ഇല്ല. ഫോണിൽ സേവ് ആയി, സിഗ്നൽ വന്നാൽ പോകും.'],
+ a_new:['New item for {n}','{n} के लिए नया आइटम','{n}-ന് പുതിയ ഐറ്റം'], a_ph:['Item name (e.g. Mint leaves)','आइटम का नाम (जैसे पुदीना)','ഐറ്റത്തിന്റെ പേര് (ഉദാ. പുതിന)'], a_hint:['It joins your list for Request, Received and Stock. The supervisor can set its vendor.','यह आपकी लिस्ट में जुड़ जाएगा। सुपरवाइज़र वेंडर चुन सकता है।','ഇത് നിങ്ങളുടെ ലിസ്റ്റിൽ ചേരും. സൂപ്പർവൈസർക്ക് വെണ്ടർ തിരഞ്ഞെടുക്കാം.'],
+ a_cancel:['Cancel','रद्द करें','റദ്ദാക്കുക'], a_add:['Add item','आइटम जोड़ें','ഐറ്റം ചേർക്കുക'], a_type:['Type the item name','आइटम का नाम लिखें','ഐറ്റത്തിന്റെ പേര് എഴുതുക'], a_fail:['Could not save the item','आइटम सेव नहीं हुआ','ഐറ്റം സേവ് ആയില്ല'], a_added:['Added: {n}','जुड़ गया: {n}','ചേർത്തു: {n}'], photoW:['Photo','फोटो','ഫോട്ടോ'],
  ask_q:['More than usual — what is it for?','रोज़ से ज़्यादा — किस लिए?','പതിവിലും കൂടുതൽ — എന്തിനാണ്?'], ask_sub:['tap one, the order still goes','एक दबाएं, ऑर्डर फिर भी जाएगा','ഒന്ന് അമർത്തുക, ഓർഡർ പോകും'],
  ask_usual:['usual {q}','रोज़ {q}','പതിവ് {q}'], ask_note:['Nothing is blocked. This helps the office plan.','कुछ नहीं रुकेगा। ऑफिस को प्लान करने में मदद मिलती है।','ഒന്നും തടയില്ല. ഓഫീസിന് പ്ലാൻ ചെയ്യാൻ സഹായിക്കും.'],
  f_title:['Fridge: tap as you move it','फ्रिज: रखते / निकालते ही दबाएं','ഫ്രിഡ്ജ്: വെക്കുമ്പോഴും എടുക്കുമ്പോഴും അമർത്തുക'], f_now:['in fridge ≈','फ्रिज में ≈','ഫ്രിഡ്ജിൽ ≈'], f_nocount:['no count yet','अभी गिनती नहीं','എണ്ണം ഇല്ല'], f_came:['came today {q} · tap ＋ when it goes in','आज {q} आया · रखते ही ＋ दबाएं','ഇന്ന് {q} വന്നു · വെക്കുമ്പോൾ ＋ അമർത്തുക'],
@@ -517,7 +528,7 @@ const LIDX={en:0,hi:1,ml:2};
 function t(k,v){ const a=TX[k]; let s=a?(a[LIDX[LANG]||0]||a[0]):k; if(v) Object.entries(v).forEach(([x,y])=>{ s=s.split('{'+x+'}').join(y); }); return s; }
 /* item names in Hindi / Malayalam (saved data stays English) */
 const ITR={'fry-flour':['ब्रोस्टेड आटा','ബ്രോസ്റ്റഡ് പൊടി'],'gg-paste':['अदरक-लहसुन पेस्ट','ഇഞ്ചി-വെളുത്തുള്ളി പേസ്റ്റ്'],'peri-peri':['पेरी पेरी सॉस','പെരി പെരി സോസ്'],'soy-sauce':['सोया सॉस','സോയ സോസ്'],'chilli-sauce':['चिली सॉस','ചില്ലി സോസ്'],vinegar:['सिरका','വിനാഗിരി'],sugar:['चीनी','പഞ്ചസാര'],fries:['फ्रेंच फ्राइज़','ഫ്രഞ്ച് ഫ്രൈസ്'],raisins:['किशमिश','ഉണക്കമുന്തിരി'],cashew:['काजू','കശുവണ്ടി'],'alfaham-masala':['अल्फ़हम मसाला','അൽഫഹം മസാല'],'kashmiri-chilli':['कश्मीरी मिर्च पाउडर','കാശ്മീരി മുളകുപൊടി'],pepper:['काली मिर्च पाउडर','കുരുമുളകുപൊടി'],'sunflower-oil':['सूरजमुखी तेल','സൺഫ്ലവർ ഓയിൽ'],cheese:['चीज़','ചീസ്'],egg:['अंडा','മുട്ട'],'ice-cream':['आइसक्रीम','ഐസ്ക്രീം'],cucumber:['खीरा','വെള്ളരി'],mint:['पुदीना','പുതിന'],orange:['संतरा','ഓറഞ്ച്'],apple:['सेब','ആപ്പിൾ'],banana:['केला','പഴം'],mango:['आम','മാങ്ങ'],charcoal:['कोयला','കരി'],foil:['फ़ॉइल रोल','ഫോയിൽ റോൾ'],'wrap-paper':['बटर पेपर','ബട്ടർ പേപ്പർ'],coriander:['धनिया','മല്ലിയില'],'curry-leaves':['करी पत्ता','കറിവേപ്പില'],'spring-onion':['हरा प्याज़','സ്പ്രിംഗ് ഒനിയൻ'],carrot:['गाजर','കാരറ്റ്'],beans:['बीन्स','ബീൻസ്'],capsicum:['शिमला मिर्च','കാപ്സിക്കം'],'red-capsicum':['लाल शिमला मिर्च','ചുവന്ന കാപ്സിക്കം'],'yellow-capsicum':['पीली शिमला मिर्च','മഞ്ഞ കാപ്സിക്കം'],gobi:['फूलगोभी','കോളിഫ്ലവർ'],ginger:['अदरक','ഇഞ്ചി'],garlic:['लहसुन (छिला)','വെളുത്തുള്ളി'],'green-chilli':['हरी मिर्च','പച്ചമുളക്'],potato:['आलू','ഉരുളക്കിഴങ്ങ്'],onion:['प्याज़','സവാള'],tomato:['टमाटर','തക്കാളി'],cabbage:['पत्तागोभी','കാബേജ്'],
- 'chicken-birds':['चिकन (पूरा)','ചിക്കൻ (മുഴുവൻ)'],chicken:['चिकन','ചിക്കൻ'],beef:['बीफ़','ബീഫ്'],wings:['चिकन विंग्स','ചിക്കൻ വിംഗ്സ്'],'shawarma-chicken':['बोनलेस चिकन','ബോൺലെസ് ചിക്കൻ'],'alf-chicken':['अल्फाहम चिकन','അൽഫഹം ചിക്കൻ'],'masala-full':['मसाला चिकन (पूरा)','മസാല ചിക്കൻ (മുഴുവൻ)'],'roast-full':['हाफ रोस्ट (पूरा)','ഹാഫ് റോസ്റ്റ് (മുഴുവൻ)'],'roast-pcs':['हाफ रोस्ट (टुकड़े)','ഹാഫ് റോസ്റ്റ് (കഷണം)'],
+ 'chicken-birds':['चिकन (पूरा)','ചിക്കൻ (മുഴുവൻ)'],'meal-rice':['मील्स चावल','മീൽസ് അരി'],'gravy-base':['ग्रेवी बेस','ഗ്രേവി ബേസ്'],'w-mandi-rice':['मंडी चावल (पका)','മന്തി ചോറ്'],'w-meal-rice':['मील्स चावल (पका)','മീൽസ് ചോറ്'],'w-mandi-chicken':['मंडी चिकन (पका)','മന്തി ചിക്കൻ'],'w-alfaham':['अल्फाहम (पका)','അൽഫാം'],'w-curry':['करी / ग्रेवी','കറി / ഗ്രേവി'],'w-chutney':['चटनी / सलाद','ചട്ണി / സാലഡ്'],'w-fish':['मछली (पकी)','മീൻ (പാകം ചെയ്തത്)'],'w-fruit':['फल / जूस','പഴം / ജ്യൂസ്'],chicken:['चिकन','ചിക്കൻ'],beef:['बीफ़','ബീഫ്'],wings:['चिकन विंग्स','ചിക്കൻ വിംഗ്സ്'],'shawarma-chicken':['बोनलेस चिकन','ബോൺലെസ് ചിക്കൻ'],'alf-chicken':['अल्फाहम चिकन','അൽഫഹം ചിക്കൻ'],'masala-full':['मसाला चिकन (पूरा)','മസാല ചിക്കൻ (മുഴുവൻ)'],'roast-full':['हाफ रोस्ट (पूरा)','ഹാഫ് റോസ്റ്റ് (മുഴുവൻ)'],'roast-pcs':['हाफ रोस्ट (टुकड़े)','ഹാഫ് റോസ്റ്റ് (കഷണം)'],
  paneer:['पनीर','പനീർ'],butter:['मक्खन','ബട്ടർ'],'fresh-cream':['फ्रेश क्रीम','ഫ്രഷ് ക്രീം'],milk:['दूध','പാൽ'],curd:['दही','തൈര്'],'coconut-oil':['नारियल तेल','വെളിച്ചെണ്ണ'],ghee:['घी','നെയ്യ്'],'red-colour':['लाल रंग','ചുവന്ന കളർ'],cornflour:['कॉर्नफ्लोर','കോൺഫ്ലോർ'],noodles:['नूडल्स','നൂഡിൽസ്'],kuboos:['कुबूस','കുബൂസ്'],mayonnaise:['मेयोनेज़','മയോണൈസ്'],'pickle-cucumber':['खीरे का अचार','കുക്കുമ്പർ അച്ചാർ'],
  'kasuri-methi':['कसूरी मेथी','കസൂരി മേത്തി'],'chilli-powder':['मिर्च पाउडर','മുളകുപൊടി'],'mandi-masala':['मंडी मसाला','മന്തി മസാല'],'mandi-rice':['मंडी चावल','മന്തി അരി'],'cooked-rice':['पका चावल','ചോറ്'],
  aila:['बांगड़ा मछली','അയല'],prawn:['झींगा','ചെമ്മീൻ'],'king-fish':['सुरमई','നെയ്മീൻ'],avoli:['पॉम्फ्रेट','ആവോലി'],'pu-mint':['पू मिंट मछली','പൂമീൻ'],mandal:['मंडल मछली','മാന്തൾ'],chemmeen:['झींगा (छोटा)','ചെമ്മീൻ (ചെറുത്)'],'aila-pcs':['बांगड़ा टुकड़े','അയല കഷണം'],'prawn-portion':['झींगा पोर्शन','ചെമ്മീൻ പോർഷൻ'],'king-fish-pcs':['सुरमई टुकड़े','നെയ്മീൻ കഷണം'],'pu-mint-pcs':['पू मिंट टुकड़े','പൂമീൻ കഷണം'],
@@ -792,6 +803,25 @@ function askCard(day){ const rows=[]; msgs().filter(x=>x.kind==='need'&&x.day<=d
     rows.push(`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(M(x.m).emo+' '+iname(l.k))}</b><small>${esc(dayName(x.day))} · usual ${esc(fmtQ(l.ask.u,i.u))} · ${esc(askName(l.ask.why))}</small></div><div class="q"${w>0?' style="color:var(--bad)"':''}>${esc(fmtQ(l.q,i.u))}${w>0?'<small>thrown '+esc(fmtQ(r1(w),i.u))+'</small>':''}</div></div>`); }));
   return rows.length?`<div class="card"><div class="cb" style="padding-top:4px">${rows.join('')}<div class="hint">Orders above 1.5× the usual (last 4 same weekdays). Red = that item was thrown within 3 days.</div></div></div>`:'<div class="card"><div class="cb" style="padding-top:14px">No questioned orders in the last 7 days.</div></div>'; }
 
+
+/* ================== v574: WHO IS USING THIS PHONE (step 6) ==================
+   Picked once per phone (no PIN, prototype). Every entry carries by (id) + byn (name). Delete: only the person who saved it, or the office. */
+function people(){ return masters().map(m=>({id:m.id,n:m.n,r:m.role,emo:m.emo})).concat([{id:'store',n:'Store',r:'Store room',emo:'🏪'},{id:'waster',n:'Wastage',r:'End-of-day wastage',emo:'🗑'},{id:'sup',n:'Supervisor',r:'Office',emo:'📋'},{id:'own',n:'Owner',r:'Office',emo:'👑'}]); }
+function whoAmI(){ const w=P.get('who',null); return w&&w.id?w:null; }
+const isOffice=()=>{ const w=whoAmI(); return !!w&&(w.id==='sup'||w.id==='own'); };
+let WHOQ=[];
+function pickWho(then){ if(then) WHOQ.push(then); if(WHOQ.length>1) return;
+  const first=VIEW&&VIEW.v==='m'?VIEW.id:VIEW&&VIEW.v==='store'?'store':VIEW&&VIEW.v==='waster'?'waster':VIEW&&(VIEW.v==='sup')?'sup':VIEW&&VIEW.v==='own'?'own':null;
+  const L=people().sort((a,b)=>(b.id===first)-(a.id===first));
+  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="wscrim"></div><div class="sheet" id="wsheet"><div class="grab"></div><div class="sh"><div class="ki">👤</div><h2>${esc(t('who_q'))}<small>${esc(t('who_sub'))}</small></h2></div>
+    <div class="form" style="padding:4px 16px 18px;overflow:auto"><div class="wgrid" style="grid-template-columns:1fr 1fr">${L.map(p=>`<button class="wb${p.id===first?' on':''}" data-who="${esc(p.id)}"><i>${p.emo}</i>${esc(p.n)}<small style="font-weight:500;opacity:.8">${esc(p.r)}</small></button>`).join('')}</div>
+    <input id="whon" placeholder="${esc(t('who_other'))}" style="margin-top:10px"><button class="btn wide" id="whook" style="margin-top:6px">${esc(t('who_save'))}</button></div></div>`);
+  ovPush(); const done=w=>{ P.set('who',w); const a=$('wsheet'),c=$('wscrim'); if(a) a.remove(); if(c) c.remove(); if(!anyOv()) ovPop(); toast('👤 '+w.n); const q=WHOQ; WHOQ=[]; q.forEach(f=>f()); draw(); };
+  $('wsheet').querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{ const p=people().find(x=>x.id===b.dataset.who); if(p) done({id:p.id,n:p.n}); });
+  $('whook').onclick=()=>{ const n=$('whon').value.trim(); if(!n){ toast(t('who_type')); return; } done({id:'p-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24),n}); };
+  $('wscrim').onclick=()=>{}; }
+function canDel(x){ const w=whoAmI(); if(!w||x.src==='wa') return false; if(w.id==='sup'||w.id==='own') return true; return x.by?x.by===w.id:x.m===w.id; }
+
 /* ================== render ================== */
 const KC={need:'k-need',close:'k-close',recv:'k-recv',waste:'k-waste',issue:'k-need',scount:'k-close',batch:'k-close',mbatch:'k-close',move:'k-close'};
 const KORDER=['need','close','recv','waste'];
@@ -853,9 +883,9 @@ function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); P.set('
   const L=msgs().filter(x=>(x.m===m.id||(x.kind==='issue'&&x.to===m.id))&&x.kind!=='text').slice(-10).reverse();
   h+=`<div class="sect">${esc(t('recent'))}</div>`; if(!L.length) h+=`<div class="empty">${esc(t('empty'))}</div>`; L.forEach(x=>h+=entryCard(x,x.m!==m.id));
   return h+'<div style="height:30px"></div>'; }
-function saveTag(x){ return x.src==='wa'?'<span class="sc">WhatsApp</span>':x.pending?'<span class="sc warn">🕓 saving</span>':'<span class="sc ok">☁ saved</span>'; }
+function saveTag(x){ return x.src==='wa'?'<span class="sc">WhatsApp</span>':x.pending?'<span class="sc warn">🕓 '+esc(t('d_savingS'))+'</span>':'<span class="sc ok">☁ '+esc(t('d_savedS'))+'</span>'; }
 function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!=='text';
-  let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(x.m==='store'&&x.kind==='recv'?t('s_recv'):lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${x.kind==='move'?' · '+esc(stepName(x.step)):''}${(x.kind==='issue'||x.kind==='waste')&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}${x.edited?' · ✏️ '+esc(t('edited')):''}</small></div>${saveTag(x)}</div>`;
+  let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(x.m==='store'&&x.kind==='recv'?t('s_recv'):lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${x.kind==='move'?' · '+esc(stepName(x.step)):''}${(x.kind==='issue'||x.kind==='waste')&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}${x.edited?' · ✏️ '+esc(t('edited')):''}${x.byn&&x.byn!==m.n?' · 👤 '+esc(x.byn):''}</small></div>${saveTag(x)}</div>`;
   if(x.photos&&x.photos.length) h+=`<div class="ph">${x.photos.map(p=>`<div class="pp" data-ph="${esc(p)}">📷</div>`).join('')}</div>`;
   if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i>${l.ask?`<small class="lw">❓ ${esc(askName(l.ask.why))} · ${esc(t('ask_usual',{q:fmtQ(l.ask.u,l.u||i.u)}))}</small>`:''}${l.why||(l.st&&l.st!==x.m)?`<small class="lw">${esc([whyName(l.why),l.st&&l.st!==x.m?M(l.st).role.split('/')[0].trim():''].filter(Boolean).join(' · '))}</small>`:''}</li>`; }).join('')+'</ul>';
   if(x.kind==='mbatch'&&x.prev) h+=`<div class="tx">↩️ ${esc(t('mb_kept'))} ${esc(fmtQ(+x.prev.kept||0,'kg'))} · ${esc(t('mb_thrown'))} ${esc(fmtQ(+x.prev.thrown||0,'kg'))}${x.prev.mkept!=null||x.prev.mthrown!=null?' · 🍛 '+esc(fmtQ(+x.prev.mkept||0,'kg'))+' / '+esc(fmtQ(+x.prev.mthrown||0,'kg')):''}</div>`;
@@ -922,7 +952,7 @@ function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters(
   return h+'<p class="hint">Predicted stock = last night + what came − what the bills say was sold (usual daily use where there are no bills). Predicted request = what this master asks for most days (last 30 days).</p></div>'; }
 function menuView(){ return `<div class="scrim" data-menu style="background:transparent;animation:none"></div><div class="menu">
   <div class="lg">${[['en','English'],['hi','हिंदी'],['ml','മലയാളം']].map(([k,n])=>`<button class="pill sm${LANG===k?' on':''}" data-lang="${k}">${n}</button>`).join('')}</div>
-  <button data-go="switch">👥 Switch person</button><button data-go="hist">💬 Kitchen history</button>
+  <button data-go="switch">👥 Switch person${whoAmI()?' · '+esc(whoAmI().n):''}</button><button data-go="hist">💬 Kitchen history</button>
   ${VIEW.v==='sup'||VIEW.v==='own'?`<button data-go="sup">📋 Supervisor</button><button data-go="store">🏪 Store</button>`:''}
   ${VIEW.v==='m'||VIEW.v==='store'?'':`<button data-tog="wa">${SHAREWA?'✅':'⬜'} Offer WhatsApp post after Save</button>
   <button data-tog="seed">${SHOWSEED?'✅':'⬜'} Use old WhatsApp history</button>
@@ -985,23 +1015,23 @@ function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$(
     <textarea class="note" id="note" rows="2" placeholder="${esc(t('note'))}">${esc(SH.note)}</textarea>
     ${SH.photos.length?'<div class="pend" style="padding:8px 0">'+SH.photos.map((p,i)=>`<div class="pt"><img src="${p.d}"><button class="x" data-unph="${i}">✕</button></div>`).join('')+'</div>':''}</div>`;
   const needPh=kind==='recv'&&!SH.photos.length;
-  h+=`<div class="sfoot"><button class="ph${needPh?' need':''}" data-shph>📷 ${SH.photos.length||''}${needPh?' Photo':''}</button><button class="go" data-go-send ${ready.length?'':'disabled'}>${esc(t(SH.ed?'update':'save'))} ✓ ${ready.length} ${esc(t('items'))}${miss?` <small style="opacity:.85">(${miss} ${esc(t('needqty'))})</small>`:''}</button></div>`; }
+  h+=`<div class="sfoot"><button class="ph${needPh?' need':''}" data-shph>📷 ${SH.photos.length||''}${needPh?' '+t('photoW'):''}</button><button class="go" data-go-send ${ready.length?'':'disabled'}>${esc(t(SH.ed?'update':'save'))} ✓ ${ready.length} ${esc(t('items'))}${miss?` <small style="opacity:.85">(${miss} ${esc(t('needqty'))})</small>`:''}</button></div>`; }
   el.innerHTML=h; const i2=el.querySelector('.its'); if(i2) i2.scrollTop=sc;
   if(keepF&&$(keepF)){ const x=$(keepF); x.focus(); try{ const v=x.value; x.value=''; x.value=v; }catch(e){} }
   wireSheet(el); if(SH.touched) saveDraft(); }
 function addForm(){ const nm=SH.find.trim(); const gc=window.StockRead?StockRead.guessCat(nm,'kg'):'Other';
-  return `<div class="its"><div class="form"><b>New item for ${esc(M(SH.m).n)}</b>
-  <input id="anm" placeholder="Item name (e.g. Mint leaves)" value="${esc(nm)}">
+  return `<div class="its"><div class="form"><b>${esc(t('a_new',{n:M(SH.m).n}))}</b>
+  <input id="anm" placeholder="${esc(t('a_ph'))}" value="${esc(nm)}">
   <div>${UNITS.map(u=>`<button class="pill${(SH.au||'kg')===u?' on':''}" data-au="${u}">${u}</button>`).join(' ')}</div>
   <select id="acat">${CATS.map(c=>`<option${c===(CATS.includes(gc)?gc:'Other')?' selected':''}>${c}</option>`).join('')}</select>
-  <p class="hint" style="padding:0">It joins your list for Need, Received and Stock. The supervisor can set its vendor.</p>
-  <div class="btns"><button class="btn" data-addno>Cancel</button><button class="btn pri" data-addok>Add item</button></div></div></div>`; }
+  <p class="hint" style="padding:0">${esc(t('a_hint'))}</p>
+  <div class="btns"><button class="btn" data-addno>${esc(t('a_cancel'))}</button><button class="btn pri" data-addok>${esc(t('a_add'))}</button></div></div></div>`; }
 /* v551 back button: every sheet / menu adds one history step (same address). Phone or browser back closes it (draft kept)
    and stays on the same screen; closing it with ✕ takes that step back off. */
 let OVSKIP=false;
 function ovPush(){ try{ if(!(history.state&&history.state.ov)) history.pushState({ov:1},'',location.href); }catch(e){} }
 function ovPop(){ try{ if(history.state&&history.state.ov){ OVSKIP=true; history.back(); } }catch(e){} }
-function anyOv(){ return !!(SH||MENU||$('dsheet')||$('msheet')||$('bsheet')); }
+function anyOv(){ return !!(SH||MENU||$('dsheet')||$('msheet')||$('bsheet')||WHOQ.length); }
 function closeOv(){ if(SH){ saveDraft(); SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim','bsheet','bscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); }); if(MENU) MENU=false; draw(); }
 window.addEventListener('popstate',e=>{ if(OVSKIP){ OVSKIP=false; return; } if(anyOv()) closeOv(); });
 function closeSheet(){ if(SH) saveDraft(); SH=null; drawSheet(); draw(); if(!anyOv()) ovPop(); }
@@ -1029,12 +1059,12 @@ function wireSheet(el){ if(!el._tw&&el.addEventListener){ el._tw=1; const tch=()
   el.querySelectorAll('[data-go-send]').forEach(b=>b.onclick=sendSheet);
   el.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{ if(SH&&SH.m==='waster'){ SH.to=SH.to===b.dataset.to?null:b.dataset.to; drawSheet(); } else openStoreSheet('issue',b.dataset.to); });
 }
-async function addItem(){ const n=$('anm').value.trim(); if(!n){ toast('Type the item name'); return; } const u=SH.au||'kg', c=$('acat').value; let k=slug(n); if(ITEM0[k]&&ITEM0[k][0].toLowerCase()!==n.toLowerCase()) k=k+'-2';
+async function addItem(){ const n=$('anm').value.trim(); if(!n){ toast(t('a_type')); return; } const u=SH.au||'kg', c=$('acat').value; let k=slug(n); if(ITEM0[k]&&ITEM0[k][0].toLowerCase()!==n.toLowerCase()) k=k+'-2';
   const m=SH.m, lists={}; ['need','recv','close'].forEach(kd=>{ const L=listOf(m,kd); lists[kd]=L.includes(k)?L:L.concat(k); });
-  try{ await DB.mergeCfg({items:{[k]:{n,u,c,by:M(m).n,at:Date.now()}},lists:{[m]:lists}}); }catch(e){ toast('Could not save the item'); return; }
-  SH.adding=false; SH.find=''; SH.rows[k]={on:true,q:SH.kind==='close'?null:(CHIPS[u]||[1])[u==='kg'?2:0]}; toast('Added: '+n); setTimeout(drawSheet,50); }
+  try{ await DB.mergeCfg({items:{[k]:{n,u,c,by:M(m).n,at:Date.now()}},lists:{[m]:lists}}); }catch(e){ toast(t('a_fail')); return; }
+  SH.adding=false; SH.find=''; SH.rows[k]={on:true,q:SH.kind==='close'?null:(CHIPS[u]||[1])[u==='kg'?2:0]}; toast(t('a_added',{n})); setTimeout(drawSheet,50); }
 function sendSheet(){ if(!SH||SH.sending) return; const {m,kind}=SH; const lines=Object.entries(SH.rows).filter(([k,r])=>r.on&&r.q!=null&&r.q!=='').map(([k,r])=>{ const i=item(k); const o={k,n:i.n,q:+r.q,u:i.u}; if(r.w) o.w=+r.w; if(kind==='close'&&r.auto) o.auto=true; return o; });
-  if(!lines.length){ toast('Pick a quantity'); return; } if(kind==='issue'&&!SH.to){ toast(t('pickto')); return; }
+  if(!lines.length){ toast(t('needqty')); return; } if(kind==='issue'&&!SH.to){ toast(t('pickto')); return; }
   const text=[SH.why,SH.note.trim()].filter(Boolean).join(' — ');
   const old=SH.ed?msgs().find(y=>y.id===SH.ed):null;
   if(kind==='need'&&!SH.asked){ const F=askFlags(m,lines,old), ask=F.filter(f=>!f.keep); if(ask.length){ openAsk(ask,w=>{ if(!SH) return; SH.asked={w,F}; sendSheet(); }); return; } SH.asked={w:null,F}; }
@@ -1116,7 +1146,7 @@ function supTeam(){ let h=''; const ed=VIEW.em;
   return h; }
 
 /* ================== wiring ================== */
-function go(to){ if(to==='home'||to==='switch'){ P.set('role',''); P.set('me',''); MENU=false; if(location.hash==='#/'||location.hash===''){ route(); return; } location.hash='#/'; return; } location.hash=to==='store'?'#/st':to==='waste'?'#/w':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
+function go(to){ if(to==='home'||to==='switch'){ P.set('role',''); P.set('me',''); if(to==='switch') P.set('who',null); MENU=false; if(location.hash==='#/'||location.hash===''){ route(); return; } location.hash='#/'; return; } location.hash=to==='store'?'#/st':to==='waste'?'#/w':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
 function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim','bsheet','bscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); });
   if(h.startsWith('#/c/')){ location.hash='#/m/'+h.slice(4); return; }
   if(h.startsWith('#/m/')) VIEW={v:'m',id:decodeURIComponent(h.slice(4))}; else if(h.startsWith('#/st')) VIEW={v:'store'}; else if(h.startsWith('#/w')) VIEW={v:'waster'}; else if(h.startsWith('#/s')) VIEW={v:'sup'}; else if(h.startsWith('#/o')) VIEW={v:'own'}; else if(h.startsWith('#/h')||h==='#/g') VIEW={v:'hist'}; else VIEW={v:'home'};
@@ -1177,11 +1207,11 @@ function wire(){ const A=document.getElementById('app');
 function shareTg(t){ window.open('https://t.me/share/url?url='+encodeURIComponent(APPURL())+'&text='+encodeURIComponent(t),'_blank'); }
 function shareTxt(t){ if(navigator.share) navigator.share({text:t}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); }
 function copyTxt(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied')).catch(()=>{ prompt('Copy:',t); }); }
-function msgMenu(id){ const x=msgs().find(m=>m.id===id); if(!x) return; const mine=x.src!=='wa';
-  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="mscrim"></div><div class="sheet" id="msheet"><div class="grab"></div><div class="form" style="padding:6px 14px 18px"><b>${esc(M(x.m).n)} · ${hm(x.at)}</b>${mine&&x.day===bizDay()&&x.m!=='store'&&['need','close','recv','waste','batch'].includes(x.kind)?'<button class="btn" data-m="edit">'+esc(t('editBtn'))+'</button>':''}<button class="btn wa" data-m="share">Share to WhatsApp again</button><button class="btn" data-m="copy">Copy text</button>${mine?'<button class="btn red" data-m="del">Delete message</button>':''}<button class="btn" data-m="x">Close</button></div></div>`);
+function msgMenu(id){ const x=msgs().find(m=>m.id===id); if(!x) return; const mine=x.src!=='wa', del=canDel(x);
+  document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="mscrim"></div><div class="sheet" id="msheet"><div class="grab"></div><div class="form" style="padding:6px 14px 18px"><b>${esc(M(x.m).n)} · ${hm(x.at)}</b>${mine&&x.day===bizDay()&&x.m!=='store'&&['need','close','recv','waste','batch','mbatch','move'].includes(x.kind)?'<button class="btn" data-m="edit">'+esc(t('editBtn'))+'</button>':''}<button class="btn wa" data-m="share">${esc(t('m_share'))}</button><button class="btn" data-m="copy">${esc(t('m_copy'))}</button>${del?'<button class="btn red" data-m="del">'+esc(t('m_del'))+'</button>':mine?'<p class="hint" style="padding:0 4px">'+esc(t('m_nodel'))+'</p>':''}<button class="btn" data-m="x">${esc(t('m_close'))}</button></div></div>`);
   ovPush(); const close=()=>{ $('mscrim').remove(); $('msheet').remove(); if(!anyOv()) ovPop(); }; $('mscrim').onclick=close;
   $('msheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.m; if(a==='x') return close(); if(a==='edit'){ $('mscrim').remove(); $('msheet').remove(); if(x.kind==='waste'&&x.fromBatch) openMBatch(x.fromBatch); else if(x.kind==='waste') openWaste(x.m,x.id); else if(x.kind==='mbatch') openMBatch(x.id,!!x.end); else if(x.kind==='move') openMove(x.m,null,null,x.id); else if(x.kind==='batch') openBatch(); else openSheet(x.m,x.kind,x.id); return; } if(a==='copy'){ copyTxt(shareText(x)); return close(); } if(a==='share'){ shareTxt(shareText(x)); return close(); }
-    if(a==='del'){ if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='Tap again to delete'; return; } close(); const ids=[id].concat(x.mergedFrom||[]); ids.forEach(i=>{ delete LOCAL[i]; outbox(i,null); }); bump(); try{ for(const i of ids) await DB.delMsg(i); toast('Deleted'); }catch(e){ toast('Could not delete'); } } }); }
+    if(a==='del'){ if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent=t('m_del2'); return; } close(); const ids=[id].concat(x.mergedFrom||[]); ids.forEach(i=>{ delete LOCAL[i]; outbox(i,null); }); bump(); try{ for(const i of ids) await DB.delMsg(i); toast(t('m_deleted')); }catch(e){ toast(t('m_nodelnet')); } } }); }
 let PHL=false;
 async function loadPhotos(){ if(PHL||!DB) return; PHL=true; try{ for(const el of document.querySelectorAll('.pp[data-ph]')){ const d=await DB.photo(el.dataset.ph); if(d&&el.isConnected){ const im=document.createElement('img'); im.src=d; im.dataset.ph=el.dataset.ph; im.onclick=el.onclick; el.replaceWith(im); } } }finally{ PHL=false; } }
 

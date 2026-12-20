@@ -2407,3 +2407,9 @@ Majid, 17 Dec (the APK three of the six).
 - gapsCard(compact): Sales tab under "Cash & GPay right now" (all groups folded), Money → Cash & bank above the bank card (open). Groups: Saved as card — no money came · GPay less than the bill · GPay with no bill · Paid by GPay, saved as cash · Orders removed without a bill · GPay more than the bill · Card money still to come. "Note" → prompt → settings/pay_gaps.notes.{id} {t,at} (empty clears); noted lines fold to the bottom of their group. Test hook window.__OWN.gaps().
 - bnkRecon's last near-amount pass widened 5 → 10 min (14 Dec: GPay ₹380 seven minutes before bill 61167 of ₹370).
 - First scan (harness, real data 14–19 Dec): no money for card bills 61625 ₹500 (18 Dec 8:30 pm), 61502 ₹60, 61548 ₹400 (18 Dec 12:08 am), 61383 ₹40; GPay short 61740 −45, 61594 −20, 61384 −60, 61276 −20; 11 GPay with no bill (₹4,970, incl. ₹1,040 + ₹800 on 19 Dec, ₹1,483 15 Dec 8:05 am, ₹1,000 14 Dec); 3 paid by GPay saved as cash; 16 orders removed without a bill (₹7,171 — cancelled or merged; ask); 19 Dec 61759 ₹605 + 61754 ₹545 waiting for BharatPe.
+
+## v574 kitchen.html (step 6: person, translations, zoom)
+- P 'who' {id,n} picked once per phone (pickWho sheet: masters, Store, Wastage, Supervisor, Owner, or a typed name). send() asks first if missing; entries carry by + byn. "Switch person" clears it. Entry cards show 👤 name when it differs from the station.
+- canDel: only the person who saved it (by, or the station for older entries) or Supervisor / Owner; WhatsApp history never. Edit menu now also covers mbatch and move.
+- Translated (en/hi/ml): entry menu, done sheet, add-item form, toasts, Today/Yesterday, saved tag, new cooked item names. Pinch-zoom allowed (no maximum-scale).
+- Tests set window.__NOWHO so send() doesn't ask in node.
