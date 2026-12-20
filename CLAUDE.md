@@ -2550,3 +2550,6 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v615 (20 Dec, Majid: 'avg day shall also show average spends')
 - avgStrip boxes: line 'spends ₹X/day · Y% of sales' from INDEX paidOut over the same full days that have a spend; days with ₹0 spend left out and counted ('N days not in VMENU'). avgSp(L).
+
+## v616 (20 Dec, Majid: Sales page shows spend today, tap opens Spends)
+- spTodayStrip() on Sales (today only, after hourly): saved VMENU spends ₹ (payments out, else INDEX paidOut) + typed-not-saved ₹ (draftTotal) + ⚠ count of cashier GPay lines with no bank debit (bank feed on the browser); tap = data-tab buy.
