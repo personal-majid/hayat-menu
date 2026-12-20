@@ -769,7 +769,7 @@ function openMove(m,k,step,editId){ const ED=editId?msgs().find(x=>x.id===editId
   let busy=false; $('bsave').onclick=()=>{ if(busy) return; const q=+$('mvq').value; if(!(q>0)){ toast(t('needqty')); return; }
     if(q>(ULIM[i.u]||100)&&!confirm(t('w_big',{q:fmtQ(q,i.u)}))) return; busy=true;
     const x={id:ED?ED.id:newId(m,'move'),m,kind:'move',step,lines:[{k,n:i.n,q,u:i.u,step}],text:''}; if(ED){ x.edited=true; x.firstAt=ED.firstAt||ED.at; x.day=ED.day; }
-    close(); send(x,[],true); toast('✓ '+stepName(step)+' · '+iname(k)+' '+fmtQ(q,i.u)); }; }
+    close(); const had=!!whoAmI(); send(x,[],true); if(had) toast('✓ '+stepName(step)+' · '+iname(k)+' '+fmtQ(q,i.u)); }; }
 /* owner: taken out of the fridge today vs what the bills say was used (only shown where both exist) */
 function takeoutCard(day){ const rows=[]; masters().forEach(m=>fridgeOf(m.id).forEach(k=>{ const mv=movesOn(m.id,k,day); if(!mv.out&&!mv.mar) return; const used=useAdj(m.id,k,day), i=item(k), out=mv.out||mv.mar;
     const gap=used!=null?out-used:null, big=gap!=null&&used>0&&gap>used*.3&&gap>=(i.u==='kg'?1:2);
