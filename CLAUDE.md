@@ -2467,3 +2467,6 @@ Majid, 17 Dec (the APK three of the six).
 - cash.html prevClose(d): a later VMENU till count (vm_meta/days.{day}.bal.counted, cash, card) beats an older page close (src 'till'). Page close wins on the same day.
 - dayVal(d,k) best guess for rev / inCash / inCard / paidOut: shop PC (vm_meta/days) → that day's VMENU bills (vm_daylog, loadDL/dlCalc, settled records + payments out) → spends entered here (paidOut) → today = 0 so far → past = median of last 4 same weekdays (usualOf). gapSum never "misses"; nowSplit never waits (only when there is no close at all); audit always has Should have. Guesses shown with ≈ and a note line (estNote). Saved cashbook entries untouched.
 - kitchen.html: waste with no reason picked saves as Left over (addWLine). Language default English everywhere (was 'hi' for master / store / waster pages when nobody had picked); a person's pick stays on that phone.
+
+## v590 (20 Dec, Majid): waste list, food made once a day on top
+- WFOOD 6th field true = made once a day: Mandi rice, Meals rice, Fish curry (new, fish), Veg curry meals (new, mandi), Curry / gravy, Mayonnaise, Chutney / salad; shown under 'Made once a day', then 'Others'.

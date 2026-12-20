@@ -201,6 +201,7 @@ button:active{transform:scale(.96)}
 .fr{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}.fr:first-child{border-top:0}.fr small{display:block;color:var(--mut);font-size:12.5px}
 .fb{display:flex;gap:6px}.fb .pill{width:48px;padding:0;font-size:20px}
 .wq{font-weight:800;font-size:15px;margin:14px 0 8px}
+.wsub{font-size:12px;color:var(--mut,#667);margin:8px 2px 4px;font-weight:600}
 .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wgrid.st{grid-template-columns:repeat(3,1fr)}
 .wb{border:0;background:var(--surf2);border-radius:16px;min-height:76px;padding:8px 6px;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;line-height:1.15}
 .wb i{font-style:normal;font-size:24px}.wb small{display:block;font-size:11.5px}.wb.on{background:var(--acc);color:#fff;box-shadow:var(--e1)}
@@ -499,7 +500,7 @@ const TX={
  auto:['auto','अपने आप','തനിയെ'],
  w_what:['What was thrown?','क्या फेंका?','എന്താണ് കളഞ്ഞത്?'], w_other:['Other item','दूसरा आइटम','മറ്റ് ഐറ്റം'], w_pick:['Pick the item','आइटम चुनें','ഐറ്റം തിരഞ്ഞെടുക്കുക'],
  w_howmuch:['How much?','कितना?','എത്ര?'], w_why:['Why?','क्यों?','എന്തുകൊണ്ട്?'], w_addline:['Add, then the next food','जोड़ें, फिर अगला','ചേർക്കുക, അടുത്തത്'], w_list:['In this entry','इस एंट्री में','ഈ എൻട്രിയിൽ'],
- w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
+ w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_daily:['Made once a day','दिन में एक बार बनता है','ദിവസം ഒരിക്കൽ ഉണ്ടാക്കുന്നത്'], w_others:['Others','बाकी','മറ്റുള്ളവ'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
  d_today:['Today','आज','ഇന്ന്'], d_yest:['Yesterday','कल (बीता)','ഇന്നലെ'], d_tmrw:['Tomorrow','कल (आने वाला)','നാളെ'], d_savingS:['saving','सेव हो रहा','സേവ് ആകുന്നു'], d_savedS:['saved','सेव','സേവ് ആയി'],
  who_q:['Who is using this phone?','यह फोन कौन चला रहा है?','ഈ ഫോൺ ആരാണ് ഉപയോഗിക്കുന്നത്?'], who_sub:['once per phone · your name goes on what you save','एक बार · आपका नाम आपकी एंट्री पर जाएगा','ഒരിക്കൽ മാത്രം · നിങ്ങളുടെ പേര് എൻട്രിയിൽ വരും'],
  who_other:['Or type your name','या अपना नाम लिखें','അല്ലെങ്കിൽ പേര് എഴുതുക'], who_save:['Save my name','मेरा नाम सेव करें','എന്റെ പേര് സേവ് ചെയ്യുക'], who_type:['Type your name','अपना नाम लिखें','പേര് എഴുതുക'],
@@ -578,20 +579,23 @@ function openWasterSheet(editId){ const ED=editId?msgs().find(x=>x.id===editId):
 /* ================== v567: WASTE SCREEN (step 3) ==================
    One small entry per food thrown: pick the food, type the amount in its own unit, pick the reason. Nothing is pre-filled.
    Lines carry their own station (st) and reason (why); old entries (one reason in text, station in x.to) still read the same. */
+/* v590 (Majid): food made once a day comes first (6th field true), then the rest */
 const WFOOD=[
- ['w-mandi-rice',['Mandi rice','मंडी चावल','മന്തി ചോറ്'],'🍚',['kg'],'mandi'],
- ['w-meal-rice',['Meals rice','मील्स चावल','മീൽസ് ചോറ്'],'🍛',['kg'],'mandi'],
+ ['w-mandi-rice',['Mandi rice','मंडी चावल','മന്തി ചോറ്'],'🍚',['kg'],'mandi',true],
+ ['w-meal-rice',['Meals rice','मील्स चावल','മീൽസ് ചോറ്'],'🍛',['kg'],'mandi',true],
+ ['w-fish-curry',['Fish curry','मछली करी','മീൻ കറി'],'🍲',['kg','box'],'fish',true],
+ ['w-veg-curry',['Veg curry (meals)','सब्ज़ी करी (मील्स)','പച്ചക്കറി കറി (മീൽസ്)'],'🥕',['kg','box'],'mandi',true],
+ ['w-curry',['Curry / gravy','करी / ग्रेवी','കറി / ഗ്രേവി'],'🥘',['kg','box'],'chinese',true],
+ ['mayonnaise',['Mayonnaise','मेयोनेज़','മയോണൈസ്'],'🥚',['box','kg'],'',true],
+ ['w-chutney',['Chutney / salad','चटनी / सलाद','ചട്ണി / സാലഡ്'],'🥗',['box','kg'],'',true],
  ['w-mandi-chicken',['Mandi chicken','मंडी चिकन','മന്തി ചിക്കൻ'],'🍗',['pcs','kg'],'mandi'],
  ['w-alfaham',['Alfaham','अल्फाहम','അൽഫാം'],'🔥',['pcs','kg'],'alfaham'],
- ['w-curry',['Curry / gravy','करी / ग्रेवी','കറി / ഗ്രേവി'],'🥘',['kg','box'],'chinese'],
- ['mayonnaise',['Mayonnaise','मेयोनेज़','മയോണൈസ്'],'🥚',['box','kg'],''],
- ['w-chutney',['Chutney / salad','चटनी / सलाद','ചട്ണി / സാലഡ്'],'🥗',['box','kg'],''],
- ['kuboos',['Kuboos','कुबूस','കുബ്ബൂസ്'],'🫓',['pcs'],''],
  ['w-fish',['Fish','मछली','മീൻ'],'🐟',['pcs','kg'],'fish'],
+ ['kuboos',['Kuboos','कुबूस','കുബ്ബൂസ്'],'🫓',['pcs'],''],
  ['w-fruit',['Fruit / juice','फल / जूस','പഴം / ജ്യൂസ്'],'🍉',['kg','L'],'fried'],
  ['cooked-rice',['Other rice','दूसरा चावल','മറ്റ് ചോറ്'],'🍚',['kg'],'']];
 Object.assign(ITEM0,{'w-mandi-rice':['Mandi rice (cooked)','kg','Cooked'],'w-meal-rice':['Meals rice (cooked)','kg','Cooked'],'w-mandi-chicken':['Mandi chicken (cooked)','pcs','Cooked'],
- 'w-alfaham':['Alfaham (cooked)','pcs','Cooked'],'w-curry':['Curry / gravy','kg','Cooked'],'w-chutney':['Chutney / salad','box','Cooked'],'w-fish':['Fish (cooked)','pcs','Cooked'],'w-fruit':['Fruit / juice','kg','Cooked']});
+ 'w-alfaham':['Alfaham (cooked)','pcs','Cooked'],'w-curry':['Curry / gravy','kg','Cooked'],'w-chutney':['Chutney / salad','box','Cooked'],'w-fish':['Fish (cooked)','pcs','Cooked'],'w-fruit':['Fruit / juice','kg','Cooked'],'w-fish-curry':['Fish curry','kg','Cooked'],'w-veg-curry':['Veg curry (meals)','kg','Cooked']});
 const WHY=[['left',['Left over','बचा हुआ','ബാക്കി വന്നു']],['spoiled',['Spoiled','खराब हुआ','കേടായി']],['burnt',['Burnt','जल गया','കരിഞ്ഞു']],['returned',['Customer returned','ग्राहक ने लौटाया','കസ്റ്റമർ തിരിച്ചു തന്നു']],['dropped',['Dropped','गिर गया','താഴെ വീണു']]];
 const UNAME={kg:['kg','किलो','കിലോ'],pcs:['pieces','पीस','പീസ്'],box:['containers','डिब्बे','ഡബ്ബ'],L:['litre','लीटर','ലിറ്റർ']};
 const ULIM={kg:25,L:25,pcs:150,box:15,portion:100,pkt:40};
@@ -610,7 +614,7 @@ function wFood(k){ return WFOOD.find(f=>f[0]===k)||[k,[item(k).n],'🗑',[item(k
 function drawWaste(){ const el=$('bsheet'); if(!el||!WS) return; const W=WS, f=W.food?wFood(W.food):null;
   let h=`<div class="grab"></div><div class="sh"><div class="ki">🗑</div><h2>${W.ed?'✏️ ':''}${esc(lbl('waste'))}<small>${esc(dayTalk(bizDay()))}</small></h2><button class="ib" id="wx" aria-label="Close">✕</button></div><div class="body" style="overflow:auto;padding:0 16px 8px">`;
   if(W.m==='waster'||W.m==='store'){ h+=`<div class="wq">${esc(t('w_from'))}</div><div class="wgrid st">${masters().map(x=>`<button class="wb${W.st===x.id?' on':''}" data-wst="${esc(x.id)}"><i>${x.emo}</i>${esc(x.role.split('/')[0].trim())}</button>`).join('')}</div>`; }
-  h+=`<div class="wq">${esc(t('w_what'))}</div><div class="wgrid">${WFOOD.map(([k,n,ic])=>`<button class="wb${W.food===k?' on':''}" data-wf="${esc(k)}"><i>${ic}</i>${esc(L3(n))}</button>`).join('')}<button class="wb${W.other?' on':''}" data-wf="__other"><i>➕</i>${esc(t('w_other'))}</button></div>`;
+  h+=`<div class="wq">${esc(t('w_what'))}</div>${(()=>{ const b=([k,n,ic])=>`<button class="wb${W.food===k?' on':''}" data-wf="${esc(k)}"><i>${ic}</i>${esc(L3(n))}</button>`; return `<div class="wsub">${esc(t('w_daily'))}</div><div class="wgrid">${WFOOD.filter(f=>f[5]).map(b).join('')}</div><div class="wsub">${esc(t('w_others'))}</div>`; })()}<div class="wgrid">${WFOOD.filter(f=>!f[5]).map(([k,n,ic])=>`<button class="wb${W.food===k?' on':''}" data-wf="${esc(k)}"><i>${ic}</i>${esc(L3(n))}</button>`).join('')}<button class="wb${W.other?' on':''}" data-wf="__other"><i>➕</i>${esc(t('w_other'))}</button></div>`;
   if(W.other){ const ks=Array.from(new Set(listOf(W.m==='waster'?(W.st||'chinese'):W.m,'waste').concat(wasterItems()))).filter(k=>!WFOOD.some(f=>f[0]===k));
     h+=`<select id="wsel" class="wsel"><option value="">${esc(t('w_pick'))}</option>${ks.map(k=>`<option value="${esc(k)}"${W.food===k?' selected':''}>${esc(iname(k))}</option>`).join('')}</select>`; }
   if(f){ const us=f[3].includes(item(W.food).u)?f[3]:f[3].concat(item(W.food).u); if(!W.u) W.u=us[0];
