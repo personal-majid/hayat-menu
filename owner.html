@@ -1152,7 +1152,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v619';
+const BOARD='v620';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -3253,7 +3253,7 @@ const SP_RUN=/rent|petrol|diesel|fuel|\bauto\b|taxi|charity|donation|belt|repair
 function spGrp(name,cat){ const t=String(name||'')+' '+String(cat||''); return SP_SAL.test(t)?'salary':SP_RUN.test(t)?'expense':'purchase'; }
 /* SALES vs SPEND: from the day index (rev, paidOut = money paid out: suppliers, salary, other) - no day docs needed.
    Bar pair per day + running totals, and month by month. Colours = dataviz slots 1-2 (validated light + dark). */
-function ssDays(from,to){ return spDays(from,to).filter(d=>d<=bizToday()).map(d=>{ const x=INDEX[d]||{}, live=d===bizToday()&&DAY===d&&DOC; return {d,s:live?stats(DOC).rev:nrev(d),p:live?(DOC.paidOut||0):(x.paidOut||0)}; }); }   /* v577: DOC is the SHOWN day's log - with 19 Dec open, today (20 Dec) was counted as 19 Dec again (Week ₹4,12,231 vs ₹3,46,207) */
+function ssDays(from,to){ return spDays(from,to).filter(d=>d<=bizToday()).map(d=>{ const x=INDEX[d]||{}, live=d===bizToday()&&DAY===d&&DOC; return {d,s:live?stats(DOC).rev:nrev(d),p:live?((+DOC.paidOut||0)+(+DOC.draftTotal||0)):(x.paidOut||0)}; }); }   /* v620: today counts spends being entered in VMENU (draft), not only saved ones */   /* v577: DOC is the SHOWN day's log - with 19 Dec open, today (20 Dec) was counted as 19 Dec again (Week ₹4,12,231 vs ₹3,46,207) */
 function ssCard(from,to){ const D=ssDays(from,to); if(!D.length) return '';
   const S=D.reduce((n,x)=>n+x.s,0), P=D.reduce((n,x)=>n+x.p,0), net=S-P, mg=S?Math.round(100*net/S):0, Y=yscale(Math.max(1,...D.map(x=>Math.max(x.s,x.p))));
   const over=D.filter(x=>x.p>x.s&&x.p>0).length;
@@ -3353,7 +3353,7 @@ function cashNowCalc(d){
   const live=d===bizToday()&&DAY===d&&DOC; let inC=x.inCash!=null?+x.inCash:null, inG=x.inCard!=null?+x.inCard:null;
   const dd=d===DAY&&MODE==='day'&&DOC?DOC:(live?DOC:CACHE[d]);
   if(live||inC==null){ const R=Object.values((dd&&dd.records)||{}).filter(r=>r.status==='settled'); if(R.length){ inC=R.reduce((n,r)=>n+(+r.cash||0),0); inG=R.reduce((n,r)=>n+(+r.card||0),0); } }
-  const vmOut=live?(+DOC.paidOut||0):(x.paidOut!=null?+x.paidOut||0:(dd?+dd.paidOut||0:0));
+  const vmOut=live?((+DOC.paidOut||0)+(+DOC.draftTotal||0)):(x.paidOut!=null?+x.paidOut||0:(dd?+dd.paidOut||0:0));   /* v620: today's spend includes what is being entered in VMENU now (draft), so cash / in-hand update as spends happen */
   if(yCash==null||inC==null) return null;
   const tok=localStorage.getItem('hayat-phones-own'); if(tok&&(!BNK.rows||Date.now()-BNK.at>120000)) setTimeout(()=>bnkLoad(),0);
   const BR=(BNK.rows||[]).filter(r=>bnkDay(r.bt||r.at)===d), gOut=BR.filter(r=>r.dir==='out').reduce((n,r)=>n+(+r.amt||0),0), gIn=BR.filter(r=>r.dir==='in').reduce((n,r)=>n+(+r.amt||0),0);
@@ -6706,7 +6706,7 @@ function balDay(d){
   const b=CASHHIST&&CASHHIST[d], x=INDEX[d]||{};
   const live=(d===bizToday()&&DAY===d&&typeof DOC!=='undefined'&&DOC);   /* v577: DOC is the shown day's log, never another day's */
   const vSales=live&&DOC.revenue!=null?+DOC.revenue:(x.revPC!=null?+x.revPC:(x.rev!=null?+x.rev:null));
-  const vOut=live&&DOC.paidOut!=null?+DOC.paidOut:(x.paidOut!=null?+x.paidOut:null);
+  const vOut=live?((+DOC.paidOut||+x.paidOut||0)+(+DOC.draftTotal||0)):(x.paidOut!=null?+x.paidOut:null);   /* v620: today's spent includes VMENU drafts being entered now, so the balance sheet moves as spends happen */
   if(b) return {cash:+b.cash||0,gpay:+b.gpay||0,total:+b.total||0,sales:+b.sales||0,spent:+b.expenses||0,bookOff:(b.discrepancy==null?null:+b.discrepancy),card:b.card||'',note:b.note||'',src:'book',open:false};
   let bal=null;
   if(live&&DOC.balances) bal=DOC.balances; else if(x.bal) bal=x.bal;
