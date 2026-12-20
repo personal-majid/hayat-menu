@@ -1,0 +1,42 @@
+/* owner.html?sample — the owner board on made-up numbers (v626). Loaded only when the address has ?sample.
+   Replaces HayatAuth with an in-memory stand-in: every read comes from the sample data below, every write stays in this tab.
+   Nothing reaches the Hayat database and no real figure is shown. Used for screenshots and UI checks. */
+(function(){
+  if(!/[?&]sample\b/.test(location.search)) return;
+  window.__SAMPLE=true;
+  const pad=n=>String(n).padStart(2,'0');
+  const biz=(off)=>{ const d=new Date(Date.now()+5.5*3600e3-5*3600e3+(off||0)*864e5); return d.toISOString().slice(0,10); };
+  let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  const DISH=[['CHICKEN MANDI FULL',820],['CHICKEN MANDI HALF',430],['ALFAHAM FULL',560],['ALFAHAM HALF',300],['BEEF MANDI FULL',900],['FISH MANDI',650],['SHAWARMA PLATE',160],['FRESH LIME',40],['CHICKEN 65',220],['MEALS',90]];
+  const HEAD=['FROZEN CHICKEN','FISH','GAS','VEGETABLE','SOFTDRINKS','PETROL','SALARY','EGG SUPPLIER','BSR TRADERS','K-P CHICKEN'];
+  function dayDoc(d,upTo){ const recs={}, pays={}, wd=new Date(d+'T12:00:00').getDay(), n=Math.round((wd===0||wd===6?130:95)*(0.85+rnd()*0.3));
+    let rev=0,cash=0,card=0;
+    for(let i=0;i<n;i++){ const h=11+Math.floor(rnd()*12), m=Math.floor(rnd()*60); if(upTo!=null&&h>upTo) continue;
+      const items=[]; const k=1+Math.floor(rnd()*3); let tot=0; for(let j=0;j<k;j++){ const D=DISH[Math.floor(rnd()*DISH.length)], q=1+Math.floor(rnd()*2); items.push({n:D[0],q,a:D[1]*q}); tot+=D[1]*q; }
+      const at=d+' '+pad(h%24)+':'+pad(m)+':00', pm=rnd()<0.55?'cash':'card'; if(pm==='cash') cash+=tot; else card+=tot; rev+=tot;
+      recs['r'+i]={status:'settled',total:tot,items,createdAt:at,settledAt:at,kind:rnd()<0.7?'dine':rnd()<0.5?'delivery':'counter',payMode:pm,table:'T'+(1+Math.floor(rnd()*27)),waiter:['Anas','Rafi','Shibu','Navas'][Math.floor(rnd()*4)],kot:String(100+i)}; }
+    let out=0; HEAD.forEach((hd,i)=>{ if(rnd()<0.6){ const a=Math.round((hd==='SALARY'?8000:hd==='FROZEN CHICKEN'?9000:1500)*(0.6+rnd()*0.8)/10)*10; out+=a; pays['p'+i]={flow:'out',amount:a,remarks:hd,mode:'cash',kind:'expense',party:hd}; } });
+    return {doc:{day:d,records:recs,payments:pays,paidOut:out,updatedAt:new Date().toISOString(),draftTotal:0},rev,cash,card,out,n:Object.keys(recs).length}; }
+  const S={}, idx={}, t=biz(0);
+  for(let i=60;i>=1;i--){ const d=biz(-i), x=dayDoc(d); S['vm_daylog/'+d]=x.doc; idx[d]={rev:x.rev,bills:x.n,paidOut:x.out,inCash:x.cash,inCard:x.card,updatedAt:x.doc.updatedAt,bal:{counted:900000+i*1000,cash:850000,card:50000+i*1000}}; }
+  const nowH=+new Date(Date.now()+5.5*3600e3).toISOString().slice(11,13), x=dayDoc(t,nowH<5?23:nowH); x.doc.draftTotal=2350; x.doc.drafts={d1:{key:'d1',at:t+' 19:05:00',supplier:'BARATH TRADERS',by:'Cashier',lines:2,total:2350,items:[{n:'SOFTDRINKS',q:1,total:2150},{n:'PETROL',q:1,total:200}]}};
+  S['vm_daylog/'+t]=x.doc; idx[t]={rev:x.rev,bills:x.n,paidOut:x.out,inCash:x.cash,inCard:x.card,updatedAt:x.doc.updatedAt};
+  S['vm_meta/days']={days:idx}; S['vm_meta/health']={at:new Date().toISOString(),ok:true};
+  const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
+  const snapDoc=(p)=>({id:p.split('/').pop(),exists:()=>S[p]!=null,data:()=>clone(S[p])||undefined,get:k=>S[p]?S[p][k]:undefined});
+  const snapCol=c=>{ const docs=Object.keys(S).filter(k=>k.startsWith(c+'/')&&k.split('/').length===c.split('/').length+1).map(k=>({id:k.split('/').pop(),exists:()=>true,data:()=>clone(S[k])})); return {docs,size:docs.length,empty:!docs.length,forEach:f=>docs.forEach(f)}; };
+  const L=[], fire=()=>L.forEach(f=>{ try{ f(); }catch(e){} });
+  const fs={ doc:(db,...a)=>{ const p=a.join('/'); return {path:p,id:p.split('/').pop()}; }, collection:(db,...a)=>({col:a.join('/')}), query:c=>c, where:()=>null, orderBy:()=>null, limit:()=>null, documentId:()=>'__name__', deleteField:()=>({__del:1}),
+    getDoc:r=>Promise.resolve(snapDoc(r.path)), getDocs:c=>Promise.resolve(snapCol(c.col)),
+    onSnapshot:(r,cb)=>{ const run=()=>cb(r.col?snapCol(r.col):snapDoc(r.path)); L.push(run); setTimeout(run,30); return ()=>{}; },
+    setDoc:(r,o,opt)=>{ S[r.path]=opt&&opt.merge?Object.assign(S[r.path]||{},clone(o)):clone(o); setTimeout(fire,10); return Promise.resolve(); },
+    updateDoc:(r,o)=>{ S[r.path]=Object.assign(S[r.path]||{},clone(o)); setTimeout(fire,10); return Promise.resolve(); }, deleteDoc:r=>{ delete S[r.path]; return Promise.resolve(); }, addDoc:()=>Promise.resolve({id:'x'+Date.now()}),
+    runTransaction:(db,f)=>Promise.resolve(f({get:r=>fs.getDoc(r),set:()=>{},update:()=>{},delete:()=>{}})).catch(()=>null),
+    writeBatch:()=>({set(){},update(){},delete(){},commit:()=>Promise.resolve()}), serverTimestamp:()=>new Date().toISOString(), arrayUnion:(...v)=>v, arrayRemove:(...v)=>v, increment:n=>n };
+  const ctx={fs,db:{},user:{uid:'sample'},role:'office',crewId:'sample',name:'Sample'};
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  window.HayatAuth={start:()=>Promise.resolve(ctx),form:()=>Promise.resolve(),signOut:()=>{ location.href=location.pathname; return Promise.resolve(); },esc,ctx};
+  /* the bank SMS / phones token of a real browser never loads here */
+  try{ const g=Storage.prototype.getItem; Storage.prototype.getItem=function(k){ return k==='hayat-phones-own'?null:g.call(this,k); }; }catch(e){}
+  document.addEventListener('DOMContentLoaded',()=>{ const b=document.createElement('div'); b.textContent='SAMPLE · made-up numbers, nothing is saved'; b.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#facc15;color:#111;font:700 11px system-ui;padding:2px 10px;border-radius:0 0 8px 8px;pointer-events:none'; document.body.appendChild(b); });
+})();

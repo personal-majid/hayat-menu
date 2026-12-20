@@ -2564,3 +2564,6 @@ Majid, 17 Dec (the APK three of the six).
 ## v625 (20 Dec, Majid: wastage list ordered by past wastage; photos per day to Telegram, not saved)
 - kitchen.html wOrder(): daily foods sorted by days thrown in the last 14 days, then quantity. Wastage sheet: '📷 Photos for Telegram' (up to 6, shrink 1280 px, kept in memory only); on Save, wSendPics POSTs each to the worker /kphoto with a caption (day, person, station, lines). Demo: not sent.
 - cloudflare/traffic/worker.js: POST /kphoto (site origin only, 1 photo ≤ 2 MB, 40 per 10 min per isolate) -> tgPhoto to settings/telegram.chat. Nothing stored. NEEDS a worker deploy (DEPLOY-TELEGRAM.bat) before photos send.
+
+## v626 owner.html?sample
+- owner-sample.js (loaded only with ?sample): in-memory HayatAuth stand-in with 60 made-up days (vm_daylog + vm_meta/days), writes stay in the tab, own IndexedDB name (hayat-owner-sample), the phones/bank token is hidden, yellow SAMPLE strip. For screenshots and UI checks without real data.

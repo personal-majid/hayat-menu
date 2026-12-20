@@ -10,6 +10,7 @@
 <script src="nav.js" onerror="0"></script>
 <script src="owner-ux.js" onerror="0"></script>
 <script src="hayat-auth.js"></script>
+<script>if(/[?&]sample\b/.test(location.search)) document.write('<script src="owner-sample.js"><\/script>');</script>
 <script src="assets/qr.js"></script>
 <style>
 /* Hayat owner board. Reads ONE Firestore document - vm_daylog/<today> - that the
@@ -1152,7 +1153,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v625';
+const BOARD='v626';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -5503,7 +5504,7 @@ async function fetchJson(name){ if(!DATA) return null; const ctl=new AbortContro
   try{ const r=await fetch(DATA+name+'?v='+Math.floor(Date.now()/300000),{signal:ctl.signal,cache:'no-cache'}); if(!r.ok) return null; const j=await r.json(); return j&&typeof j==='object'?j:null; }catch(e){ return null; } finally{ clearTimeout(t); } }
 /* a finished day never changes: keep it on this phone (IndexedDB), so Firebase is asked once per day per device */
 const IDB={db:null,
-  open(){ if(this.db) return Promise.resolve(this.db); return new Promise(res=>{ try{ const q=indexedDB.open('hayat-owner',1); q.onupgradeneeded=()=>q.result.createObjectStore('days'); q.onsuccess=()=>{ this.db=q.result; res(this.db); }; q.onerror=()=>res(null); }catch(e){ res(null); } }); },
+  open(){ if(this.db) return Promise.resolve(this.db); return new Promise(res=>{ try{ const q=indexedDB.open(window.__SAMPLE?'hayat-owner-sample':'hayat-owner',1); q.onupgradeneeded=()=>q.result.createObjectStore('days'); q.onsuccess=()=>{ this.db=q.result; res(this.db); }; q.onerror=()=>res(null); }catch(e){ res(null); } }); },
   async get(k){ const db=await this.open(); if(!db) return null; return new Promise(res=>{ try{ const r=db.transaction('days').objectStore('days').get(k); r.onsuccess=()=>res(r.result||null); r.onerror=()=>res(null); }catch(e){ res(null); } }); },
   async set(k,v){ const db=await this.open(); if(!db) return; try{ db.transaction('days','readwrite').objectStore('days').put(v,k); }catch(e){} },
   async del(k){ const db=await this.open(); if(!db) return; try{ db.transaction('days','readwrite').objectStore('days').delete(k); }catch(e){} } };
