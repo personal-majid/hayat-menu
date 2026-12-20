@@ -2462,3 +2462,8 @@ Majid, 17 Dec (the APK three of the six).
 - Forecast check gaps are real: fcRecord runs only when FCL.day===DAY, FCL loads only via fcLock() from fcCheck(), which draws only in classic layout or Live › Outlook's 🔒 tab → nothing saved on days nobody opens it (17–18 Dec). TODO: call fcLock() for today in render.
 - tools/harness/server.js getCol now pages through every document.
 - Settings for Majid to confirm (none written): costing.rec ALFAHAM MANDI HALF = Full (delete or type a Full cost); KING FISH MANDI HALF rice 0.9 / oil 0.5 look wrong; king fish kg per piece (0.25 assumed; purchases fit 0.1–0.15); other fish 0.25 kg/plate at ₹600 likely too heavy; Broast 1 bird per 8 pcs at ₹220/kg.
+
+## v589 (20 Dec, Majid): cash page never blank, waste reason default, kitchen English default
+- cash.html prevClose(d): a later VMENU till count (vm_meta/days.{day}.bal.counted, cash, card) beats an older page close (src 'till'). Page close wins on the same day.
+- dayVal(d,k) best guess for rev / inCash / inCard / paidOut: shop PC (vm_meta/days) → that day's VMENU bills (vm_daylog, loadDL/dlCalc, settled records + payments out) → spends entered here (paidOut) → today = 0 so far → past = median of last 4 same weekdays (usualOf). gapSum never "misses"; nowSplit never waits (only when there is no close at all); audit always has Should have. Guesses shown with ≈ and a note line (estNote). Saved cashbook entries untouched.
+- kitchen.html: waste with no reason picked saves as Left over (addWLine). Language default English everywhere (was 'hi' for master / store / waster pages when nobody had picked); a person's pick stays on that phone.

@@ -288,7 +288,7 @@ let CFG={masters:{},items:{},lists:{},vendors:{}}, LIVE=[], LOCAL={}, STOCK={ite
 const PHOTOS={};               /* id -> dataURL cache */
 const PK=DEMO?'hkd-':'hk-';   /* v565: demo mode keeps its own phone storage, so demo bills / drafts never reach the real app */
 const P={get:(k,d)=>{try{const v=localStorage.getItem(PK+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set:(k,v)=>{try{localStorage.setItem(PK+k,JSON.stringify(v));}catch(e){}}};
-let LANG=P.get('lang','hi'), SHAREWA=P.get('wa',true), SHARETG=false, SHOWSEED=P.get('seed',true);
+let LANG=P.get('lang','en'), SHAREWA=P.get('wa',true), SHARETG=false, SHOWSEED=P.get('seed',true);
 let VIEW={v:'home'}, SH=null, MENU=false, PEND=[], SUPTAB=P.get('suptab','list'), SUPDAY='', OPEN=P.get('open',{}), DELARM=null, ACT=null;
 
 /* ================== helpers ================== */
@@ -536,7 +536,7 @@ const ITR={'fry-flour':['ब्रोस्टेड आटा','ബ്രോസ
  aila:['बांगड़ा मछली','അയല'],prawn:['झींगा','ചെമ്മീൻ'],'king-fish':['सुरमई','നെയ്മീൻ'],avoli:['पॉम्फ्रेट','ആവോലി'],'pu-mint':['पू मिंट मछली','പൂമീൻ'],mandal:['मंडल मछली','മാന്തൾ'],chemmeen:['झींगा (छोटा)','ചെമ്മീൻ (ചെറുത്)'],'aila-pcs':['बांगड़ा टुकड़े','അയല കഷണം'],'prawn-portion':['झींगा पोर्शन','ചെമ്മീൻ പോർഷൻ'],'king-fish-pcs':['सुरमई टुकड़े','നെയ്മീൻ കഷണം'],'pu-mint-pcs':['पू मिंट टुकड़े','പൂമീൻ കഷണം'],
  pineapple:['अनानास','കൈതച്ചക്ക'],watermelon:['तरबूज़','തണ്ണിമത്തൻ'],anar:['अनार','മാതളം'],grapes:['अंगूर','മുന്തിരി'],lemon:['नींबू','ചെറുനാരങ്ങ']};
 function iname(k,fallback){ const tr=ITR[k]; if(LANG!=='en'&&tr) return tr[LANG==='hi'?0:1]; return fallback||item(k).n; }
-const langOf=id=>P.get('lang-'+id,null)||P.get('lang','hi');
+const langOf=id=>P.get('lang-'+id,null)||P.get('lang','en');
 function langBar(id){ return `<div class="lgbar">${[['en','English'],['hi','हिंदी'],['ml','മലയാളം']].map(([k,n])=>`<button class="fc${LANG===k?' on':''}" data-lang="${k}" data-lfor="${esc(id)}">${n}</button>`).join('')}</div>`; }
 
 /* ================== store room ================== */
@@ -631,7 +631,7 @@ function drawWaste(){ const el=$('bsheet'); if(!el||!WS) return; const W=WS, f=W
   const add=$('wadd'); if(add) add.onclick=()=>{ if(addWLine()) drawWaste(); };
   $('wsave').onclick=saveWaste; }
 /* the typed line goes into the list; false (and a message) when something is missing or the amount looks wrong */
-function addWLine(){ const W=WS, q=+W.q; if(!W.food) return true; if(!(q>0)){ toast(t('needqty')); return false; } if(!W.why){ toast(t('w_needwhy')); return false; }
+function addWLine(){ const W=WS, q=+W.q; if(!W.food) return true; if(!(q>0)){ toast(t('needqty')); return false; } if(!W.why) W.why='left';   /* v589 (Majid): no reason picked = Left over */
   const st=W.m==='waster'||W.m==='store'?W.st:W.m; if(!st){ toast(t('w_needst')); return false; }
   if(q>(ULIM[W.u]||100)&&!confirm(t('w_big',{q:fmtQ(q,W.u)}))) return false;
   W.lines.push({k:W.food,n:item(W.food).n,q,u:W.u,why:W.why,st}); W.food=null; W.u=null; W.q=''; W.why=null; W.other=false; return true; }

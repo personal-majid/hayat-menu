@@ -148,45 +148,80 @@ function sendSoft(p,kind,key){ (PEND[kind]=PEND[kind]||{})[key]=Date.now(); save
   return Promise.race([p.then(()=>'ok'),new Promise(r=>setTimeout(()=>r('later'),5000))]); }
 
 /* ---------- the check: same sum as the cashier's page and the owner page's cash book ---------- */
-function prevClose(d){ const ks=Object.keys(CB).filter(k=>k<d&&CB[k]&&CB[k].cash!=null).sort(); const k=ks[ks.length-1]; return k?{d:k,cash:+CB[k].cash||0,gpay:+CB[k].gpay||0}:null; }
+function prevClose(d){ const ks=Object.keys(CB).filter(k=>k<d&&CB[k]&&CB[k].cash!=null).sort(); const k=ks[ks.length-1];
+  /* v589 (Majid): never stale. A later VMENU till count (shop PC, vm_meta/days bal) beats an older page close. */
+  const ts=Object.keys(IDX).filter(x=>x<d&&(!k||x>k)&&IDX[x]&&IDX[x].bal&&IDX[x].bal.counted!=null).sort(), t=ts[ts.length-1];
+  if(t){ const b=IDX[t].bal; return {d:t,cash:+b.cash||0,gpay:+b.card||0,src:'till'}; }
+  return k?{d:k,cash:+CB[k].cash||0,gpay:+CB[k].gpay||0,src:'page'}:null; }
+/* v589 (Majid, 20 Dec: "it shall show how much should each balance be as a suggestion"): every day figure has a best guess.
+   1 shop PC (vm_meta/days)  2 VMENU bills of that day (vm_daylog)  3 expenses entered here (spends)  4 usual: median of the last 4 same weekdays.
+   Today with nothing yet = 0 so far. Guesses are marked ≈; saved entries are never changed. */
+let DLE={};
+function dlCalc(doc){ let rev=0,inC=0,inG=0,out=0;
+  Object.values((doc&&doc.records)||{}).forEach(r=>{ if(r.status!=='settled') return; const v=r.total!=null?+r.total||0:(r.items||[]).reduce((n,i)=>n+(+i.a||0),0);
+    let c=+r.cash||0,k=+r.card||0,cr=+r.credit||0; if(!c&&!k&&!cr){ if(r.payMode==='card') k=v; else if(r.payMode==='credit') cr=v; else c=v; } rev+=v; inC+=c; inG+=k; });
+  Object.values((doc&&doc.payments)||{}).forEach(p=>{ if(p&&!p.deleted&&p.flow!=='in') out+=+p.amount||0; });
+  return {rev,inCash:inC,inCard:inG,paidOut:out}; }
+function loadDL(days){ const need=days.filter(d=>DLE[d]===undefined).slice(0,12); if(!need.length||!CTX) return; need.forEach(d=>DLE[d]=null);
+  Promise.all(need.map(d=>CTX.fs.getDoc(CTX.fs.doc(CTX.db,'vm_daylog',d)).then(x=>{ DLE[d]=x.exists()?dlCalc(x.data()):0; },()=>{ DLE[d]=0; }))).then(()=>{ if(!typing()) render(); }); }
+function usualOf(d,k){ const L=[]; for(let w=1;w<=8&&L.length<4;w++){ const v=(IDX[addD(d,-7*w)]||{})[k]; if(v!=null) L.push(+v||0); }
+  if(!L.length) for(let i=1;i<=14;i++){ const v=(IDX[addD(d,-i)]||{})[k]; if(v!=null) L.push(+v||0); }
+  if(!L.length) return 0; L.sort((a,b)=>a-b); const m=L.length>>1; return L.length%2?L[m]:(L[m-1]+L[m])/2; }
+function dayVal(d,k){ const v=(IDX[d]||{})[k]; if(v!=null) return {v:+v||0,src:'vm'};
+  const b=DLE[d]; if(b) return {v:+b[k]||0,src:'bills'};
+  if(k==='paidOut'){ const L=Object.values((EXP[d]||{}).lines||{}); if(L.length) return {v:L.reduce((a,l)=>a+(+l.amt||0),0),src:'page'}; }
+  if(d>=bizDay()) return {v:0,src:'sofar'};
+  if(k==='inCash'||k==='inCard'){ const r=usualOf(d,'rev'), c=usualOf(d,'inCash'), g=usualOf(d,'inCard'), sh=c+g>0?(k==='inCash'?c:g)/(c+g):(k==='inCash'?.55:.45); return {v:Math.round(r*sh),src:'usual'}; }
+  return {v:Math.round(usualOf(d,k)),src:'usual'}; }
+function estNote(E,pc){ const b=[], U=[...new Set(E)], n=x=>U.filter(e=>e.split('|')[0]===x).length;
+  if(pc&&pc.src==='till') b.push('start = VMENU till count '+dshort(pc.d));
+  if(n('bills')) b.push(n('bills')+' day'+(n('bills')>1?'s':'')+' from VMENU bills');
+  if(n('page')) b.push('spends entered here');
+  if(n('usual')) b.push(n('usual')+' day'+(n('usual')>1?'s':'')+' guessed from the usual day');
+  if(n('sofar')) b.push('today ₹0 so far');
+  return b.length?'≈ suggested · '+b.join(' · '):''; }
 /* v561 (Majid, 20 Dec): what should be in the counter RIGHT NOW, cash and GPay apart, before anyone counts.
    Start = yesterday's till close in VMENU (counted cash / GPay), else this page's own closing. + today's paid bills by how they
    were paid (shop PC: vm_meta/days inCash / inCard). − VMENU's spends: off cash, except what this page says went by GPay. */
 /* v566: days between the last close and d that nobody closed. Their VMENU sales and spends still moved money, so carry them. */
 function gapDays(from,to){ const L=[]; if(!from) return L; for(let x=addD(from,1);x<to;x=addD(x,1)){ L.push(x); if(L.length>60) break; } return L; }
-function gapSum(from,to,k){ let t=0, miss=0; gapDays(from,to).forEach(x=>{ const v=(IDX[x]||{})[k]; if(v==null) miss++; else t+=+v||0; }); return {t,miss}; }
+function gapSum(from,to,k,E){ let t=0; gapDays(from,to).forEach(x=>{ const r=dayVal(x,k); t+=r.v; if(E&&r.src!=='vm') E.push(r.src+'|'+x); }); return {t,miss:0}; }
 /* v566: f = the day's form (banked leaves the cash; card swipes to the other bank leave GPay). Returns {wait} until the shop PC has sent today's split. */
 function nowSplit(d,eg,f){ const y=addD(d,-1), yb=(IDX[y]&&IDX[y].bal)||null, ix=IDX[d]||{}, pc=prevClose(d); f=f||{};
   let yC=null,yG=null,gap=0;
   if(yb&&yb.counted!=null){ yC=+yb.cash||0; yG=+yb.card||0; }
-  else if(pc){ const gc=gapSum(pc.d,d,'inCash'), gg=gapSum(pc.d,d,'inCard'), go=gapSum(pc.d,d,'paidOut'); gap=gapDays(pc.d,d).length;
-    if(gc.miss||gg.miss){ return {wait:'gap',gap}; } yC=pc.cash+gc.t-go.t; yG=pc.gpay+gg.t; }
+  else if(pc){ const E=[]; const gc=gapSum(pc.d,d,'inCash',E), gg=gapSum(pc.d,d,'inCard',E), go=gapSum(pc.d,d,'paidOut',E); gap=gapDays(pc.d,d).length;
+    yC=pc.cash+gc.t-go.t; yG=pc.gpay+gg.t; f.__E=E; }
   if(yC==null) return {wait:'start'};
-  if(ix.inCash==null) return {wait:'pc'};
-  const out=+ix.paidOut||0, g=Math.min(eg||0,out), bk=num(f.banked)||0, cd=CFG.card==='out'?(num(f.card)||0):0;
-  return {yC,yG,gap,inC:+ix.inCash||0,inG:+ix.inCard||0,out,gOut:g,bk,cd,cash:yC+(+ix.inCash||0)-(out-g)-bk,gpay:yG+(+ix.inCard||0)-g-cd,at:ix.updatedAt}; }
+  const E=(f.__E||[]).slice(); delete f.__E; const iC=dayVal(d,'inCash'), iG=dayVal(d,'inCard'), oP=dayVal(d,'paidOut'); [iC,iG,oP].forEach(r=>{ if(r.src!=='vm') E.push(r.src+'|'+d); });
+  const out=oP.v, g=Math.min(eg||0,out), bk=num(f.banked)||0, cd=CFG.card==='out'?(num(f.card)||0):0;
+  return {yC,yG,gap,inC:iC.v,inG:iG.v,out,gOut:g,bk,cd,cash:yC+iC.v-(out-g)-bk,gpay:yG+iG.v-g-cd,at:ix.updatedAt,E,pc}; }
 function audit(d,f){ const ix=IDX[d]||{}, pc=prevClose(d);
   const cash=num(f.cash), gpay=num(f.gpay), card=num(f.card)||0, banked=num(f.banked)||0;
   const open=pc?pc.cash+pc.gpay:(num(f.ycash)!=null?num(f.ycash)+(num(f.ygpay)||0):null);
-  const gs=pc?gapSum(pc.d,d,'rev'):{t:0,miss:0}, gp=pc?gapSum(pc.d,d,'paidOut'):{t:0,miss:0}, gap=pc?gapDays(pc.d,d).length:0;
-  const sales=ix.rev!=null&&!gs.miss?+ix.rev+gs.t:null, spend=ix.paidOut!=null?+ix.paidOut+gp.t:(gap?gp.t:null);
+  const E=[]; const gs=pc?gapSum(pc.d,d,'rev',E):{t:0,miss:0}, gp=pc?gapSum(pc.d,d,'paidOut',E):{t:0,miss:0}, gap=pc?gapDays(pc.d,d).length:0;
+  const rv=dayVal(d,'rev'), po=dayVal(d,'paidOut'); [rv,po].forEach(r=>{ if(r.src!=='vm') E.push(r.src+'|'+d); });
+  const sales=rv.v+gs.t, spend=po.v+gp.t;
   const exp=open!=null&&sales!=null?open+sales-(spend||0)-(CFG.card==='out'?card:0)-banked:null;
   const real=cash!=null&&gpay!=null?cash+gpay:null, diff=exp!=null&&real!=null?real-exp:null;
-  return {pc,open,sales,spend,card,banked,exp,real,diff,gap,gapMiss:gs.miss,syncedAt:ix.updatedAt||null}; }
+  return {pc,open,sales,spend,card,banked,exp,real,diff,gap,gapMiss:0,syncedAt:ix.updatedAt||null,E,note:estNote(E,pc),est:E.length>0||(pc&&pc.src==='till')}; }
 const cls=x=>x==null?'':Math.abs(x)<=100?'ok':Math.abs(x)<=1000?'mid':'bad';
 function lineCash(l){ return l.mode==='split'?(+l.cash||0):(l.mode==='cash'?(+l.amt||0):0); }
 function lineGpay(l){ return l.mode==='split'?(+l.gpay||0):(l.mode==='gpay'?(+l.amt||0):0); }
 
 function closeTab(){ const f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), A=audit(DAY,f), done=CB[DAY]&&CB[DAY].cash!=null;
+  { const pc=prevClose(DAY), ds=(pc?gapDays(pc.d,DAY):[]).concat([DAY]).filter(x=>(IDX[x]||{}).rev==null); loadDL(ds); }
+  const ap=x=>(A.est?'≈ ':'')+rs(x);
   const v=k=>f[k]==null?'':esc(f[k]);
   const ex=EXP[DAY]||{}, L=Object.values(ex.lines||{}), ec=L.reduce((a,l)=>a+lineCash(l),0), eg=L.reduce((a,l)=>a+lineGpay(l),0);
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Closing · ${esc(nice(DAY))}</h2><input type="date" id="day" value="${DAY}" max="${bizDay()}" style="width:auto"></div>
     ${done?`<p class="note">✓ Saved by ${esc(CB[DAY].by||'')} · you can still correct it.${(CB[DAY].edits||[]).length?` Changed ${CB[DAY].edits.length}× · last by ${esc(CB[DAY].edits[CB[DAY].edits.length-1].by||'')}`:''}</p>`:''}
     ${PEND.close&&PEND.close[DAY]?'<p class="note">⏳ Saved on this phone · sends when the signal comes back.</p>':''}
-  ${(()=>{ const N=nowSplit(DAY,eg,f); if(N.wait) return `<div class="now"><div class="nh">${DAY===bizDay()?'Right now':'End of day'} · should be in the counter</div><div class="ln"><span>${N.wait==='pc'?'⏳ Waiting for the shop PC to send today\'s cash and GPay bills.':N.wait==='gap'?'⏳ Waiting for the shop PC to send the '+N.gap+' day'+(N.gap>1?'s':'')+' with no close.':'Close one day first, then this fills in.'}</span></div></div>`; const tm=N.at?new Date(N.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):'';
+  ${(()=>{ const N=nowSplit(DAY,eg,f); if(N.wait) return `<div class="now"><div class="nh">${DAY===bizDay()?'Right now':'End of day'} · should be in the counter</div><div class="ln"><span>Enter yesterday's cash and GPay once below, then this fills in.</span></div></div>`; const tm=N.at?new Date(N.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):''; const ne=estNote(N.E,N.pc), az=ne?'≈ ':'';
     return `<div class="now"><div class="nh">${DAY===bizDay()?'Right now':'End of day'} · should be in the counter${tm?' · VMENU '+esc(tm):''}</div>
-      <div class="g2"><div class="nb"><small>Cash</small><b>${rs(N.cash)}</b></div><div class="nb"><small>GPay</small><b>${rs(N.gpay)}</b></div></div>
-      <div class="ln"><span>${N.gap?'Last close + '+N.gap+' day'+(N.gap>1?'s':'')+' not closed':'Yesterday'} cash ${rs(N.yC)} + cash bills ${rs(N.inC)} − spends ${rs(N.out-N.gOut)}${N.bk?' − banked '+rs(N.bk):''}</span></div>
+      <div class="g2"><div class="nb"><small>Cash${az?' · suggested':''}</small><b>${az}${rs(N.cash)}</b></div><div class="nb"><small>GPay${az?' · suggested':''}</small><b>${az}${rs(N.gpay)}</b></div></div>
+      ${ne?`<div class="ln"><span>${esc(ne)}</span></div>`:''}
+      <div class="ln"><span>${N.gap?'Last close ('+esc(dshort(N.pc.d))+(N.pc.src==='till'?', VMENU till':'')+') + '+N.gap+' day'+(N.gap>1?'s':'')+' not closed':'Yesterday'} cash ${rs(N.yC)} + cash bills ${rs(N.inC)} − spends ${rs(N.out-N.gOut)}${N.bk?' − banked '+rs(N.bk):''}</span></div>
       <div class="ln"><span>${N.gap?'Same for':'Yesterday'} GPay ${rs(N.yG)} + GPay/card bills ${rs(N.inG)}${N.gOut?' − GPay spends '+rs(N.gOut):''}${N.cd?' − card swipes '+rs(N.cd):''}</span></div>
       ${N.out?'':'<div class="ln"><span>No spends in VMENU yet — enter them in VMENU as you pay.</span></div>'}</div>`; })()}
     <div class="g2"><label class="f">${esc(T('cash'))}<input inputmode="decimal" data-f="cash" value="${v('cash')}" placeholder="0"></label>
@@ -197,13 +232,13 @@ function closeTab(){ const f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), A=aud
     <div class="shot"><label>${esc(T('photo'))}<input type="file" accept="image/*" capture="environment" id="ph"></label>${PHOTO?`<img src="${PHOTO}" alt="page">`:''}</div>
   </div>
   <div class="audit ${cls(A.diff)}">
-    ${A.diff==null?`<div class="big">${A.real==null?'Fill cash and GPay':A.open==null?'Enter yesterday\'s closing once':'Waiting for VMENU sales'}</div>`:`<div class="big">${Math.abs(A.diff)<=100?'✓ Matches':A.diff<0?'Short '+rs(-A.diff):'Extra '+rs(A.diff)}</div>`}
-    <div class="ln"><span>Yesterday closing${A.pc?' ('+esc(nice(A.pc.d))+')':''}</span><b>${A.open==null?'—':rs(A.open)}</b></div>
-    ${A.gap?`<div class="ln"><span>Includes ${A.gap} day${A.gap>1?'s':''} with no close</span><b>${A.gapMiss?'waiting for shop PC':'✓'}</b></div>`:''}
-    <div class="ln"><span>+ Sales in VMENU</span><b>${A.sales==null?'not synced yet':rs(A.sales)}</b></div>
-    <div class="ln"><span>− Paid out in VMENU</span><b>${A.spend==null?'—':rs(A.spend)}</b></div>
+    ${A.diff==null?`<div class="big">${A.open==null?'Enter yesterday\'s closing once':'Should have '+ap(A.exp)}</div>${A.open!=null?'<div class="ln"><span>Count cash and GPay, then type them above.</span></div>':''}`:`<div class="big">${Math.abs(A.diff)<=100?'✓ Matches':A.diff<0?'Short '+rs(-A.diff):'Extra '+rs(A.diff)}</div>`}
+    <div class="ln"><span>Yesterday closing${A.pc?' ('+esc(nice(A.pc.d))+')':''}</span><b>${A.open==null?'—':(A.pc&&A.pc.src==='till'?'≈ ':'')+rs(A.open)}</b></div>${A.pc&&A.pc.src==='till'?'<div class="ln"><span>From the VMENU till count · not closed on this page</span></div>':''}
+    ${A.gap?`<div class="ln"><span>Includes ${A.gap} day${A.gap>1?'s':''} with no close</span><b>${A.E.length?'≈':'✓'}</b></div>`:''}
+    <div class="ln"><span>+ Sales in VMENU</span><b>${A.sales==null?'—':ap(A.sales)}</b></div>
+    <div class="ln"><span>− Paid out in VMENU</span><b>${A.spend==null?'—':ap(A.spend)}</b></div>
     ${CFG.card==='out'?`<div class="ln"><span>− Card swipes (other bank)</span><b>${rs(A.card)}</b></div>`:''}
-    <div class="ln t"><span>Should have</span><b>${A.exp==null?'—':rs(A.exp)}</b></div>
+    <div class="ln t"><span>Should have</span><b>${A.exp==null?'—':ap(A.exp)}</b></div>${A.note?`<div class="ln" style="opacity:.8"><span>${esc(A.note)}</span></div>`:''}
     <div class="ln"><span>You have (cash + GPay)</span><b>${A.real==null?'—':rs(A.real)}</b></div>
     ${L.length?`<div class="ln" style="opacity:.85"><span>Expenses entered here</span><b>${rs(ec+eg)}${A.spend!=null&&Math.abs(ec+eg-A.spend)>100?' · VMENU '+rs(A.spend):''}</b></div>`:''}
   </div>
