@@ -1152,7 +1152,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v616';
+const BOARD='v617';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -1296,7 +1296,7 @@ function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(
 function simpleMain(live){
   if(TAB==='days') return daysSimple();
   if(TAB==='items') return `<div class="pghead"><b>Dishes</b><span>${esc(rpName(DAY))}</span></div><div class="grid">${topDishes(15)}</div>`;
-  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
+  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(spendFcCard,'spendFcCard')(DAY)+SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
   return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; TPICK=true; loadPeriod(p[1],p[2],p[0]); });
@@ -1331,11 +1331,12 @@ function kpis(part){
   if(part!=='more') return CLASSIC?`${staleBar()}${todayBox()}${SAFE(bigBills,'bigBills')()}${SAFE(fcCheck,'fcCheck')()}
   ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`+kpis('more'):`${staleBar()}${TAB==='floor'?SAFE(liveStrip,'liveStrip')():todayBox()}${TAB==='floor'&&live?alerts():''}
   ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`;
+  const spf=live?spendFc(DAY):null;
   return `${TAB==='floor'||!CLASSIC?'':avgStrip()}<details class="moreg kmore" data-mg="kpi2"${MOREG.kpi2!==false?' open':''}><summary><b>More numbers</b><small>seats · table time · cash / card · paid out</small></summary><div class="kpis">
     <div class="kpi"><small>${seats?'Seats':'Tables busy'}</small><b>${!tables.length?'—':seats?Math.round(100*seatsBusy/seats)+'%':Math.round(100*busy.size/tables.length)+'%'}</b><em>${!tables.length?'no floor plan from the shop PC yet':busy.size+' of '+tables.length+' tables'}${!tables.length?'':seats?` · ${seatsBusy}/${seats} chairs`:' · chair counts not set on the shop PC floor plan'}</em></div>
     <div class="kpi"><small>Avg table time</small><b>${avgStay!=null?avgStay+' min':'—'}</b><em>${pax?pax+' covers':'covers not entered'}</em></div>
     <div class="kpi"><small>Cash · Card</small><b>${rs(cash)}</b><em>card ${rs(card)}</em></div>
-    <div class="kpi click" data-tab="buy" title="open purchases & payments"><small>Paid out</small><b>${(DOC.paidOut||0)||!live?rs(DOC.paidOut||0):'—'}</b><em>${!(DOC.paidOut||0)&&live?`nothing entered yet today (spends usually go in at night) · yesterday ${rs(((INDEX[addDays(DAY,-1)]||{}).paidOut)||0)}`:(DOC.paymentCount||0)+' entries'}${DOC.draftTotal?' · <b>'+rs(DOC.draftTotal)+' being entered</b>':''}${DOC.paidIn?' · in '+rs(DOC.paidIn):''}${rev&&DOC.paidOut?' · '+Math.round(100*DOC.paidOut/rev)+'% of sales':''}</em></div>
+    <div class="kpi click" data-tab="buy" title="open purchases & payments"><small>Paid out</small><b>${(DOC.paidOut||0)||!live?rs(DOC.paidOut||0):'—'}</b><em>${!(DOC.paidOut||0)&&live?`nothing entered yet today (spends usually go in at night) · yesterday ${rs(((INDEX[addDays(DAY,-1)]||{}).paidOut)||0)}`:(DOC.paymentCount||0)+' entries'}${DOC.draftTotal?' · <b>'+rs(DOC.draftTotal)+' being entered</b>':''}${DOC.paidIn?' · in '+rs(DOC.paidIn):''}${rev&&DOC.paidOut?' · '+Math.round(100*DOC.paidOut/rev)+'% of sales':''}${spf&&spf.exp?` · <b>~${rs(spf.exp)} likely today</b>`:''}</em></div>
   </div></details>`;
 }
 let FCSET={open:false};
@@ -7294,6 +7295,48 @@ function moneyNowCard(){ const d=MODE==='period'?(PER.to&&PER.to<bizToday()?PER.
 /* v577 balance forecast: ONE rate = the balance sheet's own "sales − spent" a day (same days, same chip), starting from Money now
    (today), with dates. Before: the headline used the average change of the counts (+₹5,826) while the table added forecast sales
    (₹71K a day, Dec real ~₹59.5K) − a trimmed spend (₹57,663), started at the last finished count and had no date on phones. */
+/* v617 (Majid, 20 Dec: "predict spends too, today Sunday, take historical account"). Expected spend for a day from the
+   month spend records (mspGet): non-salary spend (goods + running) runs with how busy that weekday is; salary is placed on
+   the weekday it is really paid (mostly Sunday), like balFwd. Shows what is already entered / being entered in VMENU and
+   what is likely still to come. Returns {exp,lo,hi,goods,run,salary,salPerWeek,salDays,sofar,still,draft,n,...}. */
+function spendFc(day){
+  const wdOf=d=>new Date(d+'T12:00:00').getDay(), td=bizToday();
+  const end=day>=td?addDays(td,-1):addDays(day,-1), from=addDays(end,-55);
+  const days=Object.keys(INDEX).filter(d=>d>=from&&d<=end).sort();
+  if(days.length<14) return {few:true};
+  const ms=[...new Set(days.map(d=>d.slice(0,7)))], MS={}; let loading=false;
+  ms.forEach(m=>{ const S=mspGet(m); if(!S) loading=true; MS[m]=S; });
+  if(loading) return {loading:true};
+  const salWd=[0,0,0,0,0,0,0], nonWd=[0,0,0,0,0,0,0], cntWd=[0,0,0,0,0,0,0], wdTot=[[],[],[],[],[],[],[]];
+  let salT=0, nonT=0, purT=0, nDays=0;
+  days.forEach(d=>{ const S=MS[d.slice(0,7)]; if(!S||!S.spend) return; const L=(S.spend.byDay||{})[d]||[], wd=wdOf(d);
+    let sal=0,non=0,pur=0; L.forEach(x=>{ const g=x.g||spGrp(x.n,x.cat), v=+x.v||0; if(g==='salary') sal+=v; else { non+=v; if(g!=='expense') pur+=v; } });
+    salWd[wd]+=sal; nonWd[wd]+=non; cntWd[wd]++; nDays++; salT+=sal; nonT+=non; purT+=pur; wdTot[wd].push(sal+non); });
+  if(nDays<10) return {few:true};
+  const weeks=Math.max(1,nDays/7), wd=wdOf(day);
+  const salShare=salT>0?salWd.map(v=>v/salT):salWd.map(()=>1/7), salPerWeek=salT/weeks, nonPerDay=nonT/nDays;
+  const sWd=[[],[],[],[],[],[],[]]; let sAll=0,sN=0; days.forEach(d=>{ const s=nrev(d); if(s>0){ sWd[wdOf(d)].push(s); sAll+=s; sN++; } });
+  const avgS=sN?sAll/sN:0, sf=(avgS&&sWd[wd].length)?Math.max(0.5,Math.min(1.8,(sWd[wd].reduce((a,b)=>a+b,0)/sWd[wd].length)/avgS)):1;
+  const goodsAll=nonPerDay*sf, pShare=nonT>0?purT/nonT:1, salary=salPerWeek*salShare[wd], exp=Math.round(goodsAll+salary), band=Math.round(exp*0.3);
+  const same=(wdTot[wd]||[]).slice().sort((a,b)=>a-b), pc=p=>same.length?same[Math.min(same.length-1,Math.floor(p*same.length))]:0;
+  const salDays=salT>0?salWd.map((v,i)=>[i,v/salT]).filter(x=>x[1]>=0.2).map(x=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x[0]]):[];
+  const live=day===td&&DAY===day&&DOC, sofar=live?((+DOC.paidOut||0)+(+DOC.draftTotal||0)):(+(INDEX[day]||{}).paidOut||0);
+  return {exp,lo:Math.max(0,exp-band),hi:exp+band,goods:Math.round(goodsAll*pShare),run:Math.round(goodsAll*(1-pShare)),salary:Math.round(salary),
+    salPerWeek:Math.round(salPerWeek),salDays,n:cntWd[wd],sofar,still:Math.max(0,exp-sofar),draft:live?(+DOC.draftTotal||0):0,
+    lowS:pc(0.25),hiS:pc(0.75),wd,weeks:Math.round(weeks)};
+}
+function spendFcCard(day){
+  const F=spendFc(day); if(!F||F.few) return '';
+  if(F.loading) return `<div class="card wide" data-ck="spendFcCard"><h2>&#128302; Spend forecast</h2><p class="note">&#9203; Loading past spends&hellip;</p></div>`;
+  const wn=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][F.wd], live=day===bizToday();
+  const salNote=F.salary>0?` Salaries usually go out on ${esc(F.salDays.join(', ')||wn)} (about ${rs(F.salPerWeek)} a week), so ${wn}s run higher.`:'';
+  return `<div class="card wide" data-ck="spendFcCard"><h2>&#128302; Spend forecast <span class="n">${esc(wn)}${live?' &middot; today':''} &middot; from the last ${F.n} ${esc(wn)}s</span></h2>
+    <div class="mnow"><b>Likely to spend ${live?'today':'that day'}</b> <span class="mnv">${rs(F.exp)}</span> <small>usually ${rs(F.lo)}&ndash;${rs(F.hi)}</small></div>
+    <div class="mnsub">Goods ${rs(F.goods)} &middot; Running costs ${rs(F.run)} &middot; Salary ${rs(F.salary)}.${salNote}</div>
+    <div class="mnsub">${F.draft?`<b>${rs(F.draft)}</b> being entered in VMENU now &middot; `:''}${F.sofar>0?`<b>${rs(F.sofar)}</b> ${live?'in so far':'entered'} &middot; `:''}<b class="${F.still>0?'':'up'}">${F.still>0?'likely still to come ~'+rs(F.still):'already past the usual '+wn+' spend'}</b>.</div>
+    ${F.lowS||F.hiS?`<div class="note" style="margin-top:4px">Recent ${esc(wn)}s actually spent ${rs(F.lowS)}&ndash;${rs(F.hiS)}. Goods track how busy the day is; salary is placed on the day it is really paid. ${F.weeks} weeks of spends.</div>`:''}
+  </div>`;
+}
 function balFwd(){
   if(!CASHHIST){ if(!CASHHIST_BUSY) setTimeout(loadCashHist,0); return ''; }
   const td=bizToday(), to=MODE==='period'?(PER.to<td?PER.to:td):DAY; let from=MODE==='period'?PER.from:monthStart(to);
@@ -8985,7 +9028,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='voids'?`<div class="grid">${SAFE(cxCard,'cxCard')()}${SAFE(rdCard,'rdCard')()}${SAFE(riskCard,'riskCard')()}</div>`:
      TAB==='kitchen'?kitchenEmbed():
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
-     TAB==='buy'?`${SAFE(spTop,'spTop')()}<div class="grid">${SAFE(spCheckCard,'spCheckCard')(DAY)}${DAY===bizToday()?drafts():''}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(vndCard,'vndCard')()}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')(spPer())}${SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${payments()}</div>`:
+     TAB==='buy'?`${SAFE(spTop,'spTop')()}<div class="grid">${SAFE(spCheckCard,'spCheckCard')(DAY)}${DAY===bizToday()?drafts():''}${SAFE(spendFcCard,'spendFcCard')(DAY)}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(vndCard,'vndCard')()}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')(spPer())}${SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${payments()}</div>`:
      TAB==='patterns'?patterns():
      TAB==='lab'?SAFE(fcAccCard,'fcAccCard')()+lab():
      TAB==='similar'?`<div class="grid">${similar()}</div>`:
@@ -10474,6 +10517,7 @@ async function go(){
     if(DOC){ stamp(); render(); } healthPill(); },60000);
 }
 window.__OWN={gaps:()=>GAPS,ohOf,bh,tab:t=>{ MODE='day'; TAB=t; render(); },of:()=>OF,alVm:alVmSpend,alPay:alPayPoll,alm:()=>ALM};
+window.__OWNSP={fc:d=>spendFc(d||DAY),card:d=>spendFcCard(d||DAY)};   /* v617 test hook (spend forecast) */
 window.__FC={kch:o=>{ Object.assign(FC_KCH,o); for(const k in KCHC) delete KCHC[k]; },chKind:d=>chKind(d),chMix:D=>chMix(D),tmDow:(d,n)=>tmDow(d,n),chf:()=>CHF_CH,ksh:o=>{ Object.assign(FC_KSH,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },kind:d=>fcKind(d),hours:d=>fcHours(d),dg:d=>dgDay(d),dgl:L=>dgLoad(L),wed:o=>{ Object.assign(FC_WED,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },shp:o=>{ Object.assign(FC_SHP,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },mom:o=>{ Object.assign(FC_MOM,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },hol:o=>{ Object.assign(FC_HOL,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },seg:o=>{ Object.assign(FC_SEG,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },trend:o=>{ Object.assign(FC_TREND,o); FC_MC={}; FC_RC={}; },month:o=>{ Object.assign(FC_MONTH,o); FC_MC={}; FC_RC={}; },shift:(on,S,pen)=>{ FC_SHIFT=on; if(S) FC_SHIFTS=S; if(pen!=null) FC_SHIFTPEN=pen; },self:o=>{ Object.assign(FC_SELF,o); FC_MC={}; FC_RC={}; },fcLive:(...a)=>fcLive(...a),fcModel:(...a)=>fcModel(...a),index:()=>INDEX,cnrev:d=>cnrev(d),bt:()=>{ if(!FC_BT) fcBacktest(); },set:(p,p0,cap)=>{ FC_PACE=p; FC_PACE0=p0||0; if(cap) FC_CAP=cap; }};   /* test hook: replay the live forecast */   /* test hook */
 /* ===== v530 AROUND PAGE (was around.js; lives inside this script so it sees the app's state) ===== */
 /* around.js — v530 "Around" page (owner app). Loaded after owner.html's main script, so it reads that script's globals
