@@ -532,7 +532,7 @@ details.moreg>.grid,details.moreg>.kpis{padding:0 10px 10px} details.moreg.kmore
 .avh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-weight:600} .avh small{font-weight:400;color:var(--muted);font-size:12.5px}
 .avg4{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
 .avc{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:10px;background:var(--soft);min-width:0}
-.avc:hover,.avc:focus-visible{background:var(--soft2);outline:2px solid var(--line2)} .avc small{color:var(--muted);font-size:12px} .avc b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap} .avc em{font-style:normal;color:var(--muted);font-size:12px}
+.avc em.avsp{display:block;margin-top:2px;color:var(--text);opacity:.8} .avc:hover,.avc:focus-visible{background:var(--soft2);outline:2px solid var(--line2)} .avc small{color:var(--muted);font-size:12px} .avc b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap} .avc em{font-style:normal;color:var(--muted);font-size:12px}
 .avc .up{color:var(--good)} .avc .dn{color:var(--bad)} .avc.big b{font-size:19px} .avc b span{font-size:12px;font-weight:600}
 #dock .dsh .dshr{display:flex;gap:6px;align-items:center} #findBtn{display:inline-flex;align-items:center;justify-content:center}
 #fbar{position:fixed;left:0;right:0;top:var(--toph,52px);z-index:60;padding:8px 10px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
@@ -1152,7 +1152,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v614';
+const BOARD='v615';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
@@ -8720,18 +8720,21 @@ function outlook(){ if(DAY!==bizToday()||!INDEX||!Object.keys(INDEX).length) ret
   if(!CLASSIC&&(t==='fc'||t==='like')){ const h=t==='fc'?SAFE(fcCheck,'fcCheck')():SAFE(likeCard,'likeCard')(); return seg+(h||'<div class="card wide"><div class="note">Nothing to show here yet today.</div></div>'); }   /* v381: three forecast cards in one */
   return seg+(t==='tom'?tmCardBig():todayLab()); }
 function outWire(){ $$('[data-out]').forEach(b=>b.onclick=()=>{ OUTPICK=true; OUTT=b.dataset.out; try{ localStorage.setItem('hayat-out',OUTT); }catch(e){} render(); }); }
-function avgWin(a,b){ const L=Object.keys(INDEX).filter(d=>d>=a&&d<=b&&(INDEX[d].rev||0)>0), v=L.reduce((n,d)=>n+(INDEX[d].rev||0),0), bl=L.reduce((n,d)=>n+(INDEX[d].bills||0),0); return {n:L.length,avg:L.length?v/L.length:0,ab:bl?v/bl:0}; }
+function avgWin(a,b){ const L=Object.keys(INDEX).filter(d=>d>=a&&d<=b&&(INDEX[d].rev||0)>0), v=L.reduce((n,d)=>n+(INDEX[d].rev||0),0), bl=L.reduce((n,d)=>n+(INDEX[d].bills||0),0); return Object.assign({n:L.length,avg:L.length?v/L.length:0,ab:bl?v/bl:0},avgSp(L)); }
+/* v615 (Majid, 20 Dec: "avg day shall also show average spends"): saved VMENU spends (paid out) on the same full days; days with no
+   spend entered are left out of the spend average (and counted), so a missing day doesn't pull it down. */
+function avgSp(L){ const S=L.filter(d=>(+INDEX[d].paidOut||0)>0), t=S.reduce((n,d)=>n+(+INDEX[d].paidOut||0),0), r=S.reduce((n,d)=>n+(INDEX[d].rev||0),0); return {spN:S.length,sp:S.length?t/S.length:0,spPct:r?100*t/r:0,spMiss:L.length-S.length}; }
 function avgStrip(){
   const live=DAY===bizToday(), y=addDays(DAY,-1), x=new Date(DAY+'T12:00:00'), mon=addDays(DAY,-((x.getDay()+6)%7)), m1=DAY.slice(0,8)+'01';
   const W=[['This week',mon,y],['This month',m1,y],['Last 30 days',addDays(DAY,-30),y]].map(w=>Object.assign(avgWin(w[1],w[2]),{l:w[0],go:(w[1]>y?DAY:w[1])+'|'+DAY+'|'+w[0]}));
   const sw=Object.keys(INDEX).filter(d=>d<DAY&&(INDEX[d].rev||0)>0&&rpWd(d)===rpWd(DAY)).sort().slice(-4);
-  W.push({l:'Last '+sw.length+' '+rpWd(DAY)+'s',n:sw.length,avg:sw.length?sw.reduce((n,d)=>n+(INDEX[d].rev||0),0)/sw.length:0,tab:'similar'});
+  W.push(Object.assign({l:'Last '+sw.length+' '+rpWd(DAY)+'s',n:sw.length,avg:sw.length?sw.reduce((n,d)=>n+(INDEX[d].rev||0),0)/sw.length:0,tab:'similar'},avgSp(sw)));
   /* what today is compared with: the forecast (live, forecast on) or the day's own sales (a past day) */
   let tv=null, tl=''; if(live){ const F=fcToday(); if(F){ tv=F.total+preToday().add; tl='today’s forecast'; } }
   else { tv=DOC?stats(DOC).rev:((INDEX[DAY]||{}).rev||0); tl=rpName(DAY); }
   const pc=a=>{ if(tv==null||!a) return ''; const d=Math.round(100*(tv-a)/a); return ` <span class="${d>=0?'up':'dn'}">${d>=0?'▲':'▼'}${Math.abs(d)}%</span>`; };
   if(!W.some(w=>w.n)) return '';
-  const cells=W.filter(w=>w.n||!w.tab).map(w=>`<button type="button" class="avc" ${w.tab?`data-tab="${w.tab}"`:`data-avgo="${w.go}"`} title="open ${esc(w.l.toLowerCase())}"><small>${esc(w.l)}</small>${w.n?`<b>${rs(w.avg)}${pc(w.avg)}</b><em>${w.n} day${w.n===1?'':'s'}${w.ab?' · '+rs(w.ab)+'/bill':''}</em>`:`<b>—</b><em>no full day yet</em>`}</button>`).join('');
+  const cells=W.filter(w=>w.n||!w.tab).map(w=>`<button type="button" class="avc" ${w.tab?`data-tab="${w.tab}"`:`data-avgo="${w.go}"`} title="open ${esc(w.l.toLowerCase())}"><small>${esc(w.l)}</small>${w.n?`<b>${rs(w.avg)}${pc(w.avg)}</b><em>${w.n} day${w.n===1?'':'s'}${w.ab?' · '+rs(w.ab)+'/bill':''}</em><em class="avsp">spends ${w.spN?rs(w.sp)+'/day · '+Math.round(w.spPct)+'% of sales'+(w.spMiss?' · '+w.spMiss+' day'+(w.spMiss>1?'s':'')+' not in VMENU':''):'not in VMENU'}</em>`:`<b>—</b><em>no full day yet</em>`}</button>`).join('');
   return `<div class="avstrip"><div class="avh">📊 Average a day <small>full days before ${live?'today':esc(rpName(DAY))}${tv!=null?' · ▲▼ = '+esc(tl)+' '+rs(tv)+' against each':''}</small></div><div class="avg4">${cells}</div></div>`; }
 /* ---- the same, first thing on a month / week / range ---- */
 function perAvg(S,prev){

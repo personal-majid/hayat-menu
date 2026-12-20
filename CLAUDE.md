@@ -2547,3 +2547,6 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v614 (20 Dec, Majid: 'check today's spends, verify with payment details if claimed by GPay')
 - spCheckCard(DAY) first on Money → Spends: one row per spend (VMENU saved + VMENU typed-not-saved today + cashier page cash_exp, same ₹ ±1 merged), proof per row: bank SMS debit same day same ₹ (GPay claims matched first) / ⚠ GPay claimed no bank debit / cash per source; bank debits with no spend line listed; 'Days to check (last 14)' chips from sddRow cls dn/unp, tap = setDay.
+
+## v615 (20 Dec, Majid: 'avg day shall also show average spends')
+- avgStrip boxes: line 'spends ₹X/day · Y% of sales' from INDEX paidOut over the same full days that have a spend; days with ₹0 spend left out and counted ('N days not in VMENU'). avgSp(L).
