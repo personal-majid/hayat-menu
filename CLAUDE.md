@@ -2495,3 +2495,6 @@ Majid, 17 Dec (the APK three of the six).
 ## v601 — Kitchen app inside the owner app (More › Pages › 🍳 Kitchen app)
 - Majid, 20 Dec: "embed the other app we built for request, wastage etc".
 - TAB 'kitchen' (day page, also from a week/month via data-dtab; in NODOC_OK so it works before the first bill): kitchenEmbed() leaves an empty .kitspace in #main and kitVis(true) shows #kitWrap — a fixed panel between the top line (--toph) and the dock (--dockh) holding an iframe of kitchen.html#/o (owner view: requests, closing stock, alerts, short deliveries, wastage, fridge steps, mandi batches) plus a "full screen ↗" link. The frame lives outside #main and is only hidden/shown (renderNow hides it on any other page), so redraws never reload it or lose its place. Same site → same sign-in.
+
+## v602 — Kitchen app as a plain link (not embedded)
+- Majid, 20 Dec: "I just need the kitchen app link in the app". The v601 embedded page is out of More › Pages; More › Other apps ↗ starts with "🍳 Kitchen app" → kitchen.html#/o in a new tab. kitchenEmbed/kitVis stay in the code but nothing opens them.
