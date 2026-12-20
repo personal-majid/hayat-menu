@@ -825,6 +825,15 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .bkdays{border-top:1px solid var(--line)}.bkdy{padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}.bkdy:hover,.bkdy.on{background:var(--bg)}.bkdy1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.bkdy1>span{white-space:nowrap}.bkdy2{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12.5px;margin-top:2px}.bkdy2 small{color:var(--muted)}.bkdy3{font-size:12px;margin-top:2px}.bkdet{padding:2px 0 8px;border-bottom:1px solid var(--line)}
 .bkd{margin:2px 4px 6px;font-weight:400;font-size:12.5px}.bkdr{display:grid;grid-template-columns:58px 74px minmax(0,1fr);gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);align-items:start;line-height:1.35}.bkdr>span:first-child{color:var(--muted);white-space:nowrap}.bkdr>b{text-align:right;white-space:nowrap}.bkdr small{color:var(--muted)}.bkdet .bksum{font-weight:400;font-size:12.5px}
 [data-ck="moneyNowCard"]{--cx:var(--c-spend)}.mnow{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.mnow>b{font-size:18px}.mnow .mnv{font-size:20px;font-weight:800;white-space:nowrap}.mnow small{color:var(--muted);font-size:12px}.mnsub{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.45}
+/* v601 vendors · bills and payments (vndCard) + the one line on Cash & bank (vndStrip) */
+[data-ck="vndCard"],[data-ck="vndStrip"]{--cx:var(--c-spend)}.vamb{color:#b06a00;font-weight:600}:root[data-theme="dark"] .vamb{color:#f0a640}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .vamb{color:#f0a640}}
+.vndsum{font-size:13.5px;line-height:1.45;margin:6px 2px 8px}.vndl{border-top:1px solid var(--line)}.vndg{break-inside:avoid}@media (min-width:1000px){.vndl{columns:2;column-gap:28px}}.vndr{padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}.vndr:hover,.vndr.on{background:var(--bg)}.vndr.more{background:color-mix(in srgb,var(--line) 25%,transparent)}
+.vnd1{display:flex;gap:8px;align-items:baseline}.vnd1>b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}.vnd1>span{white-space:nowrap;font-size:13px;font-weight:700}.vnd1>.vndx{color:var(--muted);font-weight:400;width:12px;text-align:right}
+.vnd2{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--muted);margin-top:2px}.vnd2 .dn{color:var(--bad);font-weight:600}
+.vndt{padding:2px 4px 10px 10px;border-bottom:1px solid var(--line);border-left:3px solid var(--line);margin-left:2px}.vndi{display:grid;grid-template-columns:20px minmax(0,1fr);gap:6px;padding:6px 0;font-size:12.5px;line-height:1.4;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}.vndi>i{font-style:normal;text-align:center}
+.vndi.vk-none{background:rgba(192,57,43,.07)}.vndi.vk-wait b,.vndi.vk-ahead b{color:#b06a00}.vndi.vk-none b{color:var(--bad)}.vndi.vk-pre{color:var(--muted)}
+.vndp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between;font-size:12.5px;padding:8px 0 0}.vndp small{color:var(--muted)}.vndp label{white-space:nowrap}.vndp select{max-width:190px;font-size:13px;min-height:34px}
+.vndstrip{padding-top:8px;padding-bottom:8px}.vndstrip button{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;font-size:14px;padding:2px 0;cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.vndstrip .n{margin-left:auto}
 .sptop{margin:0 0 10px}.sptop .chips{margin:0 0 6px}.splain{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);font-size:14px;line-height:1.45}.splain b.dn{color:var(--bad,#c33)}.splain b.up{color:var(--good,#2a7)}.splain small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .kpis.fvk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));overflow:visible}@media (max-width:640px){.kpis.fvk{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis.fvk .kpi{min-width:0}}
 .gpb{min-height:40px;min-width:52px}.gpg.small summary{color:var(--muted)}.spaid{font-size:13px;margin:4px 0 8px}.spaid b{white-space:nowrap}.sppb{font-size:11px;white-space:nowrap}.bvu table{width:100%;table-layout:fixed;min-width:0}.bvu td,.bvu th{white-space:normal!important;overflow-wrap:anywhere;padding:6px 4px;vertical-align:top}.bvu th:first-child{width:30%}.bvu small{display:block;line-height:1.25}.bvu .gapw,.bvu .gapw b,.bvu .gapw small{color:#b06a00}:root[data-theme="dark"] .bvu .gapw,:root[data-theme="dark"] .bvu .gapw b,:root[data-theme="dark"] .bvu .gapw small{color:#f0a640}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bvu .gapw,:root:not([data-theme="light"]) .bvu .gapw b,:root:not([data-theme="light"]) .bvu .gapw small{color:#f0a640}}
@@ -1285,7 +1294,7 @@ function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(
 function simpleMain(live){
   if(TAB==='days') return daysSimple();
   if(TAB==='items') return `<div class="pghead"><b>Dishes</b><span>${esc(rpName(DAY))}</span></div><div class="grid">${topDishes(15)}</div>`;
-  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(sddCard,'sddCard')(DAY)+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
+  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
   return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; TPICK=true; loadPeriod(p[1],p[2],p[0]); });
@@ -6690,13 +6699,13 @@ function bnkSp(d0){ if(!BNK.rows) return null; d0=d0||DAY;   /* worked out aroun
   const R=all.filter(r=>{ const b=bnkDay(bnkTOf(r)); return b>=lo&&b<=hi; }).sort((a,b)=>bnkTOf(a)-bnkTOf(b)), bd=new Map(R.map(r=>[r,bnkDay(bnkTOf(r))]));
   const from=BNK.rows.length?bnkDay(Math.min(...BNK.rows.map(bnkTOf))):null;
   const sdays=[addDays(d0,-2),lo,d0,hi].filter(d=>d<=td), docOf=d=>d===DAY&&MODE==='day'&&DOC?DOC:CACHE[d];
-  const key=BNK.at+'|'+R.length+'|'+sdays.map(d=>{ const x=docOf(d); return x===undefined?'u':x?(x.updatedAt||'1')+':'+(x.paidOut||0):'n'; }).join(',');
+  const key=BNK.at+'|'+R.length+'|'+VAL.v+'|'+sdays.map(d=>{ const x=docOf(d); return x===undefined?'u':x?(x.updatedAt||'1')+':'+(x.paidOut||0):'n'; }).join(',');
   if(BSP[d0]&&BSP[d0].k===key) return BSP[d0].m;
   const need=sdays.filter(d=>docOf(d)===undefined); if(need.length) setTimeout(()=>Promise.all(need.map(d=>loadDay(d))).then(()=>render()),0);
-  const L=[]; sdays.forEach(d=>{ const x=docOf(d); if(!x) return; spRows(x).forEach((l,i)=>{ if(+l.amount>0) L.push({d,i,n:String(l.what||'').trim()||'spend',a:Math.round(+l.amount)}); }); });
+  const L=[]; sdays.forEach(d=>{ const x=docOf(d); if(!x) return; spRows(x).forEach((l,i)=>{ if(+l.amount>0) L.push({d,i,n:String(l.what||'').trim()||'spend',a:Math.round(+l.amount),g:l.g}); }); });
   const uL=new Set(), uR=new Set(), row=new Map(), seen={};
-  const cand=(r,tol,lag)=>{ const want=addDays(bd.get(r),-lag); return L.filter((l,j)=>!uL.has(j)&&l.d===want&&Math.abs(l.a-r.amt)<=tol); };
-  const pass=(tol,lag)=>R.forEach(r=>{ if(uR.has(r)) return; const C=cand(r,tol,lag); if(!C.length) return; const hint=seen[r.to||''];
+  const cand=(r,tol,lag)=>{ const want=addDays(bd.get(r),-lag); return L.filter((l,j)=>!uL.has(j)&&l.d===want&&Math.abs(l.a-r.amt)<=tol&&vndAllow(VAL.doc,r.to,l.n,l.g)); };   /* v601: the vendor picked for a payee */
+  const pass=(tol,lag)=>R.forEach(r=>{ if(uR.has(r)) return; const hint=seen[r.to||''], C=cand(r,tol,lag).filter(l=>!(hint&&(tol>1||lag))||vnKey(l.n)===vnKey(hint)); if(!C.length) return;   /* v601: a payee surely paid for one line (GAS) is not paired with another vendor's line by a near amount or a day late */
     C.sort((x,y)=>Math.abs(x.a-r.amt)-Math.abs(y.a-r.amt)||((hint&&y.n===hint)-(hint&&x.n===hint))); const l=C[0], j=L.indexOf(l);
     uL.add(j); uR.add(r); row.set(r,{d:l.d,i:l.i,n:l.n,a:l.a,near:Math.abs(l.a-r.amt)>1,lag}); });
   R.forEach(r=>{ const C=cand(r,1,0); if(C.length===1&&r.to) seen[r.to]=seen[r.to]||C[0].n; });   /* payee → the line it was surely paid for */
@@ -6707,6 +6716,205 @@ function bnkSp(d0){ if(!BNK.rows) return null; d0=d0||DAY;   /* worked out aroun
 function spPaidBy(d){ const S=bnkSp(d); if(!S||!S.from||d<S.from||d>bizToday()) return null; const o=S.day[d]||{paid:[],bank:0,n:0}, x=d===DAY&&MODE==='day'&&DOC?DOC:CACHE[d];
   const tot=x?spRows(x).reduce((n,l)=>n+(+l.amount>0?+l.amount:0),0):null; return tot==null?null:{bank:o.bank,n:o.n,cash:Math.max(0,tot-o.bank),tot,paid:o.paid,ok:S.ok}; }
 window.__OWNM={bnkSp:d=>bnkSp(d),spPaidBy:d=>spPaidBy(d),moneyNow:d=>moneyNow(d||DAY),cashNow:d=>cashNowCalc(d||DAY),spPer:()=>spPer(),spUsual:L=>spUsual(L||spPer().L),fvCalc:L=>fvCalc(L||spPer().L),mnSales:d=>mnSales(d),spentOf:d=>spentOf(d)};   /* v577 test hook (money pages) */
+/* v601 VENDORS · BILLS AND PAYMENTS (Majid 20 Dec: "check if our payments to vendors match the actual bill amount; sometimes we do
+   partial payments and at times we pay 2 or 3 bills together, everything is a possibility, so we need it strong").
+   VMENU spend lines (entries) against the bank SMS debits, vendor by vendor; every match says why, nothing is used twice.
+   Vendor = the VMENU line name, cleaned (vnKey: "K-P CHICKEN " = "KP CHICKEN", "B S R TRADER" = "BSR TRADER"); salary lines are
+   staff (one group), not a vendor. A bank payee (the bank cuts it at 12 letters: "THARAYIL BHA") belongs to a vendor by, in order:
+   Majid's pick (settings/vendor_alias {PAYEE: vendor key | '__staff' | '__other'}, "This payee is…" in the vendor's timeline) →
+   learned from exact 1:1 matches (THARAYIL BHA = GAS, CHILLAX = FROZEN CHICKEN) → a shared name word (AL WAKKALA S = WAKKALA STORE,
+   M C PETROLUE = PETROL) → else the payee stands alone (an unknown payee).
+   One run over the bank feed (entries from 14 days before its first SMS, to today), the simplest explanation first:
+   1 bnkSp's 1:1 (±₹1, then ±₹10, same day / the day before): the SAME matches the bank card, the day's Spends and the cash count use
+   2 one entry = one payment of its vendor up to 10 days later (exact, then ±₹10)
+   3 two, then three entries of one vendor from the 10 days before = one payment (paid together, ±₹10, closest dates first);
+     one entry = two / three payments within ±7 days (paid in parts)
+   4 one payment = the last 4–40 open entries of that vendor (an account settled: 10 × PETROL ₹200 = M C PETROLUE ₹2,000 on 14 Dec)
+   5 a payment smaller than an open entry = part paid, the rest open (else the oldest entries first)
+   6 a payment bigger than all its vendor's open entries of the 10 days before = paid ahead (an advance)
+   7 a payment left = not entered in VMENU, with a likely reason (part of that day's salary, the same as an earlier payment)
+   Entries left: before the first full bank day = not checked; a vendor paid by bank for ≥ 70 % of its money (2+ entries), or
+   settled as an account (4), = not seen in the bank yet (open); else paid in cash from the drawer.
+   Per vendor over the Spends period (spPer): entries − bank − cash = open ("we owe"), below 0 = paid ahead. */
+const VAL={doc:null,ld:0,v:0};
+async function valLoad(){ VAL.ld=1; try{ const s=await FB.fs.getDoc(FB.fs.doc(FB.db,'settings','vendor_alias')); VAL.doc=s.exists()?(s.data()||{}):{}; }catch(e){ VAL.doc=VAL.doc||{}; } VAL.ld=2; VAL.v++; render(); }
+const vnPay=s=>String(s||'').trim().toUpperCase();
+function vnKey(s){ const W=String(s||'').toUpperCase().replace(/&/g,' & ').replace(/[^A-Z0-9&@]+/g,' ').trim().split(/\s+/).filter(Boolean), o=[]; let run=false;
+  W.forEach(w=>{ const one=w.length===1&&/[A-Z]/.test(w); if(one&&run) o[o.length-1]+=w; else o.push(w); run=one; });
+  if(o.length>1&&o[o.length-1].length===1) o.pop(); return o.join(' ')||'—'; }
+function vndAllow(AL,p,n,g){ const a=(AL||{})[vnPay(p)]; if(!a) return true; if(a==='__other') return false; if(a==='__staff') return g==='salary'; return g!=='salary'&&vnKey(n)===a; }
+const VN_GEN=new Set('AL THE AND OF & MS CO PVT LTD STORE STORES SHOP TRADER TRADERS TRADING ENTERPRISE ENTERPRISES AGENCY AGENCIES SUPPLIER SUPPLIERS CENTRE CENTER CEN MART MARKET MARKETING CHICKEN FISH BEEF MUTTON EGG EGGS MILK GAS VEG VEGETABLE VEGETABLES FRUIT FRUITS FROZEN ITEMS'.split(' '));
+const vnTok=k=>k.split(' ').filter(w=>w.length>=2&&!VN_GEN.has(w));
+const vnSame=(a,b)=>a===b||(Math.min(a.length,b.length)>=5&&(a.startsWith(b)||b.startsWith(a)));
+const vdN=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);   /* days from a to b */
+const VND={k:'',R:null}, VNDU={open:{},more:false};
+function vndSpan(){ const R=(BNK.rows||[]).filter(r=>bnkTOf(r)>1.6e12); if(!R.length) return null; const d0=bnkDay(Math.min(...R.map(bnkTOf))); return {d0,from:addDays(d0,-14),to:bizToday(),full:gapFeedDay()||d0}; }
+/* the run over the real data (cached until the bank feed, a day log or an alias changes) */
+function vndRun(){ if(!BNK.rows) return null; const sp=vndSpan(); if(!sp) return null;
+  if(!VAL.ld&&FB&&FB.fs) setTimeout(valLoad,0);
+  const days=[]; for(let d=sp.from; d<=sp.to; d=addDays(d,1)) days.push(d);
+  const st=rgReady(days);
+  const key=BNK.at+'|'+BNK.rows.length+'|'+VAL.v+'|'+days.map(d=>{ const x=dlDoc(d); return x===undefined?'u':x?(x.updatedAt||'1')+':'+(x.paidOut||0):'n'; }).join(',');
+  if(VND.k===key&&VND.R) return VND.R;
+  const E=[]; days.forEach(d=>{ const x=dlDoc(d); if(!x) return; spRows(x).forEach((l,i)=>{ const a=Math.round(+l.amount||0); if(a>0) E.push({d,i,n:String(l.what||'').trim()||'spend',g:l.g,a}); }); });
+  const B=BNK.rows.filter(r=>r.dir==='out'&&r.via!=='charge'&&+r.amt>0).map(r=>({r,d:bnkDay(bnkTOf(r)),t:bnkTOf(r),a:Math.round(+r.amt),to:String(r.to||r.via||'?').trim()})).filter(b=>b.d>=sp.from&&b.d<=sp.to);
+  let ok=!st.need; const one=[], d1=addDays(sp.d0,-1); days.forEach(d=>{ if(d<d1) return; const S=bnkSp(d); if(!S) return; if(!S.ok) ok=false; const o=S.day[d]; if(!o) return; o.paid.forEach((r,i)=>{ if(r) one.push({d,i,r,near:!!(S.row.get(r)||{}).near}); }); });
+  const R=vndCalc(sp,E,B,one,VAL.doc||{}); R.ok=ok; R.need=st.need; VND.k=key; VND.R=R; return R; }
+/* the engine. E: [{d,i,n,g,a}] entries · B: [{r,d,t,a,to}] bank debits · one: [{d,i,r,near}] bnkSp's 1:1 pairs (null = do a plain
+   1:1 here, for tests) · AL: saved aliases. Returns {E,B,M,pv,via,sp,eBy,bBy}. */
+function vndCalc(sp,E0,B0,one,AL){ AL=AL||{};
+  const E=E0.map(x=>({id:x.d+'|'+x.i,d:x.d,i:x.i,n:x.n,k:x.g==='salary'?'__staff':vnKey(x.n),g:x.g,a:x.a,left:x.a,paid:0,cash:0,M:[]}));
+  const B=B0.map(x=>({r:x.r||x,d:x.d,t:x.t||0,a:x.a,to:x.to,p:vnPay(x.to),left:x.a,M:[]})).sort((x,y)=>x.t-y.t||x.d.localeCompare(y.d));
+  const eBy=new Map(E.map(e=>[e.id,e])), bBy=new Map(B.map(b=>[b.r,b])), M=[];
+  const put=(k,es,bs,ex)=>{ const m=Object.assign({k,E:es,B:bs},ex||{}); M.push(m); es.forEach(x=>x.e.M.push(m)); bs.forEach(x=>x.b.M.push(m)); return m; };
+  const gap=(e,b)=>vdN(e.d,b.d), lagOk=(g,lo,hi)=>g>=lo&&g<=hi, near=(x,y)=>Math.abs(x-y)>1;
+  /* 1 · 1:1 */
+  if(one) one.forEach(o=>{ const e=eBy.get(o.d+'|'+o.i), b=bBy.get(o.r); if(!e||!b||!b.left||e.left!==e.a) return; put('one',[{e,a:e.a}],[{b,a:b.a}],{near:near(e.a,b.a),s:1}); e.paid=e.a; e.left=0; b.left=0; });
+  else { const seen={}; B.forEach(b=>{ const C=E.filter(e=>gap(e,b)===0&&Math.abs(e.a-b.a)<=1&&vndAllow(AL,b.to,e.n,e.g)); if(C.length===1&&!seen[b.p]) seen[b.p]=C[0].k; });   /* the same rules as bnkSp, for tests */
+    [[1,0],[1,1],[10,0],[10,1]].forEach(([tol,lag])=>B.forEach(b=>{ if(!b.left) return; const h=seen[b.p], C=E.filter(e=>e.left===e.a&&e.left>0&&gap(e,b)===lag&&Math.abs(e.a-b.a)<=tol&&vndAllow(AL,b.to,e.n,e.g)&&(!(h&&(tol>1||lag))||e.k===h)).sort((x,y)=>Math.abs(x.a-b.a)-Math.abs(y.a-b.a)||(y.k===h)-(x.k===h)); if(!C.length) return; const e=C[0]; put('one',[{e,a:e.a}],[{b,a:b.a}],{near:near(e.a,b.a),s:1}); e.paid=e.a; e.left=0; b.left=0; })); }
+  /* who each payee is */
+  const vote={}; M.forEach(m=>{ if(m.near) return; const p=m.B[0].b.p, k=m.E[0].e.k, o=vote[p]=vote[p]||{}; o[k]=(o[k]||0)+1; });
+  const learned={}; Object.entries(vote).forEach(([p,o])=>{ const s=Object.entries(o).sort((a,b)=>b[1]-a[1]), t=s.reduce((n,x)=>n+x[1],0); if(s[0][1]/t>=0.6) learned[p]={k:s[0][0],n:s[0][1]}; });
+  const keys=[...new Set(E.filter(e=>e.k!=='__staff').map(e=>e.k))], SN=staffNames(), via={};
+  const pv=p=>{ if(via[p]) return via[p].k; let o;
+    if(AL[p]) o={k:AL[p],how:'set'}; else if(learned[p]) o={k:learned[p].k,how:'learn',n:learned[p].n};
+    else { const T=vnTok(vnKey(p)); let best=null,bn=0,tie=false; keys.forEach(k=>{ const K=vnTok(k), c=T.filter(w=>K.some(z=>vnSame(w,z))).length; if(c>bn){ bn=c; best=k; tie=false; } else if(c&&c===bn) tie=true; });
+      o=best&&!tie?{k:best,how:'name'}:SN.has(T[0]||'')?{k:'__staff',how:'staff'}:{k:'@'+vnKey(p),how:'none'}; }
+    via[p]=o; return o.k; };
+  const byK={}; E.forEach(e=>(byK[e.k]=byK[e.k]||[]).push(e));
+  const vb=b=>pv(b.p), openE=(k,f)=>(byK[k]||[]).filter(e=>e.left>0&&f(e));
+  const byGap=b=>(x,y)=>{ const gx=gap(x,b), gy=gap(y,b); return (gx<0)-(gy<0)||Math.abs(gx)-Math.abs(gy)||x.i-y.i; };
+  /* 2 · one entry = one payment of its vendor, up to 10 days later */
+  [1,10].forEach(tol=>B.forEach(b=>{ if(!b.left) return; const k=vb(b); if(k==='__other') return;
+    const C=openE(k,e=>e.left===e.a&&Math.abs(e.a-b.left)<=tol&&lagOk(gap(e,b),-1,10)).sort(byGap(b)); if(!C.length) return;
+    const e=C[0]; put('one',[{e,a:e.a}],[{b,a:b.left}],{near:near(e.a,b.left)}); e.paid=e.a; e.left=0; b.left=0; }));
+  /* 3 · paid together / paid in parts (2 pieces, then 3) */
+  const combos=(C,s,f)=>{ const n=C.length; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){ if(s===2) f([C[i],C[j]]); else for(let l=j+1;l<n;l++) f([C[i],C[j],C[l]]); } };
+  [2,3].forEach(s=>{
+    B.forEach(b=>{ if(!b.left) return; const k=vb(b); if(k==='__other') return;
+      const C=openE(k,e=>lagOk(gap(e,b),0,10)).sort(byGap(b)).slice(0,12); let best=null,bs=1e15;
+      combos(C,s,X=>{ const t=X.reduce((n,e)=>n+e.left,0), df=Math.abs(t-b.left); if(df>10) return; const sc=X.reduce((n,e)=>n+gap(e,b),0)*100+df; if(sc<bs){ bs=sc; best=X; } });
+      if(!best) return; const t=best.reduce((n,e)=>n+e.left,0); put('tog',best.slice().sort((x,y)=>x.d.localeCompare(y.d)||x.i-y.i).map(e=>({e,a:e.left})),[{b,a:b.left}],{near:near(t,b.left)}); best.forEach(e=>{ e.paid+=e.left; e.left=0; }); b.left=0; });
+    E.forEach(e=>{ if(!e.left||e.left!==e.a||e.k==='__staff') return;
+      const C=B.filter(b=>b.left>0&&b.left===b.a&&vb(b)===e.k&&Math.abs(gap(e,b))<=7).sort((x,y)=>Math.abs(gap(e,x))-Math.abs(gap(e,y))||x.t-y.t).slice(0,10); let best=null,bs=1e15;
+      combos(C,s,X=>{ const t=X.reduce((n,b)=>n+b.left,0), df=Math.abs(t-e.left); if(df>10) return; const sc=X.reduce((n,b)=>n+Math.abs(gap(e,b)),0)*100+df; if(sc<bs){ bs=sc; best=X; } });
+      if(!best) return; const t=best.reduce((n,b)=>n+b.left,0); put('parts',[{e,a:e.left}],best.map(b=>({b,a:b.left})),{near:near(t,e.left)}); e.paid=e.a; e.left=0; best.forEach(b=>b.left=0); }); });
+  /* 4 · an account settled: one payment = the latest 4–40 open entries of the vendor (before the payment day, else up to it) */
+  B.forEach(b=>{ if(!b.left) return; const k=vb(b); if(k==='__other'||k==='__staff') return;
+    for(const lo of [1,0]){ const C=openE(k,e=>lagOk(gap(e,b),lo,40)).sort((x,y)=>y.d.localeCompare(x.d)||y.i-x.i); let t=0; const X=[];
+      for(const e of C){ X.push(e); t+=e.left; if(X.length>40||t>b.left+10) break; if(X.length>=4&&Math.abs(t-b.left)<=10){ put('run',X.slice().reverse().map(e=>({e,a:e.left})),[{b,a:b.left}],{near:near(t,b.left)}); X.forEach(e=>{ e.paid+=e.left; e.left=0; }); b.left=0; break; } }
+      if(!b.left) break; } });
+  /* 5 · part paid: one open entry bigger than the payment (closest date); else the oldest open entries first (5b and 6 leave out
+     entries from before the bank SMS: they may have been paid before it) */
+  B.forEach(b=>{ if(!b.left) return; const k=vb(b); if(k==='__other') return;
+    const C=openE(k,e=>lagOk(gap(e,b),-1,10)&&e.left>b.left+10).sort(byGap(b));
+    if(C.length){ const e=C[0]; put('part',[{e,a:b.left}],[{b,a:b.left}]); e.paid+=b.left; e.left-=b.left; b.left=0; return; }
+    if(k==='__staff') return;
+    const F=openE(k,e=>lagOk(gap(e,b),0,10)&&e.d>=sp.full).sort((x,y)=>x.d.localeCompare(y.d)||x.i-y.i); if(F.reduce((n,e)=>n+e.left,0)<=b.left+10) return;
+    let r=b.left; const P=[]; for(const e of F){ if(r<=0) break; const a=Math.min(r,e.left); P.push({e,a}); r-=a; }
+    put('part',P,[{b,a:b.left}]); P.forEach(x=>{ x.e.paid+=x.a; x.e.left-=x.a; }); b.left=0; });
+  /* 6 · paid ahead: more than all the vendor's open entries of the 10 days before */
+  B.forEach(b=>{ if(!b.left) return; const k=vb(b); if(k==='__other'||k==='__staff') return;
+    const C=openE(k,e=>lagOk(gap(e,b),0,10)&&e.d>=sp.full); if(!C.length) return; const t=C.reduce((n,e)=>n+e.left,0); if(t>=b.left-10) return;
+    put('ahead',C.map(e=>({e,a:e.left})),[{b,a:b.left}],{x:b.left-t}); C.forEach(e=>{ e.paid+=e.left; e.left=0; }); b.ahead=b.left-t; b.left=0; });
+  /* 7 · payments left: not entered in VMENU, with likely reasons */
+  B.forEach(b=>{ if(!b.left) return; const k=vb(b); if(k==='__other'){ b.other=b.left; b.left=0; return; } const why=[];
+    const sal=E.filter(e=>e.k==='__staff'&&lagOk(gap(e,b),0,1)).sort((x,y)=>y.a-x.a)[0];
+    if(sal&&(k==='__staff'||(via[b.p].how==='none'&&b.a%100===0))) why.push(`part of the salary entered ${gap(sal,b)?'the day before':'that day'} (${rs(sal.a)}), paid by bank`);
+    const tw=B.find(o=>o!==b&&o.p===b.p&&Math.abs(o.a-b.a)<=1&&Math.abs(vdN(o.d,b.d))<=10&&o.M.length&&!o.M.some(m=>m.k==='none'));
+    if(tw) why.push(`the same as ${rs(tw.a)} paid on ${rpName(tw.d)}: paid twice, or a new bill not entered yet`);
+    if(!why.length) why.push(k.startsWith('@')?'an advance, a bill not entered yet, or a payment that is not a shop spend':'an advance, or a bill not entered in VMENU yet');
+    put('none',[],[{b,a:b.left}],{why}); b.none=b.left; b.left=0; });
+  /* entries left */
+  const acct={}; M.forEach(m=>{ if(m.k!=='run') return; const k=m.E[0].e.k, last=m.E[m.E.length-1].e.d; if(!acct[k]||acct[k].d<last) acct[k]={d:last,n:m.E.length,b:m.B[0].b}; });
+  const share={}; E.forEach(e=>{ if(e.d<sp.full&&!e.M.length) return; const o=share[e.k]=share[e.k]||{a:0,p:0,n:0}; o.a+=e.a; o.p+=e.paid; if(e.paid) o.n++; });
+  E.forEach(e=>{ if(!e.left){ e.st='paid'; return; }
+    if(e.d<sp.full&&!e.M.length){ e.st='pre'; return; }
+    if(e.k==='__staff'){ e.cash=e.left; e.left=0; e.st='cash'; return; }
+    if(e.M.length){ e.st='partopen'; return; }
+    const o=share[e.k], pct=o&&o.a?o.p/o.a:0, ac=acct[e.k];
+    if(ac&&e.d>ac.d){ e.st='wait'; e.why={acct:ac}; return; }
+    if(pct>=0.7&&o.n>=2){ e.st='wait'; e.why={pct}; return; }
+    e.st='cash'; e.cash=e.left; e.left=0; });
+  B.forEach(b=>pv(b.p));
+  return {sp,E,B,M,pv,via,eBy,bBy,share,learned}; }
+/* one vendor list for a period [from, to]: totals by the entry's date (bank money on the entries it paid), payments with no
+   entry / paid ahead by the payment's date */
+function vndView(R,from,to){ const V={}, g=k=>V[k]=V[k]||{k,ent:0,bank:0,cash:0,open:0,ahead:0,none:0,iss:0,pre:0,preN:0,n:0,names:{},pays:{},items:new Set(),cashE:[]};
+  const inW=d=>d>=from&&d<=to;
+  R.E.forEach(e=>{ if(!inW(e.d)) return; const o=g(e.k); o.names[e.n]=(o.names[e.n]||0)+1;
+    if(e.st==='pre'){ o.pre+=e.a; o.preN++; return; } o.n++; o.ent+=e.a; o.bank+=e.paid; o.cash+=e.cash;
+    if(e.st==='wait'||e.st==='partopen'){ o.open+=e.left; o.iss++; } if(e.st==='cash'&&!e.M.length) o.cashE.push(e); e.M.forEach(m=>o.items.add(m)); if(e.st==='wait'){ const w=o.wait=o.wait||{k:'wait',E:[],d:''}; w.E.push({e,a:e.left}); if(e.d>w.d) w.d=e.d; o.items.add(w); } });
+  R.B.forEach(b=>{ if(b.other) return; b.M.forEach(m=>{ const k=m.E.length?m.E[0].e.k:R.pv(b.p), o=V[k]||(inW(b.d)?g(k):null); if(!o) return; o.pays[b.to]=(o.pays[b.to]||0)+1;
+    if(inW(b.d)) o.items.add(m); if(!inW(b.d)) return; if(m.k==='none'){ o.none+=b.none; o.bank+=b.none; o.iss++; } if(m.k==='ahead'){ o.ahead+=b.ahead; o.bank+=b.ahead; o.iss++; } }); });
+  const L=Object.values(V); L.forEach(o=>{ o.bal=o.open-o.ahead-o.none; o.items=[...o.items].sort((x,y)=>vndItemD(y).localeCompare(vndItemD(x))); o.name=o.k==='__staff'?'Staff & salary':o.k.startsWith('@')?vndPayN(Object.keys(o.pays)[0]||o.k.slice(1)):Object.entries(o.names).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||o.k; });
+  return L; }
+const vndItemD=m=>m.d||[...(m.E||[]).map(x=>x.e.d),...(m.B||[]).map(x=>x.b.d)].sort().pop()||'';
+const vndPayN=s=>{ s=String(s||'').trim(); return s.length>=12?s+'…':s; };
+/* one match in plain words (Majid reads it; the cashier may see it: it explains, never accuses) */
+function vndLine(m,R){ const P=x=>esc(vndPayN(x.b.to)), D=d=>esc(rpName(d)), N=e=>esc(e.n), gl=(e,b)=>{ const g=vdN(e.d,b.d); return g===0?'same day':g===1?'next day':g>1?g+' days later':'paid the day before it was entered'; };
+  if(m.k==='wait'){ const W=m.E.map(x=>x.e).sort((a,b)=>b.d.localeCompare(a.d)), e=W[0], w=e.why||{}, n=W.length, t=W.reduce((s,x)=>s+x.left,0);
+    return ['⏳','vk-wait',`<b>Not seen in the bank yet:</b> ${n>1?W.map(x=>`${D(x.d)} ${rs(x.left)}`).join(', ')+` (${N(e)}, ${rs(t)} together)`:`${D(e.d)} ${N(e)} ${rs(e.left)}`}. ${w.acct?`The last payment (${rs(w.acct.b.a)} on ${D(w.acct.b.d)}) covered ${w.acct.n} entries at once, so ${n>1?'these are':'this is'} probably on account, still to pay.`:`${N(e)} is usually paid by bank (${Math.round(100*(w.pct||0))}% so far); maybe paid in cash, or still to pay.`}`]; }
+  const b=m.B[0]&&m.B[0].b, E=m.E.map(x=>x.e);
+  if(m.k==='one'){ const e=E[0]; return [m.near?'≈':'✓','vk-ok',`${D(e.d)} ${N(e)} ${rs(e.a)} ← ${P(m.B[0])} ${rs(b.a)} · ${gl(e,b)}${m.near?` · ${rs(Math.abs(b.a-e.a))} ${b.a>e.a?'more':'less'} than entered`:''}`]; }
+  if(m.k==='tog') return ['🔗','vk-ok',`<b>Paid together:</b> ${E.map(e=>`${D(e.d)} ${N(e)} ${rs(e.a)}`).join(' + ')} ← one payment ${rs(b.a)} to ${P(m.B[0])} on ${D(b.d)}${m.near?` (${rs(Math.abs(b.a-E.reduce((n,e)=>n+e.a,0)))} apart)`:''}`];
+  if(m.k==='parts'){ const e=E[0]; return ['✂','vk-ok',`<b>Paid in parts:</b> ${D(e.d)} ${N(e)} ${rs(e.a)} ← ${m.B.map(x=>`${rs(x.b.a)} on ${D(x.b.d)}`).join(' + ')} to ${P(m.B[0])}`]; }
+  if(m.k==='run'){ const same=E.every(e=>e.a===E[0].a); return ['🔗','vk-ok',`<b>One payment for ${E.length} entries:</b> ${rs(b.a)} to ${P(m.B[0])} on ${D(b.d)} = ${same?`${E.length} × ${N(E[0])} ${rs(E[0].a)}`:`${N(E[0])} entries`}, ${esc(dshort(E[0].d))} – ${esc(dshort(E[E.length-1].d))} (an account paid at once)`]; }
+  if(m.k==='part'){ const e=E[0]; if(E.length===1) return ['◐','vk-wait',`<b>${e.k==='__staff'?'Part by bank':'Part paid'}:</b> ${D(e.d)} ${N(e)} ${rs(e.a)} ← ${rs(b.a)} on ${D(b.d)} to ${P(m.B[0])} · ${e.k==='__staff'?'the rest in cash':e.left>0?`${rs(e.left)} still open`:'the rest paid later'}`];
+    const open=E.reduce((n,x)=>n+x.left,0); return ['◐','vk-wait',`<b>Part paid:</b> ${rs(b.a)} on ${D(b.d)} to ${P(m.B[0])} for ${m.E.map(x=>`${D(x.e.d)} ${N(x.e)} ${x.a===x.e.a?rs(x.a)+' in full':rs(x.a)+' of '+rs(x.e.a)}`).join(', ')}${open>0?` · ${rs(open)} still open`:''}`]; }
+  if(m.k==='ahead') return ['⏩','vk-ahead',`<b>Paid ahead:</b> ${rs(b.a)} to ${P(m.B[0])} on ${D(b.d)} covers ${E.length} entr${E.length>1?'ies':'y'} (${rs(E.reduce((n,e)=>n+e.a,0))}) and ${rs(m.x)} more: an advance for the next bill, or a bill not entered yet`];
+  if(m.k==='none') return ['⚠','vk-none',`<b>Bank payment not entered in VMENU:</b> ${rs(b.a)} to ${P(m.B[0])} on ${D(b.d)}, ${esc(bnkT(b.t))}. Maybe ${esc(m.why.join('; or '))}.`];
+  return ['','',''];
+}
+/* the bank card's word on one payment out that bnkSp did not pair 1:1 */
+function vndNote(r){ const R=VND.R; if(!R||!R.ok) return ''; const b=R.bBy.get(r); if(!b||!b.M.length) return b&&b.other?'<span class="sub">not a vendor (your pick)</span>':''; const m=b.M[0], E=m.E.map(x=>x.e), e=E[0];
+  if(m.k==='one') return `<span class="up">${m.near?'≈':'✓'} ${esc(e.n)} ${rs(e.a)} (VMENU · ${esc(rpName(e.d))}, paid ${vdN(e.d,b.d)} day${vdN(e.d,b.d)===1?'':'s'} later)</span>`;
+  if(m.k==='tog') return `<span class="up">✓ paid together: ${E.map(e=>esc(e.n)+' '+rs(e.a)+' ('+esc(dshort(e.d))+')').join(' + ')}</span>`;
+  if(m.k==='parts') return `<span class="up">✓ part of ${esc(e.n)} ${rs(e.a)} (${esc(rpName(e.d))}), paid in ${m.B.length} parts</span>`;
+  if(m.k==='run') return `<span class="up">✓ ${esc(e.n)}: ${E.length} entries ${esc(dshort(E[0].d))} – ${esc(dshort(E[E.length-1].d))} paid at once</span>`;
+  if(m.k==='part') return `<span class="vamb">◐ part of ${E.length>1?E.length+' '+esc(e.n)+' entries':esc(e.n)+' '+rs(e.a)+' ('+esc(rpName(e.d))+')'}${E.some(x=>x.left>0&&x.k!=='__staff')?' · '+rs(E.reduce((n,x)=>n+(x.k==='__staff'?0:x.left),0))+' still open':''}</span>`;
+  if(m.k==='ahead') return `<span class="vamb">⏩ ${esc(e.n)}: ${rs(b.a-b.ahead)} of entries + ${rs(b.ahead)} paid ahead</span>`;
+  if(m.k==='none') return `<span class="dn">not in VMENU spends</span> <small>· maybe ${esc(m.why[0])}</small>`;
+  return ''; }
+function vndCard(){ const tok=localStorage.getItem('hayat-phones-own'), H=s=>`<div class="card wide vndc" data-ck="vndCard"><h2>🧾 Vendors · bills and payments${s?` <span class="n">${s}</span>`:''}</h2>`;
+  if(!tok) return H('')+`<p class="note">This checks VMENU's spends against the bank's own SMS. Open <a href="phones.html">📞 Phones</a> once and sign in on this phone.</p></div>`;
+  if(!BNK.rows){ setTimeout(()=>bnkLoad(),0); return H('')+`<p class="note">${BNK.err?'⚠ '+esc(BNK.err):'Reading the bank SMS…'}</p></div>`; }
+  const R=vndRun(), P=spPer(); if(!R) return H('')+`<p class="note">No bank SMS yet, so nothing to check.</p></div>`;
+  if(!R.ok) return H(esc(P.label)+' · '+esc(P.span))+`<p class="note">⏳ Loading the spends of ${R.need||'a few'} day${R.need===1?'':'s'} to check against the bank…</p></div>`;
+  const full=R.sp.full; if(P.to<full) return H(esc(P.label)+' · '+esc(P.span))+`<p class="note">The bank SMS starts on ${esc(rpName(R.sp.d0))}, so payments before that cannot be checked. Pick <b>This month</b> or <b>28 days</b> at the top.</p></div>`;
+  const L=vndView(R,P.from,P.to), staff=L.find(o=>o.k==='__staff'), V=L.filter(o=>o.k!=='__staff');
+  const T=V.reduce((a,o)=>{ a.ent+=o.ent; a.bank+=o.bank; a.cash+=o.cash; a.n+=o.n; a.pre+=o.pre; a.preN+=o.preN; return a; },{ent:0,bank:0,cash:0,n:0,pre:0,preN:0});
+  const owe=V.filter(o=>o.bal>0).sort((a,b)=>b.bal-a.bal), aheadV=V.filter(o=>o.ahead>0), noneV=L.filter(o=>o.none>0), nNone=L.reduce((n,o)=>n+o.items.filter(m=>m.k==='none').length,0);
+  const busy=o=>o.bank>0||o.iss>0||o.ahead>0||o.none>0, main=V.filter(busy).sort((a,b)=>(b.bal>0?b.bal:0)-(a.bal>0?a.bal:0)||(b.none+b.ahead)-(a.none+a.ahead)||b.iss-a.iss||b.bank-a.bank), cashOnly=V.filter(o=>!busy(o)&&o.n).sort((a,b)=>b.ent-a.ent);
+  const st=o=>o.k==='__staff'?`<span class="n">${o.bank?'bank + cash':'cash'}</span>`:o.n===0&&o.none>0?`<span class="dn">⚠ ${rs(o.none)} not in VMENU</span>`:o.bal>0?`<span class="dn">we owe ${rs(o.bal)}</span>`:o.bal<0?`<span class="vamb">paid ${rs(-o.bal)} ahead</span>`:o.iss?`<span class="vamb">${o.iss} to look at</span>`:`<span class="up">✓ settled</span>`;
+  const sel=(p,o)=>{ const cur=(VAL.doc||{})[vnPay(p)]||'', vi=R.via[vnPay(p)]||{}, ks=[...new Set(R.E.filter(e=>e.k!=='__staff').map(e=>e.k))].sort(), nm=k=>{ const x=L.find(y=>y.k===k); return x?x.name:k; };
+    const how=cur?'your pick':vi.how==='learn'?`learned from ${vi.n} matching payment${vi.n>1?'s':''}`:vi.how==='name'?'by the name':vi.how==='staff'?'a staff name':'not known yet';
+    return `<div class="vndp"><span>🏦 <b>${esc(vndPayN(p))}</b> <small>${how}</small></span><label>This payee is <select data-valias="${esc(vnPay(p))}"><option value="">${cur?'— learn by itself —':'— '+esc(vi.k&&!vi.k.startsWith('@')?(vi.k==='__staff'?'staff':nm(vi.k)):'not known')+' (by itself) —'}</option>${ks.map(k=>`<option value="${esc(k)}"${cur===k?' selected':''}>${esc(nm(k))}</option>`).join('')}<option value="__staff"${cur==='__staff'?' selected':''}>Staff / salary</option><option value="__other"${cur==='__other'?' selected':''}>Not a shop spend</option></select></label></div>`; };
+  const tl=o=>{ const I=o.items.map(m=>vndLine(m,R)).filter(x=>x[2]);
+    const cash=o.cashE.slice().sort((a,b)=>b.d.localeCompare(a.d)), cashL=cash.length?`<div class="vndi vk-cash"><i>💵</i><span><b>Paid in cash (from the drawer):</b> ${cash.length>8?`${cash.length} entries, ${rs(cash.reduce((n,e)=>n+e.a,0))} · ${cash.slice(0,6).map(e=>esc(dshort(e.d))+' '+rs(e.a)).join(', ')} …`:cash.map(e=>esc(rpName(e.d))+' '+rs(e.a)).join(', ')}</span></div>`:'';
+    const pre=o.preN?`<div class="vndi vk-pre"><i>·</i><span>${o.preN} entr${o.preN>1?'ies':'y'} (${rs(o.pre)}) before ${esc(rpName(full))}: not checked (the bank SMS started on ${esc(rpName(R.sp.d0))})</span></div>`:'';
+    return `<div class="vndt">${I.map(([ic,c,t])=>`<div class="vndi ${c}"><i>${ic}</i><span>${t}</span></div>`).join('')}${cashL}${pre}${Object.keys(o.pays).map(p=>sel(p,o)).join('')}</div>`; };
+  const row=o=>{ const on=!!VNDU.open[o.k]; return `<div class="vndg"><div class="vndr${on?' on':''}" data-vnd="${esc(o.k)}" role="button" tabindex="0"><div class="vnd1"><b>${o.k==='__staff'?'👥 ':''}${esc(o.name)}</b>${st(o)}<span class="vndx">${on?'▴':'▾'}</span></div>
+    <div class="vnd2"><span>${o.n?rs(o.ent)+' in VMENU':'no VMENU entry'}</span>${o.bank?`<span>🏦 ${rs(o.bank)}</span>`:''}${o.cash?`<span>💵 ${rs(o.cash)}</span>`:''}${o.iss?`<span class="dn">${o.iss} to look at</span>`:''}${o.k==='__staff'?'<span>salary, not a vendor</span>':''}</div></div>${on?tl(o):''}</div>`; };
+  const sum=[owe.length?`We owe <b class="dn">${rs(owe.reduce((n,o)=>n+o.bal,0))}</b> to ${owe.length} vendor${owe.length>1?'s':''} (${owe.slice(0,3).map(o=>esc(o.name)+' '+rs(o.bal)).join(', ')}${owe.length>3?' …':''})`:'',
+    nNone?`<b class="dn">${nNone} bank payment${nNone>1?'s':''} (${rs(noneV.reduce((n,o)=>n+o.none,0))})</b> not entered in VMENU`:'',
+    aheadV.length?`paid ahead ${rs(aheadV.reduce((n,o)=>n+o.ahead,0))} (${aheadV.map(o=>esc(o.name)).join(', ')})`:''].filter(Boolean);
+  return H(esc(P.label)+' · '+esc(P.span))+`<div class="hdk"><div><small>Vendors in VMENU</small><b>${rs(T.ent)}</b><em>${T.n} entries</em></div><div><small>Paid by bank</small><b>${rs(T.bank)}</b><em>${T.ent?Math.round(100*T.bank/T.ent)+'%':''}</em></div><div><small>Paid in cash</small><b>${rs(T.cash)}</b><em>${T.ent?Math.round(100*T.cash/T.ent)+'%':''}</em></div></div>
+    <p class="vndsum">${sum.length?sum.join(' · ')+'.':'✓ Every bank payment to a vendor matches what is entered in VMENU.'}</p>
+    <div class="vndl">${main.map(row).join('')}${cashOnly.length?`<div class="vndg"><div class="vndr more" data-vndmore role="button" tabindex="0"><div class="vnd1"><b>${cashOnly.length} more, all paid in cash</b><span>${rs(cashOnly.reduce((n,o)=>n+o.ent,0))}</span><span class="vndx">${VNDU.more?'▴':'▾'}</span></div><div class="vnd2"><span>${esc(cashOnly.slice(0,5).map(o=>o.name).join(', '))}${cashOnly.length>5?' …':''}</span></div></div></div>${VNDU.more?cashOnly.map(row).join(''):''}`:''}${staff?row(staff):''}</div>
+    <p class="note">Tap a vendor for each entry and payment. Matched by amount and date: one payment for one entry, 2–3 entries paid together, one entry paid in parts, or an account paid at once. An entry with no bank payment is taken as paid in cash, unless that vendor is usually paid by bank. Bank SMS from ${esc(rpName(R.sp.d0))}${T.preN?`; ${T.preN} earlier entries (${rs(T.pre)}) are not checked`:''}. The bank cuts names at 12 letters; set "This payee is…" once if a name is not known.</p></div>`; }
+/* Cash & bank: one line on top */
+function vndStrip(){ if(!BNK.rows||!localStorage.getItem('hayat-phones-own')) return ''; const R=vndRun(), P=spPer(); if(!R||!R.ok||P.to<R.sp.full) return '';
+  const L=vndView(R,P.from,P.to).filter(o=>o.k!=='__staff'), owe=L.filter(o=>o.bal>0), none=L.reduce((n,o)=>n+o.items.filter(m=>m.k==='none').length,0), ok=!owe.length&&!none;
+  return `<div class="card wide vndstrip" data-ck="vndStrip"><button type="button" data-tab="buy" data-vgo><span>🧾 Vendors ${esc(P.label.toLowerCase())}:</span> ${ok?'<b class="up">✓ bank payments match VMENU</b>':[owe.length?`<b class="dn">we owe ${rs(owe.reduce((n,o)=>n+o.bal,0))}</b>`:'',none?`<b class="dn">${none} bank payment${none>1?'s':''} not in VMENU</b>`:''].filter(Boolean).join(' · ')} <span class="n">›</span></button></div>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-vnd],[data-vndmore],[data-vgo]'); if(!t) return;
+  if(t.dataset.vgo!=null){ setTimeout(()=>{ const c=document.querySelector('#main [data-ck="vndCard"]'); if(c) c.scrollIntoView({block:'start'}); },400); return; }
+  if(t.dataset.vndmore!=null) VNDU.more=!VNDU.more; else { const k=t.dataset.vnd; VNDU.open[k]=!VNDU.open[k]; } renderNow(); });
+document.addEventListener('change',async e=>{ const s=e.target.closest&&e.target.closest('[data-valias]'); if(!s) return; const p=s.dataset.valias, v=s.value, doc=Object.assign({},VAL.doc||{});
+  if(v) doc[p]=v; else delete doc[p]; VAL.doc=doc; VAL.v++; renderNow();
+  try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','vendor_alias'),{[p]:v?v:FB.fs.deleteField()},{merge:true}); }catch(err){ alert('Could not save: '+(err.code||err)); } });
+window.__OWNV={run:()=>vndRun(),view:(f,t)=>{ const R=vndRun(); return R&&vndView(R,f||spPer().from,t||spPer().to); },key:s=>vnKey(s),line:(m)=>vndLine(m,VND.R),note:r=>vndNote(r),
+  test:(E,B,al)=>{ const R=vndCalc({full:'2000-01-01',d0:'2000-01-01'},E.map((x,i)=>Object.assign({i},x)),B.map((x,i)=>Object.assign({t:i+1},x)),null,al||{}); return {M:R.M.map(m=>({k:m.k,near:!!m.near,x:m.x||0,why:m.why||null,E:m.E.map(y=>y.e.d+' '+y.e.n+' '+y.a+'/'+y.e.a),B:m.B.map(y=>y.b.d+' '+y.b.to+' '+y.a),txt:vndLine(m,R)[2].replace(/<[^>]+>/g,'')})),E:R.E.map(e=>({d:e.d,n:e.n,a:e.a,st:e.st,left:e.left,cash:e.cash,paid:e.paid})),via:R.via}; }};   /* v601 test hook (vendors) */
 /* v569 BANK vs BILLS, line by line (Majid 20 Dec: "a little excess, about 870 — find the exact amount and sender"; "card money comes
    the next day — identify it and balance it out"). Each GPay credit of the business day is matched to a VMENU bill, in this order:
    same card amount (−2 h..+1.5 h) → one GPay for two bills → two GPays for one bill → a slightly different amount within 2 min →
@@ -6895,13 +7103,13 @@ function bankCard(){ const tok=localStorage.getItem('hayat-phones-own');
   const row=d=>{ const L=by[d], fb=L.find(r=>r.after!=null), open=fb?fb.after-(fb.dir==='in'?fb.amt:-fb.amt)-(fb.gap||0):null, close=[...L].reverse().find(r=>r.after!=null);
     const inn=L.filter(r=>r.dir==='in'), out=L.filter(r=>r.dir==='out'), tIn=inn.reduce((n,r)=>n+r.amt,0), tOut=out.reduce((n,r)=>n+r.amt,0), gaps=L.filter(r=>r.gap), gT=gaps.reduce((n,r)=>n+r.gap,0);
     const isOpen=!!BNK.open[d]; let det='';
-    if(isOpen){ let X=null; try{ X=bnkRecon(d,null); }catch(e){} const M=bnkMatch(d,L), mIn=inn.filter(r=>M.bill[L.indexOf(r)]).length, mOut=out.filter(r=>M.sp[L.indexOf(r)]).length, oSp=out.filter(r=>r.via!=='charge');
+    if(isOpen){ let X=null; try{ X=bnkRecon(d,null); }catch(e){} try{ vndRun(); }catch(e){} const M=bnkMatch(d,L), mIn=inn.filter(r=>M.bill[L.indexOf(r)]).length, mOut=out.filter(r=>M.sp[L.indexOf(r)]).length, oSp=out.filter(r=>r.via!=='charge');
       /* v577: a plain 3-column list (time · ± amount · who and what it matches), not a table inside the table — phones stacked the inner rows with the outer table's labels */
       det=`<div class="bkdet"><div class="bksum">${M.billsOk?`Money in: <b>${mIn} of ${inn.length}</b> match a GPay / card bill · VMENU GPay / card bills ${rs(M.vmCard||0)}, bank in ${rs(tIn)}`:'Loading the day\'s bills…'}<br>${M.spOk?`Money out: <b>${mOut} of ${oSp.length}</b> match a spend line in VMENU${mOut?` (${rs(M.spV||0)})`:''}${oSp.length<out.length?` · ${out.length-oSp.length} bank charge${out.length-oSp.length>1?'s':''}`:''}`:'Loading the VMENU spends…'}</div>
        <div class="bkd">${L.map((r,i)=>{ const b=M.bill[i], sp=M.sp[i];
          const who=r.dir==='out'?(r.to||r.via||'—'):r.payer?r.payer+(r.payApp?' ('+r.payApp+')':''):(r.from?r.from+(/bharat\s*pe/i.test(r.from)?' (card / QR money)':''):r.via||'UPI / GPay');
          const xl=r.dir==='in'&&X&&X.lab.get(r), chk=xl?xl:r.dir==='in'?(b?`<span class="up">✓ bill${b.kot?' #'+esc(b.kot):''} ${b.settledAt?bnkT(T(b.settledAt).getTime()):''}</span>`:M.billsOk?((r.via&&r.via!=='UPI')||r.from?'<span class="sub">bank transfer</span>':'<span class="dn">no bill</span>'):'')
-           :r.via==='charge'?'<span class="sub">bank charge</span>':sp?`<span class="up">${sp.near?'≈':'✓'} ${esc(sp.n)} ${rs(sp.a)} (${sp.cx?'cashier page':'VMENU'}${sp.lag?' · '+esc(rpName(sp.d)):''}${sp.near?' · '+rs(Math.abs(r.amt-sp.a))+' apart':''})</span>`:M.spOk?'<span class="dn">not in VMENU spends</span>':'';
+           :r.via==='charge'?'<span class="sub">bank charge</span>':sp?`<span class="up">${sp.near?'≈':'✓'} ${esc(sp.n)} ${rs(sp.a)} (${sp.cx?'cashier page':'VMENU'}${sp.lag?' · '+esc(rpName(sp.d)):''}${sp.near?' · '+rs(Math.abs(r.amt-sp.a))+' apart':''})</span>`:M.spOk?(vndNote(r)||'<span class="dn">not in VMENU spends</span>'):'';
          return `<div class="bkdr"><span>${bnkT(r.bt||r.at)}</span><b class="${r.dir==='in'?'up':'dn'}">${r.dir==='in'?'+':'−'}${rs(r.amt)}</b><span>${esc(who)} · ${chk}${r.gap?` <small class="dn">· gap ${r.gap>0?'+':'−'}${rs(Math.abs(r.gap))}</small>`:''}${r.after!=null?`<small> · balance ${rs(Math.round(r.after))}</small>`:''}</span></div>`; }).join('')}</div></div>`; }
     const chk=(gaps.length?`<span class="dn">⚠ ${rs(Math.abs(gT))} in a text not received</span>`:'<span class="up">✓ adds up</span>')+(()=>{ let b=null; try{ b=balDay(d); }catch(e){} if(!b||b.open||b.gpay==null||!close) return ''; const df=Math.round(b.gpay-close.after); return ` · ${Math.abs(df)<=1?`<span class="up">✓ = cashier's GPay count ${rs(Math.round(b.gpay))}</span>`:`cashier counted GPay ${rs(Math.round(b.gpay))} <span class="dn">(${df>0?'+':'−'}${rs(Math.abs(df))})</span>`}`; })();
     /* v577: one block per day (no table), so a phone shows it the same as a laptop */
@@ -8667,7 +8875,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='voids'?`<div class="grid">${SAFE(cxCard,'cxCard')()}${SAFE(rdCard,'rdCard')()}${SAFE(riskCard,'riskCard')()}</div>`:
      TAB==='kitchen'?kitchenEmbed():
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
-     TAB==='buy'?`${SAFE(spTop,'spTop')()}<div class="grid">${DAY===bizToday()?drafts():''}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')(spPer())}${SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${payments()}</div>`:
+     TAB==='buy'?`${SAFE(spTop,'spTop')()}<div class="grid">${DAY===bizToday()?drafts():''}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(vndCard,'vndCard')()}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')(spPer())}${SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${payments()}</div>`:
      TAB==='patterns'?patterns():
      TAB==='lab'?SAFE(fcAccCard,'fcAccCard')()+lab():
      TAB==='similar'?`<div class="grid">${similar()}</div>`:
@@ -8685,7 +8893,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='busyh'?(window.AR&&AR.hist?SAFE(AR.hist,'arHist')():''):
      TAB==='comp'?`<div class="grid">${SAFE(compPage,'compPage')()}</div>`:
      TAB==='gbiz'?`<div class="grid">${SAFE(gbPage,'gbPage')()}</div>`:
-     TAB==='cash'?`${SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(gapsCard,'gapsCard')()}${SAFE(bankCard,'bankCard')()}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${payments()}</div>`:itemsPage())+
+     TAB==='cash'?`${SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${SAFE(vndStrip,'vndStrip')()}${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(gapsCard,'gapsCard')()}${SAFE(bankCard,'bankCard')()}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${payments()}</div>`:itemsPage())+
     (DOC?`<div class="note">Day log ${esc(DOC.updatedAt||'')} · ${DOC.count||0} records · shop PC sends changes every minute · app ${BOARD}</div>`:`<div class="note">No bills today yet · board ${BOARD}</div>`);
   document.documentElement.style.setProperty('--toph',(document.querySelector('.top')||{offsetHeight:52}).offsetHeight+'px');
   { const to=$('tmOpen'); if(to) to.onclick=e=>{ e.preventDefault(); TMR.open=!TMR.open; tmSave(); render(); }; const tdo=$('tdOpen'); if(tdo) tdo.onclick=e=>{ e.preventDefault(); TMR.topen=!TMR.topen; tmSave(); render(); }; $$('[data-tmf]').forEach(b=>b.onclick=()=>{ TMR.f=b.dataset.tmf; tmSave(); render(); }); $$('[data-tmn]').forEach(b=>b.onclick=()=>{ TMR.n=+b.dataset.tmn; tmSave(); render(); }); }
