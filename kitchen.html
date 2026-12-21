@@ -143,6 +143,7 @@ button:active{transform:scale(.96)}
 .note{border:0;background:var(--surf2);border-radius:14px;padding:12px;font:inherit;width:100%;color:var(--ink);resize:none;margin-top:6px}
 /* supervisor */
 .sup{padding-bottom:110px;background:var(--bg);min-height:100vh}
+.tmrw{margin:4px 16px 8px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:10px 14px}.tmrw summary{font-weight:700;font-size:15px;cursor:pointer;list-style:none}.tmrw summary::after{content:' ▾';color:var(--mut)}.tmrw .tr{display:flex;flex-direction:column;padding:6px 0;border-top:1px dashed var(--line)}.tmrw .tr span{font-size:13px;color:var(--mut)}.tmrw .tr i{font-style:normal;color:var(--acc);font-weight:700}.tmrw small{display:block;color:var(--mut);margin-top:6px}
 .st{display:block;font-size:12px;font-weight:700;margin-top:3px}.st.ok{color:var(--acc)}.st.warn{color:#b26a00}.st.bad{color:var(--bad)}
 .days{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
 .card{background:var(--surf);margin:10px 12px;border-radius:22px;box-shadow:var(--e1);overflow:hidden}
@@ -414,7 +415,7 @@ function calib(m,k){ return memo('cal|'+m+'|'+k,()=>{ const C=closeSer(m,k), P=[
 const useAdj=(m,k,d)=>{ const v=saleUse(m,k,d); return v==null?null:v*calib(m,k).f; };
 const trusted=(m,k)=>hasSale(m,k)&&calib(m,k).ok;
 /* forecast for a day: same weekday in what is loaded (half weight) + the last 7 full days average */
-function saleFc(m,k,day){ const wd=dayDate(day).getDay(), past=Object.keys(SALES).filter(d=>d<bizDay()).sort();
+function saleFc(m,k,day,asOf){ const wd=dayDate(day).getDay(), past=Object.keys(SALES).filter(d=>d<(asOf||bizDay())).sort();
   const v=d=>useAdj(m,k,d)||0, l7=past.slice(-7), a7=l7.length?l7.reduce((t,d)=>t+v(d),0)/l7.length:null, w=past.filter(d=>dayDate(d).getDay()===wd);
   if(a7==null) return null; const aw=w.length?w.reduce((t,d)=>t+v(d),0)/w.length:a7; return {q:.5*aw+.5*a7,a7,aw,nw:w.length}; }
 const ymdOf=d=>d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8);
@@ -513,6 +514,7 @@ const TX={
  w_what:['What was thrown?','क्या फेंका?','എന്താണ് കളഞ്ഞത്?'], w_other:['Other item','दूसरा आइटम','മറ്റ് ഐറ്റം'], w_pick:['Pick the item','आइटम चुनें','ഐറ്റം തിരഞ്ഞെടുക്കുക'],
  w_howmuch:['How much?','कितना?','എത്ര?'], w_why:['Why?','क्यों?','എന്തുകൊണ്ട്?'], w_addline:['Add, then the next food','जोड़ें, फिर अगला','ചേർക്കുക, അടുത്തത്'], w_list:['In this entry','इस एंट्री में','ഈ എൻട്രിയിൽ'],
  ck_frozen:['Frozen','फ्रोज़न','ഫ്രോസൺ'], ck_chilled:['Chilled','चिल्ड','ചിൽഡ്'], ck_fresh:['Fresh','ताज़ा','ഫ്രഷ്'],
+ tm_head:['Tomorrow','कल','നാളെ'], tm_dishes:['dishes','डिश','ഡിഷ്'], tm_order:['{n} to order','{n} मंगाना है','{n} ഓർഡർ ചെയ്യണം'], tm_use:['use','खपत','ഉപയോഗം'], tm_ask:['ask','मांगें','ചോദിക്കുക'], tm_note:['From the bills of the same weekday and last week. Already filled in your Request; change it if you know better.','पिछले हफ्ते और इसी दिन के बिल से। आपकी मांग में पहले से भरा है, चाहें तो बदलें।','ഇതേ ദിവസത്തെയും കഴിഞ്ഞ ആഴ്ചയിലെയും ബില്ലുകളിൽ നിന്ന്. നിങ്ങളുടെ ആവശ്യത്തിൽ മുൻകൂട്ടി ചേർത്തിട്ടുണ്ട്, വേണമെങ്കിൽ മാറ്റാം.'],
  st_ord:['Ordered','ऑर्डर हो गया','ഓർഡർ ചെയ്തു'], st_delay:['Delayed','देर होगी','വൈകും'], st_sched:['Coming on','इस दिन आएगा','ഈ ദിവസം വരും'], st_decl:['Not ordering','ऑर्डर नहीं होगा','ഓർഡർ ചെയ്യില്ല'], st_head:['Supervisor updates on your requests','आपकी मांग पर सुपरवाइज़र का जवाब','നിങ്ങളുടെ ആവശ്യങ്ങളിൽ സൂപ്പർവൈസറുടെ മറുപടി'],
  w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_photos:['Photos for Telegram','टेलीग्राम के लिए फोटो','ടെലിഗ്രാമിനുള്ള ഫോട്ടോ'], w_photonote:['Sent to the Telegram chat when you save. Not kept in the app.','सेव करने पर टेलीग्राम में जाती हैं, ऐप में नहीं रखी जातीं।','സേവ് ചെയ്യുമ്പോൾ ടെലിഗ്രാമിലേക്ക് പോകും, ആപ്പിൽ സൂക്ഷിക്കില്ല.'], w_photook:['{n} photo(s) sent to Telegram','{n} फोटो टेलीग्राम पर गईं','{n} ഫോട്ടോ ടെലിഗ്രാമിലേക്ക് പോയി'], w_photofail:['{n} photo(s) not sent, try again','{n} फोटो नहीं गईं, फिर कोशिश करें','{n} ഫോട്ടോ പോയില്ല, വീണ്ടും ശ്രമിക്കുക'], w_photodemo:['Demo: photos are not sent','डेमो: फोटो नहीं भेजी जातीं','ഡെമോ: ഫോട്ടോ അയക്കില്ല'], w_typeamt:['type the amount thrown','फेंकी मात्रा लिखें','കളഞ്ഞ അളവ് എഴുതുക'], w_morefoods:['More foods','और खाना','കൂടുതൽ ഭക്ഷണം'], w_fromnote:['for foods with no station','जिनका स्टेशन नहीं','സ്റ്റേഷൻ ഇല്ലാത്തവയ്ക്ക്'], w_editday:['today\'s entry, edit or add','आज की एंट्री, बदलें या जोड़ें','ഇന്നത്തെ എൻട്രി, മാറ്റുക/ചേർക്കുക'], w_daily:['Made once a day','दिन में एक बार बनता है','ദിവസം ഒരിക്കൽ ഉണ്ടാക്കുന്നത്'], w_others:['Others','बाकी','മറ്റുള്ളവ'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
  d_today:['Today','आज','ഇന്ന്'], d_yest:['Yesterday','कल (बीता)','ഇന്നലെ'], d_tmrw:['Tomorrow','कल (आने वाला)','നാളെ'], d_savingS:['saving','सेव हो रहा','സേവ് ആകുന്നു'], d_savedS:['saved','सेव','സേവ് ആയി'],
@@ -950,6 +952,7 @@ function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); { const
   if(m.id==='mandi'){ const ob=openBatchOf(d), nb=mbatches(d).filter(x=>!x.end).length;
     h+=`<div class="big4" style="padding-top:0${ob?'':';grid-template-columns:1fr'}"><button class="bt k-close${nb?' sent':''}" data-mb="start" style="min-height:104px"><i>🍚</i><span>${esc(t('mb_start'))}</span><small>${nb?esc(t('mb_count',{n:nb})):esc(t('mb_sub'))}</small></button>${ob?`<button class="bt k-waste" data-mb="end" style="min-height:104px"><i>🌙</i><span>${esc(t('mb_end'))}</span><small>${esc(t('mb_endsub'))}</small></button>`:''}</div>`+mandiPanel(d,true); }
   { const U=myUpdates(m.id); if(U.length) h+=`<div class="sect">${esc(t('st_head'))}</div><div class="card"><div class="cb">${U.map(u=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(iname(u.l.k,item(u.l.k).n))} · ${esc(fmtQ(u.l.q,u.l.u||item(u.l.k).u))}</b>${stChip(u.d,u.l.k)}</div><div></div></div>`).join('')}</div></div>`; }
+  h+=tmrwLine(m.id);
   h+=fridgeCard(m.id);
   h+=`<div style="padding:4px 16px"><button class="lnk" data-remind="${esc(m.id)}">${esc(t('remind'))}</button></div>`;
   const L=msgs().filter(x=>(x.m===m.id||(x.kind==='issue'&&x.to===m.id))&&x.kind!=='text'&&x.src!=='wa').slice(-10).reverse();   /* v633: old WhatsApp imports stay in History only */
@@ -1002,7 +1005,7 @@ function salesCard(day){ if(!Object.keys(SALES).length) return `<div class="card
     const fc=saleFc(m.id,k,dayAdd(day,1)); rows.push({m,k,i,sold,used,fc,cal}); }));
   if(!rows.length) return `<div class="card"><div class="cb" style="padding-top:14px">No bills for ${esc(dayTalk(day))} yet.</div></div>`;
   return `<div class="card"><div class="cb" style="padding-top:2px">${rows.map(r=>{ const gap=r.used==null?null:r.used-r.sold, big=gap!=null&&Math.abs(gap)>tolOf(r.sold,r.i.u,{sale:true});
-    return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b><small>${esc(r.m.n)} · ${r.cal.ok?'estimate within ±'+Math.round(r.cal.err*100)+'% ('+r.cal.n+' days) · used for the request':r.cal.n>=4?'estimate off by ±'+Math.round((r.cal.err||0)*100)+'% · not used yet':'learning '+r.cal.n+'/4 days'}</small></div><div class="q">sold ≈${esc(fmtQ(autoQ(r.sold,r.i.u),r.i.u))}<small>${r.used==null?'no count both nights':'used by count '+esc(fmtQ(r1(r.used),r.i.u))+(big?' ⚠ gap '+(gap>0?'+':'')+esc(fmtQ(r1(gap),r.i.u)):' ✓')}</small></div></div>`; }).join('')}
+    return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b><small>${esc(r.m.n)} · ${(()=>{ const b=fcBack(r.m.id,r.k); return b.err!=null?'tomorrow forecast off by ±'+Math.round(b.err*100)+'% on '+b.n+' past days · ':''; })()}${r.cal.ok?'estimate within ±'+Math.round(r.cal.err*100)+'% ('+r.cal.n+' days) · used for the request':r.cal.n>=4?'estimate off by ±'+Math.round((r.cal.err||0)*100)+'% · not used yet':'learning '+r.cal.n+'/4 days'}</small></div><div class="q">sold ≈${esc(fmtQ(autoQ(r.sold,r.i.u),r.i.u))}<small>${r.used==null?'no count both nights':'used by count '+esc(fmtQ(r1(r.used),r.i.u))+(big?' ⚠ gap '+(gap>0?'+':'')+esc(fmtQ(r1(gap),r.i.u)):' ✓')}</small></div></div>`; }).join('')}
   <p class="hint">Sold = dishes on the bills × a portion guess (Full 1 bird, Half ½, Qtr ¼; mandi rice 0.65 kg raw a Full dine-in, 0.9 kg raw counter / delivery; shawarma 100 g chicken). The app learns the real portion from the counts and uses the bills for a master only after 4 days within ±20 %. Until then masters see their own usual numbers.</p></div></div>`; }
 function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters();
   let h=hd('<div class="av" style="background:#b8860b22">👑</div>','Owner',esc(dayTalk(day))+' · predict and verify','<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
@@ -1046,6 +1049,18 @@ function openSheet(m,kind,editId){ const U=usual(m,kind), base=listOf(m,kind); c
   if(draft&&draft.day===bizDay()) Object.entries(draft.rows||{}).forEach(([k,v])=>{ rows[k]=Object.assign(rows[k]||{},v); });
   SH={m,kind,rows,U,ed:ED?ED.id:null,open:kind==='close'&&!ED?undefined:null,photos:[],note:draft&&draft.day===bizDay()?draft.note||'':(ED?ED.text||'':''),find:'',adding:false,why:''}; drawSheet(); }
 /* tomorrow's need from sales: forecast use − what will be left tonight (≥ 0) */
+/* v636 (Majid: naive users, forecast without clutter): one folded "Tomorrow" line on a master's home. Only items whose bill
+   estimate has proved itself (trusted: 4+ days within ±20 %) appear; nothing red, nothing to answer. */
+function dishFc(m){ const day=dayAdd(bizDay(),1), wd=dayDate(day).getDay(), past=Object.keys(SALES).filter(d=>d<bizDay()&&dayDate(d).getDay()===wd).sort().slice(-4); if(!past.length) return null;
+  const tot=past.reduce((t,d)=>t+Object.entries(SALES[d]).reduce((a,[n,q])=>a+(duse(n).some(([mm])=>mm===m)?+q:0),0),0); return Math.round(tot/past.length); }
+function tmrwLine(m){ const ks=saleKeys(m).filter(k=>trusted(m,k)); const rows=ks.map(k=>{ const g=saleSug(m,k); return g?{k,i:item(k),g}:null; }).filter(Boolean); const dn=dishFc(m);
+  if(!rows.length&&!dn) return '';
+  const need=rows.filter(r=>r.g.q>0);
+  const head='📅 '+t('tm_head')+(dn?' · ≈'+dn+' '+t('tm_dishes'):'')+(need.length?' · '+t('tm_order',{n:need.length}):'');
+  return `<details class="tmrw"><summary>${esc(head)}</summary>${rows.map(r=>`<div class="tr"><b>${esc(iname(r.k))}</b><span>${esc(t('tm_use'))} ≈${esc(fmtQ(autoQ(r.g.fc,r.i.u),r.i.u))}${r.g.fresh?' · '+esc(t('left'))+' ≈'+esc(fmtQ(autoQ(r.g.left,r.i.u),r.i.u)):''}${r.g.q>0?' · <i>'+esc(t('tm_ask'))+' '+esc(fmtQ(r.g.q,r.i.u))+'</i>':''}</span></div>`).join('')}<small>${esc(t('tm_note'))}</small></details>`; }
+/* owner only: how close tomorrow's estimate was on past days (made with only the days before it) */
+function fcBack(m,k){ return memo('fb|'+m+'|'+k,()=>{ const C=closeSer(m,k), E=[]; Object.keys(SALES).filter(d=>d<bizDay()).sort().slice(-21).forEach(d=>{ const p=dayAdd(d,-1); if(C[d]==null||C[p]==null) return; const used=C[p]+cameOn(m,k,d).q-C[d]-wasteOn(m,k,d); if(!(used>0)) return; const f=saleFc(m,k,d,d); if(!f) return; E.push(Math.abs(f.q-used)/used); });
+  return E.length<4?{n:E.length,err:null}:{n:E.length,err:median(E)}; }); }
 function saleSug(m,k){ if(!trusted(m,k)) return null; const fc=saleFc(m,k,dayAdd(bizDay(),1)); if(!fc) return null; const e=expect(m,k,bizDay()), lc=lastClose(m,k,bizDay()), fresh=lc&&lc.day>=dayAdd(bizDay(),-2), left=fresh?(e?e.exp:lc.q):0, i=item(k);
   const raw=Math.max(0,fc.q-left), q=i.u==='kg'||i.u==='L'?Math.ceil(raw*2)/2:Math.ceil(raw); return {q,fc:fc.q,left,fresh:!!fresh}; }
 function autoQ(x,u){ return u==='kg'||u==='L'?Math.round(x*10)/10:Math.round(x); }
