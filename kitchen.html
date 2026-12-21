@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#008069"><title>Hayat Kitchen</title>
+<link rel="manifest" href="kitchen.webmanifest"><link rel="apple-touch-icon" href="assets/apple-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hayat Kitchen">
+<script>/* v642: same as rider.html: Chrome's one-tap install offer can come before the app script; hold it */
+window.__kOffer=null; window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); window.__kOffer=e; try{ window.dispatchEvent(new Event('k-offer')); }catch(x){} });</script>
 <!-- Hayat Kitchen (v540): simple entry screens for the kitchen masters, saved straight to the Hayat database.
      Who are you? -> master home (Request · Closing stock · Received · Wastage) | Supervisor (Order · Verify · Stock · Setup) | Owner (predicted vs actual, deliveries, wastage) | History (app + old WhatsApp group, everyone sees it).
      Save writes to Firestore first; posting to the WhatsApp group is an optional tap after.
@@ -521,6 +525,14 @@ const TX={
  w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_photos:['Photos for Telegram','टेलीग्राम के लिए फोटो','ടെലിഗ്രാമിനുള്ള ഫോട്ടോ'], w_photonote:['Sent to the Telegram chat when you save. Not kept in the app.','सेव करने पर टेलीग्राम में जाती हैं, ऐप में नहीं रखी जातीं।','സേവ് ചെയ്യുമ്പോൾ ടെലിഗ്രാമിലേക്ക് പോകും, ആപ്പിൽ സൂക്ഷിക്കില്ല.'], w_photook:['{n} photo(s) sent to Telegram','{n} फोटो टेलीग्राम पर गईं','{n} ഫോട്ടോ ടെലിഗ്രാമിലേക്ക് പോയി'], w_photofail:['{n} photo(s) not sent, try again','{n} फोटो नहीं गईं, फिर कोशिश करें','{n} ഫോട്ടോ പോയില്ല, വീണ്ടും ശ്രമിക്കുക'], w_photodemo:['Demo: photos are not sent','डेमो: फोटो नहीं भेजी जातीं','ഡെമോ: ഫോട്ടോ അയക്കില്ല'], w_typeamt:['type the amount thrown','फेंकी मात्रा लिखें','കളഞ്ഞ അളവ് എഴുതുക'], w_morefoods:['More foods','और खाना','കൂടുതൽ ഭക്ഷണം'], w_fromnote:['for foods with no station','जिनका स्टेशन नहीं','സ്റ്റേഷൻ ഇല്ലാത്തവയ്ക്ക്'], w_editday:['today\'s entry, edit or add','आज की एंट्री, बदलें या जोड़ें','ഇന്നത്തെ എൻട്രി, മാറ്റുക/ചേർക്കുക'], w_daily:['Made once a day','दिन में एक बार बनता है','ദിവസം ഒരിക്കൽ ഉണ്ടാക്കുന്നത്'], w_others:['Others','बाकी','മറ്റുള്ളവ'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
  d_today:['Today','आज','ഇന്ന്'], d_yest:['Yesterday','कल (बीता)','ഇന്നലെ'], d_tmrw:['Tomorrow','कल (आने वाला)','നാളെ'], d_savingS:['saving','सेव हो रहा','സേവ് ആകുന്നു'], d_savedS:['saved','सेव','സേവ് ആയി'],
  who_q:['Who is using this phone?','यह फोन कौन चला रहा है?','ഈ ഫോൺ ആരാണ് ഉപയോഗിക്കുന്നത്?'], who_sub:['once per phone · your name goes on what you save','एक बार · आपका नाम आपकी एंट्री पर जाएगा','ഒരിക്കൽ മാത്രം · നിങ്ങളുടെ പേര് എൻട്രിയിൽ വരും'],
+ inst_t:['Add Hayat Kitchen to your phone','Hayat Kitchen को फोन पर जोड़ें','Hayat Kitchen ഫോണിൽ ചേർക്കുക'],
+ inst_sub:['Opens like an app with one tap, no browser','ऐप जैसा एक टैप में खुलेगा','ആപ്പ് പോലെ ഒറ്റ ടാപ്പിൽ തുറക്കും'],
+ inst_btn:['Add to phone','फोन पर जोड़ें','ഫോണിൽ ചേർക്കുക'],
+ inst_ios:['Tap Share ⬆ at the bottom, then “Add to Home Screen”, then Add.','नीचे Share ⬆ दबाएँ, फिर “Add to Home Screen”, फिर Add.','താഴെ Share ⬆ അമർത്തുക, പിന്നെ “Add to Home Screen”, പിന്നെ Add.'],
+ inst_and:['Tap Chrome’s menu ⋮, then “Add to Home screen”.','Chrome मेनू ⋮ दबाएँ, फिर “Add to Home screen”.','Chrome മെനു ⋮ അമർത്തുക, പിന്നെ “Add to Home screen”.'],
+ inst_wa:['First open this link in Chrome (iPhone: Safari), then add it.','पहले यह लिंक Chrome में खोलें (iPhone: Safari), फिर जोड़ें।','ആദ്യം ഈ ലിങ്ക് Chrome-ൽ തുറക്കുക (iPhone: Safari), പിന്നെ ചേർക്കുക.'],
+ inst_after:['Then open the new icon and tap your name once.','फिर नया आइकन खोलें और एक बार अपना नाम चुनें।','പിന്നെ പുതിയ ഐക്കൺ തുറന്ന് ഒരിക്കൽ പേര് തൊടുക.'],
+ inst_no:['Not now','अभी नहीं','ഇപ്പോൾ വേണ്ട'],
  who_other:['Or type your name','या अपना नाम लिखें','അല്ലെങ്കിൽ പേര് എഴുതുക'], who_save:['Save my name','मेरा नाम सेव करें','എന്റെ പേര് സേവ് ചെയ്യുക'], who_type:['Type your name','अपना नाम लिखें','പേര് എഴുതുക'],
  m_share:['Share to WhatsApp again','फिर से WhatsApp पर भेजें','വീണ്ടും WhatsApp-ൽ അയയ്ക്കുക'], m_copy:['Copy text','टेक्स्ट कॉपी करें','ടെക്സ്റ്റ് കോപ്പി ചെയ്യുക'], m_del:['Delete','डिलीट करें','ഡിലീറ്റ് ചെയ്യുക'], m_del2:['Tap again to delete','डिलीट के लिए फिर दबाएं','ഡിലീറ്റ് ചെയ്യാൻ വീണ്ടും അമർത്തുക'],
  m_close:['Close','बंद करें','അടയ്ക്കുക'], m_nodel:['Only the person who saved it, or the office, can delete it.','सिर्फ़ सेव करने वाला या ऑफिस डिलीट कर सकता है।','സേവ് ചെയ്ത ആളിനോ ഓഫീസിനോ മാത്രമേ ഡിലീറ്റ് ചെയ്യാനാകൂ.'],
@@ -566,7 +578,7 @@ const SKIND=['recv','issue','scount'];
 function storeBal(){ return memo('sb',()=>{ const b={}; msgs().forEach(x=>{ if(x.m!=='store'&&!(x.kind==='issue')) return; (x.lines||[]).forEach(l=>{ const r=b[l.k]=b[l.k]||{k:l.k,q:0,inQ:0,outQ:0,at:0}; if(x.kind==='scount'){ r.q=+l.q; r.counted=x.at; } else if(x.kind==='recv'&&x.m==='store'){ r.q+=+l.q; r.inQ+=+l.q; } else if(x.kind==='issue'){ r.q-=+l.q; r.outQ+=+l.q; } r.at=x.at; }); }); return b; }); }
 function storeView(){ const d=bizDay(); const L=msgs().filter(x=>x.m==='store'&&x.day===d); const T={}; SKIND.forEach(k=>T[k]=L.filter(x=>x.kind===k).pop()||null);
   let h=hd('<div class="av" style="background:#8d6e6322">🏪</div>',esc(LANG==='hi'?'स्टोर':LANG==='ml'?'സ്റ്റോർ':'Store'),esc(dayTalk(d)),'<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
-  h+=langBar('store');
+  h+=langBar('store'); h+=installCard();
   const sub={recv:'s_sub_recv',issue:'s_sub_issue',scount:'s_sub_count'}, nm={recv:'s_recv',issue:'s_issue',scount:'s_count'}, cls={recv:'k-recv',issue:'k-need',scount:'k-close'};
   h+='<div class="big4" style="grid-template-columns:1fr 1fr 1fr">'+SKIND.map(k=>{ const x=T[k]; const n=L.filter(y=>y.kind===k).length; return `<button class="bt ${cls[k]}${x?' sent':''}" data-sact="${k}" style="min-height:120px;padding:14px 10px"><i>${KINDS[k].ic}</i><span style="font-size:15px">${esc(t(nm[k]))}</span><small>${x?n+' × · '+hm(x.at):esc(t(sub[k]))}</small>${x?'<em>✓</em>':''}</button>`; }).join('')+'</div>';
   const B=Object.values(storeBal()).filter(r=>r.inQ||r.outQ||r.counted).sort((a,b)=>item(a.k).n.localeCompare(item(b.k).n));
@@ -587,7 +599,7 @@ function wasterItems(){ const o=new Set(); masters().forEach(m=>listOf(m.id,'was
   msgs().filter(x=>x.kind==='waste'&&x.day>=dayAdd(bizDay(),-30)).forEach(x=>(x.lines||[]).forEach(l=>o.add(l.k))); return Array.from(o).filter(k=>ITEM0[k]||(CFG.items||{})[k]); }
 function wasterView(){ const d=bizDay(), L=msgs().filter(x=>x.m==='waster'&&x.day===d);
   let h=hd('<div class="av" style="background:#c6282822">🗑</div>',esc(t('w_title')),esc(dayTalk(d)),'<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
-  h+=langBar('waster');
+  h+=langBar('waster'); h+=installCard();
   h+=`<div class="big4" style="grid-template-columns:1fr"><button class="bt k-waste${L.length?' sent':''}" data-wact="1" style="min-height:120px"><i>🗑</i><span>${esc(lbl('waste'))}</span><small>${L.length?esc(t('sent_at',{t:hm(L[L.length-1].at),n:L.reduce((n,x)=>n+x.lines.length,0)})):esc(t('w_sub'))}</small>${L.length?'<em>✓</em>':''}</button></div>`;
   const R=msgs().filter(x=>x.m==='waster').slice(-10).reverse(); h+=`<div class="sect">${esc(t('recent'))}</div>`; if(!R.length) h+=`<div class="empty">${esc(t('empty'))}</div>`; R.forEach(x=>h+=entryCard(x,false));
   return h+'<div style="height:30px"></div>'; }
@@ -957,6 +969,20 @@ function homeView(){ const ms=masters(), d=bizDay(); const nNeed=ms.filter(m=>to
   return h; }
 
 /* v635 (Majid): each person opens on their own station; entering for another master only through a clear "Enter for …" step */
+/* ================== v642: home-screen app (same way as Hayat Rider: manifest + Chrome's one-tap offer; iPhone gets a 1-line guide) ================== */
+const isStandalone=()=>{ try{ return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; }catch(e){ return false; } };
+const UA=()=>navigator.userAgent||'';
+const isIOS=()=>/iPhone|iPad|iPod/.test(UA());
+const inAppBrowser=()=>/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|GSA\//.test(UA())||(isIOS()&&!/Safari\//.test(UA()));
+let INSTOPEN=false;
+function installCard(){ if(isStandalone()||P.get('installed',0)) return ''; const no=+P.get('inst-no',0); if(no&&Date.now()-no<7*864e5) return '';
+  const how=inAppBrowser()?t('inst_wa'):isIOS()?t('inst_ios')+' '+t('inst_after'):window.__kOffer?'':t('inst_and');
+  return `<div class="card inst" style="margin:10px 12px;border:1px solid var(--line)"><div class="cb" style="padding:10px 12px;display:flex;gap:10px;align-items:center">
+    <img src="assets/icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px"><div style="flex:1;min-width:0"><b style="font-size:15px">${esc(t('inst_t'))}</b><div style="font-size:12px;color:var(--mut)">${esc(t('inst_sub'))}</div>
+    ${INSTOPEN&&how?`<div style="font-size:14px;margin-top:6px">${esc(how)}</div>`:''}</div></div>
+    <div class="btns" style="padding:0 12px 10px;gap:8px"><button class="btn" data-inst style="flex:1">📲 ${esc(t('inst_btn'))}</button><button class="btn ghost" data-instno>${esc(t('inst_no'))}</button></div></div>`; }
+window.addEventListener('k-offer',()=>{ try{ draw(); }catch(e){} });
+window.addEventListener('appinstalled',()=>{ P.set('installed',1); try{ draw(); }catch(e){} });
 let ASFOR={};
 function otherGate(m){ const w=whoAmI(); if(!w||isOffice()||w.id===m.id||ASFOR[m.id]||!masters().some(x=>x.id===w.id)) return '';
   const me=M(w.id), f=x=>esc(x.n.split(' ')[0]);
@@ -971,7 +997,7 @@ function otherGate(m){ const w=whoAmI(); if(!w||isOffice()||w.id===m.id||ASFOR[m
 function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); { const g=otherGate(m); if(g) return g; } P.set('me',m.id);
   const w0=whoAmI(), forOther=w0&&w0.id!==m.id&&ASFOR[m.id];
   let h=hd(avm(m,40), esc(m.n), (forOther?'✍ '+esc(w0.n)+' entering for '+esc(m.n.split(' ')[0])+' · ':'')+esc(m.role)+' · '+esc(dayTalk(d)), `<button class="ib ghost" data-menu aria-label="Menu">⋯</button>`);
-  h+=langBar(m.id);
+  h+=langBar(m.id); h+=installCard();
   const due=dueFor(m.id), hot=due.length?due[0].k:'';
   const n=KORDER.filter(k=>t0[k]).length;
   h+=`<div class="prog">${ring(n,4,'#00a884',56)}<div><b>${esc(n===4?t('all4'):n?t('nof4',{n}):t('none'))}</b><small>${esc(t('savedb'))}</small></div></div>`;
@@ -1304,8 +1330,11 @@ function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(
   if((VIEW.v==='sup'||VIEW.v==='own')&&DB){ DB.orders(SUPDAY||bizDay(),o=>{ ORD=o; if(VIEW.v==='sup') draw(); }); }
   draw(); window.scrollTo(0,0); loadSales(); }
 window.addEventListener('hashchange',route);
+if('serviceWorker' in navigator&&!window.__NOWHO){ try{ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}); }catch(e){} }
 function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-asfor]').forEach(b=>b.onclick=()=>{ ASFOR[b.dataset.asfor]=true; draw(); });
+  A.querySelectorAll('[data-inst]').forEach(b=>b.onclick=async()=>{ const o=window.__kOffer; if(o&&!inAppBrowser()){ window.__kOffer=null; try{ o.prompt(); const r=await o.userChoice; if(r&&r.outcome==='accepted') P.set('installed',1); }catch(e){} draw(); return; } INSTOPEN=!INSTOPEN; draw(); });
+  A.querySelectorAll('[data-instno]').forEach(b=>b.onclick=()=>{ P.set('inst-no',Date.now()); draw(); });
   A.querySelectorAll('[data-iam]').forEach(b=>b.onclick=()=>{ const p=M(b.dataset.iam); setWho({id:p.id,n:p.n}); ASFOR={}; toast('👤 '+p.n); draw(); });
   A.querySelectorAll('[data-subord]').forEach(b=>b.onclick=()=>{ SUBORD=b.dataset.subord; draw(); window.scrollTo(0,0); });
   A.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ const [d,k]=b.dataset.sk.split('|'), s=b.dataset.st; if(!s){ setSt(d,k,null); return; }
@@ -1382,7 +1411,9 @@ setInterval(checkVersion,5*60e3); setTimeout(checkVersion,3000); if(document.add
 (async function(){ if(!P.get('dev','')) P.set('dev',Math.random().toString(36).slice(2,10));
   if(!location.hash&&P.get('role','')){ try{ history.replaceState(null,'',location.pathname+location.search+P.get('role','')); }catch(e){} }
   try{ DB=DEMO?demoDB():await fireDB(); }catch(e){ $('app').innerHTML=`<div class="empty">Could not reach the Hayat database (${esc(e.message||e)}).<br><br><a href="?demo">Open in demo mode</a></div>`; return; }
-  let ready=0; const kick=()=>{ if(++ready===2) route(); };
+  const ownScreen=()=>{ const w=whoAmI(); if(!w) return; const h=location.hash; if(h&&h!=='#/'&&h!=='#') return;
+    if(masters().some(m=>m.id===w.id)) location.hash='#/m/'+encodeURIComponent(w.id); else if(w.id==='store') location.hash='#/st'; else if(w.id==='waster') location.hash='#/w'; else if(w.id==='sup') location.hash='#/s'; else if(w.id==='own') location.hash='#/o'; };
+  let ready=0; const kick=()=>{ if(++ready!==2) return; route(); if(isStandalone()&&!window.__NOWHO){ if(whoAmI()) ownScreen(); else pickWho(ownScreen); } };
   let t=null; const later=()=>{ clearTimeout(t); t=setTimeout(()=>{ if(SH) drawSheet(); else if(!document.querySelector('#ifind:focus')) draw(); },60); };
   let first1=true, first2=true;
   DB.msgs(L=>{ LIVE=L; bump(); if(first1){ first1=false; kick(); setTimeout(flushOutbox,1500); } else later(); });

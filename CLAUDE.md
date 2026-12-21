@@ -2589,3 +2589,5 @@ Majid, 17 Dec (the APK three of the six).
 - v640: open items count app requests only (old WhatsApp imports stay history).
 
 - v641 (22 Dec): kitchen phone name: "Who is entering?" on another master's station: "I'm X" fixes the phone's name in one tap, or "Y entering for X" keeps it. Name also kept in a 400-day cookie (hk-who) and restored if storage is lost. Menu shows "This phone: name · change". Saved entries untouched.
+
+- v642 (22 Dec): kitchen as a home-screen app, same way as rider.html: kitchen.webmanifest (id hayat-kitchen, start kitchen.html, scope kitchen), apple-touch-icon, sw.js registered. Small dismissable card on master/store/wastage home: Android Chrome one-tap install (beforeinstallprompt held in head), iPhone one-line Share > Add to Home Screen guide, WhatsApp/in-app browser says open in Chrome/Safari first. Hidden once installed or for 7 days after Not now. Installed app opens on the phone person's own screen; asks the name once if the installed app has none (iPhone keeps home-screen storage apart).
