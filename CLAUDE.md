@@ -2575,3 +2575,9 @@ Majid, 17 Dec (the APK three of the six).
 - owner.html: Spends period chips moved off the top into the totals card (Period select). Date bar stays the dock's (same look). owner-sample.js: writes only wake listeners of that path (page no longer redraws itself).
 - v628: kitchen days are YYYYMMDD; kDayBar converts to/from the bar's YYYY-MM-DD. HUI.day ignores a bad day instead of throwing.
 - v629: owner.html?tab=<id> opens that page (e.g. ?tab=buy = Money → Spends).
+
+## v631 (21 Dec) kitchen supervisor: open items · delay · schedule · decline · vendor from last bill (Majid)
+- kchat_orders/status (one doc): st['YYYYMMDD|item'] = {s:'ord'|'delay'|'sched'|'decl'|'', note, to (YYYYMMDD), by, at}. Masters' entries never change.
+- Supervisor → Order: tabs "Tonight's list | Open items". Open = asked in the last 7 days, not ordered (status or tonight's tick), not received within 4 days, not declined. Rows grouped Waiting / Delayed / Scheduled, then by vendor; buttons ✓ Ordered, ⏳ Delay (note), 📅 Date, ✕ Decline (reason), ↺ undo. The Order-list tick mirrors into status 'ord'.
+- Masters see a chip on each request line (entryCard) and a "Supervisor updates" card on their home (non-ordered statuses of the last 4 days). EN/HI/ML.
+- vendorOf: item vendor / vendor list first, else the supplier on the item's last bill in the Stock app (settings/stock_items .s) → that vendor or a "sup-<name>" group ("from the last bill"), else category. vendList() keeps those groups in the list and share texts.

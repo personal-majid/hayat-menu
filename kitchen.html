@@ -143,6 +143,7 @@ button:active{transform:scale(.96)}
 .note{border:0;background:var(--surf2);border-radius:14px;padding:12px;font:inherit;width:100%;color:var(--ink);resize:none;margin-top:6px}
 /* supervisor */
 .sup{padding-bottom:110px;background:var(--bg);min-height:100vh}
+.st{display:block;font-size:12px;font-weight:700;margin-top:3px}.st.ok{color:var(--acc)}.st.warn{color:#b26a00}.st.bad{color:var(--bad)}
 .days{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
 .card{background:var(--surf);margin:10px 12px;border-radius:22px;box-shadow:var(--e1);overflow:hidden}
 .card .ch{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer}
@@ -288,7 +289,7 @@ const STEP={kg:.5,pcs:1,pkt:1,L:1,portion:1,box:1};
 const CONV={chicken:[['chicken-birds',1.1]]};   /* received birds count toward Chicken kg (1.1 kg a bird - owner app's weight) */
 
 /* ================== state ================== */
-let CFG={masters:{},items:{},lists:{},vendors:{}}, LIVE=[], LOCAL={}, STOCK={items:{},sup:{}}, ORD={}, ORDDAY='';
+let CFG={masters:{},items:{},lists:{},vendors:{}}, LIVE=[], LOCAL={}, STOCK={items:{},sup:{}}, ORD={}, ORDDAY='', STAT={}, SUBORD='list';
 const PHOTOS={};               /* id -> dataURL cache */
 const PK=DEMO?'hkd-':'hk-';   /* v565: demo mode keeps its own phone storage, so demo bills / drafts never reach the real app */
 const P={get:(k,d)=>{try{const v=localStorage.getItem(PK+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set:(k,v)=>{try{localStorage.setItem(PK+k,JSON.stringify(v));}catch(e){}}};
@@ -319,7 +320,12 @@ function item(k){ const b=ITEM0[k]; const c=(CFG.items||{})[k]||{}; return {k,n:
 function allItems(){ return Array.from(new Set(Object.keys(ITEM0).concat(Object.keys(CFG.items||{})))).map(item).filter(i=>!i.off); }
 function listOf(m,kind){ const c=((CFG.lists||{})[m]||{})[kind]; const b=((LIST0[m]||{})[kind])||[]; return Array.from(new Set((c||b).concat(c?[]:[]))); }
 function vendors(){ const o={}; Object.entries(VEND0).forEach(([k,v])=>o[k]=Object.assign({id:k},v)); Object.entries(CFG.vendors||{}).forEach(([k,v])=>o[k]=Object.assign({id:k},o[k]||{},v)); return Object.values(o).filter(v=>!v.off); }
-function vendorOf(k){ const it=item(k), V=vendors(); if(it.v&&V.find(v=>v.id===it.v)) return it.v; const a=V.find(v=>(v.items||[]).includes(k)); if(a) return a.id; const b=V.find(v=>(v.cats||[]).includes(it.c)); return b?b.id:'store'; }
+function vendorOf(k){ const it=item(k), V=vendors(); if(it.v&&V.find(v=>v.id===it.v)) return it.v; const a=V.find(v=>(v.items||[]).includes(k)); if(a) return a.id;
+  /* v631 (Majid: group by vendor using recent purchases): no vendor set → the supplier on this item's last bill in the Stock app */
+  const sl=stockLink(k), sn=sl&&sl.s?String(sl.s).trim():''; if(sn){ const hit=V.find(v=>v.n.toLowerCase()===sn.toLowerCase()); if(hit) return hit.id; const id='sup-'+slug(sn); SUPN[id]=sn; return id; }
+  const b=V.find(v=>(v.cats||[]).includes(it.c)); return b?b.id:'store'; }
+const SUPN={};   /* pseudo vendors made from the Stock app's last supplier */
+function vendList(by){ const V=vendors(); return V.concat(Object.keys(by).filter(v=>!V.find(x=>x.id===v)).map(v=>({id:v,n:SUPN[v]||v,lastBill:!!SUPN[v]}))); }
 /* link to the Stock app's item (settings/stock_items), for rate + last supplier */
 function stockLink(k){ const it=item(k), S=STOCK.items||{}; const s=S[slug(it.n)]||S[k]||S[slug(it.n.replace(/\(.*\)/,''))]; if(!s) return null; const su=String(s.u||'').toLowerCase().replace('ltr','l'); const ok=su===it.u.toLowerCase()||(su===''&&false); return Object.assign({},s,{r:ok?s.r:null}); }
 
@@ -429,6 +435,7 @@ const demoDB=()=>{ const K='hk-demo'; let S=P.get('demo',null)||{msgs:{},cfg:{},
   return {name:'demo',
     msgs:f=>{L.msgs.push(f);setTimeout(()=>f(Object.values(S.msgs)));}, cfg:f=>{L.cfg.push(f);setTimeout(()=>f(S.cfg));}, stock:f=>setTimeout(()=>f({items:{},sup:{}})),
     orders:(d,f)=>{L.orders=[[d,f]];setTimeout(()=>f(S.orders[d]||{}));}, day:async id=>demoDay(id),
+    status:f=>{L.st=f;setTimeout(()=>f((S.status||{}).st||{}));}, mergeStatus:async o=>{S.status=deep(S.status||{},{st:o});save();if(L.st)setTimeout(()=>L.st(S.status.st||{}));},
     saveMsg:async x=>{S.msgs[x.id]=x;save();fire();}, delMsg:async id=>{delete S.msgs[id];save();fire();},
     savePhoto:async(id,d)=>{PHOTOS[id]=d;}, photo:async id=>PHOTOS[id]||null,
     mergeCfg:async o=>{S.cfg=deep(S.cfg,o);save();fire();}, mergeOrd:async(d,o)=>{S.orders[d]=deep(S.orders[d]||{},o);save();fire();}};
@@ -447,7 +454,9 @@ async function fireDB(){ const C=await HayatAuth.start({cache:true}); const fs=C
     savePhoto:(id,d,msg)=>{PHOTOS[id]=d;return fs.setDoc(fs.doc(db,'kchat_photos',id),{d,at:Date.now(),msg});},
     photo:async id=>{ if(PHOTOS[id]) return PHOTOS[id]; try{ const s=await fs.getDoc(fs.doc(db,'kchat_photos',id)); return PHOTOS[id]=s.exists()?s.data().d:null; }catch(e){ return null; } },
     day:async id=>{ const s=await fs.getDoc(fs.doc(db,'vm_daylog',id)); return s.exists()?s.data():null; },
-    mergeCfg:o=>fs.setDoc(fs.doc(db,'kchat_cfg','main'),Object.assign({at:Date.now()},o),{merge:true}), mergeOrd:(d,o)=>fs.setDoc(fs.doc(db,'kchat_orders',d),o,{merge:true})};
+    mergeCfg:o=>fs.setDoc(fs.doc(db,'kchat_cfg','main'),Object.assign({at:Date.now()},o),{merge:true}), mergeOrd:(d,o)=>fs.setDoc(fs.doc(db,'kchat_orders',d),o,{merge:true}),
+    /* v631 one doc holds the supervisor's word on each requested item: kchat_orders/status.st['YYYYMMDD|item'] = {s:ord|delay|sched|decl, note, to, by, at} */
+    status:f=>fs.onSnapshot(fs.doc(db,'kchat_orders','status'),d=>f(d.exists()?(d.data().st||{}):{}),()=>f({})), mergeStatus:o=>fs.setDoc(fs.doc(db,'kchat_orders','status'),{st:o,at:Date.now()},{merge:true})};
 }
 
 /* ================== photos ================== */
@@ -503,6 +512,7 @@ const TX={
  auto:['auto','अपने आप','തനിയെ'],
  w_what:['What was thrown?','क्या फेंका?','എന്താണ് കളഞ്ഞത്?'], w_other:['Other item','दूसरा आइटम','മറ്റ് ഐറ്റം'], w_pick:['Pick the item','आइटम चुनें','ഐറ്റം തിരഞ്ഞെടുക്കുക'],
  w_howmuch:['How much?','कितना?','എത്ര?'], w_why:['Why?','क्यों?','എന്തുകൊണ്ട്?'], w_addline:['Add, then the next food','जोड़ें, फिर अगला','ചേർക്കുക, അടുത്തത്'], w_list:['In this entry','इस एंट्री में','ഈ എൻട്രിയിൽ'],
+ st_ord:['Ordered','ऑर्डर हो गया','ഓർഡർ ചെയ്തു'], st_delay:['Delayed','देर होगी','വൈകും'], st_sched:['Coming on','इस दिन आएगा','ഈ ദിവസം വരും'], st_decl:['Not ordering','ऑर्डर नहीं होगा','ഓർഡർ ചെയ്യില്ല'], st_head:['Supervisor updates on your requests','आपकी मांग पर सुपरवाइज़र का जवाब','നിങ്ങളുടെ ആവശ്യങ്ങളിൽ സൂപ്പർവൈസറുടെ മറുപടി'],
  w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_photos:['Photos for Telegram','टेलीग्राम के लिए फोटो','ടെലിഗ്രാമിനുള്ള ഫോട്ടോ'], w_photonote:['Sent to the Telegram chat when you save. Not kept in the app.','सेव करने पर टेलीग्राम में जाती हैं, ऐप में नहीं रखी जातीं।','സേവ് ചെയ്യുമ്പോൾ ടെലിഗ്രാമിലേക്ക് പോകും, ആപ്പിൽ സൂക്ഷിക്കില്ല.'], w_photook:['{n} photo(s) sent to Telegram','{n} फोटो टेलीग्राम पर गईं','{n} ഫോട്ടോ ടെലിഗ്രാമിലേക്ക് പോയി'], w_photofail:['{n} photo(s) not sent, try again','{n} फोटो नहीं गईं, फिर कोशिश करें','{n} ഫോട്ടോ പോയില്ല, വീണ്ടും ശ്രമിക്കുക'], w_photodemo:['Demo: photos are not sent','डेमो: फोटो नहीं भेजी जातीं','ഡെമോ: ഫോട്ടോ അയക്കില്ല'], w_typeamt:['type the amount thrown','फेंकी मात्रा लिखें','കളഞ്ഞ അളവ് എഴുതുക'], w_morefoods:['More foods','और खाना','കൂടുതൽ ഭക്ഷണം'], w_fromnote:['for foods with no station','जिनका स्टेशन नहीं','സ്റ്റേഷൻ ഇല്ലാത്തവയ്ക്ക്'], w_editday:['today\'s entry, edit or add','आज की एंट्री, बदलें या जोड़ें','ഇന്നത്തെ എൻട്രി, മാറ്റുക/ചേർക്കുക'], w_daily:['Made once a day','दिन में एक बार बनता है','ദിവസം ഒരിക്കൽ ഉണ്ടാക്കുന്നത്'], w_others:['Others','बाकी','മറ്റുള്ളവ'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
  d_today:['Today','आज','ഇന്ന്'], d_yest:['Yesterday','कल (बीता)','ഇന്നലെ'], d_tmrw:['Tomorrow','कल (आने वाला)','നാളെ'], d_savingS:['saving','सेव हो रहा','സേവ് ആകുന്നു'], d_savedS:['saved','सेव','സേവ് ആയി'],
  who_q:['Who is using this phone?','यह फोन कौन चला रहा है?','ഈ ഫോൺ ആരാണ് ഉപയോഗിക്കുന്നത്?'], who_sub:['once per phone · your name goes on what you save','एक बार · आपका नाम आपकी एंट्री पर जाएगा','ഒരിക്കൽ മാത്രം · നിങ്ങളുടെ പേര് എൻട്രിയിൽ വരും'],
@@ -927,6 +937,7 @@ function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); P.set('
   h+='<div class="big4">'+KORDER.map(k=>{ const x=t0[k], kk=KINDS[k]; return `<button class="bt ${KC[k]}${hot===k?' hot':''}${x?' sent':''}" data-act="${k}"><i>${kk.ic}</i><span>${esc(lbl(k))}</span><small>${x?esc(t('sent_at',{t:hm(x.at),n:x.lines.length}))+(k==='need'||k==='close'?' · '+esc(t('tapEdit')):''):esc(t('sub_'+k))}</small>${x?'<em>✓</em>':''}</button>`; }).join('')+'</div>';
   if(m.id==='mandi'){ const ob=openBatchOf(d), nb=mbatches(d).filter(x=>!x.end).length;
     h+=`<div class="big4" style="padding-top:0${ob?'':';grid-template-columns:1fr'}"><button class="bt k-close${nb?' sent':''}" data-mb="start" style="min-height:104px"><i>🍚</i><span>${esc(t('mb_start'))}</span><small>${nb?esc(t('mb_count',{n:nb})):esc(t('mb_sub'))}</small></button>${ob?`<button class="bt k-waste" data-mb="end" style="min-height:104px"><i>🌙</i><span>${esc(t('mb_end'))}</span><small>${esc(t('mb_endsub'))}</small></button>`:''}</div>`+mandiPanel(d,true); }
+  { const U=myUpdates(m.id); if(U.length) h+=`<div class="sect">${esc(t('st_head'))}</div><div class="card"><div class="cb">${U.map(u=>`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(iname(u.l.k,item(u.l.k).n))} · ${esc(fmtQ(u.l.q,u.l.u||item(u.l.k).u))}</b>${stChip(u.d,u.l.k)}</div><div></div></div>`).join('')}</div></div>`; }
   h+=fridgeCard(m.id);
   h+=`<div style="padding:4px 16px"><button class="lnk" data-remind="${esc(m.id)}">${esc(t('remind'))}</button></div>`;
   const L=msgs().filter(x=>(x.m===m.id||(x.kind==='issue'&&x.to===m.id))&&x.kind!=='text').slice(-10).reverse();
@@ -936,7 +947,7 @@ function saveTag(x){ return x.src==='wa'?'<span class="sc">WhatsApp</span>':x.pe
 function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!=='text';
   let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(x.m==='store'&&x.kind==='recv'?t('s_recv'):lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${x.kind==='move'?' · '+esc(stepName(x.step)):''}${(x.kind==='issue'||x.kind==='waste')&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}${x.edited?' · ✏️ '+esc(t('edited')):''}${x.byn&&x.byn!==m.n?' · 👤 '+esc(x.byn):''}</small></div>${saveTag(x)}</div>`;
   if(x.photos&&x.photos.length) h+=`<div class="ph">${x.photos.map(p=>`<div class="pp" data-ph="${esc(p)}">📷</div>`).join('')}</div>`;
-  if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i>${l.ask?`<small class="lw">❓ ${esc(askName(l.ask.why))} · ${esc(t('ask_usual',{q:fmtQ(l.ask.u,l.u||i.u)}))}</small>`:''}${l.why||(l.st&&l.st!==x.m)?`<small class="lw">${esc([whyName(l.why),l.st&&l.st!==x.m?M(l.st).role.split('/')[0].trim():''].filter(Boolean).join(' · '))}</small>`:''}</li>`; }).join('')+'</ul>';
+  if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i>${l.ask?`<small class="lw">❓ ${esc(askName(l.ask.why))} · ${esc(t('ask_usual',{q:fmtQ(l.ask.u,l.u||i.u)}))}</small>`:''}${x.kind==='need'?stChip(x.day,l.k):''}${l.why||(l.st&&l.st!==x.m)?`<small class="lw">${esc([whyName(l.why),l.st&&l.st!==x.m?M(l.st).role.split('/')[0].trim():''].filter(Boolean).join(' · '))}</small>`:''}</li>`; }).join('')+'</ul>';
   if(x.kind==='mbatch'&&x.prev) h+=`<div class="tx">↩️ ${esc(t('mb_kept'))} ${esc(fmtQ(+x.prev.kept||0,'kg'))} · ${esc(t('mb_thrown'))} ${esc(fmtQ(+x.prev.thrown||0,'kg'))}${x.prev.mkept!=null||x.prev.mthrown!=null?' · 🍛 '+esc(fmtQ(+x.prev.mkept||0,'kg'))+' / '+esc(fmtQ(+x.prev.mthrown||0,'kg')):''}</div>`;
   if(x.text) h+=`<div class="tx">${esc(x.text)}</div>`;
   if(x.kind==='close'){ const F=flagsFor(x), bad=F.filter(f=>f.bad); if(bad.length&&(VIEW.v==='sup'||VIEW.v==='own')) h+=bad.map(f=>`<div class="fl">ℹ ${esc(f.txt)}</div>`).join(''); else if(F.length&&F.every(f=>f.pv)) h+=`<div class="fl ok">✓ Matches the estimate</div>`; }
@@ -1125,6 +1136,34 @@ function sendSheet(){ if(!SH||SH.sending) return; const {m,kind}=SH; const lines
 
 /* ================== supervisor ================== */
 function needsOf(day){ return msgs().filter(x=>x.kind==='need'&&x.day===day); }
+/* ================== v631 open request items (Majid 21 Dec): the supervisor can mark each requested item Ordered, Delayed (with a
+   note), Coming on a date, or Not ordering (with a reason); the master sees it on the request. Saved in kchat_orders/status only;
+   the masters' own entries are never changed. ================== */
+function stOf(day,k){ const x=STAT[day+'|'+k]; return x&&x.s?x:null; }
+function stChip(day,k){ const x=stOf(day,k); if(!x) return '';
+  const T={ord:['ok','🛒 '+t('st_ord')],delay:['warn','⏳ '+t('st_delay')],sched:['warn','📅 '+t('st_sched')+' '+(x.to?dayName(x.to):'')],decl:['bad','✕ '+t('st_decl')]}[x.s]; if(!T) return '';
+  return `<small class="st ${T[0]}">${esc(T[1])}${x.note?' · '+esc(x.note):''}</small>`; }
+function setSt(day,k,o){ const key=day+'|'+k, v=o?Object.assign({by:(P.get('who',null)||{}).n||'Supervisor',at:Date.now()},o):{s:''}; STAT=Object.assign({},STAT,{[key]:v}); bump(); draw(); DB.mergeStatus({[key]:v}).catch(()=>toast('Could not save')); }
+function cameAfter(k,day){ return msgs().some(x=>x.kind==='recv'&&x.day>day&&x.day<=dayAdd(day,4)&&(x.lines||[]).some(l=>l.k===k)); }
+function openItems(){ const out=[], today=bizDay();
+  for(let i=0;i<7;i++){ const d=dayAdd(today,-i), agg={};
+    needsOf(d).forEach(x=>(x.lines||[]).forEach(l=>{ const it=item(l.k), a=agg[l.k]=agg[l.k]||{k:l.k,n:it.n,u:l.u||it.u,q:0,who:[],day:d}; a.q+=+l.q||0; a.who.push(M(x.m).n.split(' ')[0]); }));
+    Object.values(agg).forEach(a=>{ const st=stOf(d,a.k), done=(d===SUPDAY&&(ORD.done||{})[vendorOf(a.k)+'|'+a.k]);
+      if(st&&(st.s==='ord'||st.s==='decl')) return; if(!st&&done) return; if(!st&&cameAfter(a.k,d)) return;
+      out.push(Object.assign(a,{st,v:vendorOf(a.k)})); }); }
+  return out; }
+function supOpen(){ const L=openItems(), today=bizDay();
+  if(!L.length) return `<div class="empty">Every request of the last 7 days is ordered, came in, or has an answer.</div>`;
+  const grp={delay:[],sched:[],wait:[]}; L.forEach(r=>{ (r.st?grp[r.st.s]||grp.wait:grp.wait).push(r); });
+  const row=r=>{ const key=r.day+'|'+r.k, old=r.day<today;
+    return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.n)} · ${esc(fmtQ(r.q,r.u))}</b><small>${esc(r.who.join(', '))} · asked ${esc(dayTalk(r.day))}${old?' ⚠':''} · ${esc((vendors().find(v=>v.id===r.v)||{n:SUPN[r.v]||r.v}).n)}</small>${r.st?stChip(r.day,r.k):''}</div><div></div>
+      <div class="btns" style="grid-column:1/-1;margin:6px 0 2px;flex-wrap:wrap"><button class="btn" data-st="ord" data-sk="${esc(key)}">✓ Ordered</button><button class="btn" data-st="delay" data-sk="${esc(key)}">⏳ Delay</button><label class="btn" style="position:relative">📅 Date<input type="date" data-sched="${esc(key)}" min="${esc(today.slice(0,4)+'-'+today.slice(4,6)+'-'+today.slice(6))}" style="position:absolute;inset:0;opacity:0"></label><button class="btn" data-st="decl" data-sk="${esc(key)}">✕ Decline</button>${r.st?`<button class="btn" data-st="" data-sk="${esc(key)}">↺</button>`:''}</div></div>`; };
+  const sec=(t1,A)=>{ if(!A.length) return ''; const byv={}; A.forEach(r=>(byv[r.v]=byv[r.v]||[]).push(r));
+    return `<div class="sect">${t1} · ${A.length}</div>`+Object.entries(byv).map(([v,R2])=>{ const vv=vendors().find(x=>x.id===v)||{id:v,n:SUPN[v]||v};
+      return `<div class="card"><div class="ch" style="cursor:default"><div class="vi">${vIcon(vv)}</div><div class="sp"><b>${esc(vv.n)}</b><small>${R2.length} open${SUPN[v]?' · from the last bill':''}</small></div></div><div class="cb">${R2.sort((a,b)=>a.day.localeCompare(b.day)).map(row).join('')}</div></div>`; }).join(''); };
+  return sec('🛒 Waiting to be ordered',grp.wait)+sec('⏳ Delayed',grp.delay)+sec('📅 Scheduled',grp.sched)+`<p class="hint">Open = asked in the last 7 days, not ordered, not received, not declined. Masters see Delayed, the date and Declined (with your note) on their request.</p>`; }
+function myUpdates(mid){ const out=[]; for(let i=0;i<7;i++){ const d=dayAdd(bizDay(),-i); needsOf(d).filter(x=>x.m===mid).forEach(x=>(x.lines||[]).forEach(l=>{ const st=stOf(d,l.k); if(st&&st.s!=='ord'&&st.at>Date.now()-4*864e5) out.push({d,l,st}); })); }
+  return out; }
 function supFlags(day){ let n=0; masters().forEach(m=>{ const c=msgs().filter(x=>x.m===m.id&&x.kind==='close'&&x.day===day).pop(); if(c) n+=flagsFor(c).filter(f=>f.bad).length; }); return n; }
 function consolidated(day){ const by={}; needsOf(day).forEach(x=>x.lines.forEach(l=>{ const i=item(l.k), key=l.k+'|'+(l.u||i.u); const v=vendorOf(l.k); (by[v]=by[v]||{})[key]=by[v][key]||{k:l.k,n:i.n,u:l.u||i.u,q:0,who:[]}; by[v][key].q+=l.q; by[v][key].who.push(M(x.m).n.split(' ')[0]+' '+fmtQ(l.q,l.u||i.u)+(l.ask?' ❓'+askName(l.ask.why):'')); }));
   const next=dayAdd(day,1), came={}; msgs().filter(x=>x.kind==='recv'&&(x.day===next||x.day===day&&new Date(x.at).getHours()>=5&&false)).forEach(x=>x.lines.forEach(l=>{ came[l.k]=(came[l.k]||0)+l.q; }));
@@ -1134,7 +1173,8 @@ function supView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY; const setup=[
   let h=hd('<div class="av" style="background:#37474f22">📋</div>','Supervisor',esc(T[SUPTAB]||'Setup')+(setup?'':SUPTAB==='list'?' · for '+esc(dayName(dayAdd(day,1))):' · '+esc(dayTalk(day))),'<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
   h+='<div class="sup">';
   if(setup) h+='<div style="padding:12px 16px 0">'+(window.HUI?HUI.tabs([['vend','🚚 Vendors'],['items','🧾 Items'],['team','👥 Team']],SUPTAB,'data-tab'):'')+'</div>';   /* v627 shared sub-tabs; days = shared bottom bar */
-  h+=SUPTAB==='list'?supList(day):SUPTAB==='verify'?supVerify(day):SUPTAB==='stock'?supStock(day):SUPTAB==='vend'?supVend():SUPTAB==='items'?supItems():supTeam();
+  if(SUPTAB==='list'&&window.HUI){ const no=openItems().length; h+='<div style="padding:12px 16px 0">'+HUI.tabs([['list','Tonight\'s list'],['open','Open items'+(no?' · '+no:'')]],SUBORD,'data-subord')+'</div>'; }
+  h+=SUPTAB==='list'?(SUBORD==='open'?supOpen():supList(day)):SUPTAB==='verify'?supVerify(day):SUPTAB==='stock'?supStock(day):SUPTAB==='vend'?supVend():SUPTAB==='items'?supItems():supTeam();
   const sf=supFlags(bizDay()), vs=verifyRows(bizDay()).filter(r=>vStat(r).t==='bad').length;
   h+='</div><div class="bnav" style="grid-template-columns:repeat(4,1fr)">'+[['list','🛒','Order',0],['verify','🚚','Verify',vs],['stock','📦','Stock',sf],['vend','⚙️','Setup',0]].map(([k,i,n,b])=>`<button class="${SUPTAB===k||(k==='vend'&&setup)?'on':''}" data-tab="${k}"><i>${i}${b?`<span class="badge red">${b}</span>`:''}</i>${n}</button>`).join('')+'</div>';
   return h; }
@@ -1144,15 +1184,15 @@ function supList(day){ const {by,came}=consolidated(day); const V=vendors(); con
   let h=`<div class="kpi"><div><b>${cnt}</b><small>items</small></div><div><b>${sentBy.size}/${masters().length}</b><small>masters sent</small></div><div><b>${tot?'₹'+Math.round(tot).toLocaleString('en-IN'):'—'}</b><small>≈ cost (Stock app rates)</small></div></div>`;
   if(wait.length&&day===bizDay()) h+=`<div class="wait">⏳ Not sent yet: ${wait.map(m=>esc(m.n)).join(', ')}<button class="lnk" data-nudge style="margin-left:auto;padding:0;color:inherit">📣 Remind</button></div>`;
   if(!cnt) return h+`<div class="empty">No requests for ${esc(dayName(dayAdd(day,1)))} yet.<br>They show here the moment a master taps Save.</div>`;
-  V.concat(Object.keys(by).filter(v=>!V.find(x=>x.id===v)).map(v=>({id:v,n:v}))).forEach(v=>{ const L=Object.values(by[v.id]||{}); if(!L.length) return; L.sort((a,b)=>a.n.localeCompare(b.n));
+  vendList(by).forEach(v=>{ const L=Object.values(by[v.id]||{}); if(!L.length) return; L.sort((a,b)=>a.n.localeCompare(b.n));
     const nd=L.filter(l=>done[v.id+'|'+l.k]).length; const shut=OPEN['v-'+v.id]===false;
-    h+=`<div class="card${shut?' shut':''}"><div class="ch" data-tog-card="v-${esc(v.id)}"><div class="vi">${vIcon(v)}</div><div class="sp"><b>${esc(v.n)}</b><small>${nd}/${L.length} ordered${v.ph?' · '+esc(v.ph):''}</small><div class="bar"><i style="width:${Math.round(100*nd/L.length)}%"></i></div></div><span class="chev">▾</span></div><div class="cb">`;
+    h+=`<div class="card${shut?' shut':''}"><div class="ch" data-tog-card="v-${esc(v.id)}"><div class="vi">${vIcon(v)}</div><div class="sp"><b>${esc(v.n)}</b><small>${nd}/${L.length} ordered${v.lastBill?' · from the last bill':''}${v.ph?' · '+esc(v.ph):''}</small><div class="bar"><i style="width:${Math.round(100*nd/L.length)}%"></i></div></div><span class="chev">▾</span></div><div class="cb">`;
     L.forEach(l=>{ const key=v.id+'|'+l.k, s=stockLink(l.k); const c=came[l.k]; h+=`<div class="ln${done[key]?' done':''}"><div class="ck" data-ord="${esc(key)}">${done[key]?'✓':''}</div><div class="n"><b>${esc(l.n)}</b>${c?`<span class="tag ok">came ${esc(fmtQ(c,l.u))}</span>`:''}<small>${esc(l.who.join(' · '))}</small></div><div class="q">${esc(fmtQ(l.q,l.u))}${s&&s.r?`<small>₹${Math.round(s.r)}/${esc(s.u||'')}</small>`:''}</div></div>`; });
     h+=`<div class="btns">${v.ph?`<button class="btn wa" data-wav="${esc(v.id)}">WhatsApp ${esc(v.n)}</button>`:''}<button class="btn" data-sharev="${esc(v.id)}">Share</button><button class="btn" data-copyv="${esc(v.id)}">Copy</button>${v.ph?'':`<button class="btn" data-tab="vend">＋ phone</button>`}</div></div></div>`; });
   h+=`<div class="btns" style="margin:12px"><button class="btn wa wide" data-shareall>Share whole list to the WhatsApp group</button></div>`;
   return h; }
-function vendText(day,vid){ const {by}=consolidated(day); const L=Object.values(by[vid]||{}); const v=vendors().find(x=>x.id===vid)||{n:vid}; return `🛒 *Hayat — ${v.n}* for ${dayName(dayAdd(day,1))}\n`+L.map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n'); }
-function allText(day){ const {by}=consolidated(day); return `🛒 *Hayat kitchen — need list for ${dayName(dayAdd(day,1))}*\n\n`+vendors().filter(v=>by[v.id]).map(v=>'*'+v.n+'*\n'+Object.values(by[v.id]).map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n')).join('\n\n')+'\n_Hayat Kitchen app_'; }
+function vendText(day,vid){ const {by}=consolidated(day); const L=Object.values(by[vid]||{}); const v=vendors().find(x=>x.id===vid)||{n:SUPN[vid]||vid}; return `🛒 *Hayat — ${v.n}* for ${dayName(dayAdd(day,1))}\n`+L.map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n'); }
+function allText(day){ const {by}=consolidated(day); return `🛒 *Hayat kitchen — need list for ${dayName(dayAdd(day,1))}*\n\n`+vendList(by).filter(v=>by[v.id]).map(v=>'*'+v.n+'*\n'+Object.values(by[v.id]).map(l=>'• '+l.n+' — '+fmtQ(l.q,l.u)).join('\n')).join('\n\n')+'\n_Hayat Kitchen app_'; }
 function stockRows(day){ const out=[]; masters().forEach(m=>{ const c=msgs().filter(x=>x.m===m.id&&x.kind==='close'&&x.day===day).pop(); const keys=c?c.lines.map(l=>l.k):[]; const rows=keys.map(k=>{ const i=item(k), q=c.lines.find(l=>l.k===k).q, e=expect(m.id,k,day); const prev=lastClose(m.id,k,dayAdd(day,-1)); const c2=cameOn(m.id,k,day), R=c2.q, W=wasteOn(m.id,k,day); const used=prev&&prev.day===dayAdd(day,-1)?r1(prev.q+R-q):null; const auto=!!c.lines.find(l=>l.k===k).auto; const bad=!auto&&estRec(m.id,k,day).ok&&isBad(q,e,i.u); return {k,i,q,e,prev,R,W,used,bad,as:c2.as,auto}; }); out.push({m,c,rows}); }); return out; }
 function supStock(day){ const S=stockRows(day); const flags=[]; S.forEach(s=>s.rows.forEach(r=>{ if(r.bad) flags.push({m:s.m,r}); }));
   const late=S.filter(s=>!s.c&&listOf(s.m.id,'close').length);
@@ -1203,6 +1243,11 @@ function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(
   draw(); window.scrollTo(0,0); loadSales(); }
 window.addEventListener('hashchange',route);
 function wire(){ const A=document.getElementById('app');
+  A.querySelectorAll('[data-subord]').forEach(b=>b.onclick=()=>{ SUBORD=b.dataset.subord; draw(); window.scrollTo(0,0); });
+  A.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ const [d,k]=b.dataset.sk.split('|'), s=b.dataset.st; if(!s){ setSt(d,k,null); return; }
+    let note=''; if(s==='delay'||s==='decl'){ note=prompt(s==='delay'?'Why the delay? The master sees this.':'Why not ordering? The master sees this.',''); if(note===null) return; }
+    setSt(d,k,{s,note:String(note||'').slice(0,120)}); toast(s==='ord'?'Marked ordered':s==='delay'?'Delay sent':'Declined'); });
+  A.querySelectorAll('[data-sched]').forEach(i=>i.onchange=()=>{ if(!i.value) return; const [d,k]=i.dataset.sched.split('|'); setSt(d,k,{s:'sched',to:i.value.replace(/-/g,'')}); toast('Date set'); });
   A.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   A.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{ const r=P.get('role',''); location.hash=(r&&location.hash!==r)?r:'#/'; });
   A.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{ MENU=!MENU; draw(); if(MENU) ovPush(); else ovPop(); });
@@ -1231,7 +1276,7 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ SUPTAB=b.dataset.tab; P.set('suptab',SUPTAB); VIEW.ev=VIEW.em=null; draw(); window.scrollTo(0,0); });
   A.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{ SUPDAY=b.dataset.day; DB.orders(SUPDAY,o=>{ ORD=o; if(VIEW.v==='sup') draw(); }); draw(); });
   A.querySelectorAll('[data-tog-card]').forEach(b=>b.onclick=()=>{ const k=b.dataset.togCard; OPEN[k]=OPEN[k]===false; P.set('open',OPEN); draw(); });
-  A.querySelectorAll('[data-ord]').forEach(b=>b.onclick=()=>{ const k=b.dataset.ord, d=ORD.done||{}; ORD=deep(ORD,{done:{[k]:!d[k]}}); draw(); DB.mergeOrd(SUPDAY,{done:{[k]:!!ORD.done[k]},at:Date.now()}).catch(()=>toast('Could not save')); });
+  A.querySelectorAll('[data-ord]').forEach(b=>b.onclick=()=>{ const k=b.dataset.ord, d=ORD.done||{}; ORD=deep(ORD,{done:{[k]:!d[k]}}); { const ik=k.split('|').slice(1).join('|'), cur=stOf(SUPDAY,ik); if(ORD.done[k]&&!cur) DB.mergeStatus&&DB.mergeStatus({[SUPDAY+'|'+ik]:{s:'ord',by:'Supervisor',at:Date.now()}}).catch(()=>{}); else if(!ORD.done[k]&&cur&&cur.s==='ord') DB.mergeStatus&&DB.mergeStatus({[SUPDAY+'|'+ik]:{s:''}}).catch(()=>{}); } draw(); DB.mergeOrd(SUPDAY,{done:{[k]:!!ORD.done[k]},at:Date.now()}).catch(()=>toast('Could not save')); });
   A.querySelectorAll('[data-wav]').forEach(b=>b.onclick=()=>{ const v=vendors().find(x=>x.id===b.dataset.wav); const ph=String(v.ph||'').replace(/\D/g,''); window.open('https://wa.me/'+(ph.length===10?'91'+ph:ph)+'?text='+encodeURIComponent(vendText(SUPDAY,v.id)),'_blank'); });
   A.querySelectorAll('[data-sharev]').forEach(b=>b.onclick=()=>shareTxt(vendText(SUPDAY,b.dataset.sharev)));
   A.querySelectorAll('[data-copyv]').forEach(b=>b.onclick=()=>copyTxt(vendText(SUPDAY,b.dataset.copyv)));
@@ -1276,6 +1321,7 @@ setInterval(checkVersion,5*60e3); setTimeout(checkVersion,3000); if(document.add
   let t=null; const later=()=>{ clearTimeout(t); t=setTimeout(()=>{ if(SH) drawSheet(); else if(!document.querySelector('#ifind:focus')) draw(); },60); };
   let first1=true, first2=true;
   DB.msgs(L=>{ LIVE=L; bump(); if(first1){ first1=false; kick(); setTimeout(flushOutbox,1500); } else later(); });
+  if(DB.status) DB.status(x=>{ STAT=x||{}; bump(); later(); });
   DB.cfg(c=>{ bump(); CFG=Object.assign({masters:{},items:{},lists:{},vendors:{}},c||{}); if(first2){ first2=false; kick(); } else later(); });
   DB.stock(s=>{ STOCK=s; later(); });
 })();
