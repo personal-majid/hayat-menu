@@ -822,7 +822,7 @@ function cycleOf(m,day){ const k=CYCLE[m]; if(!k) return null; const mv=movesOn(
   const cutW=Math.max(0,mv.cut-mv.mar), marW=Math.max(0,mv.mar-mv.half), ready=Math.max(0,mv.half-(S||0)-mv.refz);
   return {k,mv,y,frozen,cutW,marW,ready,sold:S,refzY:y.refz}; }
 function cycleSug(m,step){ const C=cycleOf(m,bizDay()); if(!C) return ''; const mv=C.mv, y=C.y;
-  if(step==='cut'){ const g=saleSug(m,C.k), fc=g?Math.round(g.fc):null; return fc||y.cut||''; }
+  if(step==='cut'){ const g=saleSug(m,C.k), fc=g?Math.round(g.fc):null, ys=Math.round(useAdj(m,C.k,dayAdd(bizDay(),-1))||0); return fc||y.cut||(ys&&C.frozen!=null?Math.min(ys,C.frozen):ys)||C.frozen||''; }   /* forecast → yesterday's cut → yesterday's sales → all in the fridge */
   if(step==='mar') return C.cutW||y.mar||''; if(step==='half') return C.marW||y.half||''; if(step==='refz') return C.ready||'';
   if(step==='in') return Math.round(recvOn(m,C.k,bizDay()))||''; return ''; }
 function cycleCard(m){ const C=cycleOf(m,bizDay()); if(!C) return ''; const i=item(C.k), q=v=>v==null?'—':fmtQ(r1(v),i.u);
