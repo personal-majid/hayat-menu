@@ -1203,7 +1203,7 @@ function setSt(day,k,o){ const key=day+'|'+k, v=o?Object.assign({by:(P.get('who'
 function cameAfter(k,day){ return msgs().some(x=>x.kind==='recv'&&x.day>day&&x.day<=dayAdd(day,4)&&(x.lines||[]).some(l=>l.k===k)); }
 function openItems(){ const out=[], today=bizDay();
   for(let i=0;i<7;i++){ const d=dayAdd(today,-i), agg={};
-    needsOf(d).forEach(x=>(x.lines||[]).forEach(l=>{ const it=item(l.k), a=agg[l.k]=agg[l.k]||{k:l.k,n:it.n,u:l.u||it.u,q:0,who:[],day:d}; a.q+=+l.q||0; a.who.push(M(x.m).n.split(' ')[0]); }));
+    needsOf(d).filter(x=>x.src!=='wa').forEach(x=>(x.lines||[]).forEach(l=>{ const it=item(l.k), a=agg[l.k]=agg[l.k]||{k:l.k,n:it.n,u:l.u||it.u,q:0,who:[],day:d}; a.q+=+l.q||0; a.who.push(M(x.m).n.split(' ')[0]); }));
     Object.values(agg).forEach(a=>{ const st=stOf(d,a.k), done=(d===SUPDAY&&(ORD.done||{})[vendorOf(a.k)+'|'+a.k]);
       if(st&&(st.s==='ord'||st.s==='decl')) return; if(!st&&done) return; if(!st&&cameAfter(a.k,d)) return;
       out.push(Object.assign(a,{st,v:vendorOf(a.k)})); }); }
@@ -1218,7 +1218,7 @@ function supOpen(){ const L=openItems(), today=bizDay();
     return `<div class="sect">${t1} · ${A.length}</div>`+Object.entries(byv).map(([v,R2])=>{ const vv=vendors().find(x=>x.id===v)||{id:v,n:SUPN[v]||v};
       return `<div class="card"><div class="ch" style="cursor:default"><div class="vi">${vIcon(vv)}</div><div class="sp"><b>${esc(vv.n)}</b><small>${R2.length} open${SUPN[v]?' · from the last bill':''}</small></div></div><div class="cb">${R2.sort((a,b)=>a.day.localeCompare(b.day)).map(row).join('')}</div></div>`; }).join(''); };
   return sec('🛒 Waiting to be ordered',grp.wait)+sec('⏳ Delayed',grp.delay)+sec('📅 Scheduled',grp.sched)+`<p class="hint">Open = asked in the last 7 days, not ordered, not received, not declined. Masters see Delayed, the date and Declined (with your note) on their request.</p>`; }
-function myUpdates(mid){ const out=[]; for(let i=0;i<7;i++){ const d=dayAdd(bizDay(),-i); needsOf(d).filter(x=>x.m===mid).forEach(x=>(x.lines||[]).forEach(l=>{ const st=stOf(d,l.k); if(st&&st.s!=='ord'&&st.at>Date.now()-4*864e5) out.push({d,l,st}); })); }
+function myUpdates(mid){ const out=[]; for(let i=0;i<7;i++){ const d=dayAdd(bizDay(),-i); needsOf(d).filter(x=>x.m===mid&&x.src!=='wa').forEach(x=>(x.lines||[]).forEach(l=>{ const st=stOf(d,l.k); if(st&&st.s!=='ord'&&st.at>Date.now()-4*864e5) out.push({d,l,st}); })); }
   return out; }
 function supFlags(day){ let n=0; masters().forEach(m=>{ const c=msgs().filter(x=>x.m===m.id&&x.kind==='close'&&x.day===day).pop(); if(c) n+=flagsFor(c).filter(f=>f.bad).length; }); return n; }
 function consolidated(day){ const by={}; needsOf(day).forEach(x=>x.lines.forEach(l=>{ const i=item(l.k), key=l.k+'|'+(l.u||i.u)+(l.ck?'|'+l.ck:''); const v=vendorOf(l.k); (by[v]=by[v]||{})[key]=by[v][key]||{k:l.k,n:i.n+(l.ck?' ('+l.ck+')':''),u:l.u||i.u,q:0,who:[],ck:l.ck||''}; by[v][key].q+=l.q; by[v][key].who.push(M(x.m).n.split(' ')[0]+' '+fmtQ(l.q,l.u||i.u)+(l.ask?' ❓'+askName(l.ask.why):'')); }));
