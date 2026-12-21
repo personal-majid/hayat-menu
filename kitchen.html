@@ -929,8 +929,18 @@ function homeView(){ const ms=masters(), d=bizDay(); const nNeed=ms.filter(m=>to
   h+=`<div class="hint">${DB&&DB.name==='demo'?'🧪 Demo mode: entries stay on this phone.':'☁ Every entry is saved in the Hayat database.'} Prototype: no PIN.</div></div>`;
   return h; }
 
-function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); P.set('me',m.id);
-  let h=hd(avm(m,40), esc(m.n), esc(m.role)+' · '+esc(dayTalk(d)), `<button class="ib ghost" data-menu aria-label="Menu">⋯</button>`);
+/* v635 (Majid): each person opens on their own station; entering for another master only through a clear "Enter for …" step */
+let ASFOR={};
+function otherGate(m){ const w=whoAmI(); if(!w||isOffice()||w.id===m.id||ASFOR[m.id]||!masters().some(x=>x.id===w.id)) return '';
+  const me=M(w.id);
+  return hd(avm(m,40), esc(m.n), esc(m.role), '')+`<div class="card" style="margin:16px"><div class="cb" style="padding:16px">
+    <p style="margin:0 0 6px;font-size:16px">This phone is <b>${esc(w.n)}</b> (${esc(me.role)}).</p>
+    <p style="margin:0 0 14px;color:var(--mut)">This is ${esc(m.n)}'s station (${esc(m.role)}).</p>
+    <div class="btns" style="flex-direction:column;gap:10px"><button class="btn wide" data-go="m:${esc(w.id)}" style="font-size:16px">${esc(me.emo)} Go to my station</button>
+    <button class="btn wide" data-asfor="${esc(m.id)}">Enter for ${esc(m.n.split(' ')[0])} ▸</button></div></div></div>`; }
+function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); { const g=otherGate(m); if(g) return g; } P.set('me',m.id);
+  const w0=whoAmI(), forOther=w0&&w0.id!==m.id&&ASFOR[m.id];
+  let h=hd(avm(m,40), esc(m.n), (forOther?'✍ '+esc(w0.n)+' entering for '+esc(m.n.split(' ')[0])+' · ':'')+esc(m.role)+' · '+esc(dayTalk(d)), `<button class="ib ghost" data-menu aria-label="Menu">⋯</button>`);
   h+=langBar(m.id);
   const due=dueFor(m.id), hot=due.length?due[0].k:'';
   const n=KORDER.filter(k=>t0[k]).length;
@@ -1252,6 +1262,7 @@ function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(
   draw(); window.scrollTo(0,0); loadSales(); }
 window.addEventListener('hashchange',route);
 function wire(){ const A=document.getElementById('app');
+  A.querySelectorAll('[data-asfor]').forEach(b=>b.onclick=()=>{ ASFOR[b.dataset.asfor]=true; draw(); });
   A.querySelectorAll('[data-subord]').forEach(b=>b.onclick=()=>{ SUBORD=b.dataset.subord; draw(); window.scrollTo(0,0); });
   A.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ const [d,k]=b.dataset.sk.split('|'), s=b.dataset.st; if(!s){ setSt(d,k,null); return; }
     let note=''; if(s==='delay'||s==='decl'){ note=prompt(s==='delay'?'Why the delay? The master sees this.':'Why not ordering? The master sees this.',''); if(note===null) return; }
