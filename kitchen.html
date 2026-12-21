@@ -143,6 +143,7 @@ button:active{transform:scale(.96)}
 .note{border:0;background:var(--surf2);border-radius:14px;padding:12px;font:inherit;width:100%;color:var(--ink);resize:none;margin-top:6px}
 /* supervisor */
 .sup{padding-bottom:110px;background:var(--bg);min-height:100vh}
+.cyc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.cy{border:0;background:var(--surf2);border-radius:14px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink)}.cy i{font-style:normal;font-size:20px}.cy b{font-size:15px}.cy small{font-size:10.5px;color:var(--mut);text-align:center;line-height:1.15}
 .tmrw{margin:4px 16px 8px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:10px 14px}.tmrw summary{font-weight:700;font-size:15px;cursor:pointer;list-style:none}.tmrw summary::after{content:' ▾';color:var(--mut)}.tmrw .tr{display:flex;flex-direction:column;padding:6px 0;border-top:1px dashed var(--line)}.tmrw .tr span{font-size:13px;color:var(--mut)}.tmrw .tr i{font-style:normal;color:var(--acc);font-weight:700}.tmrw small{display:block;color:var(--mut);margin-top:6px}
 .st{display:block;font-size:12px;font-weight:700;margin-top:3px}.st.ok{color:var(--acc)}.st.warn{color:#b26a00}.st.bad{color:var(--bad)}
 .days{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
@@ -514,6 +515,7 @@ const TX={
  w_what:['What was thrown?','क्या फेंका?','എന്താണ് കളഞ്ഞത്?'], w_other:['Other item','दूसरा आइटम','മറ്റ് ഐറ്റം'], w_pick:['Pick the item','आइटम चुनें','ഐറ്റം തിരഞ്ഞെടുക്കുക'],
  w_howmuch:['How much?','कितना?','എത്ര?'], w_why:['Why?','क्यों?','എന്തുകൊണ്ട്?'], w_addline:['Add, then the next food','जोड़ें, फिर अगला','ചേർക്കുക, അടുത്തത്'], w_list:['In this entry','इस एंट्री में','ഈ എൻട്രിയിൽ'],
  ck_frozen:['Frozen','फ्रोज़न','ഫ്രോസൺ'], ck_chilled:['Chilled','चिल्ड','ചിൽഡ്'], ck_fresh:['Fresh','ताज़ा','ഫ്രഷ്'],
+ cy_sold:['Sold today ≈ {q} (bills)','आज बिका ≈ {q} (बिल)','ഇന്ന് വിറ്റത് ≈ {q} (ബിൽ)'], cy_first:['{q} re-frozen yesterday: cut these first','{q} कल फिर फ्रीज़: पहले इन्हें काटें','{q} ഇന്നലെ വീണ്ടും ഫ്രീസ്: ആദ്യം ഇവ മുറിക്കുക'], cy_tip:['Tap a step, the number is filled in, tap Save','स्टेप दबाएं, संख्या भरी है, सेव दबाएं','സ്റ്റെപ്പ് അമർത്തുക, എണ്ണം ചേർത്തിട്ടുണ്ട്, സേവ് അമർത്തുക'],
  tm_head:['Tomorrow','कल','നാളെ'], tm_dishes:['dishes','डिश','ഡിഷ്'], tm_order:['{n} to order','{n} मंगाना है','{n} ഓർഡർ ചെയ്യണം'], tm_use:['use','खपत','ഉപയോഗം'], tm_ask:['ask','मांगें','ചോദിക്കുക'], tm_note:['From the bills of the same weekday and last week. Already filled in your Request; change it if you know better.','पिछले हफ्ते और इसी दिन के बिल से। आपकी मांग में पहले से भरा है, चाहें तो बदलें।','ഇതേ ദിവസത്തെയും കഴിഞ്ഞ ആഴ്ചയിലെയും ബില്ലുകളിൽ നിന്ന്. നിങ്ങളുടെ ആവശ്യത്തിൽ മുൻകൂട്ടി ചേർത്തിട്ടുണ്ട്, വേണമെങ്കിൽ മാറ്റാം.'],
  st_ord:['Ordered','ऑर्डर हो गया','ഓർഡർ ചെയ്തു'], st_delay:['Delayed','देर होगी','വൈകും'], st_sched:['Coming on','इस दिन आएगा','ഈ ദിവസം വരും'], st_decl:['Not ordering','ऑर्डर नहीं होगा','ഓർഡർ ചെയ്യില്ല'], st_head:['Supervisor updates on your requests','आपकी मांग पर सुपरवाइज़र का जवाब','നിങ്ങളുടെ ആവശ്യങ്ങളിൽ സൂപ്പർവൈസറുടെ മറുപടി'],
  w_needwhy:['Pick why','कारण चुनें','കാരണം തിരഞ്ഞെടുക്കുക'], w_photos:['Photos for Telegram','टेलीग्राम के लिए फोटो','ടെലിഗ്രാമിനുള്ള ഫോട്ടോ'], w_photonote:['Sent to the Telegram chat when you save. Not kept in the app.','सेव करने पर टेलीग्राम में जाती हैं, ऐप में नहीं रखी जातीं।','സേവ് ചെയ്യുമ്പോൾ ടെലിഗ്രാമിലേക്ക് പോകും, ആപ്പിൽ സൂക്ഷിക്കില്ല.'], w_photook:['{n} photo(s) sent to Telegram','{n} फोटो टेलीग्राम पर गईं','{n} ഫോട്ടോ ടെലിഗ്രാമിലേക്ക് പോയി'], w_photofail:['{n} photo(s) not sent, try again','{n} फोटो नहीं गईं, फिर कोशिश करें','{n} ഫോട്ടോ പോയില്ല, വീണ്ടും ശ്രമിക്കുക'], w_photodemo:['Demo: photos are not sent','डेमो: फोटो नहीं भेजी जातीं','ഡെമോ: ഫോട്ടോ അയക്കില്ല'], w_typeamt:['type the amount thrown','फेंकी मात्रा लिखें','കളഞ്ഞ അളവ് എഴുതുക'], w_morefoods:['More foods','और खाना','കൂടുതൽ ഭക്ഷണം'], w_fromnote:['for foods with no station','जिनका स्टेशन नहीं','സ്റ്റേഷൻ ഇല്ലാത്തവയ്ക്ക്'], w_editday:['today\'s entry, edit or add','आज की एंट्री, बदलें या जोड़ें','ഇന്നത്തെ എൻട്രി, മാറ്റുക/ചേർക്കുക'], w_daily:['Made once a day','दिन में एक बार बनता है','ദിവസം ഒരിക്കൽ ഉണ്ടാക്കുന്നത്'], w_others:['Others','बाकी','മറ്റുള്ളവ'], w_needst:['Pick the station','स्टेशन चुनें','സ്റ്റേഷൻ തിരഞ്ഞെടുക്കുക'], w_big:['That is {q}. Is that right?','यह {q} है। सही है?','ഇത് {q} ആണ്. ശരിയാണോ?'],
@@ -804,20 +806,37 @@ const FRIDGE0={chinese:['chicken','beef','paneer','prawn','gravy-base'],alfaham:
 const MARIN={alfaham:1,mandi:1,shawarma:1,fried:1};
 Object.assign(ITEM0,{'gravy-base':['Gravy base','kg','Cooked']});
 const fridgeOf=m=>((CFG.fridge||{})[m]||FRIDGE0[m]||[]).filter(k=>ITEM0[k]||(CFG.items||{})[k]);
-const STEPN={in:['Into fridge','फ्रिज में रखा','ഫ്രിഡ്ജിൽ വെച്ചു'],out:['Taken out','फ्रिज से निकाला','പുറത്തെടുത്തു'],mar:['Marinated','मसाला लगाया','മസാല പുരട്ടി']};
+const STEPN={in:['Into fridge','फ्रिज में रखा','ഫ്രിഡ്ജിൽ വെച്ചു'],out:['Taken out','फ्रिज से निकाला','പുറത്തെടുത്തു'],mar:['Marinated','मसाला लगाया','മസാല പുരട്ടി'],cut:['Cut','काटा','മുറിച്ചു'],half:['Half-cooked','आधा पकाया','പകുതി വേവിച്ചു'],refz:['Re-frozen','फिर से फ्रीज़ किया','വീണ്ടും ഫ്രീസ് ചെയ്തു']};
 const stepName=s=>L3(STEPN[s]||[s||'']);
-function movesOn(m,k,day){ const o={in:0,out:0,mar:0,n:0,last:0}; msgs().forEach(x=>{ if(x.kind!=='move'||x.m!==m||x.day!==day) return; (x.lines||[]).forEach(l=>{ if(l.k!==k) return; const s=l.step||x.step; if(o[s]!=null){ o[s]+=+l.q||0; o.n++; o.last=Math.max(o.last,x.at); } }); }); return o; }
+function movesOn(m,k,day){ const o={in:0,out:0,mar:0,cut:0,half:0,refz:0,n:0,last:0}; msgs().forEach(x=>{ if(x.kind!=='move'||x.m!==m||x.day!==day) return; (x.lines||[]).forEach(l=>{ if(l.k!==k) return; const s=l.step||x.step; if(o[s]!=null){ o[s]+=+l.q||0; o.n++; o.last=Math.max(o.last,x.at); } }); }); return o; }
 function fridgeBal(m,k,day){ const lc=lastClose(m,k,dayAdd(day,-1)), base=lc&&lc.day>=dayAdd(day,-2)?+lc.q:null, mv=movesOn(m,k,day);
   return {base,mv,now:base==null&&!mv.in?null:Math.max(0,(base||0)+mv.in-mv.out)}; }
-function fridgeCard(m){ const ks=fridgeOf(m); if(!ks.length) return ''; const d=bizDay();
+/* ================== v637 ALFAHAM CYCLE (Majid): frozen → cut → marinated → half-cooked → sold, or not sold → re-frozen.
+   One tap per stage; the number is already filled in (what the stage before holds, else the bill forecast, else yesterday),
+   so a master only taps Save. The app works out what sits at each stage. Sold comes from the bills. Owner sees the gaps. */
+const CYCLE={alfaham:'alf-chicken'};
+function cycleOf(m,day){ const k=CYCLE[m]; if(!k) return null; const mv=movesOn(m,k,day), y=movesOn(m,k,dayAdd(day,-1)), lc=lastClose(m,k,dayAdd(day,-1)), base=lc&&lc.day>=dayAdd(day,-2)?+lc.q:null;
+  const sold=useAdj(m,k,day), S=sold==null?null:Math.round(sold);
+  const frozen=base==null&&!mv.in&&!y.refz?null:Math.max(0,(base||0)+mv.in+(base==null?y.refz:0)-mv.cut-mv.out);
+  const cutW=Math.max(0,mv.cut-mv.mar), marW=Math.max(0,mv.mar-mv.half), ready=Math.max(0,mv.half-(S||0)-mv.refz);
+  return {k,mv,y,frozen,cutW,marW,ready,sold:S,refzY:y.refz}; }
+function cycleSug(m,step){ const C=cycleOf(m,bizDay()); if(!C) return ''; const mv=C.mv, y=C.y;
+  if(step==='cut'){ const g=saleSug(m,C.k), fc=g?Math.round(g.fc):null; return fc||y.cut||''; }
+  if(step==='mar') return C.cutW||y.mar||''; if(step==='half') return C.marW||y.half||''; if(step==='refz') return C.ready||'';
+  if(step==='in') return Math.round(recvOn(m,C.k,bizDay()))||''; return ''; }
+function cycleCard(m){ const C=cycleOf(m,bizDay()); if(!C) return ''; const i=item(C.k), q=v=>v==null?'—':fmtQ(r1(v),i.u);
+  const st=[['in','🧊',stepName('in'),C.frozen],['cut','🔪',stepName('cut'),C.cutW],['mar','🔥',stepName('mar'),C.marW],['half','🍳',stepName('half'),C.ready],['refz','↩',stepName('refz'),C.mv.refz]];
+  return `<div class="sect">🍗 ${esc(iname(C.k))}</div><div class="card"><div class="cb" style="padding-top:8px"><div class="cyc">${st.map(([s,ic,n,v])=>`<button class="cy" data-mv="${s}" data-k="${esc(C.k)}"><i>${ic}</i><b>${esc(q(v))}</b><small>${esc(n)}</small></button>`).join('')}</div>
+    <div class="hint">${C.sold!=null?esc(t('cy_sold',{q:q(C.sold)}))+' · ':''}${C.refzY?esc(t('cy_first',{q:q(C.refzY)}))+' · ':''}${esc(t('cy_tip'))}</div></div></div>`; }
+function fridgeCard(m){ const ks=fridgeOf(m).filter(k=>CYCLE[m]!==k); const cyc=cycleCard(m); if(!ks.length) return cyc; const d=bizDay();
   return `<div class="sect">🧊 ${esc(t('f_title'))}</div><div class="card"><div class="cb" style="padding-top:4px">${ks.map(k=>{ const i=item(k), B=fridgeBal(m,k,d), mv=B.mv;
     const sub=[mv.in?'+'+fmtQ(r1(mv.in),i.u):'',mv.out?'−'+fmtQ(r1(mv.out),i.u):'',mv.mar?stepName('mar')+' '+fmtQ(r1(mv.mar),i.u):''].filter(Boolean).join(' · ');
     return `<div class="fr"><div class="n"><b>${esc(iname(k))}</b><small>${B.now==null?(recvOn(m,k,d)>0?esc(t('f_came',{q:fmtQ(r1(recvOn(m,k,d)),i.u)})):esc(t('f_nocount'))):esc(t('f_now'))+' <b>'+esc(fmtQ(r1(B.now),i.u))+'</b>'}${sub?' · '+esc(sub):''}</small></div>
       <div class="fb"><button class="pill" data-mv="in" data-k="${esc(k)}" aria-label="${esc(stepName('in'))}">＋</button><button class="pill" data-mv="out" data-k="${esc(k)}" aria-label="${esc(stepName('out'))}">−</button>${MARIN[m]?`<button class="pill" data-mv="mar" data-k="${esc(k)}" aria-label="${esc(stepName('mar'))}">🔥</button>`:''}</div></div>`; }).join('')}
-    <div class="hint">＋ ${esc(stepName('in'))} · − ${esc(stepName('out'))}${MARIN[m]?' · 🔥 '+esc(stepName('mar')):''}</div></div></div>`; }
+    <div class="hint">＋ ${esc(stepName('in'))} · − ${esc(stepName('out'))}${MARIN[m]?' · 🔥 '+esc(stepName('mar')):''}</div></div></div>`+cyc; }
 function openMove(m,k,step,editId){ const ED=editId?msgs().find(x=>x.id===editId):null; if(ED){ step=ED.step; k=(ED.lines[0]||{}).k; }
-  const i=item(k), q0=ED?(ED.lines[0]||{}).q:''; const old=$('bsheet'); if(old){ old.remove(); const s=$('bscrim'); if(s) s.remove(); }
-  const ic={in:'🧊',out:'📤',mar:'🔥'}[step]||'🧊';
+  const i=item(k), q0=ED?(ED.lines[0]||{}).q:(CYCLE[m]===k?cycleSug(m,step):''); const old=$('bsheet'); if(old){ old.remove(); const s=$('bscrim'); if(s) s.remove(); }
+  const ic={in:'🧊',out:'📤',mar:'🔥',cut:'🔪',half:'🍳',refz:'↩'}[step]||'🧊';
   document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="bscrim"></div><div class="sheet k-close" id="bsheet"><div class="grab"></div><div class="sh"><div class="ki">${ic}</div><h2>${ED?'✏️ ':''}${esc(stepName(step))}<small>${esc(iname(k))} · ${hm(ED?ED.at:Date.now())}</small></h2><button class="ib" id="bx" aria-label="Close">✕</button></div>
     <div class="form" style="padding:6px 16px 18px"><div class="wamt"><input id="mvq" type="number" inputmode="decimal" step="any" placeholder="0" value="${q0}"><div class="hint">${esc(L3(UNAME[i.u]||[i.u]))}</div></div>
     <button class="btn wide" id="bsave" style="margin-top:12px;background:var(--acc);color:#fff;height:52px;font-size:17px">${esc(t(ED?'update':'save'))} ✓</button></div></div>`);
@@ -827,7 +846,9 @@ function openMove(m,k,step,editId){ const ED=editId?msgs().find(x=>x.id===editId
     const x={id:ED?ED.id:newId(m,'move'),m,kind:'move',step,lines:[{k,n:i.n,q,u:i.u,step}],text:''}; if(ED){ x.edited=true; x.firstAt=ED.firstAt||ED.at; x.day=ED.day; }
     close(); const had=!!whoAmI(); send(x,[],true); if(had) toast('✓ '+stepName(step)+' · '+iname(k)+' '+fmtQ(q,i.u)); }; }
 /* owner: taken out of the fridge today vs what the bills say was used (only shown where both exist) */
-function takeoutCard(day){ const rows=[]; masters().forEach(m=>fridgeOf(m.id).forEach(k=>{ const mv=movesOn(m.id,k,day); if(!mv.out&&!mv.mar) return; const used=useAdj(m.id,k,day), i=item(k), out=mv.out||mv.mar;
+function takeoutCard(day){ const rows=[];
+  Object.keys(CYCLE).forEach(mid=>{ const C=cycleOf(mid,day); if(!C||!(C.mv.half||C.mv.cut)) return; const m=M(mid), i=item(C.k), left=C.mv.half-(C.sold||0)-C.mv.refz;
+    rows.push(`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(m.emo+' '+iname(C.k))} · cycle</b><small>cut ${esc(fmtQ(C.mv.cut,i.u))} · marinated ${esc(fmtQ(C.mv.mar,i.u))} · half-cooked ${esc(fmtQ(C.mv.half,i.u))} · re-frozen ${esc(fmtQ(C.mv.refz,i.u))} · bills ≈${C.sold==null?'—':esc(fmtQ(C.sold,i.u))}</small></div><div class="q"${C.sold!=null&&left>Math.max(2,.2*C.mv.half)?' style="color:var(--bad)"':''}>${C.sold==null?'—':(left>0?'+':'')+esc(fmtQ(r1(left),i.u))}</div></div>`); }); masters().forEach(m=>fridgeOf(m.id).forEach(k=>{ const mv=movesOn(m.id,k,day); if(!mv.out&&!mv.mar) return; const used=useAdj(m.id,k,day), i=item(k), out=mv.out||mv.mar;
     const gap=used!=null?out-used:null, big=gap!=null&&used>0&&gap>used*.3&&gap>=(i.u==='kg'?1:2);
     rows.push(`<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(m.emo+' '+iname(k))}</b><small>${esc(stepName('out'))} ${esc(fmtQ(r1(mv.out),i.u))}${mv.mar?' · '+esc(stepName('mar'))+' '+esc(fmtQ(r1(mv.mar),i.u)):''}${used!=null?' · bills ≈'+esc(fmtQ(r1(used),i.u)):' · no bill estimate'}</small></div><div class="q"${big?' style="color:var(--bad)"':''}>${gap==null?'—':(gap>0?'+':'')+esc(fmtQ(r1(gap),i.u))}</div></div>`); }));
   return rows.length?`<div class="card"><div class="cb" style="padding-top:4px">${rows.join('')}<div class="hint">Right column = taken out minus used by the bills (dishes × portion guess). Red = more than 30% over.</div></div></div>`:`<div class="card"><div class="cb" style="padding-top:14px">No fridge take-outs logged for ${esc(dayName(day))}.</div></div>`; }
