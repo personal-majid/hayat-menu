@@ -817,7 +817,8 @@ function fridgeBal(m,k,day){ const lc=lastClose(m,k,dayAdd(day,-1)), base=lc&&lc
 const CYCLE={alfaham:'alf-chicken'};
 function cycleOf(m,day){ const k=CYCLE[m]; if(!k) return null; const mv=movesOn(m,k,day), y=movesOn(m,k,dayAdd(day,-1)), lc=lastClose(m,k,dayAdd(day,-1)), base=lc&&lc.day>=dayAdd(day,-2)?+lc.q:null;
   const sold=useAdj(m,k,day), S=sold==null?null:Math.round(sold);
-  const frozen=base==null&&!mv.in&&!y.refz?null:Math.max(0,(base||0)+mv.in+(base==null?y.refz:0)-mv.cut-mv.out);
+  const carry=base!=null?base:(y.in||y.refz?Math.max(0,y.in+y.refz-y.cut-y.out):null);   /* no count last night → what yesterday's taps left */
+  const frozen=carry==null&&!mv.in?null:Math.max(0,(carry||0)+mv.in-mv.cut-mv.out);
   const cutW=Math.max(0,mv.cut-mv.mar), marW=Math.max(0,mv.mar-mv.half), ready=Math.max(0,mv.half-(S||0)-mv.refz);
   return {k,mv,y,frozen,cutW,marW,ready,sold:S,refzY:y.refz}; }
 function cycleSug(m,step){ const C=cycleOf(m,bizDay()); if(!C) return ''; const mv=C.mv, y=C.y;
