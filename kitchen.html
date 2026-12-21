@@ -885,7 +885,10 @@ function askCard(day){ const rows=[]; msgs().filter(x=>x.kind==='need'&&x.day<=d
 /* ================== v574: WHO IS USING THIS PHONE (step 6) ==================
    Picked once per phone (no PIN, prototype). Every entry carries by (id) + byn (name). Delete: only the person who saved it, or the office. */
 function people(){ return masters().map(m=>({id:m.id,n:m.n,r:m.role,emo:m.emo})).concat([{id:'store',n:'Store',r:'Store room',emo:'🏪'},{id:'waster',n:'Wastage',r:'End-of-day wastage',emo:'🗑'},{id:'sup',n:'Supervisor',r:'Office',emo:'📋'},{id:'own',n:'Owner',r:'Office',emo:'👑'}]); }
-function whoAmI(){ const w=P.get('who',null); return w&&w.id?w:null; }
+/* v641: the phone's person is also kept in a 400-day cookie, so it comes back if the browser drops its storage */
+function whoCk(){ try{ const m=document.cookie.match(new RegExp('(?:^|; )'+PK+'who=([^;]*)')); return m?JSON.parse(decodeURIComponent(m[1])):null; }catch(e){ return null; } }
+function setWho(w){ P.set('who',w); try{ document.cookie=PK+'who='+(w?encodeURIComponent(JSON.stringify({id:w.id,n:w.n})):'')+';path=/;max-age='+(w?34560000:0)+';SameSite=Lax'; }catch(e){} }
+function whoAmI(){ let w=P.get('who',null); if(!(w&&w.id)){ const c=whoCk(); if(c&&c.id){ P.set('who',c); w=c; } } return w&&w.id?w:null; }
 const isOffice=()=>{ const w=whoAmI(); return !!w&&(w.id==='sup'||w.id==='own'); };
 let WHOQ=[];
 function pickWho(then){ if(then) WHOQ.push(then); if(WHOQ.length>1) return;
@@ -894,7 +897,7 @@ function pickWho(then){ if(then) WHOQ.push(then); if(WHOQ.length>1) return;
   document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="wscrim"></div><div class="sheet" id="wsheet"><div class="grab"></div><div class="sh"><div class="ki">👤</div><h2>${esc(t('who_q'))}<small>${esc(t('who_sub'))}</small></h2></div>
     <div class="form" style="padding:4px 16px 18px;overflow:auto"><div class="wgrid" style="grid-template-columns:1fr 1fr">${L.map(p=>`<button class="wb${p.id===first?' on':''}" data-who="${esc(p.id)}"><i>${p.emo}</i>${esc(p.n)}<small style="font-weight:500;opacity:.8">${esc(p.r)}</small></button>`).join('')}</div>
     <input id="whon" placeholder="${esc(t('who_other'))}" style="margin-top:10px"><button class="btn wide" id="whook" style="margin-top:6px">${esc(t('who_save'))}</button></div></div>`);
-  ovPush(); const done=w=>{ P.set('who',w); const a=$('wsheet'),c=$('wscrim'); if(a) a.remove(); if(c) c.remove(); if(!anyOv()) ovPop(); toast('👤 '+w.n); const q=WHOQ; WHOQ=[]; q.forEach(f=>f()); draw(); };
+  ovPush(); const done=w=>{ setWho(w); const a=$('wsheet'),c=$('wscrim'); if(a) a.remove(); if(c) c.remove(); if(!anyOv()) ovPop(); toast('👤 '+w.n); const q=WHOQ; WHOQ=[]; q.forEach(f=>f()); draw(); };
   $('wsheet').querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{ const p=people().find(x=>x.id===b.dataset.who); if(p) done({id:p.id,n:p.n}); });
   $('whook').onclick=()=>{ const n=$('whon').value.trim(); if(!n){ toast(t('who_type')); return; } done({id:'p-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24),n}); };
   $('wscrim').onclick=()=>{}; }
@@ -956,12 +959,15 @@ function homeView(){ const ms=masters(), d=bizDay(); const nNeed=ms.filter(m=>to
 /* v635 (Majid): each person opens on their own station; entering for another master only through a clear "Enter for …" step */
 let ASFOR={};
 function otherGate(m){ const w=whoAmI(); if(!w||isOffice()||w.id===m.id||ASFOR[m.id]||!masters().some(x=>x.id===w.id)) return '';
-  const me=M(w.id);
+  const me=M(w.id), f=x=>esc(x.n.split(' ')[0]);
+  /* v641: no warning, just "who is entering?". "I'm X" fixes this phone's name for good; the other two keep it. */
   return hd(avm(m,40), esc(m.n), esc(m.role), '')+`<div class="card" style="margin:16px"><div class="cb" style="padding:16px">
-    <p style="margin:0 0 6px;font-size:16px">This phone is <b>${esc(w.n)}</b> (${esc(me.role)}).</p>
-    <p style="margin:0 0 14px;color:var(--mut)">This is ${esc(m.n)}'s station (${esc(m.role)}).</p>
-    <div class="btns" style="flex-direction:column;gap:10px"><button class="btn wide" data-go="m:${esc(w.id)}" style="font-size:16px">${esc(me.emo)} Go to my station</button>
-    <button class="btn wide" data-asfor="${esc(m.id)}">Enter for ${esc(m.n.split(' ')[0])} ▸</button></div></div></div>`; }
+    <p style="margin:0 0 14px;font-size:17px;font-weight:600">Who is entering?</p>
+    <div class="btns" style="flex-direction:column;gap:10px">
+    <button class="btn wide" data-iam="${esc(m.id)}" style="font-size:17px">${esc(m.emo)} I'm ${esc(m.n)}</button>
+    <button class="btn wide ghost" data-asfor="${esc(m.id)}">${esc(me.emo)} ${f(me)} entering for ${f(m)}</button>
+    <button class="btn wide ghost" data-go="m:${esc(w.id)}">Go to ${f(me)}'s station</button></div>
+    <p style="margin:14px 0 0;color:var(--mut);font-size:13px">This phone is saved as ${esc(w.n)}. "I'm ${f(m)}" changes it.</p></div></div>`; }
 function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); { const g=otherGate(m); if(g) return g; } P.set('me',m.id);
   const w0=whoAmI(), forOther=w0&&w0.id!==m.id&&ASFOR[m.id];
   let h=hd(avm(m,40), esc(m.n), (forOther?'✍ '+esc(w0.n)+' entering for '+esc(m.n.split(' ')[0])+' · ':'')+esc(m.role)+' · '+esc(dayTalk(d)), `<button class="ib ghost" data-menu aria-label="Menu">⋯</button>`);
@@ -1049,7 +1055,7 @@ function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters(
   return h+'<p class="hint">Predicted stock = last night + what came − what the bills say was sold (usual daily use where there are no bills). Predicted request = what this master asks for most days (last 30 days).</p></div>'; }
 function menuView(){ return `<div class="scrim" data-menu style="background:transparent;animation:none"></div><div class="menu">
   <div class="lg"><label style="display:flex;align-items:center;gap:8px;font-weight:650">🌐 <select data-langsel style="flex:1;font-size:16px;padding:8px;border-radius:10px">${[['en','English'],['hi','हिंदी'],['ml','മലയാളം']].map(([k,n])=>`<option value="${k}"${LANG===k?' selected':''}>${n}</option>`).join('')}</select></label></div>
-  <button data-go="switch">👥 Switch person${whoAmI()?' · '+esc(whoAmI().n):''}</button><button data-go="hist">💬 Kitchen history</button>
+  <button data-go="switch">👤 ${whoAmI()?'This phone: '+esc(whoAmI().n)+' · change':'Switch person'}</button><button data-go="hist">💬 Kitchen history</button>
   ${VIEW.v==='sup'||VIEW.v==='own'?`<button data-go="sup">📋 Supervisor</button><button data-go="store">🏪 Store</button>`:''}
   ${VIEW.v==='m'||VIEW.v==='store'?'':`<button data-tog="wa">${SHAREWA?'✅':'⬜'} Offer WhatsApp post after Save</button>
   <button data-tog="seed">${SHOWSEED?'✅':'⬜'} Use old WhatsApp history</button>
@@ -1289,7 +1295,7 @@ function supTeam(){ let h=''; const ed=VIEW.em;
   return h; }
 
 /* ================== wiring ================== */
-function go(to){ if(to==='home'||to==='switch'){ P.set('role',''); P.set('me',''); if(to==='switch') P.set('who',null); MENU=false; if(location.hash==='#/'||location.hash===''){ route(); return; } location.hash='#/'; return; } location.hash=to==='store'?'#/st':to==='waste'?'#/w':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
+function go(to){ if(to==='home'||to==='switch'){ P.set('role',''); P.set('me',''); if(to==='switch') setWho(null); MENU=false; if(location.hash==='#/'||location.hash===''){ route(); return; } location.hash='#/'; return; } location.hash=to==='store'?'#/st':to==='waste'?'#/w':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
 function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim','bsheet','bscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); });
   if(h.startsWith('#/c/')){ location.hash='#/m/'+h.slice(4); return; }
   if(h.startsWith('#/m/')) VIEW={v:'m',id:decodeURIComponent(h.slice(4))}; else if(h.startsWith('#/st')) VIEW={v:'store'}; else if(h.startsWith('#/w')) VIEW={v:'waster'}; else if(h.startsWith('#/s')) VIEW={v:'sup'}; else if(h.startsWith('#/o')) VIEW={v:'own'}; else if(h.startsWith('#/h')||h==='#/g') VIEW={v:'hist'}; else VIEW={v:'home'};
@@ -1300,6 +1306,7 @@ function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(
 window.addEventListener('hashchange',route);
 function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-asfor]').forEach(b=>b.onclick=()=>{ ASFOR[b.dataset.asfor]=true; draw(); });
+  A.querySelectorAll('[data-iam]').forEach(b=>b.onclick=()=>{ const p=M(b.dataset.iam); setWho({id:p.id,n:p.n}); ASFOR={}; toast('👤 '+p.n); draw(); });
   A.querySelectorAll('[data-subord]').forEach(b=>b.onclick=()=>{ SUBORD=b.dataset.subord; draw(); window.scrollTo(0,0); });
   A.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ const [d,k]=b.dataset.sk.split('|'), s=b.dataset.st; if(!s){ setSt(d,k,null); return; }
     let note=''; if(s==='delay'||s==='decl'){ note=prompt(s==='delay'?'Why the delay? The master sees this.':'Why not ordering? The master sees this.',''); if(note===null) return; }
