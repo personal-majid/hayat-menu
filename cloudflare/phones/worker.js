@@ -435,10 +435,19 @@ export default {
              "received ₹X from NAME"): put that name on the credit of the same amount within 3 minutes (each note used once). */
           try {
             const N = (await db.prepare('SELECT app,title,text,at FROM notes WHERE at>=? AND at<? ORDER BY at ASC LIMIT 4000').bind(from - 6e5, to).all()).results, used = new Set();
-            const P = []; for (const n of N) { if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' \u00b7 ' + (n.text || '')); if (pi && pi.dir === 'in' && (pi.from || pi.vpa)) P.push({ ...pi, at: n.at, app: n.app }); }
+            const P = []; for (const n of N) {
+              /* v673: a WhatsApp payment ("NAME sent ₹70.00 to You") names the payer as the shop phone knows them:
+                 the saved contact name, or the number itself when not saved. Only this exact wording is read from WhatsApp. */
+              const wa = /whatsapp/i.test(n.app || '') ? /^(.{2,40}?) sent ₹\s?([\d,]+(?:\.\d{1,2})?) to You\s*$/.exec(String(n.text || '').trim()) : null;
+              if (wa) { const amt = Number(wa[2].replace(/,/g, '')), who = wa[1].trim(), dg = who.replace(/\D/g, ''), isNum = dg.length >= 10 && dg.length >= who.replace(/[\s+()-]/g, '').length - 1;
+                if (amt > 0) P.push({ amt, dir: 'in', from: isNum ? '' : who.replace(/^~\s*/, ''), vpa: '', at: n.at, app: n.app, wa: 1, phone: isNum ? dg.slice(-10) : '' }); continue; }
+              if (!PAY_APP.test((n.app || '') + ' ' + (n.title || ''))) continue; const pi = payInfo((n.title || '') + ' \u00b7 ' + (n.text || '')); if (pi && pi.dir === 'in' && (pi.from || pi.vpa)) P.push({ ...pi, at: n.at, app: n.app }); }
             for (const r of rows) { if (r.dir !== 'in') continue; const t0 = r.bt || r.at; let bi = -1, bd = 3 * 60e3 + 1;
               P.forEach((x, j) => { if (used.has(j) || Math.abs(x.amt - r.amt) > 0.5) return; const d = Math.abs(x.at - t0); if (d < bd) { bd = d; bi = j; } });
-              if (bi >= 0) { used.add(bi); const x = P[bi]; r.payer = x.from || x.vpa; r.payApp = /paisa|gpay/i.test(x.app) ? 'GPay' : /phonepe/i.test(x.app) ? 'PhonePe' : /paytm/i.test(x.app) ? 'Paytm' : /bharatpe/i.test(x.app) ? 'BharatPe' : String(x.app || '').split('.').pop(); } }
+              if (bi >= 0) { used.add(bi); const x = P[bi]; if (x.from || x.vpa) r.payer = x.from || x.vpa; if (x.phone) r.payerPhone = x.phone; r.payApp = x.wa ? 'WhatsApp' : /paisa|gpay/i.test(x.app) ? 'GPay' : /phonepe/i.test(x.app) ? 'PhonePe' : /paytm/i.test(x.app) ? 'Paytm' : /bharatpe/i.test(x.app) ? 'BharatPe' : String(x.app || '').split('.').pop(); } }
+            /* v673: a WhatsApp payer who is a saved contact on a shop phone: give the number too (the owner app ties phone and payments to one person) */
+            const W = [...new Set(rows.filter(r => r.payApp === 'WhatsApp' && r.payer && !r.payerPhone).map(r => r.payer))].slice(0, 40);
+            for (const nm of W) { const c = await db.prepare('SELECT num FROM contacts WHERE name=? LIMIT 1').bind(nm).first(); const ph = c ? n10(c.num) : ''; if (/^[6-9]\d{9}$/.test(ph)) rows.forEach(r => { if (r.payApp === 'WhatsApp' && r.payer === nm) { r.payerPhone = ph; r.payerSaved = 1; } }); }
           } catch (e) {}
           return json(req, { acct, rows: bankChain(rows) });
         }
