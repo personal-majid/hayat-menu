@@ -649,6 +649,16 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 .cardpic{flex:none;margin-left:6px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:15px;line-height:1;cursor:pointer;opacity:.75;display:inline-flex;align-items:center;justify-content:center}
 .cardpic:hover{opacity:1}
 body:has(#tblv) .sheetwrap{z-index:115}
+/* v660 (Majid, 22 Dec, screenshot: void / new-bill pop-ups and the "New version ready" bar lay on top of an open bill). While any
+   sheet is open the pop-ups become ONE short line at the bottom (newest), the update bar waits until the sheet is closed, and
+   pulling the sheet down no longer drags the whole page into a reload. */
+body:has(.sheetwrap) #verBar{display:none}
+body:has(.sheetwrap) #alerts{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:10px;right:10px;max-width:none;z-index:125}
+body:has(.sheetwrap) #alerts .altoast{display:none;padding-top:7px;padding-bottom:7px}
+body:has(.sheetwrap) #alerts .altoast:first-of-type{display:flex}
+body:has(.sheetwrap) #alerts .altoast small{display:none}
+body:has(.sheetwrap) #alerts .alclr{display:none}
+.sheetwrap,.sheet{overscroll-behavior:contain}
 .lvstrip{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;width:100%;margin:0 0 10px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .lvstrip .lvm{display:flex;flex-direction:column} .lvstrip .lvm small{font-size:11.5px;color:var(--muted);font-weight:700} .lvstrip .lvm b{font-size:24px;font-weight:800;line-height:1.1}
 .lvstrip .lvi{font-size:13.5px;color:var(--muted);flex:1 1 220px} .lvstrip em{font-style:normal;font-weight:700} .lvstrip em.up{color:#1e7a3c} .lvstrip em.dn{color:#b3261e} .lvstrip .lvf{color:var(--fcink,#1f4f8a);font-weight:700}
@@ -1155,7 +1165,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v659';
+const BOARD='v660';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
