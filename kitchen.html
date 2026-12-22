@@ -1039,16 +1039,16 @@ function dueFor(mid){ const td=todayOf(mid), h=new Date().getHours(), o=[]; cons
   if((h>=20||h<4)&&!td.need&&L('need')) o.push({k:'need',t:t('due_need')});
   if(h>=10&&h<20&&!td.recv&&needsOf(dayAdd(bizDay(),-1)).some(x=>x.m===mid)) o.push({k:'recv',t:t('due_recv')});
   return o; }
-function lateList(kind,d=bizDay()){ return masters().filter(m=>listOf(m.id,kind).length&&!msgs().some(x=>x.m===m.id&&x.kind===kind&&x.day===d)); }
+function lateList(kind,d=bizDay()){ return activeMs().filter(m=>listOf(m.id,kind).length&&!msgs().some(x=>x.m===m.id&&x.kind===kind&&x.day===d)); }
 function nudgeText(){ const a=lateList('close'), b=lateList('need'); return `⏰ *Hayat kitchen reminder*\n`+(a.length?`📦 Closing stock not sent: ${a.map(m=>m.n).join(', ')}\n`:'')+(b.length?`🛒 Tomorrow's request not sent: ${b.map(m=>m.n).join(', ')}\n`:'')+(a.length||b.length?'':'✓ Everyone has sent today.\n')+`Open the app: ${APPURL()}`; }
 function icsFor(mid){ const m=M(mid), u=APPURL()+'#/m/'+encodeURIComponent(mid), d=bizDay();
   const ev=(id,hh,mm,sum,desc)=>['BEGIN:VEVENT','UID:hayat-'+mid+'-'+id+'@hayat-kitchen','DTSTAMP:'+d+'T000000Z','DTSTART:'+d+'T'+hh+mm+'00','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:'+sum,'DESCRIPTION:'+desc+' '+u,'URL:'+u,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+sum,'TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n');
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hayat//Kitchen//EN',ev('recv','10','30','Hayat: log what came (weight + photo)','Open Hayat Kitchen and tap Received.'),ev('close','21','30','Hayat: closing stock + tomorrow\'s request','Open Hayat Kitchen and tap Closing stock, then Request.'),'END:VCALENDAR'].join('\r\n'); }
 function addReminder(mid){ const a=document.createElement('a'); a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(icsFor(mid)); a.download='hayat-reminder.ics'; document.body.appendChild(a); a.click(); a.remove(); toast('Tap “Add” — your phone will remind you at 10:30 AM and 9:30 PM every day',4500); }
 
-function homeView(){ const ms=masters(), d=bizDay(); const nNeed=ms.filter(m=>todayOf(m.id).need).length, nClose=ms.filter(m=>todayOf(m.id).close).length, al=supFlags(d);
+function homeView(){ const ms=masters(), d=bizDay(), am=activeMs(); const nNeed=am.filter(m=>todayOf(m.id).need).length, nClose=am.filter(m=>todayOf(m.id).close).length, al=supFlags(d);
   let h=topBar('Hayat Kitchen'+demoTag(), esc(dayName(d)), `<button class="ib" data-menu aria-label="Menu">⋯</button>`);
-  h+=`<div class="glance" style="grid-template-columns:1fr 1fr"><div class="gc">${ring(nNeed,ms.length,'#00a884')}<b>Requests</b><small>for ${esc(dayName(dayAdd(d,1)))}</small></div><div class="gc">${ring(nClose,ms.length,'#3b82f6')}<b>Closing stock</b><small>tonight</small></div></div>`;
+  h+=`<div class="glance" style="grid-template-columns:1fr 1fr"><div class="gc">${ring(nNeed,am.length||ms.length,'#00a884')}<b>Requests</b><small>for ${esc(dayName(dayAdd(d,1)))}</small></div><div class="gc">${ring(nClose,am.length||ms.length,'#3b82f6')}<b>Closing stock</b><small>tonight</small></div></div>`;
   h+='<div class="sect">Masters · tap your name</div><div class="list" style="padding-bottom:8px">';
   ms.forEach(m=>{ const l=msgs().filter(x=>x.m===m.id&&x.kind!=='text').pop(); h+=`<div class="row" data-go="m:${esc(m.id)}">${avm(m)}<div class="mid"><div class="t1"><b>${esc(m.n)}</b><small>${l?(l.day===d?hm(l.at):esc(dayTalk(l.day))):''}</small></div><div class="t2"><span>${esc(m.role)}</span>${stChips(m.id)}</div></div></div>`; });
   h+='<div class="sect">Office</div>';
@@ -1100,6 +1100,11 @@ window.addEventListener('appinstalled',()=>{ P.set('installed',1); try{ draw(); 
      shows as the station's master (the saved record is not changed).
    - A phone whose saves are all on one station (and none on its own) takes that station's master as its name. */
 const appMsgs=()=>msgs().filter(x=>x.src!=='wa');
+/* v680 (Majid 23 Dec: John on leave, others start soon): office side only, masters see nothing new.
+   leave = cfg masters[id].leave {from} until someone taps Back; "not started" = never saved anything in the app. Both are left out of counts and reminders. */
+const onLeave=m=>!!(m&&m.leave&&m.leave.from);
+const started=m=>memo('st|'+m.id,()=>appMsgs().some(x=>x.m===m.id||(x.kind==='waste'&&(x.lines||[]).some(l=>lineSt(x,l)===m.id))));
+const activeMs=()=>masters().filter(m=>!onLeave(m)&&started(m));
 function ownSet(){ return memo('own|'+msgs().length,()=>{ const o=new Set(); appMsgs().forEach(x=>{ if(x.by&&x.by===x.m){ o.add(x.by); if(x.dev) o.add(x.dev+'|'+x.by); } }); return o; }); }
 const isMaster=id=>masters().some(m=>m.id===id);
 function shownBy(x){ if(!x.byn) return ''; if(x.by&&x.by!==x.m&&isMaster(x.by)&&isMaster(x.m)){ const o=ownSet(); if(!(x.dev?o.has(x.dev+'|'+x.by):o.has(x.by))) return ''; } return x.byn; }
@@ -1187,10 +1192,12 @@ function salesCard(day){ if(!Object.keys(SALES).length) return `<div class="card
 function boardDay(day){ if(day!==bizDay()) return {d:day,lbl:dayName(day)}; const any=appMsgs().some(x=>x.day===day&&x.kind!=='text'); return any?{d:day,lbl:'Today'}:{d:dayAdd(day,-1),lbl:'Last night · '+dayName(dayAdd(day,-1))}; }
 function boardCell(L){ const x=L[L.length-1]; if(!x) return '<span style="color:var(--mut)">not in app</span>'; const b=shownBy(x), st=M(x.m); return '✓ '+esc(hm(x.at))+(b&&b!==st.n&&isMaster(x.m)?'<small style="display:block;color:var(--mut)">by '+esc(b.split(' ')[0])+'</small>':''); }
 function sentBoard(day){ const B=boardDay(day), d=B.d, A=appMsgs().filter(x=>x.day===d);
-  const rows=masters().map(m=>{ const of=k=>A.filter(x=>x.m===m.id&&x.kind===k), w=A.filter(x=>x.kind==='waste'&&(x.m===m.id||(x.lines||[]).some(l=>lineSt(x,l)===m.id)));
-    return `<tr><td><b>${esc(m.emo)} ${esc(m.n.split(' ')[0])}</b><small style="display:block;color:var(--mut)">${esc((m.role||'').split('/')[0])}</small></td><td>${boardCell(of('need'))}</td><td>${boardCell(of('close'))}</td><td>${boardCell(of('recv'))}</td><td>${boardCell(w)}</td></tr>`; }).join('');
-  const n=masters().filter(m=>A.some(x=>x.m===m.id&&(x.kind==='need'||x.kind==='close'))).length;
-  return `<div class="sect">✅ Who sent what · ${esc(B.lbl)}</div><div class="card"><div class="cb" style="padding:6px 8px;overflow-x:auto"><div style="font-size:13px;margin:4px 4px 8px">${n} of ${masters().length} masters sent a request or stock in the app</div>
+  const am=activeMs(), rows=masters().map(m=>{ const of=k=>A.filter(x=>x.m===m.id&&x.kind===k), w=A.filter(x=>x.kind==='waste'&&(x.m===m.id||(x.lines||[]).some(l=>lineSt(x,l)===m.id)));
+    const nm=`<td><b>${esc(m.emo)} ${esc(m.n.split(' ')[0])}</b><small style="display:block;color:var(--mut)">${esc((m.role||'').split('/')[0])}</small></td>`;
+    if(!am.some(z=>z.id===m.id)&&!A.some(x=>x.m===m.id)) return `<tr>${nm}<td colspan="4" style="color:var(--mut)">${onLeave(m)?'🌴 on leave since '+esc(dayName(m.leave.from)):'not started in the app yet'}</td></tr>`;
+    return `<tr>${nm}<td>${boardCell(of('need'))}</td><td>${boardCell(of('close'))}</td><td>${boardCell(of('recv'))}</td><td>${boardCell(w)}</td></tr>`; }).join('');
+  const n=am.filter(m=>A.some(x=>x.m===m.id&&(x.kind==='need'||x.kind==='close'))).length, off=masters().length-am.length;
+  return `<div class="sect">✅ Who sent what · ${esc(B.lbl)}</div><div class="card"><div class="cb" style="padding:6px 8px;overflow-x:auto"><div style="font-size:13px;margin:4px 4px 8px">${n} of ${am.length} masters using the app sent a request or stock${off?` · ${off} on leave or not started yet`:''}</div>
     <table class="brd" style="width:100%;border-collapse:collapse;font-size:13px"><tr style="color:var(--mut);text-align:left"><th></th><th>Request</th><th>Stock</th><th>Received</th><th>Wastage</th></tr>${rows}</table></div></div>`; }
 /* v643: stock now = last real count per station (with its date), summed per item; tomorrow = bills forecast where it has proved right, else the usual ask. Never a made-up count. */
 function stockNow(day){ const T={}; masters().forEach(m=>{ const U=usual(m.id,'need').items||{}; const keys=new Set(listOf(m.id,'close').concat(Object.keys(U).filter(k=>U[k].share>=.45||U[k].wd>=.67)));
@@ -1234,8 +1241,8 @@ function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters(
   let h=hd('<div class="av" style="background:#b8860b22">👑</div>','Owner',esc(dayTalk(day))+' · predict and verify','<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
   h+='<div class="sup" style="padding-bottom:40px">';
   const S=stockRows(day), flags=[]; S.forEach(s=>s.rows.forEach(r=>{ if(r.bad) flags.push({m:s.m,r}); }));
-  const V=verifyRows(day), short=V.filter(r=>vStat(r).t==='bad'), nNeed=ms.filter(m=>needsOf(day).some(x=>x.m===m.id)).length, nClose=S.filter(s=>s.c).length;
-  h+=`<div class="glance" style="grid-template-columns:1fr 1fr"><div class="gc">${ring(nNeed,ms.length,'#00a884')}<b>Requests sent</b><small>for ${esc(dayName(dayAdd(day,1)))}</small></div><div class="gc">${ring(nClose,ms.length,'#3b82f6')}<b>Closing stock</b><small>${esc(dayTalk(day))}</small></div><div class="gc">${ab(flags.length)}<b>Stock alerts</b><small>count far from predicted</small></div><div class="gc">${ab(short.length)}<b>Short deliveries</b><small>got less than asked</small></div></div>`;
+  const V=verifyRows(day), short=V.filter(r=>vStat(r).t==='bad'), nNeed=activeMs().filter(m=>needsOf(day).some(x=>x.m===m.id)).length, nClose=S.filter(s=>s.c).length, nAct=activeMs().length||ms.length;
+  h+=`<div class="glance" style="grid-template-columns:1fr 1fr"><div class="gc">${ring(nNeed,nAct,'#00a884')}<b>Requests sent</b><small>for ${esc(dayName(dayAdd(day,1)))}</small></div><div class="gc">${ring(nClose,nAct,'#3b82f6')}<b>Closing stock</b><small>${esc(dayTalk(day))}</small></div><div class="gc">${ab(flags.length)}<b>Stock alerts</b><small>count far from predicted</small></div><div class="gc">${ab(short.length)}<b>Short deliveries</b><small>got less than asked</small></div></div>`;
   h+='<div class="sect">🍗 Used '+(day===bizDay()?'today so far':'on '+esc(dayName(day)))+'</div>'+kbUsedCard(day);
   h+='<div class="sect">🔮 '+esc(dayName(dayAdd(day,1)))+' · what the kitchen will use</div>'+kbTomCard(day);
   h+=sentBoard(day)+stockNow(day);
@@ -1301,7 +1308,7 @@ function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCa
   const score=k=>(rows[k].on?1000:0)+((U.items[k]||{}).share||0)*100+rank(k);
   keys.sort((a,b)=>score(b)-score(a)||item(a).n.localeCompare(item(b).n)); SH.order=keys; if(SH.open===undefined) SH.open=keys.find(k=>rows[k].on&&rows[k].q==null)||null;
   return keys.map(k=>{ const r=rows[k], i=item(k), u=U.items[k]; let sub=[];
-    if(r.sg) sub.push('📈 '+esc(t('salesSays'))+' ≈'+esc(fmtQ(autoQ(r.sg.fc,i.u),i.u))+(r.sg.lo!=null&&r.sg.hi!=null?' ('+esc(fmtQ(autoQ(r.sg.lo,i.u),i.u))+' – '+esc(fmtQ(autoQ(r.sg.hi,i.u),i.u))+')':'')+(r.sg.fresh?' · '+esc(t('left'))+' ≈'+esc(fmtQ(autoQ(r.sg.left,i.u),i.u)):''));
+    if(r.sg) sub.push('📈 '+esc(t('salesSays'))+' ≈'+esc(fmtQ(autoQ(r.sg.fc,i.u),i.u))+(r.sg.fresh?' · '+esc(t('left'))+' ≈'+esc(fmtQ(autoQ(r.sg.left,i.u),i.u)):''));
     if((kind==='need'||kind==='recv')&&CHK.has(k)&&r.on) sub.push('<b>'+esc(ckName(r.ck||ckDefault(m,k)))+'</b>');
     if(u&&kind!=='close') sub.push((u.share>=.5?'⭐ ':'')+t('usual')+' '+fmtQ(u.mode,i.u)+' · '+u.times+'×');
     if(kind==='need'||kind==='recv'){ const lc=lastClose(m,k,bizDay())||masters().map(x=>lastClose(x.id,k,bizDay())).find(Boolean); if(lc&&lc.day>=dayAdd(bizDay(),-1)) sub.push(`<span class="lo">${esc(t('left'))} ${esc(fmtQ(lc.q,i.u))}</span>`); }
@@ -1492,7 +1499,7 @@ function supItems(){ const V=vendors(); const f=(VIEW.if||'').toLowerCase(); let
   return h; }
 function supTeam(){ let h=''; const ed=VIEW.em;
   masters().forEach(m=>{ if(ed===m.id){ h+=`<div class="card"><div class="cb" style="padding-top:12px"><div class="form" style="padding:0"><input id="mn" value="${esc(m.n)}" placeholder="Name"><input id="mr" value="${esc(m.role)}" placeholder="Station (e.g. Mandi)"><input id="me" value="${esc(m.emo)}" placeholder="Emoji" maxlength="4"><div class="btns"><button class="btn" data-med="">Cancel</button><button class="btn red" data-moff="${esc(m.id)}">Remove</button><button class="btn pri" data-msave="${esc(m.id)}">Save</button></div></div></div></div>`; return; }
-    const c=['need','close','recv'].map(k=>listOf(m.id,k).length); h+=`<div class="card"><div class="ch" data-med="${esc(m.id)}"><div class="av" style="width:40px;height:40px;font-size:20px;background:${esc(m.col)}">${esc(m.emo)}</div><div class="sp"><b>${esc(m.n)}</b><small>${esc(m.role)} · ${c[0]} need items · ${c[1]} stock items</small></div><span>✎</span></div></div>`; });
+    const c=['need','close','recv'].map(k=>listOf(m.id,k).length); h+=`<div class="card"><div class="ch" data-med="${esc(m.id)}"><div class="av" style="width:40px;height:40px;font-size:20px;background:${esc(m.col)}">${esc(m.emo)}</div><div class="sp"><b>${esc(m.n)}</b><small>${esc(m.role)} · ${onLeave(m)?'🌴 on leave since '+esc(dayName(m.leave.from)):started(m)?'using the app':'not started in the app yet'}</small></div><span>✎</span></div><div class="btns" style="margin:0 12px 10px"><button class="btn${onLeave(m)?' pri':''}" data-mleave="${esc(m.id)}">${onLeave(m)?'✓ Back from leave':'🌴 On leave'}</button></div></div>`; });
   h+=`<div class="btns" style="margin:10px"><button class="btn pri" data-madd>＋ Add master</button></div><p class="hint">Names marked "master" are guesses from the WhatsApp group — tap to fix.</p>`;
   return h; }
 
@@ -1566,6 +1573,7 @@ function wire(){ const A=document.getElementById('app');
   const ifd=$('ifind'); if(ifd){ ifd.oninput=()=>{ VIEW.if=ifd.value; const p=ifd.selectionStart; draw(); const n=$('ifind'); n.focus(); n.setSelectionRange(p,p); }; }
   A.querySelectorAll('[data-med]').forEach(b=>b.onclick=()=>{ VIEW.em=b.dataset.med||null; draw(); });
   A.querySelectorAll('[data-msave]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.msave; const n=$('mn').value.trim(); if(!n){ toast('Name?'); return; } try{ await DB.mergeCfg({masters:{[id]:{n,role:$('mr').value.trim(),emo:$('me').value.trim()||'👨‍🍳',off:false}}}); VIEW.em=null; toast('Saved'); }catch(e){ toast('Could not save'); } });
+  A.querySelectorAll('[data-mleave]').forEach(b=>b.onclick=async()=>{ const m=M(b.dataset.mleave), v=onLeave(m)?{from:''}:{from:bizDay(),by:(whoAmI()||{}).n||'office',at:Date.now()}; CFG.masters=Object.assign({},CFG.masters); CFG.masters[m.id]=Object.assign({},CFG.masters[m.id],{leave:v}); bump(); draw(); try{ await DB.mergeCfg({masters:{[m.id]:{leave:v}}}); toast(v.from?m.n.split(' ')[0]+' is on leave':m.n.split(' ')[0]+' is back'); }catch(e){ toast(t('d_off')); } });
   A.querySelectorAll('[data-moff]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.moff; if(DELARM!==id){ DELARM=id; b.textContent='Tap again to remove'; return; } DELARM=null; await DB.mergeCfg({masters:{[id]:{off:true}}}).catch(()=>{}); VIEW.em=null; });
   A.querySelectorAll('[data-madd]').forEach(b=>b.onclick=async()=>{ const id='m'+Date.now().toString(36); const cols=['#5d4037','#3949ab','#00838f','#7cb342','#f4511e']; await DB.mergeCfg({masters:{[id]:{n:'New master',role:'',emo:'👨‍🍳',col:cols[Date.now()%cols.length],ord:20,off:false},},lists:{[id]:{need:[],close:[],recv:[],waste:[]}}}).catch(()=>{}); VIEW.em=id; draw(); });
 }
