@@ -1,6 +1,6 @@
 /* Hayat menu — offline cache.
    Bump CACHE below whenever you upload changes, so tablets pick them up. */
-const CACHE = "hayat-v661";
+const CACHE = "hayat-v662";
 const CORE = [
   "./","./index.html","./app.css","./premium.css","./config.js","./menu-data.js","./lang.js",
   "./assets/icons.js","./assets/qr.js","./assets/html-to-image.js","./shop.js","./call.js",
@@ -23,6 +23,21 @@ self.addEventListener("activate", e => {
     .then(() => self.clients.claim()));
 });
 
+/* v662: a request that hangs (weak signal, an update still downloading) must not block the page for ever. After `ms` the saved
+   copy is shown if there is one, while the network keeps going and refreshes the saved copy when it does arrive. No saved copy =
+   keep waiting for the network exactly as before. */
+function netOrSaved(req, opts, ms, key) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const timer = setTimeout(() => { caches.match(key, { ignoreSearch: true }).then(hit => { if (hit && !done) { done = true; resolve(hit); } }).catch(() => {}); }, ms);
+    fetch(req, opts).then(res => {
+      clearTimeout(timer);
+      if (!done) { done = true; resolve(res); }
+      else if (res && res.ok && !res.redirected) caches.open(CACHE).then(c => c.put(key, res)).catch(() => {});   // arrived late: keep it for next time
+    }, err => { clearTimeout(timer); if (!done) { done = true; reject(err); } });
+  });
+}
+
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
@@ -37,7 +52,7 @@ self.addEventListener("fetch", e => {
     // keep a copy of each page that loads, and when the network fails show THAT page
     // (owner.html, kds.html...) - not the menu. The menu is only the last resort.
     e.respondWith(
-      fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" }).then(res => {   // no-cache = ask GitHub every time (a 304 is tiny); max-age=600 kept old pages for 10 min
+      netOrSaved(e.request.url, { cache: "no-cache", credentials: "same-origin" }, 7000, e.request).then(res => {   // no-cache = ask GitHub every time (a 304 is tiny); max-age=600 kept old pages for 10 min
         if (res && res.redirected) return fetch(e.request);   // ".../hayat-menu" -> "/": a navigation must not get a followed redirect
         if (res && res.ok) { const c = res.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); }
         return res;
@@ -49,8 +64,8 @@ self.addEventListener("fetch", e => {
   // JS and CSS: network first, so an update always lands
   if (/\.(js|css|webmanifest)$/.test(url.pathname)) {
     e.respondWith(
-      fetch(e.request, { cache: "no-cache" }).then(res => {
-        if (res && res.status === 200) caches.open(CACHE).then(c => c.put(e.request, res.clone()));
+      netOrSaved(e.request, { cache: "no-cache" }, 6000, e.request).then(res => {
+        if (res && res.status === 200) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)).catch(() => {}); }
         return res;
       }).catch(() => caches.match(e.request))
     );
