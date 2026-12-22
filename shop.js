@@ -6395,6 +6395,228 @@ function moveIn(arr, id, dir){
   return arr;
 }
 
+/* ---- v649 prices: change a price in place, upload a menu file
+   into the live menu, download the live menu as a file ----------
+   PE.draft[itemId][label] = what was typed, kept across repaints
+   (a cloud change repaints this page). Saving writes the active
+   menu doc with the new prices and adds one line to its hist
+   (who, when, every change), so any save can be undone. */
+var PE = { q: "", open: {}, draft: {}, csv: null, histOpen: false };
+function peLab(l){ return l === "Quarter" ? "Qtr" : l; }
+function peActive(){
+  var id = STORE.activeMenuId(), m = id && DB.menus && DB.menus[id];
+  return m ? { id: id, doc: m, cats: menuCats(m) || [] } : null;
+}
+function peCount(){
+  var n = 0; Object.keys(PE.draft).forEach(function(k){ n += Object.keys(PE.draft[k]).length; }); return n;
+}
+function peNum(v){ var n = Number(String(v == null ? "" : v).replace(/[^\d.]/g, "")); return isNaN(n) ? NaN : Math.round(n); }
+function peHtml(){
+  var A = peActive();
+  if(!A){
+    return '<div class="mahead"><h2 class="shoph">\uD83D\uDCB0 Prices</h2></div>' +
+      '<p class="cqhint">The shop is serving the built-in menu, which cannot be changed here. ' +
+      'Make a copy you can change; customers will not see any difference until you change a price.</p>' +
+      '<div class="rowbtns"><button class="shopbtn" data-pecopy>Make an editable copy of the menu</button></div>';
+  }
+  var last = (A.doc.hist || []).slice(-1)[0];
+  var q = PE.q.trim().toLowerCase();
+  var secs = A.cats.map(function(c){
+    var rows = (c.items || []).map(function(it){
+      var d = PE.draft[it.id] || {};
+      var box = function(lab, val){
+        var has = d[lab] != null, cur = has ? d[lab] : val;
+        return '<label class="pebox' + (has ? " ch" : "") + '"><span>' + esc(lab === "-" ? "Price" : peLab(lab)) + '</span>' +
+          '<input inputmode="numeric" autocomplete="off" data-pe="' + esc(it.id) + '|' + esc(lab) + '" data-was="' + esc(val == null ? "" : val) + '" value="' + esc(cur == null ? "" : cur) + '"></label>';
+      };
+      var boxes = it.opts ? it.opts.map(function(o){ return box(o[0], o[1]); }).join("")
+        : (it.price != null ? box("-", it.price) : (it.ask ? '<span class="peask">' + esc(it.note || "ask") + '</span>' + box("-", null) : box("-", null)));
+      var hit = !q || (it.name + " " + c.name).toLowerCase().indexOf(q) >= 0;
+      return '<div class="perow"' + (hit ? "" : " hidden") + ' data-pen="' + esc((it.name + " " + c.name).toLowerCase()) + '">' +
+        '<b class="pename">' + esc(it.name) + '</b><div class="peboxes">' + boxes + '</div></div>';
+    }).join("");
+    var nch = (c.items || []).filter(function(it){ return PE.draft[it.id]; }).length;
+    return '<details class="pesec" data-pesec="' + esc(c.id) + '"' + (PE.open[c.id] || q ? " open" : "") + '>' +
+      '<summary>' + esc(c.name) + ' <small>' + (c.items || []).length + (nch ? ' \u00b7 ' + nch + ' changed' : '') + '</small></summary>' +
+      rows + '</details>';
+  }).join("");
+  var hist = (A.doc.hist || []).slice().reverse();
+  var histHtml = hist.length ? '<details class="pehist"' + (PE.histOpen ? " open" : "") + '><summary>Recent price changes (' + hist.length + ')</summary>' +
+    hist.slice(0, 15).map(function(h, i){
+      var ch = h.ch || [];
+      return '<div class="pehrow"><div><b>' + esc(new Date(h.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) + '</b> \u00b7 ' + esc(h.by || "") +
+        (h.csv ? ' \u00b7 from ' + esc(h.csv) : '') + (h.undo ? ' \u00b7 undo' : '') + '<br><small>' +
+        (ch.length ? ch.slice(0, 8).map(function(x){ return esc(x.n) + (x.l ? " " + esc(peLab(x.l)) : "") + " " + (x.a == null ? "new" : rupee(x.a)) + " \u2192 " + rupee(x.b); }).join(" \u00b7 ") + (ch.length > 8 ? " \u00b7 +" + (ch.length - 8) + " more" : "")
+          : (h.add ? h.add + " dishes added" : "no price changes")) + '</small></div>' +
+        (ch.length && i < 10 ? '<button class="linky" data-peundo="' + esc(h.at) + '">Undo</button>' : '') + '</div>';
+    }).join("") + '</details>' : '';
+  var n = peCount();
+  return '<div class="mahead"><h2 class="shoph">\uD83D\uDCB0 Prices</h2><span class="pill quiet">' + esc(A.doc.name || A.id) + '</span></div>' +
+    '<p class="cqhint">Type the new price and press Save. The website, online orders and the WhatsApp menu change at once. ' +
+    (last ? 'Last change ' + esc(new Date(last.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })) + ' by ' + esc(last.by || "") + '.' : '') + '</p>' +
+    '<div class="peq"><input type="search" id="peQ" placeholder="Search a dish, e.g. alfaham" value="' + esc(PE.q) + '" autocomplete="off"></div>' +
+    '<div class="pelist">' + secs + '</div>' + histHtml +
+    '<div class="pebar" id="peBar"' + (n ? "" : " hidden") + '><span id="peN">' + n + ' price' + (n === 1 ? "" : "s") + ' changed</span>' +
+      '<button class="linky" data-pedrop>Undo typing</button><button class="shopbtn" data-pesave>Save</button></div>';
+}
+/* the file the office downloads, changes in Excel and uploads again */
+function peCsv(cats){
+  var q = function(s){ s = String(s == null ? "" : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  var out = ["section,section_ml,item,sub,sizes,price,note"];
+  (cats || []).forEach(function(c){ (c.items || []).forEach(function(it){
+    out.push([c.name, c.ml || "", it.name, it.sub || "",
+      it.opts ? it.opts.map(function(o){ return peLab(o[0]) + "=" + o[1]; }).join("|") : "",
+      it.opts ? "" : (it.price == null ? "" : it.price), it.note || ""].map(q).join(","));
+  }); });
+  return "\ufeff" + out.join("\r\n") + "\r\n";
+}
+/* an uploaded file applied to the live menu: same dish (by name,
+   any section) takes the file's sizes and prices and keeps its
+   photo, story and place; new dishes join their section; dishes
+   the file does not have stay as they are and are listed */
+function peMerge(live, file){
+  var cats = JSON.parse(JSON.stringify(live || [])), at = {}, ch = [], added = [], seen = {};
+  var cnt = {};
+  cats.forEach(function(c){ (c.items || []).forEach(function(it){ var k = slugId(it.name); cnt[k] = (cnt[k] || 0) + 1;
+    at[slugId(c.name) + "|" + k] = { c: c, it: it }; if(cnt[k] === 1) at[k] = { c: c, it: it }; else delete at[k]; }); });
+  (file || []).forEach(function(fc){ (fc.items || []).forEach(function(fi){
+    var k = slugId(fi.name), hit = at[slugId(fc.name) + "|" + k] || at[k]; if(hit) seen[slugId(hit.c.name) + "|" + slugId(hit.it.name)] = 1;
+    if(hit){
+      var it = hit.it, was = {}, now = {};
+      (it.opts || []).forEach(function(o){ was[peLab(o[0])] = o[1]; }); if(!it.opts && it.price != null) was[""] = it.price;
+      (fi.opts || []).forEach(function(o){ now[peLab(o[0])] = o[1]; }); if(!fi.opts && fi.price != null) now[""] = fi.price;
+      Object.keys(now).forEach(function(l){ if(was[l] !== now[l]) ch.push({ n: it.name, l: l, a: was[l] == null ? null : was[l], b: now[l] }); });
+      if(fi.opts){ it.opts = fi.opts; delete it.price; } else if(fi.price != null){ it.price = fi.price; delete it.opts; }
+      if(fi.opts || fi.price != null) delete it.ask; else if(fi.ask){ it.ask = true; delete it.opts; delete it.price; }
+      if(fi.note) it.note = fi.note; else delete it.note;
+      if(fi.sub) it.sub = fi.sub;
+    } else {
+      var c = cats.filter(function(x){ return slugId(x.name) === slugId(fc.name); })[0];
+      if(!c){ c = { id: fc.id, name: fc.name, ml: fc.ml, ic: fc.ic, items: [] }; cats.push(c); }
+      var id = fi.id, n = 1; while(cats.some(function(x){ return (x.items || []).some(function(y){ return y.id === id; }); })) id = fi.id + "-" + (++n);
+      c.items.push(Object.assign({}, fi, { id: id })); added.push(fi.name);
+    }
+  }); });
+  var missing = []; cats.forEach(function(c){ (c.items || []).forEach(function(it){ if(!seen[slugId(c.name) + "|" + slugId(it.name)] && added.indexOf(it.name) < 0) missing.push(it.name); }); });
+  return { cats: cats, ch: ch, added: added, missing: missing };
+}
+function peCsvCard(){
+  if(!PE.csv) return "";
+  var A = peActive(), f = PE.csv;
+  var head = '<div class="pecsv"><b>' + esc(f.file) + '</b> \u00b7 ' + f.parsed.count + ' dishes in ' + f.parsed.cats.length + ' sections<br>';
+  if(!A) return head + '<div class="rowbtns"><button class="shopbtn" data-pecsvnew>Add it as a menu</button><button class="linky" data-pecsvx>Cancel</button></div></div>';
+  var M = peMerge(A.cats, f.parsed.cats);
+  return head + '<small>Into the live menu (' + esc(A.doc.name || A.id) + '): <b>' + M.ch.length + '</b> price' + (M.ch.length === 1 ? "" : "s") + ' change, <b>' + M.added.length + '</b> new dish' + (M.added.length === 1 ? "" : "es") +
+    (M.missing.length ? ', ' + M.missing.length + ' dish' + (M.missing.length === 1 ? ' is' : 'es are') + ' not in the file and stay' + (M.missing.length === 1 ? 's' : '') + ' as before (hide below if gone: ' + M.missing.slice(0, 6).map(esc).join(', ') + (M.missing.length > 6 ? ' \u2026' : '') + ')' : '') + '. Photos and order are kept.</small>' +
+    (M.ch.length ? '<div class="pecsvl">' + M.ch.slice(0, 12).map(function(x){ return esc(x.n) + (x.l ? " " + esc(x.l) : "") + " " + (x.a == null ? "new" : rupee(x.a)) + " \u2192 <b>" + rupee(x.b) + "</b>"; }).join("<br>") + (M.ch.length > 12 ? "<br>+" + (M.ch.length - 12) + " more" : "") + '</div>' : '') +
+    (M.added.length ? '<div class="pecsvl">New: ' + M.added.slice(0, 12).map(esc).join(", ") + (M.added.length > 12 ? " +" + (M.added.length - 12) : "") + '</div>' : '') +
+    '<div class="rowbtns"><button class="shopbtn" data-pecsvapply' + (M.ch.length || M.added.length ? '' : ' disabled') + '>Update the live menu</button>' +
+    '<button class="linky" data-pecsvnew>Add as a separate menu</button><button class="linky" data-pecsvx>Cancel</button></div></div>';
+}
+function peWire(main, again){
+  var bar = function(){
+    var n = peCount(), b = el("peBar"), t = el("peN");
+    if(b) b.hidden = !n; if(t) t.textContent = n + " price" + (n === 1 ? "" : "s") + " changed";
+  };
+  var q = el("peQ");
+  if(q) q.oninput = function(){
+    PE.q = q.value; var s = PE.q.trim().toLowerCase();
+    main.querySelectorAll(".perow").forEach(function(r){ r.hidden = !!s && r.dataset.pen.indexOf(s) < 0; });
+    main.querySelectorAll(".pesec").forEach(function(d){
+      var any = !!d.querySelector(".perow:not([hidden])");
+      d.hidden = !any; if(s) d.open = true; else d.open = !!PE.open[d.dataset.pesec];
+    });
+  };
+  main.querySelectorAll(".pesec").forEach(function(d){
+    d.addEventListener("toggle", function(){ if(!PE.q.trim()) PE.open[d.dataset.pesec] = d.open; });
+  });
+  var ph = main.querySelector(".pehist"); if(ph) ph.addEventListener("toggle", function(){ PE.histOpen = ph.open; });
+  main.querySelectorAll("[data-pe]").forEach(function(inp){
+    inp.oninput = function(){
+      var p = inp.dataset.pe.split("|"), id = p[0], lab = p.slice(1).join("|");
+      var was = inp.dataset.was, v = inp.value.trim();
+      PE.draft[id] = PE.draft[id] || {};
+      if(v === "" ? was === "" : String(peNum(v)) === was) delete PE.draft[id][lab]; else PE.draft[id][lab] = v;
+      if(!Object.keys(PE.draft[id]).length) delete PE.draft[id];
+      inp.parentNode.classList.toggle("ch", !!(PE.draft[id] && PE.draft[id][lab] != null));
+      bar();
+    };
+    inp.onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); var all = [].slice.call(main.querySelectorAll("[data-pe]")).filter(function(x){ return x.offsetParent; }); var i = all.indexOf(inp); if(all[i + 1]) all[i + 1].focus(); } };
+  });
+  var pick = function(sel, fn){ main.querySelectorAll(sel).forEach(function(b){ b.onclick = function(e){ e.preventDefault(); fn(b); }; }); };
+  pick("[data-pedrop]", function(){ PE.draft = {}; again(); });
+  pick("[data-pecopy]", function(){
+    var id = "menu-" + Date.now().toString(36);
+    STORE.saveMenu({ id: id, name: "Hayat menu", cats: JSON.parse(JSON.stringify(builtinMenu())), file: "copy of the built-in menu" });
+    STORE.setActiveMenu(id); applyMenu(); LASTSIG = "";
+    shopToast("Copy made. Change any price below."); again();
+  });
+  pick("[data-pesave]", function(){
+    var A = peActive(); if(!A) return;
+    var cats = JSON.parse(JSON.stringify(A.cats)), ch = [], bad = [], big = [];
+    cats.forEach(function(c){ (c.items || []).forEach(function(it){
+      var d = PE.draft[it.id]; if(!d) return;
+      var take = function(lab, old){
+        if(d[lab] == null) return old;
+        var v = peNum(d[lab]);
+        if(!(v >= 1 && v <= 20000)){ bad.push(it.name + (lab === "-" ? "" : " " + peLab(lab))); return old; }
+        if(old != null && Math.abs(v - old) > old * 0.5) big.push(it.name + (lab === "-" ? "" : " " + peLab(lab)) + " " + rupee(old) + " \u2192 " + rupee(v));
+        if(v !== old) ch.push({ n: it.name, l: lab === "-" ? "" : lab, a: old == null ? null : old, b: v });
+        return v;
+      };
+      if(it.opts) it.opts.forEach(function(o){ o[1] = take(o[0], o[1]); });
+      else { var nv = take("-", it.price == null ? null : it.price); if(nv != null){ it.price = nv; delete it.ask; } }
+    }); });
+    if(bad.length){ shopToast("Check these prices (1 to 20,000): " + bad.slice(0, 4).join(", ")); return; }
+    if(!ch.length){ PE.draft = {}; again(); return; }
+    if(big.length && !confirm("These change by more than half. Save anyway?\n\n" + big.slice(0, 10).join("\n"))) return;
+    var hist = (A.doc.hist || []).concat([{ at: Date.now(), by: myVoice(), ch: ch }]).slice(-30);
+    STORE.saveMenu(Object.assign({}, A.doc, { cats: cats, hist: hist }));
+    PE.draft = {}; applyMenu(); LASTSIG = "";
+    shopToast(ch.length + " price" + (ch.length === 1 ? "" : "s") + " saved. Customers see them now."); again();
+  });
+  pick("[data-peundo]", function(b){
+    var A = peActive(); if(!A) return;
+    var h = (A.doc.hist || []).filter(function(x){ return String(x.at) === b.dataset.peundo; })[0]; if(!h) return;
+    if(!confirm("Put back the " + (h.ch || []).length + " price(s) from this change?")) return;
+    var cats = JSON.parse(JSON.stringify(A.cats)), back = [];
+    (h.ch || []).forEach(function(x){
+      cats.forEach(function(c){ (c.items || []).forEach(function(it){
+        if(it.name !== x.n || x.a == null) return;
+        if(it.opts) it.opts.forEach(function(o){ if(peLab(o[0]) === peLab(x.l) && o[1] === x.b){ o[1] = x.a; back.push({ n: x.n, l: x.l, a: x.b, b: x.a }); } });
+        else if(!x.l && it.price === x.b){ it.price = x.a; back.push({ n: x.n, l: "", a: x.b, b: x.a }); }
+      }); });
+    });
+    if(!back.length){ shopToast("Those prices were changed again since; nothing to put back."); return; }
+    var hist = (A.doc.hist || []).concat([{ at: Date.now(), by: myVoice(), ch: back, undo: 1 }]).slice(-30);
+    STORE.saveMenu(Object.assign({}, A.doc, { cats: cats, hist: hist }));
+    applyMenu(); LASTSIG = ""; shopToast(back.length + " price(s) put back."); again();
+  });
+  pick("[data-pecsvdl]", function(){
+    var A = peActive(), cats = A ? A.cats : builtinMenu();
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([peCsv(cats)], { type: "text/csv;charset=utf-8" }));
+    a.download = "hayat-menu-" + dayKey(Date.now()) + ".csv";
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  });
+  pick("[data-pecsvx]", function(){ PE.csv = null; again(); });
+  pick("[data-pecsvapply]", function(){
+    var A = peActive(); if(!A || !PE.csv) return;
+    var M = peMerge(A.cats, PE.csv.parsed.cats);
+    var hist = (A.doc.hist || []).concat([{ at: Date.now(), by: myVoice(), ch: M.ch.slice(0, 200), add: M.added.length, csv: PE.csv.file }]).slice(-30);
+    STORE.saveMenu(Object.assign({}, A.doc, { cats: M.cats, hist: hist }));
+    PE.csv = null; PE.draft = {}; applyMenu(); LASTSIG = "";
+    shopToast("Live menu updated: " + M.ch.length + " prices, " + M.added.length + " new dishes."); again();
+  });
+  pick("[data-pecsvnew]", function(){
+    if(!PE.csv) return;
+    var name = prompt("Name this menu:", PE.csv.file.replace(/\.csv$/i, "")); if(name === null) return;
+    var id = slugId(name) + "-" + Date.now().toString(36).slice(-4);
+    STORE.saveMenu({ id: id, name: (name || PE.csv.file).trim(), cats: PE.csv.parsed.cats, file: PE.csv.file });
+    shopToast("Added. Press Make active when you want to serve it."); PE.csv = null; again();
+  });
+}
+
 function paintMenuAdmin(main){
   var L = layoutOf();
   var byId = {}; (window.MENU || []).forEach(function(c){ byId[c.id] = c; });
@@ -6412,13 +6634,13 @@ function paintMenuAdmin(main){
   };
 
   main.innerHTML =
-    '<div class="shopwrap wide mapage">' +
+    '<div class="shopwrap wide mapage">' + peHtml() +
       '<div class="mahead"><h2 class="shoph">Menus</h2>' +
         '<span class="pill quiet">' + (menus.length + 1) + ' available</span>' +
         '<a class="pill" href="#/admin/print" title="Kitchen and bill printers">\uD83D\uDDA8 Printing</a></div>' +
       '<p class="cqhint">One menu is served at a time - on the phone, the tablet and the phone-order screen. ' +
-        'Import a CSV (<a href="menu-imports/TEMPLATE.csv" download>template</a> \u00b7 ' +
-        '<a href="menu-imports/README.txt" target="_blank">how it works</a>), then make it active.</p>' +
+        'To change many prices at once: download the live menu, change it in Excel, upload it back and choose Update the live menu ' +
+        '(<a href="menu-imports/TEMPLATE.csv" download>template</a> \u00b7 <a href="menu-imports/README.txt" target="_blank">how it works</a>).</p>' +
       '<div class="lines">' +
         menuRow("", "Built-in menu", count(builtinMenu()) + " dishes \u00b7 menu-data.js, with photos", !active, false) +
         menus.map(function(m){
@@ -6426,9 +6648,10 @@ function paintMenuAdmin(main){
         }).join("") +
       '</div>' +
       '<div class="rowbtns">' +
-        '<label class="shopbtn ghost" for="mcsv">Import a CSV<input type="file" id="mcsv" accept=".csv,text/csv" hidden></label>' +
+        '<button class="shopbtn ghost" data-pecsvdl>\u2B07 Download the live menu (CSV)</button>' +
+        '<label class="shopbtn ghost" for="mcsv">\u2B06 Upload a menu file (CSV)<input type="file" id="mcsv" accept=".csv,text/csv" hidden></label>' +
       '</div>' +
-      '<p class="shopnote" id="mcsvNote"></p>' +
+      '<p class="shopnote" id="mcsvNote"></p>' + peCsvCard() +
 
       '<div class="mahead"><h2 class="shoph">Arrange the menu</h2>' +
         '<span class="pill quiet">' + L.cats.filter(function(id){ return !L.hide[id]; }).length +
@@ -6493,12 +6716,9 @@ function paintMenuAdmin(main){
     rd.onload = function(){
       try{
         var parsed = parseMenuCsv(rd.result);
-        var name = prompt("Name this menu:", f.name.replace(/\.csv$/i, ""));
-        if(name === null) return;
-        var id = slugId(name) + "-" + Date.now().toString(36).slice(-4);
-        STORE.saveMenu({ id: id, name: (name || f.name).trim(), cats: parsed.cats, file: f.name });
+        PE.csv = { parsed: parsed, file: f.name };
         paintMenuAdmin(main);
-        say("Imported " + parsed.count + " dishes in " + parsed.cats.length + " sections. Make it active when you are ready.");
+        var c = main.querySelector(".pecsv"); if(c) c.scrollIntoView({ block: "center" });
       }catch(e){ say("Could not read that file: " + (e && e.message || e)); }
     };
     rd.onerror = function(){ say("Could not open that file."); };
@@ -6557,6 +6777,7 @@ function paintMenuAdmin(main){
       save();
     });
   });
+  peWire(main, function(){ paintMenuAdmin(main); });
 }
 
 function viewCustomers(main){
