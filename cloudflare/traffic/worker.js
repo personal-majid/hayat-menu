@@ -199,6 +199,16 @@ export async function tgFeed(env, fs, now){
     else { const L = await fs.query('cashbook', 'at', st.cashAt || nowMs, ['at', 'day', 'cash', 'gpay', 'card', 'banked', 'sales', 'spend', 'diff', 'by']);
       for(const x of L){ if(+x.at > (st.cashAt || 0)){ st.cashAt = +x.at; dirty = true; } if(x.cash != null) ev.push(cashTxt(x)); } }
   }catch(e){ st.cashErr = String(e.message || e).slice(0, 80); dirty = true; } }
+  /* v644 (Majid, 22 Dec: the feed is his alone): NIGHTLY "WHO SENT WHAT" from the kitchen app, once a night at about 1:30 AM IST
+     for the working day just closed (kitchen days start 5 AM). App entries only; "–" = not in the app (they may have used WhatsApp). */
+  if(kinds.kitday !== false){ try{
+    const ist = new Date(nowMs + 5.5 * 3600e3), istH = ist.getUTCHours(), istM = ist.getUTCMinutes();
+    if(istH === 1 && istM >= 30 && istM < 45){
+      const b = new Date(nowMs + 0.5 * 3600e3), d = b.toISOString().slice(0, 10).replace(/-/g, '');   /* IST - 5 h = the kitchen day */
+      if(st.kdDay !== d){ const start = Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), 5) - 5.5 * 3600e3; let since = start, L = [];
+        for(let i = 0; i < 6; i++){ const P = await fs.query('kchat_msgs', 'at', since, ['at', 'kind', 'm', 'mn', 'day', 'lines', 'to', 'src']); L = L.concat(P); if(P.length < 20) break; since = +P[P.length - 1].at; }
+        ev.push(kitDayTxt(L.filter(x => x.day === d && x.src !== 'wa'), d)); st.kdDay = d; dirty = true; } }
+  }catch(e){ st.kdErr = String(e.message || e).slice(0, 80); dirty = true; } }
   /* v498: shop PC watchdog (vm_meta/health) — one alert per incident so Majid can watch the shop PC from away.
      Silence is held back during the shut hours (01:00-10:30 IST), when the PC may be off on purpose. */
   if(kinds.pc){ try{
@@ -453,3 +463,14 @@ async function ai(req, env){
     if(r.status !== 503 && r.status !== 429) return out({ error: 'Gemini: ' + last }, 502);
     await new Promise(z => setTimeout(z, 1500)); } }
   return out({ error: 'Gemini is busy right now, try again in a minute (' + last + ')' }, 503); }
+
+/* v644: one plain line per master: Request · Stock · Received · Wastage with the time sent in the app, or – */
+export const KIT_MASTERS = [['chinese', 'Nijamuddin', '\u{1F961}'], ['alfaham', 'Pathan Soyel', '\u{1F357}'], ['fish', 'John Zaman', '\u{1F41F}'], ['fried', 'Obito Benjamin', '\u{1F379}'], ['mandi', 'Mandi master', '\u{1F35A}'], ['shawarma', 'Shawarma master', '\u{1F32F}']];
+export function kitDayTxt(L, d){ const hm = at => { const t = new Date(+at + 5.5 * 3600e3); let h = t.getUTCHours(); const m = t.getUTCMinutes(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + String(m).padStart(2, '0') + ' ' + ap; };
+  const st = (x, l) => l.st || ((x.m === 'waster' || x.m === 'store') ? (x.to || '') : x.m);
+  const last = A => A.length ? '\u2713 ' + hm(Math.max(...A.map(x => +x.at))) : '\u2013';
+  const day = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8))).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  let n = 0; const rows = KIT_MASTERS.map(([id, nm, emo]) => { const of = k => L.filter(x => x.m === id && x.kind === k), w = L.filter(x => x.kind === 'waste' && (x.m === id || (x.lines || []).some(l => st(x, l) === id)));
+    const nm2 = (L.find(x => x.m === id && x.mn) || {}).mn || nm; if(of('need').length || of('close').length) n++;
+    return `${emo} ${nm2.split(' ')[0]}: Request ${last(of('need'))} \u00B7 Stock ${last(of('close'))} \u00B7 Received ${last(of('recv'))} \u00B7 Wastage ${last(w)}`; });
+  return `\u{1F9FE} Kitchen app \u00B7 ${day}\n${rows.join('\n')}\n${n} of ${KIT_MASTERS.length} sent a request or stock in the app. \u2013 = not in the app.`; }
