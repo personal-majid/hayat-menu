@@ -428,13 +428,14 @@ export default {
         if (p === '/owner/bank') {   // v511: the shop's bank account from its own bank SMS: every credit / debit with the balance after it
           const acct = (url.searchParams.get('acct') || BANK_ACCT).replace(/\D/g, '').slice(-4) || BANK_ACCT;
           const from = i(url.searchParams.get('from')) || Date.now() - 31 * 864e5, to = i(url.searchParams.get('to')) || Date.now() + 864e5;
-          const L = (await db.prepare('SELECT at,body FROM sms WHERE at>=? AND at<? AND body LIKE ? ORDER BY at ASC LIMIT 6000').bind(from, to, '%' + acct + '%').all()).results;
+          /* v676: newest first, then turned round: with months of history in the table a long window must lose its OLDEST rows at the limit, never the newest */
+          const L = (await db.prepare('SELECT at,body FROM sms WHERE at>=? AND at<? AND body LIKE ? ORDER BY at DESC LIMIT 9000').bind(from, to, '%' + acct + '%').all()).results.reverse();
           const seen = new Set(), rows = [];   // the same SMS arrives under several phone ids after a reinstall: one row per text
           for (const m of L) { const k = String(m.body || '').replace(/\s+/g, ' ').trim(); if (seen.has(k)) continue; seen.add(k); const b = bankInfo(k); if (b && b.acct === acct) rows.push({ at: m.at, ...b }); }
           /* v598: the bank SMS never names the payer. A payment app on a shop phone sometimes does ("HASEENA N paid you ₹410.00",
              "received ₹X from NAME"): put that name on the credit of the same amount within 3 minutes (each note used once). */
           try {
-            const N = (await db.prepare('SELECT app,title,text,at FROM notes WHERE at>=? AND at<? ORDER BY at ASC LIMIT 4000').bind(from - 6e5, to).all()).results, used = new Set();
+            const N = (await db.prepare("SELECT app,title,text,at FROM notes WHERE at>=? AND at<? AND (text LIKE '%₹%' OR title LIKE '%₹%' OR text LIKE '%Rs%' OR title LIKE '%Rs%' OR text LIKE '%INR%' OR title LIKE '%INR%') ORDER BY at DESC LIMIT 4000").bind(from - 6e5, to).all()).results.reverse(), used = new Set();   // v676: only notices that carry an amount, newest kept at the limit
             const P = []; for (const n of N) {
               /* v673: a WhatsApp payment ("NAME sent ₹70.00 to You") names the payer as the shop phone knows them:
                  the saved contact name, or the number itself when not saved. Only this exact wording is read from WhatsApp. */
