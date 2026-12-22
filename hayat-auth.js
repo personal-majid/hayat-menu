@@ -21,12 +21,21 @@
     if(opts.cache && fs.initializeFirestore && fs.persistentLocalCache){ try{ db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache(fs.persistentMultipleTabManager ? { tabManager: fs.persistentMultipleTabManager() } : {}) }); }catch(e){ db = null; } }
     if(!db) db = fs.getFirestore(app);
     var auth = au.getAuth(app);
-    var user = await new Promise(function(ok){ var off = au.onAuthStateChanged(auth, function(u){ off(); ok(u); }); });
+    /* v663: iPhone Safari sometimes stops answering from its page storage (IndexedDB), where the sign-in is kept; the wait below
+       then never ended and the page sat on "connecting…" for ever, even after restarting Safari. After 8 s the page now signs in
+       without that storage (a second app instance, sign-in kept in memory). The owner page restores the office sign-in from the
+       code this browser remembers; other pages show their usual name + code form. */
+    var late = {}, wait = function(pr, ms){ return Promise.race([pr, new Promise(function(ok){ setTimeout(function(){ ok(late); }, ms); })]); };
+    var user = await wait(new Promise(function(ok){ var off = au.onAuthStateChanged(auth, function(u){ off(); ok(u); }); }), 8000);
+    if(user === late){ user = null; window.__HA_MEM = 1;
+      try{ Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined }); }catch(e){}   /* the storage is dead for this page: Firebase's own bookkeeping (heartbeats) would wait on it too */
+      try{ app = appM.initializeApp(cfg, 'mem' + Date.now()); auth = au.initializeAuth(app, { persistence: au.inMemoryPersistence }); db = fs.getFirestore(app); }
+      catch(e){ auth = au.getAuth(app); } }
     if(!user){ user = (await au.signInAnonymously(auth)).user; }
     var ctx = {app: app, fs: fs, db: db, au: au, auth: auth, user: user, role: null, name: '', crewId: '', V: V};
     try{
-      var d = await fs.getDoc(fs.doc(db, 'staff', user.uid));
-      if(d.exists()){ var x = d.data(); ctx.role = x.role || null; ctx.crewId = x.crew || ''; ctx.name = x.name || x.crew || user.displayName || ''; }
+      var d = await wait(fs.getDoc(fs.doc(db, 'staff', user.uid)), 10000);   /* v663: a read that never answers must not block the page */
+      if(d !== late && d.exists()){ var x = d.data(); ctx.role = x.role || null; ctx.crewId = x.crew || ''; ctx.name = x.name || x.crew || user.displayName || ''; }
     }catch(e){}
     if(ctx.crewId && !ctx.name) ctx.name = ctx.crewId;
     return ctx;

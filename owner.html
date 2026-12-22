@@ -1165,7 +1165,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v662';
+const BOARD='v663';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -5547,57 +5547,87 @@ function ncCheck(r){ const box=t=>`<div class="ncchk"><b>Did we see this custome
     ${row('Amount',p.lo!=null?`${rs(p.lo)}–${rs(p.hi)}`:'—',rs(v),amOk)}
     ${row('Dish',p.dish.length?esc(p.dish.map(tcase).join(' + ')):'—',esc(fams.slice(0,3).map(tcase).join(', ')),dishOk)}</table></div>
     <p class="note">Within ±5 min counts as right for the wait; the amount is right when it falls in the usual range.</p></div>`; }catch(e){ return box('Could not check this bill ('+esc(String(e&&e.message||e).slice(0,80))+').'); } }
-/* v654 (Majid, 22 Dec: "where is the payment information"). The bill sheet says how the bill was paid AND whether the money was
-   seen: today's one-payment-per-bill match (billPayCalc, phones /owner/pay), else the bank SMS credits (BNK.rows, 45 days) of the
-   same ₹ (±1) within 15 min of the bill being settled. Not found: the credits around that time (two that add up = paid in parts)
-   and why a card swipe shows none. Reads only. */
+/* v663 PAYMENTS -> BILLS, planned as one allocation per day (Majid, 22 Dec: "where is the payment information", "many a times multiple
+   visitors pay for the bill… capture that into same bill", "map customers from UPI too… be careful"). Money in = the bank's own
+   credit texts (BNK.rows, 45 days; since 22 Dec 2026 each names its sender, cut to 12 letters; a GPay notification gives the full
+   name as payer). payAlloc(day) walks the day's settled bills with a card / GPay part in time order; every credit is used once:
+     1 one   a credit of the same ₹ (±1) within 15 min, nearest first
+     2 parts 2-4 unused credits within 20 min that add up to the bill (friends splitting; any senders)
+     3 adv   a credit near the bill + earlier credits from the SAME sender that add up (advance + balance; the same business day,
+             up to 3 days back for a pre-booking / bill of ₹5,000 or more)
+     4 part  unused credits within 10 min that cover only part of the bill -> shown as seen, the rest as missing (never "used")
+   Senders are compared on nmKey (letters, first 12) because the bank cuts names. A sender is a NAME, not proof of one person:
+   very common starts (MUHAMMED R…) are flagged. Gateways (BharatPe lump…) are never customers. Reads only. */
+const PAYA={}, PAY_GW=/bharat\s*pe|razorpay|paytm|phonepe|npci|cashfree|pine\s*labs/i;
+const nmKey=s=>String(s||'').toUpperCase().replace(/[^A-Z ]/g,'').replace(/\s+/g,' ').trim().slice(0,12).trim();
+const nmCommon=k=>/^(MUHAMMED|MOHAMMED|MUHAMMAD|MOHAMMAD|MOHAMED|MUHAMED|MOHD|ABDUL|ABDHUL|MUHAMMADH)( [A-Z]{0,4})?$/.test(k)||k.length<5;
+function payCredits(){ if(!BNK.rows) return null; if(BNK._c&&BNK._cAt===BNK.at) return BNK._c;
+  const C=BNK.rows.filter(x=>x.dir==='in'&&+x.amt>0).map((x,i)=>{ const who=String(x.payer||x.from||'').replace(/\s+/g,' ').trim(), gw=PAY_GW.test(who); return {i,at:bnkTOf(x),amt:+x.amt,who:gw?'':who,k:gw?'':nmKey(who),gw,via:x.payApp||x.via||'',bal:x.after,d:bnkDay(bnkTOf(x))}; }).sort((a,b)=>a.at-b.at);
+  BNK._c=C; BNK._cAt=BNK.at; return C; }
+function paySubset(L,target,maxN){ let best=null; const n=L.length, pick=[];   /* fewest parts, then the tightest in time */
+  const go=(st,sum)=>{ if(pick.length&&Math.abs(sum-target)<=1){ const sp=Math.max(...pick.map(c=>c.at))-Math.min(...pick.map(c=>c.at)); if(!best||pick.length<best.L.length||(pick.length===best.L.length&&sp<best.sp)) best={L:pick.slice(),sp}; return; }
+    if(pick.length>=maxN||sum>target+1) return; for(let j=st;j<n;j++){ pick.push(L[j]); go(j+1,sum+L[j].amt); pick.pop(); } };
+  go(0,0); return best?best.L.sort((a,b)=>a.at-b.at):null; }
+function payAlloc(day){ const doc=day===DAY&&DOC?DOC:CACHE[day], C=payCredits(); if(!doc||!doc.records||!C) return null;
+  const sig=BNK.at+'|'+Object.keys(doc.records).length+'|'+(doc.updatedAt||''); if(PAYA[day]&&PAYA[day].sig===sig) return PAYA[day];
+  const used=new Set(), by={}, free=c=>!used.has(c.i)&&!c.gw, M=60e3;
+  const B=Object.values(doc.records).filter(r=>r.status==='settled'&&r.settledAt).map(r=>{ const v=sum(r); let k=+r.card||0; if(!(+r.cash||0)&&!k&&!(+r.credit||0)&&r.payMode==='card') k=v; return {r,K:Math.round(k),at:T(r.settledAt).getTime()}; }).filter(b=>b.K>0).sort((a,b)=>a.at-b.at);
+  const take=(b,kind,L)=>{ L.forEach(c=>used.add(c.i)); by[b.r.key]={kind,parts:L,got:Math.round(L.reduce((n,c)=>n+c.amt,0)),K:b.K}; };
+  B.forEach(b=>{ let p=null, bd=15*M+1; C.forEach(c=>{ if(!free(c)||Math.abs(Math.round(c.amt)-b.K)>1) return; const d=Math.abs(c.at-b.at); if(d<bd){ bd=d; p=c; } }); if(p) take(b,'one',[p]); });
+  B.forEach(b=>{ if(by[b.r.key]) return; const W=C.filter(c=>free(c)&&Math.abs(c.at-b.at)<=20*M&&c.amt<b.K+1).sort((x,y)=>Math.abs(x.at-b.at)-Math.abs(y.at-b.at)).slice(0,12), S=W.length>1?paySubset(W,b.K,4):null; if(S&&S.length>1) take(b,'parts',S); });
+  B.forEach(b=>{ if(by[b.r.key]) return; const back=(b.K>=PRE||isLarge(b.r))?3*864e5:0, lo=b.at-20*M;
+    const W=C.filter(c=>free(c)&&c.k&&Math.abs(c.at-b.at)<=20*M&&c.amt<b.K).sort((x,y)=>Math.abs(x.at-b.at)-Math.abs(y.at-b.at));
+    for(const x of W){ const E=C.filter(c=>free(c)&&c.i!==x.i&&c.k===x.k&&c.at<lo&&(c.d===day||(back&&c.at>=b.at-back))).slice(-10), S=E.length?paySubset(E,b.K-x.amt,3):null; if(S){ take(b,'adv',S.concat([x])); break; } } });
+  B.forEach(b=>{ if(by[b.r.key]) return; const W=C.filter(c=>free(c)&&Math.abs(c.at-b.at)<=10*M&&c.amt<b.K).sort((x,y)=>Math.abs(x.at-b.at)-Math.abs(y.at-b.at)); let L=[], t=0; W.forEach(c=>{ if(t+c.amt<=b.K+1){ L.push(c); t+=c.amt; } });
+    by[b.r.key]=L.length&&t>=b.K*0.3?{kind:'part',parts:L.sort((x,y)=>x.at-y.at),got:Math.round(t),K:b.K}:{kind:'none',parts:[],got:0,K:b.K,near:C.filter(c=>!c.gw&&Math.abs(c.at-b.at)<=20*M).slice(0,4)}; });
+  return PAYA[day]={sig,by,used}; }
+/* everything one sender NAME paid in the bank texts we hold (45 days): how often, how much, on how many days */
+function senderHist(k){ const C=payCredits()||[], L=k?C.filter(c=>c.k===k):[]; if(!L.length) return null; const days=[...new Set(L.map(c=>c.d))], perDay={}; L.forEach(c=>perDay[c.d]=(perDay[c.d]||0)+1);
+  const full=L.map(c=>c.who).sort((a,b)=>b.length-a.length)[0]; return {k,name:full,n:L.length,days:days.length,total:Math.round(L.reduce((n,c)=>n+c.amt,0)),first:L[0].at,last:L[L.length-1].at,common:nmCommon(k),busy:Math.max(...Object.values(perDay))>=3}; }
 function billPayBlock(r){
-  if(r.status!=='settled') return `<div class="ncchk"><b>💳 Payment</b><p class="note">Not paid yet — this bill is ${esc(r.status||'open')}.</p></div>`;
+  if(r.status!=='settled') return `<div class="ncchk"><b>💳 Payment</b><p class="note">Not paid yet (${esc(r.status||'open')}).</p></div>`;
   const v=sum(r); let c=+r.cash||0,k=+r.card||0,cr=+r.credit||0; if(!c&&!k&&!cr){ if(r.payMode==='card') k=v; else if(r.payMode==='credit') cr=v; else c=v; }
   const parts=[c?`💵 cash <b>${rs(c)}</b>`:'',k?`💳 card / GPay <b>${rs(k)}</b>`:'',cr?`🧾 credit <b>${rs(cr)}</b> (not paid yet)`:''].filter(Boolean).join(' · ');
   let body='';
   if(k>0){ const tok=localStorage.getItem('hayat-phones-own'), at=r.settledAt?T(r.settledAt).getTime():0, K=Math.round(k);
-    if(!tok) body=`<p class="note">This browser has no bank feed: open <a href="phones.html">📞 Phones</a> and sign in once. After that every card / GPay bill shows the money received, who sent it and when.</p>`;
-    else if(at&&at<Date.now()-45*864e5) body=`<p class="note">Bank texts are kept for 45 days, so this bill is too old to check here.</p>`;
-    else { let p=null;
-      if(DAY===bizToday()&&SHP.pay){ try{ const b=billPayCalc().cb.find(b=>b.r.key===r.key); if(b&&b.p) p={at:b.p.at,amt:+b.p.amt,who:b.p.party||b.p.from||b.p.vpa||'',via:b.p.via||'',src:b.p.src,bal:b.p.bal}; }catch(e){} }
-      const IN=(BNK.rows||[]).filter(x=>x.dir==='in'&&+x.amt>0).map(x=>({at:bnkTOf(x),amt:+x.amt,who:x.payer||x.from||'',via:x.payApp||x.via||'',bal:x.after,src:'sms'}));
-      if(!p){ let bd=15*60e3+1; IN.forEach(x=>{ if(Math.abs(Math.round(x.amt)-K)>1) return; const d=Math.abs(x.at-at); if(d<bd){ bd=d; p=x; } }); }
-      else if(!p.who||p.bal==null){ const m=IN.find(x=>Math.abs(x.amt-p.amt)<1&&Math.abs(x.at-p.at)<3*60e3); if(m){ p.who=p.who||m.who; p.via=p.via||m.via; if(p.bal==null) p.bal=m.bal; } }
-      const same=p&&p.who?IN.filter(x=>x.who&&x.who.toLowerCase()===String(p.who).toLowerCase()):[];   /* the same sender's other payments = a repeat customer by UPI */
-      if(p) body=`<p class="note"><b class="up">✓ Money received ${bnkT(p.at)}</b> · ${rs(Math.round(p.amt))}${p.who?' · from <b>'+esc(p.who)+'</b>':' · sender not named in the bank text'}${p.via?' · '+esc(p.via):''}${p.src==='both'?' · SMS + app':p.src==='app'?' · app notification':' · bank SMS'}${p.bal!=null?' · bank balance after '+rs(Math.round(p.bal)):''}${at?' · '+Math.round(Math.abs(p.at-at)/60e3)+' min from the bill':''}${same.length>1?`<br>↻ <b>Repeat payer:</b> ${same.length} payments from this sender in the last 45 days · ${rs(Math.round(same.reduce((n,x)=>n+x.amt,0)))} · first ${new Date(Math.min(...same.map(x=>x.at))+5.5*3600e3).toISOString().slice(5,10).split('-').reverse().join('/')}`:''}</p>`;
-      else if(!BNK.rows) body=`<p class="note">⏳ Reading the bank texts…</p>`;
-      else { const near=IN.filter(x=>Math.abs(x.at-at)<=20*60e3).sort((a,b)=>a.at-b.at); let pair=null;
-        for(let i=0;i<near.length&&!pair;i++) for(let j=i+1;j<near.length;j++) if(Math.abs(Math.round(near[i].amt+near[j].amt)-K)<=1){ pair=[near[i],near[j]]; break; }
-        const one=x=>bnkT(x.at)+' '+rs(Math.round(x.amt))+(x.who?' from '+esc(x.who):'');
-        body=`<p class="note">${pair?`<b class="up">✓ Looks paid in two parts:</b> ${pair.map(one).join(' + ')} = ${rs(K)}.`:`<b class="dn">No bank text of ${rs(K)}</b> within 15 min of ${bnkT(at)}. A card-machine or BharatPe QR payment reaches the bank the next morning in one lump, with no text per bill. Otherwise the money has not come in: check the bank app.`}${!pair&&near.length?`<br>Money in around that time: ${near.slice(0,5).map(one).join(' · ')}`:''}</p>`; }
-    }
+    const one=x=>`${bnkT(x.at)} <b>${rs(Math.round(x.amt))}</b>${x.who?' '+esc(x.who):' (no name)'}`;
+    if(!tok) body=`<p class="note">No bank feed on this browser: open <a href="phones.html">📞 Phones</a> and sign in once.</p>`;
+    else if(at&&at<Date.now()-45*864e5) body=`<p class="note">Older than the 45 days of bank texts kept.</p>`;
+    else if(!BNK.rows) body=`<p class="note">⏳ Reading the bank texts…</p>`;
+    else { const A=payAlloc(DAY), m=A&&A.by[r.key];
+      if(!m) body='';
+      else if(m.kind==='one'){ const p=m.parts[0]; body=`<p class="note"><b class="up">✓ Money received ${bnkT(p.at)}</b> · ${rs(Math.round(p.amt))}${p.who?' · from <b>'+esc(p.who)+'</b>':''}${p.via?' · '+esc(p.via):''}${p.bal!=null?' · bank balance after '+rs(Math.round(p.bal)):''}</p>`; }
+      else if(m.kind==='parts') body=`<p class="note"><b class="up">✓ Paid in ${m.parts.length} parts = ${rs(K)}</b><br>${m.parts.map(one).join('<br>')}</p>`;
+      else if(m.kind==='adv'){ const last=m.parts[m.parts.length-1]; body=`<p class="note"><b class="up">✓ Advance + balance = ${rs(K)}</b> from <b>${esc(m.parts.map(x=>x.who).sort((a,b)=>b.length-a.length)[0])}</b><br>${m.parts.map(x=>one(x).replace(/ [^<]*$/,'')+(x===last?' balance':' advance'+(x.d!==DAY?' · '+esc(rpName(x.d)):''))).join('<br>')}</p>`; }
+      else if(m.kind==='part') body=`<p class="note"><b class="dn">${rs(m.got)} of ${rs(K)} seen</b> · ${rs(K-m.got)} not in the bank texts (cash, card machine, or paid another day)<br>${m.parts.map(one).join('<br>')}</p>`;
+      else body=`<p class="note"><b class="dn">No bank text for this ${rs(K)}</b> near ${bnkT(at)}. A card-machine payment reaches the bank next morning in one lump.${m.near&&m.near.length?'<br>Money in around then: '+m.near.map(one).join(' · '):''}</p>`; }
   }
   return `<div class="ncchk"><b>💳 Payment</b> <small class="n">${r.settledAt?'settled '+hm(r.settledAt):''}${r.cashier?' · cashier '+esc(r.cashier):''}</small><p class="note">${parts||'—'}${discOf(r)?' · '+rs(discOf(r))+' off':''}</p>${body}</div>`;
 }
-/* v654 (Majid, 22 Dec: "bills shall show repeat customers and customers portfolio and if we know names or phones"). VMENU bills
-   almost never carry the customer (22 Dec check on the shop PC: cus_phone never filled, a number in the comment on 28 of 18,600
-   invoices), so the sheet uses what exists: a number typed in the bill comment / customer box, else - for today's delivery
-   (phone) orders - the answered call that came in just before the order (a guess, said so), then that number's calls to the shop
-   (phones Worker, 14 days) and its earlier bills in the day logs this phone has loaded. Reads only. */
+/* v663 CUSTOMER on the bill sheet. Who = (1) a number typed on the bill (comment or VMENU's customer box), (2) for today's delivery
+   (phone) orders the answered call just before the order - a guess, said so, (3) the UPI sender(s) of the payments allocated to
+   this bill (payAlloc). Nothing known = one short line. VMENU itself carries almost nothing (22 Dec: phone box never filled, a
+   number in the comment on 28 of 18,600 invoices). */
 const ph10=v=>{ const t=String(v==null?'':v).replace(/(\d)[\s\-]+(?=\d)/g,'$1'), m=t.match(/(?:^|\D)(?:\+?91|0)?([6-9]\d{9})(?!\d)/); return m?m[1]:''; };
 function billPhone(r){ const c=r&&r.customer; return ph10(c&&c.phone&&String(c.phone).toLowerCase()!=='null'?c.phone:'')||ph10(r&&r.remarks); }
 function custBlock(r){
   const box=(t,sm)=>`<div class="ncchk"><b>👤 Customer</b>${sm?` <small class="n">${sm}</small>`:''}<p class="note">${t}</p></div>`;
   const nm=r.customer&&r.customer.name&&String(r.customer.name).toLowerCase()!=='null'?String(r.customer.name).trim():'';
-  const tok=localStorage.getItem('hayat-phones-own'), today=DAY===bizToday(), n10=s=>String(s||'').replace(/\D/g,'').slice(-10);
-  let p=billPhone(r), guess=null;
+  const tok=localStorage.getItem('hayat-phones-own'), today=DAY===bizToday(), n10=s=>String(s||'').replace(/\D/g,'').slice(-10), dm=ms=>new Date(ms+5.5*3600e3).toISOString().slice(5,10).split('-').reverse().join('/');
+  let p=billPhone(r), guess=null; const L=[], how=[];
   if(!p&&today&&tok&&SHP.calls&&r.kind==='delivery'&&r.createdAt){ const t0=T(r.createdAt).getTime(); let bd=15*60e3+1;   /* phone orders only: a walk-in counter bill is never tied to a call */
     SHP.calls.forEach(c=>{ if(c.type!=='in'||n10(c.num).length<10) return; const d=t0-c.at; if(d>=-2*60e3&&d<bd){ bd=d; guess=c; } }); if(guess) p=n10(guess.num); }
-  if(!p) return box(`${nm?'<b>'+esc(nm)+'</b> · ':''}No phone number on this bill, so earlier visits cannot be linked${r.kind==='dine'?' (dine-in bills never carry one)':''}. To see repeat customers here, the cashier types the customer's number in the bill comment for parcel, delivery and pre-booking orders; a GPay sender shows under Payment.`);
-  const dm=ms=>new Date(ms+5.5*3600e3).toISOString().slice(5,10).split('-').reverse().join('/'), cl=(SHP.callers||{})[p];
-  const past=[]; Object.keys(CACHE).forEach(d=>{ const doc=CACHE[d]; if(!doc||!doc.records) return; Object.values(doc.records).forEach(x=>{ if(x.status==='void'||x.status==='cancelled'||(d===DAY&&x.key===r.key)) return; if(billPhone(x)===p) past.push({d,x}); }); });
-  past.sort((a,b)=>a.d<b.d?1:-1); const pt=past.reduce((n,o)=>n+sum(o.x),0), days=Object.keys(CACHE).filter(d=>CACHE[d]&&CACHE[d].records).length;
-  const L=[];
-  L.push(`${nm?'<b>'+esc(nm)+'</b> · ':''}${guess&&guess.name&&!/^\d+$/.test(guess.name)?'<b>'+esc(guess.name)+'</b> · ':''}<a href="tel:+91${p}"><b>${p}</b></a> · <a href="https://wa.me/91${p}" target="_blank" rel="noopener">WhatsApp</a>${guess?` · called ${bnkT(guess.at)}, ${Math.max(0,Math.round((T(r.createdAt).getTime()-guess.at)/60e3))} min before this order`:''}`);
-  L.push(cl?`↻ <b>Repeat caller:</b> ${cl.c} calls with the shop in the last 14 days · first ${dm(cl.first)} · last ${dm(cl.last)}${cl.saved?' · saved in the phone':''}`:(tok?'First call from this number in the last 14 days (or only one).':'Open 📞 Phones once on this browser to see how often this number calls.'));
-  L.push(past.length?`↻ <b>${past.length} earlier bill${past.length>1?'s':''}</b> with this number · ${rs(pt)} · ${past.slice(0,4).map(o=>esc(rpName(o.d))+' '+rs(sum(o.x))+' '+esc(o.x.kind||'')).join(' · ')}${past.length>4?' …':''}`:`No earlier bill carries this number in the ${days} day${days===1?'':'s'} loaded on this phone.`);
-  return box(L.join('<br>'),guess?'a guess: the answered call just before this order':'number typed on the bill');
+  if(p){ const cl=(SHP.callers||{})[p], past=[]; Object.keys(CACHE).forEach(d=>{ const doc=CACHE[d]; if(!doc||!doc.records) return; Object.values(doc.records).forEach(x=>{ if(x.status==='void'||x.status==='cancelled'||(d===DAY&&x.key===r.key)) return; if(billPhone(x)===p) past.push({d,x}); }); }); past.sort((a,b)=>a.d<b.d?1:-1);
+    how.push(guess?'guess: the call just before this order':'number on the bill');
+    L.push(`${nm?'<b>'+esc(nm)+'</b> · ':''}${guess&&guess.name&&!/^\d+$/.test(guess.name)?'<b>'+esc(guess.name)+'</b> · ':''}<a href="tel:+91${p}"><b>${p}</b></a> · <a href="https://wa.me/91${p}" target="_blank" rel="noopener">WhatsApp</a>${guess?` · called ${bnkT(guess.at)}`:''}`);
+    if(cl) L.push(`↻ <b>Repeat caller:</b> ${cl.c} calls in 14 days · first ${dm(cl.first)} · last ${dm(cl.last)}`);
+    if(past.length) L.push(`↻ <b>${past.length} earlier bill${past.length>1?'s':''}</b> with this number · ${rs(past.reduce((n,o)=>n+sum(o.x),0))} · ${past.slice(0,4).map(o=>esc(rpName(o.d))+' '+rs(sum(o.x))).join(' · ')}`); }
+  let m=null; try{ const A=BNK.rows?payAlloc(DAY):null; m=A&&A.by[r.key]; }catch(e){}
+  const ks=m&&m.kind!=='none'?[...new Set(m.parts.map(x=>x.k).filter(Boolean))].slice(0,3):[];
+  ks.forEach(k=>{ const H=senderHist(k); if(!H) return; how.push('UPI sender'); const others=H.n-m.parts.filter(x=>x.k===k).length;
+    L.push(`<b>${esc(H.name)}</b> · ${others>0?`↻ <b>repeat payer:</b> ${H.n} payments on ${H.days} day${H.days>1?'s':''} · ${rs(H.total)} · since ${dm(H.first)}`:'first payment from this name in the bank texts we hold'}${H.busy?' · <span class="dn">3+ payments in one day: staff passing on customers\' money?</span>':''}${H.common&&others>0?' · <span class="n">common name, may be more than one person</span>':''}`); });
+  if(!L.length) return box(nm?'<b>'+esc(nm)+'</b> · no number or UPI sender.':'Not known · no number on the bill and no UPI sender.');
+  return box(L.join('<br>'),[...new Set(how)].join(' + '));
 }
 function drill(key){
   const r=(RANGE.doc&&RANGE.doc.records[key])||(DOC.records||{})[key]; if(!r) return;
@@ -5660,7 +5690,8 @@ async function fetchJson(name){ if(!DATA) return null; const ctl=new AbortContro
   try{ const r=await fetch(DATA+name+'?v='+Math.floor(Date.now()/300000),{signal:ctl.signal,cache:'no-cache'}); if(!r.ok) return null; const j=await r.json(); return j&&typeof j==='object'?j:null; }catch(e){ return null; } finally{ clearTimeout(t); } }
 /* a finished day never changes: keep it on this phone (IndexedDB), so Firebase is asked once per day per device */
 const IDB={db:null,
-  open(){ if(this.db) return Promise.resolve(this.db); return new Promise(res=>{ try{ const q=indexedDB.open(window.__SAMPLE?'hayat-owner-sample':'hayat-owner',1); q.onupgradeneeded=()=>q.result.createObjectStore('days'); q.onsuccess=()=>{ this.db=q.result; res(this.db); }; q.onerror=()=>res(null); }catch(e){ res(null); } }); },
+  open(){ if(this.db) return Promise.resolve(this.db); if(this.dead) return Promise.resolve(null);   /* v663: iPhone Safari's storage sometimes never answers - after 4 s carry on without the saved days (they are read from the network) instead of waiting for ever */
+    return new Promise(res=>{ const t=setTimeout(()=>{ this.dead=true; res(null); },4000); try{ const q=indexedDB.open(window.__SAMPLE?'hayat-owner-sample':'hayat-owner',1); q.onupgradeneeded=()=>q.result.createObjectStore('days'); q.onsuccess=()=>{ clearTimeout(t); this.db=q.result; res(this.db); }; q.onerror=()=>{ clearTimeout(t); res(null); }; }catch(e){ clearTimeout(t); res(null); } }); },
   async get(k){ const db=await this.open(); if(!db) return null; return new Promise(res=>{ try{ const r=db.transaction('days').objectStore('days').get(k); r.onsuccess=()=>res(r.result||null); r.onerror=()=>res(null); }catch(e){ res(null); } }); },
   async set(k,v){ const db=await this.open(); if(!db) return; try{ db.transaction('days','readwrite').objectStore('days').put(v,k); }catch(e){} },
   async del(k){ const db=await this.open(); if(!db) return; try{ db.transaction('days','readwrite').objectStore('days').delete(k); }catch(e){} } };
