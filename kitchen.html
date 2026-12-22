@@ -533,6 +533,18 @@ const TX={
  inst_wa:['First open this link in Chrome (iPhone: Safari), then add it.','पहले यह लिंक Chrome में खोलें (iPhone: Safari), फिर जोड़ें।','ആദ്യം ഈ ലിങ്ക് Chrome-ൽ തുറക്കുക (iPhone: Safari), പിന്നെ ചേർക്കുക.'],
  inst_after:['Then open the new icon and tap your name once.','फिर नया आइकन खोलें और एक बार अपना नाम चुनें।','പിന്നെ പുതിയ ഐക്കൺ തുറന്ന് ഒരിക്കൽ പേര് തൊടുക.'],
  inst_no:['Not now','अभी नहीं','ഇപ്പോൾ വേണ്ട'],
+ ig_sub:['Put it on your phone once. After that it opens with one tap, like an app.','इसे एक बार फोन पर रखें। फिर यह ऐप जैसा एक टैप में खुलेगा।','ഒരിക്കൽ ഫോണിൽ വെക്കുക. പിന്നെ ആപ്പ് പോലെ ഒറ്റ ടാപ്പിൽ തുറക്കും.'],
+ ig_install:['Install on this phone','इस फोन पर इंस्टॉल करें','ഈ ഫോണിൽ ഇൻസ്റ്റാൾ ചെയ്യുക'],
+ ig_i1:['Tap the Share button at the bottom','नीचे Share बटन दबाएँ','താഴെ Share ബട്ടൺ അമർത്തുക'],
+ ig_i1b:['No Share button? Tap ⋯ first, then Share.','Share नहीं दिखा? पहले ⋯ दबाएँ, फिर Share.','Share കാണുന്നില്ലേ? ആദ്യം ⋯ അമർത്തുക, പിന്നെ Share.'],
+ ig_i2:['Scroll down, tap “Add to Home Screen”','नीचे जाएँ, “Add to Home Screen” दबाएँ','താഴേക്ക് നീക്കി “Add to Home Screen” അമർത്തുക'],
+ ig_i3:['Tap “Add” at the top right','ऊपर दाएँ “Add” दबाएँ','മുകളിൽ വലത് “Add” അമർത്തുക'],
+ ig_a1:['Tap ⋮ at the top right of Chrome','Chrome में ऊपर दाएँ ⋮ दबाएँ','Chrome-ൽ മുകളിൽ വലത് ⋮ അമർത്തുക'],
+ ig_a2:['Tap “Add to Home screen” or “Install app”','“Add to Home screen” या “Install app” दबाएँ','“Add to Home screen” അല്ലെങ്കിൽ “Install app” അമർത്തുക'],
+ ig_wa:['This opened inside WhatsApp. Open it in Safari (iPhone) or Chrome (Android) first:','यह WhatsApp के अंदर खुला है। पहले Safari (iPhone) या Chrome (Android) में खोलें:','ഇത് WhatsApp-ന്റെ ഉള്ളിൽ തുറന്നു. ആദ്യം Safari (iPhone) അല്ലെങ്കിൽ Chrome (Android)-ൽ തുറക്കുക:'],
+ ig_wa2:['Tap ⋯ or ⋮, then “Open in Safari” / “Open in Chrome”. Or copy the link and paste it there.','⋯ या ⋮ दबाएँ, फिर “Open in Safari” / “Open in Chrome”। या लिंक कॉपी करके वहाँ पेस्ट करें।','⋯ അല്ലെങ്കിൽ ⋮ അമർത്തി “Open in Safari” / “Open in Chrome”. അല്ലെങ്കിൽ ലിങ്ക് കോപ്പി ചെയ്ത് അവിടെ ഒട്ടിക്കുക.'],
+ ig_copy:['Copy link','लिंक कॉपी करें','ലിങ്ക് കോപ്പി ചെയ്യുക'],
+ ig_cont:['Continue in browser for now ›','अभी ब्राउज़र में जारी रखें ›','ഇപ്പോൾ ബ്രൗസറിൽ തുടരുക ›'],
  who_other:['Or type your name','या अपना नाम लिखें','അല്ലെങ്കിൽ പേര് എഴുതുക'], who_save:['Save my name','मेरा नाम सेव करें','എന്റെ പേര് സേവ് ചെയ്യുക'], who_type:['Type your name','अपना नाम लिखें','പേര് എഴുതുക'],
  m_share:['Share to WhatsApp again','फिर से WhatsApp पर भेजें','വീണ്ടും WhatsApp-ൽ അയയ്ക്കുക'], m_copy:['Copy text','टेक्स्ट कॉपी करें','ടെക്സ്റ്റ് കോപ്പി ചെയ്യുക'], m_del:['Delete','डिलीट करें','ഡിലീറ്റ് ചെയ്യുക'], m_del2:['Tap again to delete','डिलीट के लिए फिर दबाएं','ഡിലീറ്റ് ചെയ്യാൻ വീണ്ടും അമർത്തുക'],
  m_close:['Close','बंद करें','അടയ്ക്കുക'], m_nodel:['Only the person who saved it, or the office, can delete it.','सिर्फ़ सेव करने वाला या ऑफिस डिलीट कर सकता है।','സേവ് ചെയ്ത ആളിനോ ഓഫീസിനോ മാത്രമേ ഡിലീറ്റ് ചെയ്യാനാകൂ.'],
@@ -923,6 +935,7 @@ const VICON={veg:'🥬',fruit:'🍉',chicken:'🐔',beef:'🥩',fish:'🐟',dair
 const vIcon=v=>VICON[v.id]||'🚚';
 const APPURL=()=>location.origin+location.pathname;
 function draw(){ const app=$('app'); const keep=document.activeElement&&document.activeElement.id;
+  if(instGate()){ app.innerHTML=installScreen(); wire(); return; }
   app.innerHTML=VIEW.v==='m'?masterView():VIEW.v==='store'?storeView():VIEW.v==='waster'?wasterView():VIEW.v==='sup'?supView():VIEW.v==='own'?ownerView():VIEW.v==='hist'?histView():homeView();
   if(MENU) app.insertAdjacentHTML('beforeend',menuView());
   wire(); if(keep&&$(keep)&&keep==='ifind'){ const n=$(keep); n.focus(); } loadPhotos(); kDayBar(); }
@@ -975,25 +988,56 @@ const UA=()=>navigator.userAgent||'';
 const isIOS=()=>/iPhone|iPad|iPod/.test(UA());
 const inAppBrowser=()=>/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|GSA\//.test(UA())||(isIOS()&&!/Safari\//.test(UA()));
 let INSTOPEN=false;
-function installCard(){ if(isStandalone()||P.get('installed',0)) return ''; const no=+P.get('inst-no',0); if(no&&Date.now()-no<7*864e5) return '';
+/* v644 (Majid): set-up is pushed. In a browser, every new visit opens on the install screen until the app is on the phone,
+   with one small "continue in browser" so nobody is ever blocked mid-shift. Never over an open form. */
+const SKIPK=PK+'skipinst';
+function instGate(){ if(window.__NOWHO||isStandalone()||P.get('installed',0)||SH) return false; try{ return !sessionStorage.getItem(SKIPK); }catch(e){ return false; } }
+/* the person rides in the address, so the installed icon (which starts with empty storage on iPhone) knows who it is */
+function carryWho(){ try{ const w=whoAmI(), q=new URLSearchParams(location.search); if(w){ q.set('u',w.id); q.set('un',w.n); } const qs=q.toString().replace(/=(&|$)/g,'$1'); history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash); }catch(e){} }
+const svgShare='<svg width="26" height="30" viewBox="0 0 26 30" fill="none" stroke="#0a84ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 19V3M7 9l6-6 6 6"/><path d="M8 13H4v15h18V13h-4"/></svg>';
+function installScreen(){ carryWho(); const ios=isIOS(), wa=inAppBrowser(), off=window.__kOffer&&!wa;
+  const step=(n,txt,pic)=>`<div style="display:flex;gap:12px;align-items:flex-start;margin:14px 0"><b style="flex:none;width:28px;height:28px;border-radius:50%;background:#008069;color:#fff;display:grid;place-items:center">${n}</b><div style="flex:1"><div style="font-size:16px;font-weight:600;margin-bottom:6px">${txt}</div>${pic||''}</div></div>`;
+  const bar=`<div style="background:#f2f2f7;border-radius:14px;padding:10px 14px;display:flex;justify-content:space-around;align-items:center;color:#0a84ff;font-size:22px"><span>‹</span><span>›</span><span style="position:relative;display:inline-grid;place-items:center;width:46px;height:46px;border:3px solid #ff3b30;border-radius:50%">${svgShare}</span><span>📖</span><span>⋯</span></div><div style="text-align:center;color:#ff3b30;font-size:22px;line-height:1">⬆</div>`;
+  const row=`<div style="background:#f2f2f7;border-radius:12px;padding:4px 0;font-size:15px"><div style="padding:9px 14px;color:#888">Add to Reading List</div><div style="padding:9px 14px;border:3px solid #ff3b30;border-radius:10px;background:#fff;display:flex;justify-content:space-between"><b>Add to Home Screen</b><span style="border:2px solid #333;border-radius:5px;width:20px;height:20px;display:grid;place-items:center;font-size:14px">＋</span></div><div style="padding:9px 14px;color:#888">Add Bookmark</div></div>`;
+  const add=`<div style="background:#f2f2f7;border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;font-size:15px"><span style="color:#0a84ff">Cancel</span><b>Add to Home Screen</b><span style="color:#0a84ff;font-weight:700;border:3px solid #ff3b30;border-radius:8px;padding:0 6px">Add</span></div>`;
+  let body='';
+  if(wa) body=`<p style="font-size:16px">${esc(t('ig_wa'))}</p><p style="font-size:15px;color:var(--mut)">${esc(t('ig_wa2'))}</p><button class="btn wide" data-igcopy style="font-size:17px;padding:14px">🔗 ${esc(t('ig_copy'))}</button>`;
+  else if(off) body=`<button class="btn wide" data-inst style="font-size:20px;padding:18px;background:#008069;color:#fff">📲 ${esc(t('ig_install'))}</button>`;
+  else if(ios) body=step(1,esc(t('ig_i1')),bar+`<div style="font-size:13px;color:var(--mut);margin-top:6px">${esc(t('ig_i1b'))}</div>`)+step(2,esc(t('ig_i2')),row)+step(3,esc(t('ig_i3')),add);
+  else body=step(1,esc(t('ig_a1')),'<div style="background:#f2f2f7;border-radius:12px;padding:10px 14px;display:flex;justify-content:flex-end;font-size:24px"><span style="border:3px solid #ff3b30;border-radius:50%;width:40px;height:40px;display:grid;place-items:center">⋮</span></div>')+step(2,esc(t('ig_a2')),'<div style="background:#f2f2f7;border-radius:12px;padding:4px 0;font-size:15px"><div style="padding:9px 14px;color:#888">Share…</div><div style="padding:9px 14px;border:3px solid #ff3b30;border-radius:10px;background:#fff"><b>📲 Add to Home screen</b></div><div style="padding:9px 14px;color:#888">Desktop site</div></div>');
+  return `<div style="min-height:100vh;padding:28px 20px 40px;max-width:480px;margin:0 auto;box-sizing:border-box">
+    <div style="text-align:center"><img src="assets/icon-192.png" alt="" style="width:76px;height:76px;border-radius:18px"><h2 style="margin:10px 0 4px">Hayat Kitchen</h2><p style="margin:0 0 18px;color:var(--mut);font-size:15px">${esc(t('ig_sub'))}</p></div>
+    ${body}<button class="btn ghost wide" data-igskip style="margin-top:22px;font-size:14px">${esc(t('ig_cont'))}</button></div>`; }
+function installCard(){ if(isStandalone()||P.get('installed',0)) return '';
   const how=inAppBrowser()?t('inst_wa'):isIOS()?t('inst_ios')+' '+t('inst_after'):window.__kOffer?'':t('inst_and');
   return `<div class="card inst" style="margin:10px 12px;border:1px solid var(--line)"><div class="cb" style="padding:10px 12px;display:flex;gap:10px;align-items:center">
     <img src="assets/icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px"><div style="flex:1;min-width:0"><b style="font-size:15px">${esc(t('inst_t'))}</b><div style="font-size:12px;color:var(--mut)">${esc(t('inst_sub'))}</div>
     ${INSTOPEN&&how?`<div style="font-size:14px;margin-top:6px">${esc(how)}</div>`:''}</div></div>
-    <div class="btns" style="padding:0 12px 10px;gap:8px"><button class="btn" data-inst style="flex:1">📲 ${esc(t('inst_btn'))}</button><button class="btn ghost" data-instno>${esc(t('inst_no'))}</button></div></div>`; }
+    <div class="btns" style="padding:0 12px 10px;gap:8px"><button class="btn" data-instshow style="flex:1">📲 ${esc(t('inst_btn'))}</button></div></div>`; }
 window.addEventListener('k-offer',()=>{ try{ draw(); }catch(e){} });
 window.addEventListener('appinstalled',()=>{ P.set('installed',1); try{ draw(); }catch(e){} });
+/* v643: a wrong name picked once on a phone is fixed quietly, without asking anyone.
+   - A master's name counts as "own" only once that person has saved on their own station.
+   - History: an entry saved under another master's name, by someone who never saved on their own station,
+     shows as the station's master (the saved record is not changed).
+   - A phone whose saves are all on one station (and none on its own) takes that station's master as its name. */
+const appMsgs=()=>msgs().filter(x=>x.src!=='wa');
+function ownSet(){ return memo('own|'+msgs().length,()=>{ const o=new Set(); appMsgs().forEach(x=>{ if(x.by&&x.by===x.m){ o.add(x.by); if(x.dev) o.add(x.dev+'|'+x.by); } }); return o; }); }
+const isMaster=id=>masters().some(m=>m.id===id);
+function shownBy(x){ if(!x.byn) return ''; if(x.by&&x.by!==x.m&&isMaster(x.by)&&isMaster(x.m)){ const o=ownSet(); if(!(x.dev?o.has(x.dev+'|'+x.by):o.has(x.by))) return ''; } return x.byn; }
+function myMsgs(){ const d=P.get('dev',''); return d?appMsgs().filter(x=>x.dev===d):[]; }
+function quietFix(){ const w=whoAmI(); if(!w||!isMaster(w.id)) return; const mine=myMsgs().filter(x=>isMaster(x.m)); if(!mine.length||mine.some(x=>x.m===w.id)) return;
+  const st=new Set(mine.map(x=>x.m)); if(st.size!==1) return; const y=M([...st][0]); setWho({id:y.id,n:y.n}); }
 let ASFOR={};
-function otherGate(m){ const w=whoAmI(); if(!w||isOffice()||w.id===m.id||ASFOR[m.id]||!masters().some(x=>x.id===w.id)) return '';
+function otherGate(m){ const w=whoAmI(); if(!w||isOffice()||w.id===m.id||ASFOR[m.id]||!isMaster(w.id)) return '';
+  /* v643: a phone that never saved on its own station simply becomes this station's master: no question */
+  if(!myMsgs().some(x=>x.m===w.id)){ setWho({id:m.id,n:m.n}); return ''; }
   const me=M(w.id), f=x=>esc(x.n.split(' ')[0]);
-  /* v641: no warning, just "who is entering?". "I'm X" fixes this phone's name for good; the other two keep it. */
   return hd(avm(m,40), esc(m.n), esc(m.role), '')+`<div class="card" style="margin:16px"><div class="cb" style="padding:16px">
     <p style="margin:0 0 14px;font-size:17px;font-weight:600">Who is entering?</p>
     <div class="btns" style="flex-direction:column;gap:10px">
     <button class="btn wide" data-iam="${esc(m.id)}" style="font-size:17px">${esc(m.emo)} I'm ${esc(m.n)}</button>
-    <button class="btn wide ghost" data-asfor="${esc(m.id)}">${esc(me.emo)} ${f(me)} entering for ${f(m)}</button>
-    <button class="btn wide ghost" data-go="m:${esc(w.id)}">Go to ${f(me)}'s station</button></div>
-    <p style="margin:14px 0 0;color:var(--mut);font-size:13px">This phone is saved as ${esc(w.n)}. "I'm ${f(m)}" changes it.</p></div></div>`; }
+    <button class="btn wide ghost" data-asfor="${esc(m.id)}">${esc(me.emo)} ${f(me)}, entering for ${f(m)}</button></div></div></div>`; }
 function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); { const g=otherGate(m); if(g) return g; } P.set('me',m.id);
   const w0=whoAmI(), forOther=w0&&w0.id!==m.id&&ASFOR[m.id];
   let h=hd(avm(m,40), esc(m.n), (forOther?'✍ '+esc(w0.n)+' entering for '+esc(m.n.split(' ')[0])+' · ':'')+esc(m.role)+' · '+esc(dayTalk(d)), `<button class="ib ghost" data-menu aria-label="Menu">⋯</button>`);
@@ -1014,7 +1058,7 @@ function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); { const
   return h+'<div style="height:30px"></div>'; }
 function saveTag(x){ return x.src==='wa'?'<span class="sc">WhatsApp</span>':x.pending?'<span class="sc warn">🕓 '+esc(t('d_savingS'))+'</span>':'<span class="sc ok">☁ '+esc(t('d_savedS'))+'</span>'; }
 function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!=='text';
-  let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(x.m==='store'&&x.kind==='recv'?t('s_recv'):lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${x.kind==='move'?' · '+esc(stepName(x.step)):''}${(x.kind==='issue'||x.kind==='waste')&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}${x.edited?' · ✏️ '+esc(t('edited')):''}${x.byn&&x.byn!==m.n?' · 👤 '+esc(x.byn):''}</small></div>${saveTag(x)}</div>`;
+  let h=`<div class="ec ${KC[x.kind]||''}" data-msg="${esc(x.id)}"><div class="kh"><i>${hasK?k.ic:'💬'}</i><div style="flex:1;min-width:0"><b>${hasK?esc(x.m==='store'&&x.kind==='recv'?t('s_recv'):lbl(x.kind)):'Message'}${x.kind==='need'?' · '+esc(dayName(dayAdd(x.day,1))):''}${x.kind==='move'?' · '+esc(stepName(x.step)):''}${(x.kind==='issue'||x.kind==='waste')&&x.to?' → '+esc(M(x.to).n):''}</b><small>${who?esc(m.emo+' '+m.n)+' · ':''}${esc(dayTalk(x.day))} · ${hm(x.at)}${x.edited?' · ✏️ '+esc(t('edited')):''}${(b=>b&&b!==m.n?' · 👤 '+esc(b):'')(shownBy(x))}</small></div>${saveTag(x)}</div>`;
   if(x.photos&&x.photos.length) h+=`<div class="ph">${x.photos.map(p=>`<div class="pp" data-ph="${esc(p)}">📷</div>`).join('')}</div>`;
   if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.ck?' · '+esc(ckName(l.ck)):''}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i>${l.ask?`<small class="lw">❓ ${esc(askName(l.ask.why))} · ${esc(t('ask_usual',{q:fmtQ(l.ask.u,l.u||i.u)}))}</small>`:''}${x.kind==='need'?stChip(x.day,l.k):''}${l.why||(l.st&&l.st!==x.m)?`<small class="lw">${esc([whyName(l.why),l.st&&l.st!==x.m?M(l.st).role.split('/')[0].trim():''].filter(Boolean).join(' · '))}</small>`:''}</li>`; }).join('')+'</ul>';
   if(x.kind==='mbatch'&&x.prev) h+=`<div class="tx">↩️ ${esc(t('mb_kept'))} ${esc(fmtQ(+x.prev.kept||0,'kg'))} · ${esc(t('mb_thrown'))} ${esc(fmtQ(+x.prev.thrown||0,'kg'))}${x.prev.mkept!=null||x.prev.mthrown!=null?' · 🍛 '+esc(fmtQ(+x.prev.mkept||0,'kg'))+' / '+esc(fmtQ(+x.prev.mthrown||0,'kg')):''}</div>`;
@@ -1061,12 +1105,37 @@ function salesCard(day){ if(!Object.keys(SALES).length) return `<div class="card
   return `<div class="card"><div class="cb" style="padding-top:2px">${rows.map(r=>{ const gap=r.used==null?null:r.used-r.sold, big=gap!=null&&Math.abs(gap)>tolOf(r.sold,r.i.u,{sale:true});
     return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b><small>${esc(r.m.n)} · ${(()=>{ const b=fcBack(r.m.id,r.k); return b.err!=null?'tomorrow forecast off by ±'+Math.round(b.err*100)+'% on '+b.n+' past days · ':''; })()}${r.cal.ok?'estimate within ±'+Math.round(r.cal.err*100)+'% ('+r.cal.n+' days) · used for the request':r.cal.n>=4?'estimate off by ±'+Math.round((r.cal.err||0)*100)+'% · not used yet':'learning '+r.cal.n+'/4 days'}</small></div><div class="q">sold ≈${esc(fmtQ(autoQ(r.sold,r.i.u),r.i.u))}<small>${r.used==null?'no count both nights':'used by count '+esc(fmtQ(r1(r.used),r.i.u))+(big?' ⚠ gap '+(gap>0?'+':'')+esc(fmtQ(r1(gap),r.i.u)):' ✓')}</small></div></div>`; }).join('')}
   <p class="hint">Sold = dishes on the bills × a portion guess (Full 1 bird, Half ½, Qtr ¼; mandi rice 0.65 kg raw a Full dine-in, 0.9 kg raw counter / delivery; shawarma 100 g chicken). The app learns the real portion from the counts and uses the bills for a master only after 4 days within ±20 %. Until then masters see their own usual numbers.</p></div></div>`; }
+/* v643: who sent what, per master, plain. Masters never see this. "not in app" (they may have used WhatsApp). */
+function boardDay(day){ if(day!==bizDay()) return {d:day,lbl:dayName(day)}; const any=appMsgs().some(x=>x.day===day&&x.kind!=='text'); return any?{d:day,lbl:'Today'}:{d:dayAdd(day,-1),lbl:'Last night · '+dayName(dayAdd(day,-1))}; }
+function boardCell(L){ const x=L[L.length-1]; if(!x) return '<span style="color:var(--mut)">not in app</span>'; const b=shownBy(x), st=M(x.m); return '✓ '+esc(hm(x.at))+(b&&b!==st.n&&isMaster(x.m)?'<small style="display:block;color:var(--mut)">by '+esc(b.split(' ')[0])+'</small>':''); }
+function sentBoard(day){ const B=boardDay(day), d=B.d, A=appMsgs().filter(x=>x.day===d);
+  const rows=masters().map(m=>{ const of=k=>A.filter(x=>x.m===m.id&&x.kind===k), w=A.filter(x=>x.kind==='waste'&&(x.m===m.id||(x.lines||[]).some(l=>lineSt(x,l)===m.id)));
+    return `<tr><td><b>${esc(m.emo)} ${esc(m.n.split(' ')[0])}</b><small style="display:block;color:var(--mut)">${esc((m.role||'').split('/')[0])}</small></td><td>${boardCell(of('need'))}</td><td>${boardCell(of('close'))}</td><td>${boardCell(of('recv'))}</td><td>${boardCell(w)}</td></tr>`; }).join('');
+  const n=masters().filter(m=>A.some(x=>x.m===m.id&&(x.kind==='need'||x.kind==='close'))).length;
+  return `<div class="sect">✅ Who sent what · ${esc(B.lbl)}</div><div class="card"><div class="cb" style="padding:6px 8px;overflow-x:auto"><div style="font-size:13px;margin:4px 4px 8px">${n} of ${masters().length} masters sent a request or stock in the app</div>
+    <table class="brd" style="width:100%;border-collapse:collapse;font-size:13px"><tr style="color:var(--mut);text-align:left"><th></th><th>Request</th><th>Stock</th><th>Received</th><th>Wastage</th></tr>${rows}</table></div></div>`; }
+/* v643: stock now = last real count per station (with its date), summed per item; tomorrow = bills forecast where it has proved right, else the usual ask. Never a made-up count. */
+function stockNow(day){ const T={}; masters().forEach(m=>{ const U=usual(m.id,'need').items||{}; const keys=new Set(listOf(m.id,'close').concat(Object.keys(U).filter(k=>U[k].share>=.45||U[k].wd>=.67)));
+    appMsgs().filter(x=>x.m===m.id&&x.kind==='close'&&x.day>=dayAdd(day,-14)).forEach(x=>(x.lines||[]).forEach(l=>keys.add(l.k)));
+    keys.forEach(k=>{ const c=lastClose(m.id,k,day), cOk=c&&c.day>=dayAdd(day,-14); let tm=null, how='';
+      if(trusted(m.id,k)){ const f=saleFc(m.id,k,dayAdd(day,1)); if(f){ tm=f.q; how='bills'; } }
+      if(tm==null&&U[k]&&(U[k].share>=.45||U[k].wd>=.67)){ tm=U[k].mode; how='usual ask'; }
+      if(!cOk&&tm==null) return; const o=T[k]||(T[k]={k,q:0,has:0,old:null,tm:0,hasT:0,hows:new Set(),st:[]});
+      if(cOk){ o.q+=c.q; o.has++; if(!o.old||c.day<o.old) o.old=c.day; } if(tm!=null){ o.tm+=tm; o.hasT++; o.hows.add(how); } o.st.push(m.n.split(' ')[0]); }); });
+  const R=Object.values(T).sort((a,b)=>(b.has-a.has)||item(a.k).n.localeCompare(item(b.k).n));
+  if(!R.length) return '<div class="sect">📦 Stock now and tomorrow</div><div class="card"><div class="cb" style="padding-top:14px">No stock count in the app in the last 14 days.</div></div>';
+  return `<div class="sect">📦 Stock now and tomorrow</div><div class="card"><div class="cb" style="padding-top:2px">${R.map(o=>{ const i=item(o.k), need=o.has&&o.hasT?Math.max(0,o.tm-o.q):null;
+    return `<div class="ln" style="grid-template-columns:1fr auto auto"><div class="n"><b>${esc(i.n)}</b><small>${esc(o.st.join(', '))}</small></div>
+      <div class="q"><small>${o.has?(o.old===day?'counted today':'counted '+esc(dayName(o.old))):''}</small>${o.has?esc(fmtQ(r1(o.q),i.u)):'<span style="color:var(--mut)">no count yet</span>'}</div>
+      <div class="q"><small>tomorrow${o.hasT?' ('+esc([...o.hows].join(', '))+')':''}</small>${o.hasT?'≈'+esc(fmtQ(r1(o.tm),i.u)):'—'}${need!=null?`<small>order ≈${esc(fmtQ(r1(need),i.u))}</small>`:''}</div></div>`; }).join('')}
+    <p class="hint" style="margin:8px 4px 2px">In stock = the last count each master sent (date shown). Tomorrow = the bills forecast where it has been right before, otherwise what they usually ask for.</p></div></div>`; }
 function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters();
   let h=hd('<div class="av" style="background:#b8860b22">👑</div>','Owner',esc(dayTalk(day))+' · predict and verify','<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
   h+='<div class="sup" style="padding-bottom:40px">';
   const S=stockRows(day), flags=[]; S.forEach(s=>s.rows.forEach(r=>{ if(r.bad) flags.push({m:s.m,r}); }));
   const V=verifyRows(day), short=V.filter(r=>vStat(r).t==='bad'), nNeed=ms.filter(m=>needsOf(day).some(x=>x.m===m.id)).length, nClose=S.filter(s=>s.c).length;
   h+=`<div class="glance" style="grid-template-columns:1fr 1fr"><div class="gc">${ring(nNeed,ms.length,'#00a884')}<b>Requests sent</b><small>for ${esc(dayName(dayAdd(day,1)))}</small></div><div class="gc">${ring(nClose,ms.length,'#3b82f6')}<b>Closing stock</b><small>${esc(dayTalk(day))}</small></div><div class="gc">${ab(flags.length)}<b>Stock alerts</b><small>count far from predicted</small></div><div class="gc">${ab(short.length)}<b>Short deliveries</b><small>got less than asked</small></div></div>`;
+  h+=sentBoard(day)+stockNow(day);
   h+='<div class="sect">📦 Stock: estimate vs count</div>';
   h+=flags.length?`<div class="card"><div class="cb" style="padding-top:2px">${flags.map(f=>meterRow(f.r,f.m.n)).join('')}<div class="btns"><button class="btn wa" data-alert>📣 Share alert on WhatsApp</button></div></div></div>`:`<div class="card"><div class="cb" style="padding-top:14px">${nClose?'✓ Every count is close to the prediction.':'No closing stock sent yet.'}</div></div>`;
   const VV=V.filter(r=>r.ask||r.got); h+='<div class="sect">🚚 Deliveries: asked vs received</div>';
@@ -1262,7 +1331,7 @@ function supView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY; const setup=[
   h+='<div class="sup">';
   if(setup) h+='<div style="padding:12px 16px 0">'+(window.HUI?HUI.tabs([['vend','🚚 Vendors'],['items','🧾 Items'],['team','👥 Team']],SUPTAB,'data-tab'):'')+'</div>';   /* v627 shared sub-tabs; days = shared bottom bar */
   if(SUPTAB==='list'&&window.HUI){ const no=openItems().length; h+='<div style="padding:12px 16px 0">'+HUI.tabs([['list','Tonight\'s list'],['open','Open items'+(no?' · '+no:'')]],SUBORD,'data-subord')+'</div>'; }
-  h+=SUPTAB==='list'?(SUBORD==='open'?supOpen():supList(day)):SUPTAB==='verify'?supVerify(day):SUPTAB==='stock'?supStock(day):SUPTAB==='vend'?supVend():SUPTAB==='items'?supItems():supTeam();
+  h+=SUPTAB==='list'?(SUBORD==='open'?supOpen():supList(day)):SUPTAB==='verify'?supVerify(day):SUPTAB==='stock'?sentBoard(day)+stockNow(day)+supStock(day):SUPTAB==='vend'?supVend():SUPTAB==='items'?supItems():supTeam();
   const sf=supFlags(bizDay()), vs=verifyRows(bizDay()).filter(r=>vStat(r).t==='bad').length;
   h+='</div><div class="bnav" style="grid-template-columns:repeat(4,1fr)">'+[['list','🛒','Order',0],['verify','🚚','Verify',vs],['stock','📦','Stock',sf],['vend','⚙️','Setup',0]].map(([k,i,n,b])=>`<button class="${SUPTAB===k||(k==='vend'&&setup)?'on':''}" data-tab="${k}"><i>${i}${b?`<span class="badge red">${b}</span>`:''}</i>${n}</button>`).join('')+'</div>';
   return h; }
@@ -1334,7 +1403,9 @@ if('serviceWorker' in navigator&&!window.__NOWHO){ try{ navigator.serviceWorker.
 function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-asfor]').forEach(b=>b.onclick=()=>{ ASFOR[b.dataset.asfor]=true; draw(); });
   A.querySelectorAll('[data-inst]').forEach(b=>b.onclick=async()=>{ const o=window.__kOffer; if(o&&!inAppBrowser()){ window.__kOffer=null; try{ o.prompt(); const r=await o.userChoice; if(r&&r.outcome==='accepted') P.set('installed',1); }catch(e){} draw(); return; } INSTOPEN=!INSTOPEN; draw(); });
-  A.querySelectorAll('[data-instno]').forEach(b=>b.onclick=()=>{ P.set('inst-no',Date.now()); draw(); });
+  A.querySelectorAll('[data-instshow]').forEach(b=>b.onclick=()=>{ try{ sessionStorage.removeItem(SKIPK); }catch(e){} draw(); });
+  A.querySelectorAll('[data-igskip]').forEach(b=>b.onclick=()=>{ try{ sessionStorage.setItem(SKIPK,'1'); }catch(e){} draw(); });
+  A.querySelectorAll('[data-igcopy]').forEach(b=>b.onclick=async()=>{ try{ await navigator.clipboard.writeText(location.href); toast('✓ Link copied'); }catch(e){ toast(location.href); } });
   A.querySelectorAll('[data-iam]').forEach(b=>b.onclick=()=>{ const p=M(b.dataset.iam); setWho({id:p.id,n:p.n}); ASFOR={}; toast('👤 '+p.n); draw(); });
   A.querySelectorAll('[data-subord]').forEach(b=>b.onclick=()=>{ SUBORD=b.dataset.subord; draw(); window.scrollTo(0,0); });
   A.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ const [d,k]=b.dataset.sk.split('|'), s=b.dataset.st; if(!s){ setSt(d,k,null); return; }
@@ -1413,7 +1484,7 @@ setInterval(checkVersion,5*60e3); setTimeout(checkVersion,3000); if(document.add
   try{ DB=DEMO?demoDB():await fireDB(); }catch(e){ $('app').innerHTML=`<div class="empty">Could not reach the Hayat database (${esc(e.message||e)}).<br><br><a href="?demo">Open in demo mode</a></div>`; return; }
   const ownScreen=()=>{ const w=whoAmI(); if(!w) return; const h=location.hash; if(h&&h!=='#/'&&h!=='#') return;
     if(masters().some(m=>m.id===w.id)) location.hash='#/m/'+encodeURIComponent(w.id); else if(w.id==='store') location.hash='#/st'; else if(w.id==='waster') location.hash='#/w'; else if(w.id==='sup') location.hash='#/s'; else if(w.id==='own') location.hash='#/o'; };
-  let ready=0; const kick=()=>{ if(++ready!==2) return; route(); if(isStandalone()&&!window.__NOWHO){ if(whoAmI()) ownScreen(); else pickWho(ownScreen); } };
+  let ready=0; const kick=()=>{ if(++ready!==2) return; try{ const q=new URLSearchParams(location.search), u=q.get('u'); if(u&&!whoAmI()) setWho({id:u,n:q.get('un')||M(u).n}); }catch(e){} try{ quietFix(); }catch(e){} route(); if(isStandalone()&&!window.__NOWHO){ if(whoAmI()) ownScreen(); else pickWho(ownScreen); } };
   let t=null; const later=()=>{ clearTimeout(t); t=setTimeout(()=>{ if(SH) drawSheet(); else if(!document.querySelector('#ifind:focus')) draw(); },60); };
   let first1=true, first2=true;
   DB.msgs(L=>{ LIVE=L; bump(); if(first1){ first1=false; kick(); setTimeout(flushOutbox,1500); } else later(); });
