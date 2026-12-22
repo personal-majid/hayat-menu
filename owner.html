@@ -1165,7 +1165,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v666';
+const BOARD='v667';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1310,7 +1310,7 @@ function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(
 function simpleMain(live){
   if(TAB==='days') return daysSimple();
   if(TAB==='items') return `<div class="pghead"><b>Dishes</b><span>${esc(rpName(DAY))}</span></div><div class="grid">${topDishes(15)}</div>`;
-  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(spendFcCard,'spendFcCard')(DAY)+SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
+  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(spDayCard,'spDayCard')(DAY)+SAFE(spendFcCard,'spendFcCard')(DAY)+SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
   return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; TPICK=true; loadPeriod(p[1],p[2],p[0]); });
@@ -3448,6 +3448,41 @@ function spCheckCard(d){ const today=d===bizToday(), doc=today?tdDoc():(DAY===d&
     ${days.length?`<h3 style="margin:10px 0 4px;font-size:14px">Days to check (last 14)</h3><div class="chips">${days.map(([x,st])=>`<button type="button" class="chip" data-spday="${x}" title="${esc(st)}">⚠ ${esc(dshort(x))}</button>`).join('')}</div>`:''}</div>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-spday]'); if(!b) return; MODE='day'; setDay(b.dataset.spday); render(); window.scrollTo(0,0); });
 /* v616 (Majid, 20 Dec: "the sales page should also show spend today, on clicking go to money spends for today") */
+/* v667 SPENDS OF THE DAY, the first thing on Money -> Spends (Majid, 22 Dec: "spends today should be top thing, identify the GPay
+   payments done; if not entered, match against VMENU later"). Money that left the bank today (bank SMS debits, charges out) is
+   lined up with what VMENU holds: a saved spend line (bnkSp: same ₹ ±1, then ±10; the line that day or the day before), else a
+   line being typed on the purchase screen (same ₹), else a line saved the NEXT day (same ₹, not already paired there). What is
+   left = paid by GPay, not entered yet: it stays listed and ticks itself off when the cashier enters it. VMENU lines with no
+   bank debit were paid in cash. Reads only. */
+function spDayCalc(d){ const today=d===bizToday(), doc=d===DAY&&DOC?DOC:(today?tdDoc():CACHE[d]), tok=localStorage.getItem('hayat-phones-own'); if(tok&&!BNK.rows) setTimeout(()=>bnkLoad(),0);
+  const feed=!!(tok&&BNK.rows), rowsOf=x=>x?spRows(x).map((l,i)=>({i,n:String(l.what||l.to||'spend').trim()||'spend',a:Math.round(+l.amount||0)})).filter(l=>l.a>0):[];
+  const lines=rowsOf(doc), typed=[]; if(today&&doc) Object.values(doc.drafts||{}).forEach(dr=>(dr.items||[]).forEach(it=>{ const a=Math.round(+it.total||0); if(a>0) typed.push({n:String(it.n||'spend'),a,used:false}); }));
+  const S=lines.reduce((n,l)=>n+l.a,0), T=typed.reduce((n,l)=>n+l.a,0), ok=[], un=[]; let G=0, paidIdx=new Set(), covers=true;
+  if(feed){ const M=bnkSp(d), R=BNK.rows.filter(r=>r.dir==='out'&&r.via!=='charge'&&+r.amt>0&&bnkDay(bnkTOf(r))===d).sort((a,b)=>bnkTOf(a)-bnkTOf(b));
+    covers=!!(M&&M.from&&d>=M.from); const nx=addDays(d,1), ndoc=nx<=bizToday()?(nx===DAY&&DOC?DOC:CACHE[nx]):null, nL=rowsOf(ndoc), Mn=ndoc?bnkSp(nx):null, nU=new Set(); if(Mn&&Mn.day[nx]) Mn.day[nx].paid.forEach((r,i)=>{ if(r) nU.add(i); });
+    if(M&&M.day[d]) M.day[d].paid.forEach((r,i)=>{ if(r) paidIdx.add(i); });
+    R.forEach(r=>{ const a=Math.round(+r.amt), m=M&&M.row.get(r); G+=a;
+      if(m){ ok.push({r,n:m.n,how:m.d===d?(m.near?'≈ '+rs(m.a)+' in VMENU':''):'entered under '+rpName(m.d)}); return; }
+      const t=typed.find(x=>!x.used&&Math.abs(x.a-a)<=1); if(t){ t.used=true; ok.push({r,n:t.n,how:'typed, not saved yet'}); return; }
+      const j=nL.findIndex(l=>!nU.has(l.i)&&Math.abs(l.a-a)<=1); if(j>=0){ nU.add(nL[j].i); ok.push({r,n:nL[j].n,how:'entered the next day'}); return; }
+      un.push(r); }); }
+  const unT=un.reduce((n,r)=>n+Math.round(+r.amt),0), cash=lines.filter(l=>!paidIdx.has(l.i));
+  return {d,today,doc,feed,covers,lines,typed,S,T,G,ok,un,unT,cash,cashT:cash.reduce((n,l)=>n+l.a,0),total:S+T+unT}; }
+function spDayCard(d){ const X=spDayCalc(d), who=r=>esc(String(r.to||r.via||'bank payment').trim()), tm=r=>bnkT(bnkTOf(r)), nm=X.today?'today':esc(rpName(d));
+  const list=(L,f)=>`<div class="scroll" style="max-height:none"><table class="nostack"><tbody>${L.map(f).join('')}</tbody></table></div>`;
+  const body=!X.feed?`<p class="note">No bank feed on this browser, so GPay payments cannot be checked here: open <a href="phones.html">📞 Phones</a> and sign in once.</p>`
+    :!X.covers?`<p class="note">The bank texts on file do not reach back to this day.</p>`
+    :(X.un.length?`<h3 class="ssh" style="color:var(--dn,#b3261e)">⚠ Paid by GPay / bank, not in VMENU yet · ${X.un.length} · ${rs(X.unT)}</h3>${list(X.un,r=>`<tr><td>${tm(r)}</td><td style="white-space:normal"><b>${who(r)}</b>${r.via&&r.to?` <small class="n">${esc(r.via)}</small>`:''}</td><td class="r"><b class="dn">${rs(Math.round(+r.amt))}</b></td></tr>`)}<p class="note">Each line ticks itself off when the cashier enters that spend in VMENU (same amount), ${X.today?'today or tomorrow':'that day or the next'}. A transfer to our own account or an ATM withdrawal is not a spend and stays here.</p>`
+        :(X.G?`<p class="note"><b class="up">✓ Every GPay / bank payment of ${nm} is in VMENU.</b></p>`:`<p class="note">No GPay / bank payment has gone out ${nm}.</p>`))
+      +(X.ok.length?`<details class="exprow"><summary><span class="d">✓ GPay payments already in VMENU</span><b>${X.ok.length} · ${rs(X.ok.reduce((n,o)=>n+Math.round(+o.r.amt),0))}</b></summary>${list(X.ok,o=>`<tr><td>${tm(o.r)}</td><td style="white-space:normal"><b>${who(o.r)}</b> → ${esc(o.n)}${o.how?` <small class="n">${esc(o.how)}</small>`:''}</td><td class="r">${rs(Math.round(+o.r.amt))}</td></tr>`)}</details>`:'')
+      +(X.cash.length?`<details class="exprow"><summary><span class="d">💵 In VMENU with no bank payment (paid in cash)</span><b>${X.cash.length} · ${rs(X.cashT)}</b></summary>${list(X.cash,l=>`<tr><td style="white-space:normal">${esc(l.n)}</td><td class="r">${rs(l.a)}</td></tr>`)}</details>`:'');
+  return `<div class="card wide" data-ck="spDayCard"><h2>💸 Spends ${nm} <span class="n">VMENU + money that left the bank</span></h2>
+    <div class="mnow"><b>Spent ${X.today?'so far':''}</b> <span class="mnv">${rs(X.total)}</span> <small>${X.unT?'VMENU '+rs(X.S+X.T)+' + '+rs(X.unT)+' paid by GPay, not entered yet':X.S+X.T?'all of it in VMENU':'nothing entered yet'}</small></div>
+    <div class="kpis balk" style="margin-top:8px"><div class="k"><small>Saved in VMENU</small><b>${rs(X.S)}</b><small>${X.lines.length} line${X.lines.length===1?'':'s'}</small></div>
+      <div class="k"><small>Being typed</small><b>${rs(X.T)}</b><small>${X.typed.length?X.typed.length+' line'+(X.typed.length===1?'':'s')+', not saved':X.today?'nothing on the purchase screen':'—'}</small></div>
+      <div class="k"><small>Left the bank</small><b>${X.feed?rs(X.G):'—'}</b><small>${X.feed?(X.ok.length+X.un.length)+' GPay / bank payment'+(X.ok.length+X.un.length===1?'':'s'):'no bank feed here'}</small></div>
+      <div class="k"><small>GPay not entered</small><b class="${X.unT?'dn':'up'}">${X.feed?rs(X.unT):'—'}</b><small>${X.feed?(X.un.length?X.un.length+' to enter in VMENU':'nothing pending'):''}</small></div></div>
+    ${body}</div>`; }
 function spTodayStrip(){ const t=bizToday(); if(DAY!==t) return ''; const doc=DOC||tdDoc();
   const saved=Object.values((doc&&doc.payments)||{}).filter(p=>p&&!p.deleted&&p.flow!=='in').reduce((n,p)=>n+(+p.amount||0),0)||+((INDEX[t]||{}).paidOut||0), typed=+((doc&&doc.draftTotal)||0);
   cxLoad(t); const L=Object.values(((CXD[t]||{}).x||{}).lines||{}), gp=L.map(l=>Math.round(l.mode==='split'?+l.gpay||0:l.mode==='gpay'?+l.amt||0:0)).filter(a=>a>0);
@@ -9257,7 +9292,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='voids'?`<div class="grid">${SAFE(cxCard,'cxCard')()}${SAFE(rdCard,'rdCard')()}${SAFE(riskCard,'riskCard')()}</div>`:
      TAB==='kitchen'?kitchenEmbed():
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
-     TAB==='buy'?`${SAFE(spTop,'spTop')()}<div class="grid">${SAFE(spCheckCard,'spCheckCard')(DAY)}${DAY===bizToday()?drafts():''}${SAFE(spendFcCard,'spendFcCard')(DAY)}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(vndCard,'vndCard')()}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')(spPer())}${SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${payments()}</div>`:
+     TAB==='buy'?`<div class="grid">${SAFE(spDayCard,'spDayCard')(DAY)}</div>${SAFE(spTop,'spTop')()}<div class="grid">${SAFE(spCheckCard,'spCheckCard')(DAY)}${DAY===bizToday()?drafts():''}${SAFE(spendFcCard,'spendFcCard')(DAY)}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(vndCard,'vndCard')()}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')(spPer())}${SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${payments()}</div>`:
      TAB==='patterns'?patterns():
      TAB==='lab'?SAFE(fcAccCard,'fcAccCard')()+lab():
      TAB==='similar'?`<div class="grid">${similar()}</div>`:
