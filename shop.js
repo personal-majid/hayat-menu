@@ -2451,6 +2451,16 @@ function catBlock(c){
 
 /* v296 photo helpers: a section's picture = its first dish with a photo; the hero = the office's pick, else the first signature dish */
 function thumbOf(img){ return String(img || "").replace("photos/", "photos/th/"); }
+/* v650: which wall cartoon stands for a menu section (assets/art/*.webp, cut from the round 11 wall prints) */
+function catArt(name){
+  var n = String(name || "").toLowerCase();
+  var R = [[/mandi rice|mandhi rice/, "friedrice"], [/chilli|manchurian/, "manchurian"], [/noodle|fried rice/, "noodles"], [/biryani|biriyani/, "friedrice"],
+    [/kondattam|alfaham|alfahm/, "alfaham"], [/mandi|mandhi/, "mandi"], [/broast|fried chicken/, "broast"], [/starter|lollipop/, "lollipop"],
+    [/shawarma/, "shawarma"], [/mangalapuram|fish fry/, "fishfry"], [/sea|fish|chorum|choorum/, "fish"], [/meal/, "meals"],
+    [/curr/, "curry"], [/mojito/, "mojito"], [/shake|falooda/, "shake"], [/juice/, "juice"], [/dessert|ice ?cream/, "icecream"]];
+  for(var i = 0; i < R.length; i++) if(R[i][0].test(n)) return R[i][1];
+  return "";
+}
 function catImg(c){ var it = (c.items || []).filter(function(x){ return x.img && onSale(x); })[0]; return it ? it.img : ""; }
 function heroImg(cats){ var h = C().heroImg; if(h) return h; for(var i = 0; i < (cats || []).length; i++){ var im = catImg(cats[i]); if(im) return im; } return "assets/og.png"; }
 
@@ -2532,10 +2542,17 @@ function viewLanding(main){
 
       (hits === null
         ? /* the normal page */
-          '<div class="pcats" role="navigation" aria-label="Menu sections">' + cats.map(function(c){ var im = catImg(c);
-            return '<button class="pcat' + (MOPEN[c.id] ? " on" : "") + '" data-catgo="' + esc(c.id) + '">' +
-              (im ? '<img loading="lazy" src="' + esc(thumbOf(im)) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(im) + '\'">' : '<i></i>') +
-              '<span>' + esc(c.name) + '</span></button>'; }).join("") + '</div>' +
+          /* v650: the sections sit on the chef's checkered arm, as on the
+             main-gate wall; cartoon art where the walls have one, the dish
+             photo on a plate where they do not */
+          '<div class="pchef"><div class="pchefrow"><img class="pchefimg" src="assets/art/chef.webp" alt="" aria-hidden="true">' +
+          '<div class="pcats" role="navigation" aria-label="Menu sections"><div class="chline">' + cats.map(function(c){ var im = catImg(c), art = catArt(c.name);
+            return '<button class="pcat' + (art ? " art" : "") + (MOPEN[c.id] ? " on" : "") + '" data-catgo="' + esc(c.id) + '"><b class="pcic">' +
+              (art ? '<img loading="lazy" src="assets/art/' + art + '.webp" alt="">'
+                : im ? '<img class="ph" loading="lazy" src="' + esc(thumbOf(im)) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(im) + '\'">' : '<i>' + catIcon(c.name) + '</i>') +
+              '</b><span>' + esc(c.name) + '</span></button>'; }).join("") +
+            '<img class="phand" src="assets/art/hand.webp" alt="" aria-hidden="true"></div></div></div>' +
+          '<p class="chtag">Made fresh, served hot <span lang="ml">\u0D1A\u0D42\u0D1F\u0D4B\u0D1F\u0D46 \u0D35\u0D3F\u0D33\u0D2E\u0D4D\u0D2A\u0D41\u0D28\u0D4D\u0D28\u0D41</span></p></div>' +
           welcomeCard(mine) +
           '<button class="mcall" id="ldCall">' +
             '<span class="mcalli">☎</span>' +
@@ -11232,6 +11249,7 @@ function rowControl(it){
 }
 
 window.SHOP = {
+  catArt: catArt,                     /* v650: the wall cartoon for a section, used by the wide menu */
   parseMenuCsv: parseMenuCsv,        /* so a test can feed it a file */
   gate: gateRoles,                   /* so a test can knock on the door */
   dockAllows: dockAllows,

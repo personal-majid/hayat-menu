@@ -2774,3 +2774,12 @@ html[data-theme="night"] .kchip.cooking{color:#f2c27a} html[data-theme="night"] 
 .pehrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line,#eee);font-size:13px}
 .pecsv{max-width:720px;margin:8px 0 14px;padding:12px;border:2px solid #d97a14;border-radius:14px;background:#fff8ef;color:#3a2a14;font-size:14px}
 .pecsvl{margin-top:8px;font-size:13px;line-height:1.5;max-height:220px;overflow:auto}
+/* v650: wall cartoons on the wide (laptop) menu */
+.navitem .ic img.artic{display:block;width:26px;height:22px;object-fit:contain}
+.tile .cover .artcover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#FFF7EA}
+.tile .cover .artcover::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;
+  background:radial-gradient(ellipse 13px 7px at 50% 100%,#E87A2A 97%,transparent 100%) 0 0/24px 6px repeat-x,linear-gradient(#E87A2A,#E87A2A) 0 5px/100% 5px no-repeat}
+.tile .cover .artcover img{position:relative;width:auto;height:auto;max-width:62%;max-height:62%;object-fit:contain}
+.tile .cover:has(.artcover):after{display:none}
+.tile > .cover{align-self:stretch}
+.tile .cover .artemo{position:relative;display:flex;align-items:center;justify-content:center;width:74px;height:74px;border-radius:50%;background:#fff;border:3px solid #2D1B10;box-shadow:0 3px 0 #2D1B10;font-style:normal;font-size:38px;line-height:1}

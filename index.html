@@ -1606,6 +1606,8 @@ if(!window.CONFIG||!window.MENU||!window.LANG||!window.iconSvg){
 }
 const C=window.CONFIG;
 /* the menu is read at render time: shop.js swaps window.MENU on import/activation, and the office hides dishes */
+/* v650: the wall cartoon for a section (shop.js catArt), "" when the walls have none */
+const artOf=c=>{ try{ return (window.SHOP && window.SHOP.catArt) ? window.SHOP.catArt(c.name) : ""; }catch(e){ return ""; } };
 function menuNow(){ try{ if(window.SHOP && window.SHOP.liveMenu) return window.SHOP.liveMenu(); }catch(e){} return window.MENU||[]; }
 const nav=document.getElementById("nav"), main=document.getElementById("main"),
       search=document.getElementById("search"), overlay=document.getElementById("overlay");
@@ -2011,7 +2013,7 @@ function drawNav(active){
       <span class="ic">◎</span><span>${T("gallery")}<small>${T("galleryNav")}</small></span></button>
     <div class="navsep"></div>`+
    menuNow().map(c=>`<button class="navitem ${c.id===active?"on":""}" data-go="#/c/${c.id}">
-      <span class="ic">${c.ic}</span><span>${esc(SN(c))}<small>${c.items.length} ${T("ITEMS")}</small></span>
+      <span class="ic">${artOf(c)?`<img class="artic" src="assets/art/${artOf(c)}.webp" alt="">`:c.ic}</span><span>${esc(SN(c))}<small>${c.items.length} ${T("ITEMS")}</small></span>
     </button>`).join("");
 }
 const backBar=(target,label,crumb)=>`<div class="backbar">
@@ -2041,17 +2043,19 @@ function viewHome(){
 
    <h3 class="mini">${T("theMenu")} &middot; ${total} ${T("dishes")}</h3>
    <div class="grid">${menuNow().map(c=>{
-     const cover=c.items.find(i=>i.anchor)||c.items[0];
+     const cover=c.items.find(i=>i.anchor)||c.items.find(i=>i.img)||c.items[0];
      const cs=(c.slides||[]).filter(x=>x&&x.src);      /* the category's own pictures */
+     const art=artOf(c);                               /* v650: the wall cartoon, before a photo */
      return `<button class="tile" data-go="#/c/${c.id}">
        <div class="cover">${cs.length
          ? `<div class="tsl">${cs.map((x,i)=>
              `<img ${i?'loading="lazy" ':''}class="${i?"":"on"}" src="${esc(x.src)}" alt="">`).join("")}</div>`
            + (cs.length>1 ? `<span class="tdots">${cs.map((_,i)=>
                `<i class="${i?"":"on"}"></i>`).join("")}</span>` : "")
-         : media(cover,true)}</div>
-       <div class="tb"><div class="tt">${c.ic} ${esc(SN(c))}</div>
-       <div class="ts">${esc(c.tagline)}</div>
+         : art ? `<div class="artcover"><img src="assets/art/${art}.webp" alt=""></div>`
+         : !c.items.some(i=>i.img) ? `<div class="artcover"><i class="artemo">${c.ic||"\u{1F37D}"}</i></div>` : media(cover,true)}</div>
+       <div class="tb"><div class="tt">${art||!c.items.some(i=>i.img)?"":c.ic+" "}${esc(SN(c))}</div>
+       ${c.tagline?`<div class="ts">${esc(c.tagline)}</div>`:""}
        <span class="tc">${c.items.length} ${T("items")} &rarr;</span></div></button>`}).join("")}</div>
 
    <h3 class="mini">${T("celebrate")}</h3>
