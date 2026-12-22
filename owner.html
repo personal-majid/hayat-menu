@@ -649,6 +649,7 @@ html[data-theme="dark"] .bseg{border-top-color:rgba(0,0,0,.55)}
 .cardpic{flex:none;margin-left:6px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:15px;line-height:1;cursor:pointer;opacity:.75;display:inline-flex;align-items:center;justify-content:center}
 .cardpic:hover{opacity:1}
 body:has(#tblv) .sheetwrap{z-index:115}
+.arplay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:10px 0 2px}.arplay input[type=range]{flex:1 1 140px;min-width:120px}.arplay #arPlT{font-size:13px;min-width:9.5em}
 /* v660 (Majid, 22 Dec, screenshot: void / new-bill pop-ups and the "New version ready" bar lay on top of an open bill). While any
    sheet is open the pop-ups become ONE short line at the bottom (newest), the update bar waits until the sheet is closed, and
    pulling the sheet down no longer drags the whole page into a reload. */
@@ -1165,7 +1166,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v667';
+const BOARD='v668';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -10865,8 +10866,28 @@ function mapCard(doc, P){
   return `<div class="card wide" data-ck="arMap"><h2>🗺 Around us at ${hl(AR.h)} <span class="n">${DAY === bizToday() ? 'roads: live TomTom traffic' : 'roads: see Roads below'}</span></h2>
     <div id="arMap" class="armap"></div>
     <div class="arleg"><span><i style="background:${C_UP}"></i>busier than usual</span><span><i style="background:#c9a227"></i>about usual</span><span><i style="background:${C_DN}"></i>quieter</span><span><i style="background:${C_NA}"></i>no live figure</span><span>bigger = busier now · ★ Hayat</span></div>
+    <div class="arplay">${['day', 'week', 'month'].map(k => `<button type="button" class="chip${AR.pl && AR.pl.span === k && AR.pl.on ? ' on' : ''}" data-arplay="${k}">${AR.pl && AR.pl.span === k && AR.pl.on ? '❚❚' : '▶'} ${k === 'day' ? 'This day' : k === 'week' ? '7 days' : '30 days'}</button>`).join('')}<input type="range" id="arSl" min="0" max="${AR.pl && AR.pl.F ? Math.max(0, AR.pl.F.length - 1) : 0}" value="${AR.pl ? AR.pl.i : 0}"${AR.pl && AR.pl.F ? '' : ' disabled'} aria-label="move through the animation"><b id="arPlT">${AR.pl && AR.pl.cur ? esc(arFrameTxt(AR.pl.cur)) : ''}</b></div>
+    <p class="note">A number is how busy that place is against <b>its own</b> busiest hour of the week (0–100, from Google), not a count of people, so two places cannot be compared by it. An area's ± is against that area's usual.</p>
 </div>`;
 }
+/* v668 (Majid, 22 Dec: "need animation to run full day or week or month"): the map plays through every hour that has readings -
+   the shown day, the 7 days or the 30 days up to it. Only the map layer is redrawn per frame (no page re-render); the slider
+   scrubs; a tap on the same button pauses; leaving the page stops it. */
+function arFrameTxt(fr){ return (fr.d === bizToday() ? 'Today' : rpName(fr.d)) + ' · ' + hl(fr.h); }
+function arFrames(span){ const D = data() || {}, n = span === 'day' ? 1 : span === 'week' ? 7 : 30, F = [];
+  for (let i = n - 1; i >= 0; i--) { const d = addDays(DAY, -i), doc = D[d]; if (!doc) continue; hoursOf(doc).forEach(h => F.push({ d, h })); } return F; }
+function arShow(){ const pl = AR.pl; if (!pl) return; pl.cur = pl.F[pl.i] || null; try { if (window.L && AR.lay) drawMap(window.L); } catch (e) {}
+  const t = document.getElementById('arPlT'), sl = document.getElementById('arSl'), h2 = document.querySelector('[data-ck="arMap"] h2');
+  if (t) t.textContent = pl.cur ? arFrameTxt(pl.cur) : ''; if (sl && document.activeElement !== sl) sl.value = pl.i;
+  if (h2 && h2.firstChild && pl.cur) h2.firstChild.textContent = '🗺 Around us · ' + arFrameTxt(pl.cur) + ' '; }
+function arStop(reset){ const pl = AR.pl; if (!pl) return; clearInterval(pl.timer); pl.timer = null; pl.on = false; if (reset) { AR.pl = null; } }
+function arPlay(span){ const pl = AR.pl;
+  if (pl && pl.span === span && pl.on) { arStop(false); render(); return; }                      /* pause */
+  if (pl && pl.span === span && pl.F.length && pl.i < pl.F.length - 1) { pl.on = true; }      /* resume */
+  else { arStop(true); const F = arFrames(span); if (F.length < 2) { AR.pl = null; render(); return; } AR.pl = { span, F, i: 0, on: true, cur: F[0], timer: null }; }
+  const P2 = AR.pl; P2.timer = setInterval(() => { if (typeof TAB === 'undefined' || TAB !== 'around' || !document.getElementById('arMap')) { arStop(true); return; }
+    if (P2.i >= P2.F.length - 1) { arStop(false); render(); return; } P2.i++; arShow(); }, span === 'day' ? 700 : span === 'week' ? 380 : 220);
+  render(); }
 function loadLF(){ if (window.L && window.L.map) return Promise.resolve(window.L); if (AR.lfP) return AR.lfP;
   AR.lfP = new Promise((res, rej) => { const B = ['https://unpkg.com/leaflet@1.9.4/dist/', 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/']; let i = 0;
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = B[0] + 'leaflet.css'; document.head.appendChild(css);
@@ -10892,14 +10913,14 @@ function mapWire(){
 }
 function posOf(o, i){ if (o.lat && o.lng) return [o.lat, o.lng]; const c = AREA_C[o.area] || [11.02, 76.14], a = i * 2.4; return [c[0] + Math.sin(a) * 0.006 * (1 + (i % 3) * .5), c[1] + Math.cos(a) * 0.006 * (1 + (i % 3) * .5)]; }
 function drawMap(LF){
-  if (!AR.lay) return; AR.lay.clearLayers(); const D = data() || {}, doc = D[DAY] || {}, P = places(D), byA = {};
-  const show = Object.values(P).filter(o => !o.off || rd(doc, o.id, AR.h)).filter(o => AR.kind === 'all' || o.k === AR.kind || o.hy);
+  if (!AR.lay) return; AR.lay.clearLayers(); const D = data() || {}, FR = AR.pl && AR.pl.cur, FH = FR ? FR.h : AR.h, doc = D[FR ? FR.d : DAY] || {}, P = places(D), byA = {};   /* v668: FR = the frame of the day / week / month animation */
+  const show = Object.values(P).filter(o => !o.off || rd(doc, o.id, FH)).filter(o => AR.kind === 'all' || o.k === AR.kind || o.hy);
   const labs = [];   /* v579: Hayat / Nahl / area names placed without overlapping (Majid: "labels overlapping, unnecessary text for Hayat and Nahl") */
-  show.forEach((o, i) => { const r = rd(doc, o.id, AR.h), d = r && r.usual != null ? r.now - r.usual : null, p = posOf(o, i);
+  show.forEach((o, i) => { const r = rd(doc, o.id, FH), d = r && r.usual != null ? r.now - r.usual : null, p = posOf(o, i);
     (byA[o.area] = byA[o.area] || []).push({ p, d, k: o.k });
     if (o.hy || o.nahl) { const t = o.hy ? '★ Hayat' : String(o.name).split(/\s+/)[0]; labs.push({ ll: p, pri: o.hy ? 0 : 1, txt: t + (r ? ' ' + r.now : ''), html: `<span class="arpin${o.hy ? ' hy' : ''}" style="border-color:${dcol(d)}">${esc(t)}${r ? ' <b>' + r.now + '</b>' : ''}</span>` }); }
     const m = LF.circleMarker(p, { radius: o.hy ? 13 : 5 + (r ? r.now : 0) / 100 * 12, color: o.hy ? '#1b1a17' : '#fff', weight: o.hy ? 3 : 1.5, fillColor: dcol(d), fillOpacity: r ? .9 : .35 });
-    m.bindTooltip(`${o.hy ? '★ ' : KI[o.k] + ' '}<b>${esc(o.name)}</b><br>${r ? `busy ${r.now}${r.usual != null ? ` · usually ${r.usual} (${sgn(d)})` : ''}` : 'no live figure at ' + hl(AR.h)}<br><small>${esc(o.area)}</small>`, { direction: 'top' });
+    m.bindTooltip(`${o.hy ? '★ ' : KI[o.k] + ' '}<b>${esc(o.name)}</b><br>${r ? `busy ${r.now}${r.usual != null ? ` · usually ${r.usual} (${sgn(d)})` : ''}` : 'no live figure at ' + hl(FH)}<br><small>${esc(o.area)}</small>`, { direction: 'top' });
     m.addTo(AR.lay); });
   Object.entries(byA).forEach(([a, L]) => { const c = AREA_C[a]; if (!c) return; const g = L.filter(x => x.d != null), d = g.length ? mean(g.map(x => x.d)) : null;
     const off = { Padaparamba: [0.03, 0.025], Makkaraparamba: [-0.022, -0.012], Tirurkad: [-0.02, 0] }[a] || [0.012, 0];
@@ -11240,11 +11261,13 @@ function bhWire(){
 /* ---------- wiring (called from owner.html after every render) ---------- */
 AR.wire = function(){
   if (typeof TAB !== 'undefined' && TAB === 'busyh') bhWire();
-  if (typeof TAB === 'undefined' || TAB !== 'around') { if (AR.live) { AR.live(); AR.live = null; } return; }
+  if (typeof TAB === 'undefined' || TAB !== 'around') { arStop(true); if (AR.live) { AR.live(); AR.live = null; } return; }
   document.querySelectorAll('[data-bhgo]').forEach(b => b.onclick = e => { e.preventDefault(); TAB = 'busyh'; window.scrollTo(0, 0); render(); });
-  document.querySelectorAll('[data-arh]').forEach(b => b.onclick = () => { AR.h = +b.dataset.arh; render(); });
+  document.querySelectorAll('[data-arh]').forEach(b => b.onclick = () => { arStop(true); AR.h = +b.dataset.arh; render(); });   /* picking an hour leaves the animation */
   document.querySelectorAll('[data-ark]').forEach(b => b.onclick = () => { AR.kind = b.dataset.ark; render(); });
-  mapWire();
+  document.querySelectorAll('[data-arplay]').forEach(b => b.onclick = () => arPlay(b.dataset.arplay));
+  { const sl = document.getElementById('arSl'); if (sl) sl.oninput = () => { const pl = AR.pl; if (!pl) return; if (pl.on) arStop(false); pl.i = +sl.value; arShow(); }; }
+  mapWire(); if (AR.pl && AR.pl.cur) setTimeout(arShow, 80);
 };
 AR.__test = { places, group, rd, hoursOf, analysis, verdict, kindOf, bhAll, bhStat, bhRivalCalc, day: () => DAY, setDay: d => setDay(d), tab: () => TAB };
 })();
