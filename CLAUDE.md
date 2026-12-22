@@ -2605,3 +2605,4 @@ Majid, 17 Dec (the APK three of the six).
 ## v646 (22 Dec) menu site on Google Search
 - Search Console: property https://personal-majid.github.io/hayat-menu/ verified under hayatfishandmandi@gmail.com with googlee7888fd16a6cb9f2.html (NEVER delete it). Until 22 Dec the menu site was "unknown to Google". sitemap.xml (menu + links.html) sent, indexing requested. index.html sameAs has Instagram, Facebook, X. X = @hayatfishnmandi.
 - v647: YouTube @Hayatfishandmandi (shop Gmail, no videos yet) in sameAs, links.json, Our accounts.
+- v648 (Majid 22 Dec): the word KUZHIMANDI goes in every public text and category, mandi first. Justdial claimed (Caterers not allowed on that restaurant profile).
