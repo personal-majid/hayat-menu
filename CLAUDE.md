@@ -2600,3 +2600,7 @@ Majid, 17 Dec (the APK three of the six).
 - More > Settings > 🔑 Our accounts (also a button on Around > Google links): acSheet() reads settings/accounts {items:{id:{n,url,u,how,st ok|wait|todo|off,note,ord,at}}}; search, tap username = copy, Open, Edit, Add, Remove. NEVER passwords, codes or keys (rules are open); text that looks like one is refused. Every new site Hayat joins gets a row here.
 - WedMeGood vendor 383308 (its Save drops contact name, links and Chinese); WeddingWire storefront 2/3, needs 8 photos to go live.
 - v645 passwords (Majid asked): settings/accounts_safe {v,salt,iter 600000,check,p:{id:{iv,ct,at}}}, AES-GCM with a PBKDF2 key from a master password (never stored or sent; 12+ chars, no Hayat words). Locks after 5 min. Forgotten = erase and start again. Never write a readable password to Firestore.
+
+
+## v646 (22 Dec) menu site on Google Search
+- Search Console: property https://personal-majid.github.io/hayat-menu/ verified under hayatfishandmandi@gmail.com with googlee7888fd16a6cb9f2.html (NEVER delete it). Until 22 Dec the menu site was "unknown to Google". sitemap.xml (menu + links.html) sent, indexing requested. index.html sameAs has Instagram, Facebook, X. X = @hayatfishnmandi.
