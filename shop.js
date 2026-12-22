@@ -2477,6 +2477,8 @@ function heroImg(cats){ var h = C().heroImg; if(h) return h; for(var i = 0; i < 
 function kmHead(cats, wide, extra){
   var m = (cats || []).filter(function(c){ return catArt(c.name) === "mandi"; })[0];
   var go = m ? (wide ? 'data-go="#/c/' + esc(m.id) + '"' : 'data-catgo="' + esc(m.id) + '"') : 'data-go="#/"';
+  var f = (cats || []).filter(function(c){ return catArt(c.name) === "fish"; })[0];
+  var fgo = f ? (wide ? 'data-go="#/c/' + esc(f.id) + '"' : 'data-catgo="' + esc(f.id) + '"') : 'data-go="#/"';
   return '<div class="whead' + (wide ? " wide" : "") + '">' +
     '<div class="wtop"><img class="whayat" src="assets/art/hayat.webp" alt="Hayat" width="99" height="48">' +
       '<span class="wsub">Fish &amp; Mandi<br>Makkaraparamba \u00b7 NH 966</span>' + (extra && extra.top || "") + '</div>' +
@@ -2489,6 +2491,16 @@ function kmHead(cats, wide, extra){
       (extra && extra.chips || "") + '</div>' +
       '<img class="wart" src="assets/art/caravan.webp" alt="" width="1200" height="394" fetchpriority="high"></div>' +
     '<div class="wband" lang="ml">\u0D15\u0D41\u0D34\u0D3F\u0D2E\u0D28\u0D4D\u0D24\u0D3F \u00b7 \u0D28\u0D46\u0D2F\u0D4D\u0D2E\u0D40\u0D7B \u0D2E\u0D28\u0D4D\u0D24\u0D3F \u00b7 \u0D05\u0D7D\u0D2B\u0D39\u0D02</div>' +
+    /* v656: fish marketed equally (Majid, 22 Dec) - same size, from the planned
+       "Fresh from the boat" wall poster (round 11, 03_C2-A). */
+    '<div class="wbody wfish"><div class="wtxt">' +
+      '<span class="wkick">Fresh from the boat</span>' +
+      '<h2 class="wh1">Fresh Fish</h2>' +
+      '<p class="wml" lang="ml">\u0D07\u0D28\u0D4D\u0D28\u0D24\u0D4D\u0D24\u0D46 \u0D2E\u0D40\u0D7B</p>' +
+      '<p class="wdish">Mangalapuram fish fry \u00b7 King fish \u00b7 Prawns</p>' +
+      '<button class="wgo" ' + fgo + '>See the fish menu \u203A</button></div>' +
+      '<img class="wart" src="assets/art/boat.webp" alt="" width="1200" height="304" loading="lazy"></div>' +
+    '<div class="wband">Fish fry \u00b7 Prawns \u00b7 Squid \u00b7 King fish mandi</div>' +
   '</div>';
 }
 
