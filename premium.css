@@ -223,3 +223,54 @@ html[data-theme] .pchef .pcat:active .pcic img{transform:scale(.92)}
 html[data-theme] .phand{flex:0 0 auto;height:30px;width:auto;margin:43px 0 0 2px;position:relative;z-index:1;pointer-events:none}
 html[data-theme] .chtag{margin:2px 12px 0;text-align:center;font-family:var(--pv-serif);font-style:italic;font-weight:600;font-size:16px;color:#3A2413;text-transform:none;letter-spacing:0;line-height:1.3}
 html[data-theme] .chtag span{display:block;font-family:inherit;font-style:normal;font-size:13px;color:#C9561B}
+
+/* ---------- v653: front door in the wall-art style (Mandi Caravan print) ---------- */
+html[data-theme] .whead{position:relative;margin:-4px -4px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));
+  border-radius:0 0 26px 26px;overflow:hidden;background:#FFF7EA;color:#3A2413;box-shadow:0 0 0 1px rgba(45,27,16,.07)}
+html[data-theme] .wtop{display:flex;align-items:center;gap:10px;padding:0 14px}
+html[data-theme] .whayat{height:40px;width:auto;flex:0 0 auto}
+html[data-theme] .wsub{flex:1;font-size:11px;line-height:1.3;font-weight:700;letter-spacing:.2px;color:#7A5236}
+html[data-theme] .whead .mlang{background:#fff;color:#3A2413;border:1px solid rgba(45,27,16,.18);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+html[data-theme] .wbody{display:flex;flex-direction:column}
+html[data-theme] .wtxt{padding:10px 16px 2px}
+html[data-theme] .wkick{display:block;font-size:11px;font-weight:800;letter-spacing:2.2px;text-transform:uppercase;color:#4E9A2F}
+html[data-theme] .wh1{margin:2px 0 0;font-family:Manrope,"Segoe UI",sans-serif;font-weight:800;font-size:clamp(40px,12.5vw,62px);
+  line-height:.95;letter-spacing:.3px;color:#6B3417}
+html[data-theme] .wsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html[data-theme] .wml{margin:5px 0 0;font-size:20px;font-weight:700;color:#C9561B;line-height:1.2}
+html[data-theme] .wdish{margin:2px 0 12px;font-family:var(--pv-serif);font-style:italic;font-weight:600;font-size:19px;color:#E07A2A}
+html[data-theme] .wgo{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border:0;border-radius:999px;background:#E87A2A;color:#fff;
+  font:inherit;font-weight:800;font-size:15px;box-shadow:0 6px 16px rgba(232,122,42,.35);cursor:pointer}
+html[data-theme] .wgo:active{transform:scale(.97)}
+html[data-theme] .whead .phchips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+html[data-theme] .whead .phchips span{background:#fff;color:#3A2413;border:1px solid rgba(45,27,16,.14);box-shadow:none;backdrop-filter:none;
+  border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700}
+html[data-theme] .whead .phchips .mstate.on{background:#E7F8EE;color:#0B5E2B;border-color:#9AD8B0}
+html[data-theme] .wart{display:block;width:100%;height:auto;margin-top:6px}
+html[data-theme] .wband{position:relative;margin-top:0;padding:6px 10px 9px;background:#E87A2A;color:#fff;text-align:center;font-weight:800;font-size:13.5px;line-height:1.3}
+html[data-theme] .wband::before{content:"";position:absolute;left:0;right:0;top:-5px;height:6px;
+  background:radial-gradient(ellipse 13px 6px at 50% 100%,#E87A2A 97%,transparent 100%) 0 0/24px 6px repeat-x}
+html[data-theme] .whead.wide{margin:0 0 18px;padding-top:14px;border-radius:22px}
+html[data-theme] .whead.wide .wbody{flex-direction:row;align-items:flex-end}
+html[data-theme] .whead.wide .wtxt{flex:0 0 38%;padding:10px 22px 18px}
+html[data-theme] .whead.wide .wart{flex:1;min-width:0;width:62%;margin:0}
+html[data-theme] .homeintro{margin:-6px 0 16px;text-align:center}
+
+/* ---------- v653: checkout on WhatsApp (cart) ---------- */
+html[data-theme] .waobox{margin:12px 0;padding:14px;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px var(--line2)}
+html[data-theme] .waoh{font-weight:800;font-size:14px;margin-bottom:8px;color:var(--cream)}
+html[data-theme] .waomode{display:flex;gap:8px}
+html[data-theme] .waomode button{flex:1;min-height:48px;border-radius:12px;border:1.5px solid var(--line2);background:var(--card2);
+  font:inherit;font-weight:700;font-size:15px;color:var(--cream);cursor:pointer}
+html[data-theme] .waomode button.on{border-color:#25D366;background:#E7F8EE;color:#0B5E2B}
+html[data-theme] .waoloc{display:block;margin-top:10px;width:100%;min-height:46px;border-radius:12px;border:1.5px dashed var(--line2);background:none;
+  font:inherit;font-weight:700;font-size:14px;color:var(--cream);cursor:pointer}
+html[data-theme] .waoloc.ok{border-style:solid;border-color:#25D366;background:#E7F8EE;color:#0B5E2B}
+html[data-theme] .waotxt{display:block;margin-top:10px;width:100%;box-sizing:border-box;min-height:46px;border-radius:12px;border:1px solid var(--line2);
+  background:var(--card2);color:var(--cream);padding:10px 12px;font:inherit;font-size:16px}
+html[data-theme] .waonote{margin:10px 0 0;font-size:13px;opacity:.8}
+html[data-theme] .waosent{margin-top:10px;padding:10px 12px;border-radius:12px;background:#E7F8EE;color:#0B5E2B;font-size:13.5px;line-height:1.4}
+html[data-theme] .waosent .linky{color:#0B5E2B;font-weight:800}
+html[data-theme] .stickgo .wabtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#1FAF55;color:#fff;text-decoration:none;font-weight:800}
+html[data-theme] .stickgo .wabtn svg{width:24px;height:24px;flex:0 0 auto}
+html[data-theme] .waoapp{display:block;margin:8px auto 0;font-size:13px}

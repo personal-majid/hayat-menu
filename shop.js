@@ -2026,13 +2026,19 @@ function viewCart(main){
         '<div class="lp">' + rupee(l.q * l.price) + '</div></div>';
     }).join("") + '</div>' +
     '<div class="billcard"><div class="brw"><span>Items</span><b>' + cartCount() + '</b></div>' +
-      '<div class="brw"><span>Delivery</span><b>' + esc(etaLine()) + '</b></div>' +
+      '<div class="brw"><span>' + (WAO.mode === "pickup" && !am ? "Pick up" : "Delivery") + '</span><b>' + (WAO.mode === "pickup" && !am ? "About 20\u201325 min" : esc(etaLine())) + '</b></div>' +
       '<div class="total"><span>To pay</span><b>' + rupee(cartTotal()) + '</b></div>' +
-      '<small>Cash or UPI to the rider \u00b7 nothing to pay now</small></div>' +
+      '<small>Cash or UPI when you get it \u00b7 nothing to pay now</small></div>' +
+    (am ? '' : waoHtml()) +
     '<button class="shopbtn ghost" data-go="#/">\uFF0B Add more dishes</button>' +
-    '<div class="stickgo"><button class="shopbtn" data-go="#/checkout">' + (am ? "Update the order" : "Checkout \u00b7 " + rupee(cartTotal())) + '</button></div>');
+    '<div class="stickgo">' + (am
+      ? '<button class="shopbtn" data-go="#/checkout">Update the order</button>'
+      : '<a class="shopbtn wabtn" id="waoGo" href="' + esc(waoUrl()) + '" target="_blank" rel="noopener">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.4z"/></svg>' +
+          '<span>Order on WhatsApp \u00b7 ' + rupee(cartTotal()) + '</span></a>' +
+        '<button class="linky waoapp" data-go="#/checkout">or order here and follow the rider live</button>') + '</div>');
 
   wireCartFinder(main);
+  if(!am) waoWire(main);
   var an = el("amendNo");
   if(an) an.onclick = function(){
     var id = AMEND; setAmend(null);
@@ -2464,6 +2470,94 @@ function catArt(name){
 function catImg(c){ var it = (c.items || []).filter(function(x){ return x.img && onSale(x); })[0]; return it ? it.img : ""; }
 function heroImg(cats){ var h = C().heroImg; if(h) return h; for(var i = 0; i < (cats || []).length; i++){ var im = catImg(cats[i]); if(im) return im; } return "assets/og.png"; }
 
+/* v653: the front door in the wall-art style (round 11 Mandi Caravan print):
+   Kuzhimandi first, one tap to the mandi section, the caravan scene, the
+   orange wave. wide=true is the laptop menu (index.html), which moves with
+   data-go links; the phone landing moves with data-catgo. */
+function kmHead(cats, wide, extra){
+  var m = (cats || []).filter(function(c){ return catArt(c.name) === "mandi"; })[0];
+  var go = m ? (wide ? 'data-go="#/c/' + esc(m.id) + '"' : 'data-catgo="' + esc(m.id) + '"') : 'data-go="#/"';
+  return '<div class="whead' + (wide ? " wide" : "") + '">' +
+    '<div class="wtop"><img class="whayat" src="assets/art/hayat.webp" alt="Hayat" width="99" height="48">' +
+      '<span class="wsub">Fish &amp; Mandi<br>Makkaraparamba \u00b7 NH 966</span>' + (extra && extra.top || "") + '</div>' +
+    '<div class="wbody"><div class="wtxt">' +
+      '<span class="wkick">Mandi specialists</span>' +
+      '<h1 class="wh1"><span class="wsr">Hayat Fish and Mandi \u2014 </span>Kuzhimandi</h1>' +
+      '<p class="wml" lang="ml">\u0D15\u0D41\u0D34\u0D3F\u0D2E\u0D28\u0D4D\u0D24\u0D3F</p>' +
+      '<p class="wdish">Chicken \u00b7 Alfaham \u00b7 King fish mandi</p>' +
+      '<button class="wgo" ' + go + '>See the Kuzhimandi menu \u203A</button>' +
+      (extra && extra.chips || "") + '</div>' +
+      '<img class="wart" src="assets/art/caravan.webp" alt="" width="1200" height="394" fetchpriority="high"></div>' +
+    '<div class="wband" lang="ml">\u0D15\u0D41\u0D34\u0D3F\u0D2E\u0D28\u0D4D\u0D24\u0D3F \u00b7 \u0D28\u0D46\u0D2F\u0D4D\u0D2E\u0D40\u0D7B \u0D2E\u0D28\u0D4D\u0D24\u0D3F \u00b7 \u0D05\u0D7D\u0D2B\u0D39\u0D02</div>' +
+  '</div>';
+}
+
+/* v653: checkout on WhatsApp. The cart writes the order as a message to the
+   shop number and opens WhatsApp; the customer only presses Send. No form,
+   no sign-in. Delivery or pick-up and an optional location / note ride in the
+   message. The old in-app checkout stays one small link below.
+   WAO is kept on this phone (hayat_wao). Each tap is counted (no personal
+   data) in golinks/{YYYY-MM} d.{day}.cart_waorder, like go.html. */
+var WAO = (function(){ try{ return JSON.parse(localStorage.getItem("hayat_wao")) || {}; }catch(e){ return {}; } })();
+function waoSave(){ try{ localStorage.setItem("hayat_wao", JSON.stringify({ mode: WAO.mode, note: WAO.note, sent: WAO.sent })); }catch(e){} }
+function waoText(){
+  var lines = CART.map(function(l){
+    return l.q + " \u00d7 " + l.name + (l.label ? " (" + l.label + ")" : "") + " \u2013 \u20b9" + (l.q * l.price);
+  });
+  var t = "Hi Hayat, I'd like to order:\n\n" + lines.join("\n") + "\n\nTotal: \u20b9" + cartTotal();
+  if(WAO.mode === "pickup") t += "\n\uD83D\uDECD I'll pick it up";
+  else {
+    t += "\n\uD83D\uDEF5 Delivery";
+    t += WAO.loc ? "\n\uD83D\uDCCD My location: https://maps.google.com/?q=" + WAO.loc : "\n\uD83D\uDCCD I'll send my location here";
+  }
+  if(WAO.note && WAO.note.trim()) t += "\nNote: " + WAO.note.trim().slice(0, 300);
+  return t;
+}
+function waoUrl(){ return wa(C().whatsapp || "918296786116", waoText()); }
+function waoCount(){
+  try{
+    var cf = C().firebase || {}; if(!cf.projectId || !cf.apiKey) return;
+    var t = new Date(Date.now() + 0.5 * 3600e3), day = t.toISOString().slice(0, 10), mo = day.slice(0, 7);
+    var P = "projects/" + cf.projectId + "/databases/(default)/documents";
+    var body = { writes: [{ transform: { document: P + "/golinks/" + mo,
+      fieldTransforms: [{ fieldPath: "d.`" + day + "`.cart_waorder", increment: { integerValue: "1" } }] } }] };
+    fetch("https://firestore.googleapis.com/v1/" + P + ":commit?key=" + cf.apiKey,
+      { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(function(){});
+  }catch(e){}
+}
+function waoHtml(){
+  var pick = WAO.mode === "pickup";
+  return '<div class="waobox">' +
+    '<div class="waoh">How do you want it?</div>' +
+    '<div class="waomode"><button class="' + (pick ? "" : "on") + '" data-wao="delivery">\uD83D\uDEF5 Delivery</button>' +
+      '<button class="' + (pick ? "on" : "") + '" data-wao="pickup">\uD83D\uDECD Pick up</button></div>' +
+    (pick ? '<p class="waonote">Ready in about 20\u201325 min at Hayat, NH 966, Makkaraparamba.</p>'
+      : '<button class="waoloc' + (WAO.loc ? " ok" : "") + '" id="waoLoc">' +
+          (WAO.loc ? "\u2713 Location added \u00b7 change" : "\uD83D\uDCCD Add my location (optional)") + '</button>') +
+    '<input class="waotxt" id="waoNote" maxlength="300" placeholder="Note for the kitchen (optional) \u2013 e.g. less spicy" value="' + esc(WAO.note || "") + '">' +
+    (WAO.sent && Date.now() - WAO.sent < 6 * 3600e3
+      ? '<div class="waosent">\u2713 WhatsApp opened \u2013 press <b>Send</b> there. We reply to confirm. ' +
+          '<button class="linky" id="waoClear">Clear the cart</button></div>' : '') +
+  '</div>';
+}
+function waoWire(main){
+  main.querySelectorAll("[data-wao]").forEach(function(b){ b.onclick = function(){ WAO.mode = b.dataset.wao; waoSave(); viewCart(main); }; });
+  var n = el("waoNote"), go = el("waoGo");
+  if(n) n.oninput = function(){ WAO.note = n.value; waoSave(); if(go) go.href = waoUrl(); };
+  var lb = el("waoLoc");
+  if(lb) lb.onclick = function(){
+    lb.textContent = "Finding you\u2026";
+    askGps().then(function(p){
+      if(p && p.coords){ WAO.loc = p.coords.latitude.toFixed(5) + "," + p.coords.longitude.toFixed(5); }
+      else shopToast("Could not get your location \u2013 you can send it in WhatsApp.");
+      viewCart(main);
+    });
+  };
+  if(go) go.onclick = function(){ go.href = waoUrl(); WAO.sent = Date.now(); waoSave(); waoCount(); setTimeout(function(){ if(location.hash === "#/cart") viewCart(main); }, 800); };
+  var cl = el("waoClear");
+  if(cl) cl.onclick = function(){ CART = []; saveCart(); paintFab(); WAO.sent = 0; WAO.loc = ""; waoSave(); location.hash = "#/"; };
+}
+
 /* v282: the first visit explains itself - three steps, how long, how to pay. Once. */
 function welcomeCard(mine){
   var seen = false; try{ seen = localStorage.getItem("hayat_welcome") === "1"; }catch(e){}
@@ -2473,8 +2567,8 @@ function welcomeCard(mine){
     '<div class="wlh"><b>Welcome to Hayat</b><button class="wlx" id="wlX" aria-label="Got it">\u2715</button></div>' +
     '<ol class="wlsteps">' +
       '<li><i>1</i><span><b>Pick your dishes</b><small>Tap <em>Choose</em>, then <em>Add</em></small></span></li>' +
-      '<li><i>2</i><span><b>Your number and where</b><small>A map pin brings the rider to your door</small></span></li>' +
-      '<li><i>3</i><span><b>We cook, a rider brings it</b><small>Follow it live on the map</small></span></li>' +
+      '<li><i>2</i><span><b>Send it on WhatsApp</b><small>One tap \u2013 the order is written for you</small></span></li>' +
+      '<li><i>3</i><span><b>We confirm and cook</b><small>Delivery to your door, or pick it up</small></span></li>' +
     '</ol>' +
     '<div class="wlfacts"><span>\uD83D\uDD52 ' + e[0] + '\u2013' + e[1] + ' min</span><span>\uD83D\uDCB5 Cash or UPI on delivery</span><span>\uD83D\uDEF5 Around ' + km + ' km</span></div>' +
     '<button class="shopbtn small" id="wlGo">Show me the menu</button>' +
@@ -2492,16 +2586,11 @@ function viewLanding(main){
   main.innerHTML =
     '<div class="menu1">' +
 
-      /* v296: the front door is the food - a photo hero with the facts a hungry person asks first */
-      '<div class="phero">' +
-        '<img class="pheroimg" src="' + esc(heroImg(cats)) + '" alt="" fetchpriority="high">' +
-        '<div class="pherotop"><span class="phmark"><img src="assets/mark.png" alt=""></span>' +
-          '<button class="mlang" id="ldLang" title="English / Malayalam">' +
-            ((typeof L === "string" && L === "ml") ? "English" : "\u0d2e\u0d32\u0d2f\u0d3e\u0d33\u0d02") + '</button></div>' +
-        '<div class="pherotxt"><h1>Hayat</h1><p>Fish &amp; Mandi \u00b7 Makkaraparamba</p>' +
-          '<div class="phchips"><span class="mstate' + (st.open ? " on" : "") + '">' + esc(st.txt || (st.open ? "Open" : "Closed")) + '</span>' +
-            '<span>\uD83D\uDD52 ' + etaRange()[0] + '\u2013' + etaRange()[1] + ' min</span><span>\uD83D\uDCB5 Cash or UPI</span></div></div>' +
-      '</div>' +
+      /* v653: the front door in the wall-art style - Kuzhimandi first (Majid, 22 Dec) */
+      kmHead(cats, false, { top: '<button class="mlang" id="ldLang" title="English / Malayalam">' +
+            ((typeof L === "string" && L === "ml") ? "English" : "\u0d2e\u0d32\u0d2f\u0d3e\u0d33\u0d02") + '</button>',
+        chips: '<div class="phchips"><span class="mstate' + (st.open ? " on" : "") + '">' + esc(st.txt || (st.open ? "Open" : "Closed")) + '</span>' +
+            '<span>\uD83D\uDD52 ' + etaRange()[0] + '\u2013' + etaRange()[1] + ' min</span><span>\uD83D\uDCB5 Cash or UPI</span></div>' }) +
 
       /* v405: the three things a Google visitor wants straight away - WhatsApp, call, the way here.
          Same number as the Google Business Profile, so the listing and the site agree. */
@@ -11249,6 +11338,7 @@ function rowControl(it){
 }
 
 window.SHOP = {
+  kmHead: kmHead,                     /* v653: the Kuzhimandi header for the wide menu */
   catArt: catArt,                     /* v650: the wall cartoon for a section, used by the wide menu */
   parseMenuCsv: parseMenuCsv,        /* so a test can feed it a file */
   gate: gateRoles,                   /* so a test can knock on the door */

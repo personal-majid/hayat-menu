@@ -2032,12 +2032,9 @@ function viewHome(){
   const igPosts=igList();
 
   main.innerHTML=`
-   <div class="homehero"><img src="assets/logo.png" alt="Hayat Fish and Mandi Restaurant">
-     <div class="tl">${esc(C.tagline)}</div>
-     <div class="trust">${(C.trustBadges||[]).map(b=>`<span>${esc(b)}</span>`).join("")}</div>
-     ${(C.intro && C.intro.enabled!==false && (C.intro.clips||[]).length)
-        ? `<button id="introreplay" type="button">&#9654; ${T("watchIntro")}</button>` : ""}
-   </div>
+   ${(window.SHOP && window.SHOP.kmHead) ? window.SHOP.kmHead(menuNow(), true) : ""}
+   ${(C.intro && C.intro.enabled!==false && (C.intro.clips||[]).length)
+      ? `<div class="homeintro"><button id="introreplay" type="button">&#9654; ${T("watchIntro")}</button></div>` : ""}
 
    ${slideShow({slidesOverride: allSlides()}, true)}
 
