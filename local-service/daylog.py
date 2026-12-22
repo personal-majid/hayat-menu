@@ -240,7 +240,7 @@ def read_day(src, m: Masters, day: str, start_hour: int, with_open: bool) -> dic
                          or round(n(b.get("totalprice")) * n(b.get("discount_percentage")) / 100, 2)
                          or round(sum((i.get("disc") or 0) for i in items), 2)),
             "token": n(b.get("token_no")) or n(b.get("tabletokenno")),
-            "customer": {"name": (b.get("cus_name") or "").strip() or None, "address": (b.get("cus_address") or "").strip() or None},
+            "customer": {"name": (b.get("cus_name") or "").strip() or None, "phone": (str(b.get("cus_phone") or "")).strip() or None, "address": (b.get("cus_address") or "").strip() or None},
             "remarks": (b.get("remarks") or "").strip() or None,
             "items": items, "edits": [], "moves": [], "joins": [],
         }
