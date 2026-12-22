@@ -105,11 +105,12 @@
      Worked out ONCE a business day and frozen for that day — a layout that moves while you read loses your place.
      Only cards with real use swap places among themselves; new / unused cards keep their slots; pinned cards stay;
      a page arranged by hand keeps its hand order. Off / re-sort: More → 📊 What I look at, or ✎ Arrange. */
-  var AUTO = LS.get('hayat-autoord', { on: true }), AGG = LS.get('hayat-uxagg', null), aggBusy = false;
+  var AUTO = LS.get('hayat-autoord', { on: true }), AGG = LS.get('hayat-uxagg', null), aggBusy = false, aggFail = 0;
   var PIN = ['alerts', 'needsYou', 'staleBar', 'todayBox', 'liveStrip', 'hourly', 'runLine', 'chRun', 'stCard'], THR = 120;   /* v376: Sales by hour → Running total → Sales trend is Majid's own order */
   function score(page, k){ return AGG && AGG.sc && AGG.sc[page + '|' + k] || 0; }
   async function aggLoad(force){
-    if(aggBusy) return; if(!force && AGG && AGG.day === today()) return; var o = O(), f = o && o.fs && o.fs(); if(!f) return;
+    if(aggBusy) return; if(!force && AGG && AGG.day === today()) return; if(!force && aggFail && Date.now() - aggFail < 30 * 60e3) return;   /* v672: a failed read is not asked again for 30 min (was every 1.5 s, each with a full redraw) */
+    var o = O(), f = o && o.fs && o.fs(); if(!f) return;
     aggBusy = true;
     try{
       var d0 = ymdL(new Date(Date.now() - 5 * 3600e3 - 14 * 864e5)), q = await f.fs.getDocs(f.fs.query(f.fs.collection(f.db, 'owner_ux'), f.fs.where('day', '>=', d0)));
@@ -120,7 +121,8 @@
       docs.forEach(function(d){ var ago = Math.max(0, Math.round((t0 - new Date(d.day + 'T12:00:00').getTime()) / 864e5)), w = Math.pow(0.8, ago); days[d.day] = 1;
         Object.keys(d.cards || {}).forEach(function(k){ var r = d.cards[k]; sc[k] = (sc[k] || 0) + w * ((r.s || 0) + 20 * (r.t || 0)); }); });
       AGG = { day: today(), sc: sc, n: Object.keys(days).length, wide: wide }; LS.set('hayat-uxagg', AGG);
-    }catch(e){} aggBusy = false; try{ O().render(); }catch(e){}
+      aggFail = 0;
+    }catch(e){ aggFail = Date.now(); } aggBusy = false; try{ O().render(); }catch(e){}
   }
 
   /* ---------- Arrange ---------- */
