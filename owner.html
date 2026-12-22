@@ -1155,7 +1155,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v649';
+const BOARD='v651';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -4152,6 +4152,8 @@ const GB_LOC='8011079074330531994', GB_FID='6866265905315816486';
 const GB_ACC='zamanyemenmandhi@gmail.com', gbU=p=>'https://www.google.com/local/business/'+GB_LOC+p+(p.includes('?')?'&':'?')+'hl=en-GB&authuser='+encodeURIComponent(GB_ACC);
 const GB_SWITCH='https://accounts.google.com/AccountChooser?Email='+encodeURIComponent(GB_ACC)+'&continue='+encodeURIComponent('https://www.google.com/local/business/'+GB_LOC+'/promote/updates?authuser='+GB_ACC);
 function gbLinksCard(){ const S='https://business.google.com/n/'+GB_LOC, F='?fid='+GB_FID, L=[
+  ['🍴','Hayat menu website','https://personal-majid.github.io/hayat-menu/','what customers see: menu, WhatsApp, call, directions'],
+  ['🔗','All our links · one page','https://personal-majid.github.io/hayat-menu/links.html','the page to share: menu, WhatsApp, Maps, Instagram, Facebook, X, YouTube, Threads'],
   ['🔑','Sign in as Zaman first',GB_SWITCH,'do this once on a phone; then the links below open'],
   ['📝','Posts · see & add',gbU('/promote/updates'),'live posts, add a new one'],
   ['🍽','Google menu (dish names)',gbU('/editprofile/foodmenu'),'names only, never prices'],
@@ -4171,7 +4173,14 @@ function gbLinksCard(){ const S='https://business.google.com/n/'+GB_LOC, F='?fid
   ['📘','Facebook Page','https://www.facebook.com/profile.php?id=61597744053150','offers + new walls posts (20 Dec), Call now button'],
   ['📊','Facebook & Instagram insights','https://business.facebook.com/latest/insights?asset_id=1511350535396972','views and reach of every post (Meta Business Suite)'],
   ['💬','Facebook & Instagram inbox','https://business.facebook.com/latest/inbox/all?asset_id=1511350535396972','messages and comments in one place'],
-  ['🍴','Our menu site','./','what the Google and Guru links point to']];
+  ['🧵','Threads','https://www.threads.com/@hayat_fish_n_mandi','@hayat_fish_n_mandi · Instagram login'],
+  ['🍚','Threads · first post','https://www.threads.com/@hayat_fish_n_mandi/post/DhQTg4Lo5kA','kuzhimandi pot, 22 Dec · likes and replies'],
+  ['✖️','X (Twitter)','https://x.com/hayatfishnmandi','@hayatfishnmandi'],
+  ['▶️','YouTube','https://www.youtube.com/@Hayatfishandmandi','@Hayatfishandmandi · no videos yet'],
+  ['🧭','Mappls (MapmyIndia)','https://mappls.com/pjuqsu','our pin: pjuqsu · waiting for their check'],
+  ['📒','Justdial · edit our listing','https://wap.justdial.com/edit-list/malappuram/Hayat-Fish-and-Mandi/9999PX483-X483-240808113247-T1M4','categories, photos, phones (code by SMS)'],
+  ['💍','WeddingWire · our page','https://www.weddingwire.in/emp-ModifGaleria.php','mandi catering, photos (sign in)'],
+  ['🔎','Google Search Console','https://search.google.com/search-console?resource_id='+encodeURIComponent('https://personal-majid.github.io/hayat-menu/'),'is the menu website on Google? (hayatfishandmandi@gmail.com)']];
   return `<div class="card wide" data-ck="gbLinksCard"><h2>🔗 Google, Restaurant Guru & our pages</h2><div class="chips"><button class="chip on" data-acgo="1">🔑 Our accounts · usernames</button></div><p class="note">Google's owner pages open only in Zaman's Google account (it owns the profile). On a new phone tap <b>🔑 Sign in as Zaman first</b> once; after that every Google link opens straight in that account. You don't need the links just to look: <b>📋 On Google now</b> below shows the live description, posts and menu.</p><div class="gblinks">${L.map(([i,t,u,w])=>`<a href="${u}" target="_blank" rel="noopener"><span>${i}</span><b>${t}</b><small>${w}</small></a>`).join('')}</div>
   <p class="note">✍️ <b>Review link for customers</b> — do not open it yourself (it opens your own review). Copy and send it: <button class="chip" data-gocopy="https://search.google.com/local/writereview?placeid=${HAYAT_PID}">Copy review link</button></p></div>`; }
 /* v518: WHERE HAYAT IS MENTIONED. "Look for new" asks the hayat-traffic Worker (/mentions: Google News + Bing News for Hayat's
