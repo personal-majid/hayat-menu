@@ -1613,8 +1613,8 @@ function findIndex(){
           catId: cat.id,
           label: c.label,
           price: c.price,
-          hay: (label(it.name) + " " + (it.sub ? label(it.sub) : "") + " " +
-                label(cat.name) + " " + c.label).toLowerCase()
+          /* v657: matched like the landing search (exact first, then kuzhimandi, mandhi, porotta...) */
+          f: [label(it.name), it.sub ? label(it.sub) : "", label(cat.name), cat.ml || "", c.label, sFishy(it, cat) ? "fish seafood" : ""]
         });
       });
     });
@@ -1626,19 +1626,12 @@ function findIndex(){
    "mandi chicken" finds Chicken Mandi, which is how people
    actually remember a dish. */
 function findDishes(q, cap){
-  var words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
-  if(!words.length) return [];
-  var hits = findIndex().filter(function(r){
-    return words.every(function(w){ return r.hay.indexOf(w) >= 0; });
-  });
-  /* a name that starts with what they typed belongs at the top */
-  var first = words[0];
-  hits.sort(function(a,b){
-    var an = a.name.toLowerCase().indexOf(first) === 0 ? 0 : 1;
-    var bn = b.name.toLowerCase().indexOf(first) === 0 ? 0 : 1;
-    if(an !== bn) return an - bn;
-    return a.name.localeCompare(b.name);
-  });
+  if(!sWords(q).length) return [];
+  var idx = findIndex();
+  /* a name that has what they typed belongs at the top */
+  var hits = sMatch(idx.map(function(r){ return r.f; }), q)
+    .sort(function(a,b){ return a.rank - b.rank || idx[a.j].name.localeCompare(idx[b.j].name); })
+    .map(function(h){ return idx[h.j]; });
   return hits.slice(0, cap || 24);
 }
 
@@ -2016,7 +2009,7 @@ function viewCart(main){
       var d = dishById(l.id), im = d && d.img;
       return '<div class="line">' +
         (im ? '<img class="lthumb" loading="lazy" alt="" src="' + esc(thumbOf(im)) + '" onerror="this.onerror=null;this.src=\'' + esc(im) + '\'">' : '') +
-        '<div class="ln"><b>' + esc(l.name) + '</b>' +
+        '<div class="ln"><b>' + esc(orderName({ id: l.id, name: l.name })) + '</b>' +
           (l.label ? '<small>' + esc(l.label) + '</small>' : '') + '</div>' +
         '<div class="qty">' +
           '<button data-q="' + esc(l.k) + '|-1">−</button>' +
@@ -2034,8 +2027,8 @@ function viewCart(main){
     '<div class="stickgo">' + (am
       ? '<button class="shopbtn" data-go="#/checkout">Update the order</button>'
       : '<a class="shopbtn wabtn" id="waoGo" href="' + esc(waoUrl()) + '" target="_blank" rel="noopener">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.4z"/></svg>' +
-          '<span>Order on WhatsApp \u00b7 ' + rupee(cartTotal()) + '</span></a>' +
-        '<button class="linky waoapp" data-go="#/checkout">or order here and follow the rider live</button>') + '</div>');
+          '<span>Order on WhatsApp \u00b7 ' + rupee(cartTotal()) + '</span></a>') + '</div>' +
+    (am ? '' : '<button class="linky waoapp" data-go="#/checkout">or order here and follow the rider live</button>'));
 
   wireCartFinder(main);
   if(!am) waoWire(main);
@@ -2373,25 +2366,75 @@ function fromPrice(it){
   if(ch.length === 1) return rupee(ch[0].price);
   return "from " + rupee(Math.min.apply(null, ch.map(function(c){ return c.price; })));
 }
-function searchDishes(q){
-  q = q.trim().toLowerCase();
-  if(!q) return null;
-  /* The dish called alfaham comes before the dish whose story
-     mentions alfaham. Name first, then subtitle, then category,
-     then the description. */
-  var out = [];
-  liveMenu().forEach(function(c){
-    (c.items || []).forEach(function(it){
-      if(!onSale(it)) return;
-      var rank = (it.name || "").toLowerCase().indexOf(q) >= 0 ? 0
-               : (it.sub  || "").toLowerCase().indexOf(q) >= 0 ? 1
-               : (c.name  || "").toLowerCase().indexOf(q) >= 0 ? 2
-               : (it.desc || "").toLowerCase().indexOf(q) >= 0 ? 3 : -1;
-      if(rank >= 0) out.push({ it:it, c:c, rank:rank });
+/* v657: forgiving search. People here type kuzhimandi, mandhi, manthi,
+   biriyani, porotta, alfahm, chiken, choorum meenum, meen - or Malayalam.
+   Both sides are folded the same way (h dropped, y=i, d=t, o/u=a, c=k,
+   doubled letters once) and every word must appear somewhere. */
+function mlOn(){ try{ return localStorage.getItem("hayatLang") === "ml"; }catch(e){ return false; } }
+var SYN = [
+  [/\u0d15\u0d41\u0d34\u0d3f\s*/g, ""],
+  [/kuzh?i\s*(?=man)/g, ""],
+  [/cho+ru?m?\s*mee?n(um)?|cho+ru\b/g, "meals"],
+  [/\bmee?n\b|sea ?food|\u0d2e\u0d40\u0d7b/g, "fish"],
+  [/b[ao]rot+a|parat+ha|por+ot+a|porata/g, "parotta"],
+  [/kub+o+s|khubus|khuboos/g, "kuboos"]
+];
+function sNorm(s){
+  s = String(s || "").toLowerCase().replace(/[^a-z0-9\u0d00-\u0d7f]+/g, "");
+  return s.replace(/h/g, "").replace(/y/g, "i").replace(/d/g, "t").replace(/[ou]/g, "a").replace(/w/g, "v")
+          .replace(/c(?!k)/g, "k").replace(/ck/g, "k").replace(/(.)\1+/g, "$1");
+}
+/* exact first ("mango" = Mango Juice, not Mangalapuram); the folded
+   spelling only when nothing matches exactly ("mandhi", "porotta") */
+function sRaw(s){ return String(s || "").toLowerCase().replace(/[^a-z0-9\u0d00-\u0d7f]+/g, ""); }
+function sPrep(q){
+  var s = String(q || "").toLowerCase();
+  SYN.forEach(function(r){ s = s.replace(r[0], r[1]); });
+  return s.split(/\s+/).filter(Boolean);
+}
+function sWords(q){ return sPrep(q).map(sNorm).filter(Boolean); }
+function sFishy(it, c){ return (c && c.id === "from-the-sea") || /prawn|squid|pomfret|mackerel|sole|bass|seer|fish/i.test((it && it.name) || ""); }
+function sMatch(fields, q){
+  var tries = [[sPrep(q).map(sRaw).filter(Boolean), sRaw], [sWords(q), sNorm]];
+  for(var i = 0; i < tries.length; i++){
+    var W = tries[i][0], f = tries[i][1];
+    if(!W.length) continue;
+    var rows = fields.map(function(x){ return x.map(f); }), out = [];
+    rows.forEach(function(r, j){
+      var has = function(n){ var t = r.slice(0, n).join("|"); return W.every(function(w){ return t.indexOf(w) >= 0; }); };
+      if(has(r.length)) out.push({ j:j, rank: has(1) ? 0 : has(2) ? 1 : has(4) ? 2 : 3 });
     });
+    if(out.length) return out;
+  }
+  return [];
+}
+function searchDishes(q){
+  if(!sWords(q).length) return null;
+  /* Name first, then subtitle, then section, then the story. */
+  var list = [];
+  liveMenu().forEach(function(c){
+    (c.items || []).forEach(function(it){ if(onSale(it)) list.push({ it:it, c:c }); });
   });
-  out.sort(function(a,b){ return a.rank - b.rank; });
-  return out;
+  var hits = sMatch(list.map(function(x){
+    return [x.it.name, x.it.sub, x.c.name, x.c.ml || CAT_ML[x.c.id] || "", x.it.desc, sFishy(x.it, x.c) ? "fish seafood" : ""];
+  }), q);
+  hits.sort(function(a,b){ return a.rank - b.rank || a.j - b.j; });
+  return hits.map(function(h){ return { it: list[h.j].it, c: list[h.j].c, rank: h.rank }; });
+}
+/* which section a dish sits in (for the WhatsApp order: "Mango" + "Shake") */
+function catOfId(id){
+  var M = liveMenu();
+  for(var i = 0; i < M.length; i++){ if((M[i].items || []).some(function(x){ return x.id === id; })) return M[i]; }
+  return null;
+}
+function orderName(l){
+  var c = catOfId(l.id), n = l.name || "", lb = l.label || "", low = n.toLowerCase();
+  if(c){
+    var cn = String(c.name || "");
+    if(/^(mojito|shake)$/i.test(cn) && low.indexOf(cn.toLowerCase()) < 0) n += " " + cn;
+    if(/fried rice|noodle/i.test(cn) && lb && low.indexOf(lb.toLowerCase()) < 0) return n + " " + lb;
+  }
+  return n + (lb ? " (" + lb + ")" : "");
 }
 
 function dishRow(it, c){
@@ -2410,7 +2453,7 @@ function dishRow(it, c){
         '<span class="mprice">' + esc(ch.length ? fromPrice(it) : (it.note || "Ask")) + '</span>' +
       '</div>' +
       (!ch.length
-        ? '<span class="mask">' + esc(it.note && it.note.length < 12 ? it.note : "Ask") + '</span>'
+        ? '<a class="mask maskwa" href="' + esc(wa(C().whatsapp || "918296786116", "Hi Hayat, what is today\u2019s price for " + it.name + "?")) + '" target="_blank" rel="noopener">Ask price</a>'
         : one
         ? '<span class="rowadd" data-row="' + esc(it.id) + '|' + esc(ch[0].label) + '">' +
             addControl(it.id, ch[0].label, ch[0].price) + '</span>'
@@ -2481,7 +2524,8 @@ function kmHead(cats, wide, extra){
   var fgo = f ? (wide ? 'data-go="#/c/' + esc(f.id) + '"' : 'data-catgo="' + esc(f.id) + '"') : 'data-go="#/"';
   return '<div class="whead' + (wide ? " wide" : "") + '">' +
     '<div class="wtop"><img class="whayat" src="assets/art/hayat.webp" alt="Hayat" width="99" height="48">' +
-      '<span class="wsub">Fish &amp; Mandi<br>Makkaraparamba \u00b7 NH 966</span>' + (extra && extra.top || "") + '</div>' +
+      '<span class="wsub">Fish &amp; Mandi<br>Makkaraparamba \u00b7 NH 966</span>' + (extra && extra.top || "") +
+      (wide ? '' : '<button class="wfind" data-wfind aria-label="Search dishes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>') + '</div>' +
     '<div class="wbody"><div class="wtxt">' +
       '<span class="wkick">Mandi specialists</span>' +
       '<h1 class="wh1"><span class="wsr">Hayat Fish and Mandi \u2014 </span>Kuzhimandi</h1>' +
@@ -2514,7 +2558,7 @@ var WAO = (function(){ try{ return JSON.parse(localStorage.getItem("hayat_wao"))
 function waoSave(){ try{ localStorage.setItem("hayat_wao", JSON.stringify({ mode: WAO.mode, note: WAO.note, sent: WAO.sent })); }catch(e){} }
 function waoText(){
   var lines = CART.map(function(l){
-    return l.q + " \u00d7 " + l.name + (l.label ? " (" + l.label + ")" : "") + " \u2013 \u20b9" + (l.q * l.price);
+    return l.q + " \u00d7 " + orderName(l) + " \u2013 \u20b9" + (l.q * l.price);
   });
   var t = "Hi Hayat, I'd like to order:\n\n" + lines.join("\n") + "\n\nTotal: \u20b9" + cartTotal();
   if(WAO.mode === "pickup") t += "\n\uD83D\uDECD I'll pick it up";
@@ -2651,7 +2695,7 @@ function viewLanding(main){
             return '<button class="pcat' + (art ? " art" : "") + (MOPEN[c.id] ? " on" : "") + '" data-catgo="' + esc(c.id) + '"><b class="pcic">' +
               (art ? '<img loading="lazy" src="assets/art/' + art + '.webp" alt="">'
                 : im ? '<img class="ph" loading="lazy" src="' + esc(thumbOf(im)) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(im) + '\'">' : '<i>' + catIcon(c.name) + '</i>') +
-              '</b><span>' + esc(c.name) + '</span></button>'; }).join("") +
+              '</b><span>' + esc(mlOn() && (c.ml || CAT_ML[c.id]) ? (c.ml || CAT_ML[c.id]) : c.name) + '</span></button>'; }).join("") +
             '<img class="phand" src="assets/art/hand.webp" alt="" aria-hidden="true"></div></div></div>' +
           '<p class="chtag">Made fresh, served hot <span lang="ml">\u0D1A\u0D42\u0D1F\u0D4B\u0D1F\u0D46 \u0D35\u0D3F\u0D33\u0D2E\u0D4D\u0D2A\u0D41\u0D28\u0D4D\u0D28\u0D41</span></p></div>' +
           welcomeCard(mine) +
@@ -2668,7 +2712,8 @@ function viewLanding(main){
         : /* search results, flat */
           (hits.length
             ? '<div class="mitems flat">' + hits.map(function(h){ return dishRow(h.it, h.c); }).join("") + '</div>'
-            : '<p class="mnone">Nothing called \u201c' + esc(MQ) + '\u201d. Try \u201cmandi\u201d or \u201calfaham\u201d.</p>')) +
+            : '<p class="mnone">Nothing called \u201c' + esc(MQ) + '\u201d. Try \u201cmandi\u201d or \u201cfish\u201d.' +
+                '<a class="mnonewa" href="' + esc(wa(C().whatsapp || "918296786116", "Hi Hayat, do you have " + MQ + "?")) + '" target="_blank" rel="noopener">Ask us on WhatsApp \u203A</a></p>')) +
 
       '<div class="landfoot">' +
         callBtn(((C().delivery || [])[0] || {}).number || C().whatsapp || "", "Call the restaurant", "landlink") +
@@ -2686,6 +2731,9 @@ function viewLanding(main){
   };
   var qx = el("mqx"); if(qx) qx.onclick = function(){ MQ = ""; viewLanding(main); el("mq").focus(); };
   var lg = el("ldLang"); if(lg) lg.onclick = function(){ var b = document.getElementById("langbtn"); if(b) b.click(); };
+  /* v657: the search box sits below the header on a phone; the magnifier up top jumps to it */
+  var wf = main.querySelector("[data-wfind]");
+  if(wf) wf.onclick = function(){ var s = el("mq"); if(!s) return; try{ s.focus({ preventScroll:true }); }catch(e){ s.focus(); } s.scrollIntoView({ behavior:"smooth", block:"start" }); };
 
   var call = el("ldCall"); if(call) call.onclick = function(){ location.hash = "#/quick"; };
 
@@ -11351,6 +11399,7 @@ function rowControl(it){
 
 window.SHOP = {
   kmHead: kmHead,                     /* v653: the Kuzhimandi header for the wide menu */
+  searchDishes: searchDishes,         /* v657: the forgiving search, for the wide menu too */
   catArt: catArt,                     /* v650: the wall cartoon for a section, used by the wide menu */
   parseMenuCsv: parseMenuCsv,        /* so a test can feed it a file */
   gate: gateRoles,                   /* so a test can knock on the door */

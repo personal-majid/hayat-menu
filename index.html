@@ -2826,8 +2826,10 @@ function viewGallery(){
 /* ---------------- search ---------------- */
 function viewSearch(q){
   drawNav(null);
-  const hits=[];
-  menuNow().forEach(c=>c.items.forEach(it=>{
+  let hits=[];
+  /* v657: the same forgiving search as the phone (kuzhimandi, mandhi, porotta, meen...) */
+  try{ if(window.SHOP&&SHOP.searchDishes) hits=(SHOP.searchDishes(q)||[]).map(h=>[h.it,h.c]); }catch(e){ hits=[]; }
+  if(!hits.length) menuNow().forEach(c=>c.items.forEach(it=>{
     if((it.name+" "+(it.desc||"")+" "+(it.sub||"")+" "+c.name).toLowerCase()
        .includes(q.toLowerCase())) hits.push([it,c]);
   }));
