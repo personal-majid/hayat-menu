@@ -1155,7 +1155,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v644';
+const BOARD='v645';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -4208,39 +4208,78 @@ document.addEventListener('click',async ev=>{ const b=ev.target.closest('[data-m
     let host=''; try{ host=new URL(u).hostname.replace(/^www\./,''); }catch(e){}
     try{ await mnSave({[mnId(u)]:{t:t||host,l:u,s:host,p:'',d:'',first:new Date().toISOString(),by:'hand'}}); MN.msg='✓ Saved'; await mnLoad(); }catch(e){ alert('Could not save: '+(e.code||e)); } } });
 /* v644 (Majid, 22 Dec: "all these usernames everything to be documented in owner app"): every account Hayat has on other sites.
-   settings/accounts {items:{id:{n name, url sign-in page, u username / email, how, st ok|wait|todo|none, note, ord, at}}}. NEVER passwords, codes or keys:
-   the database is open. Words that look like one are refused. */
+   settings/accounts {items:{id:{n name, url sign-in page, u username / email, how, st ok|wait|todo|none, note, ord, at}}}. No readable password, code or key ever goes here:
+   the database is open. Text that looks like one is refused (passwords have their own encrypted box, below). */
+/* v645: passwords, encrypted on this device before they are saved. Key = PBKDF2-SHA256 (600k rounds) of a master password that is never stored or sent;
+   settings/accounts_safe {v, salt, iter, check, p:{id:{iv,ct,at}}} holds AES-GCM text only (the database is open, so nothing readable may go there).
+   Forgotten master password = the saved passwords are gone; there is no way round it. Locks itself after 5 minutes. */
+const ACK={key:null,till:0,d:null};
+const acB=u=>btoa(String.fromCharCode(...new Uint8Array(u))), acU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const acOpen=()=>!!ACK.key&&Date.now()<ACK.till;
+async function acKey(pass,salt,iter){ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass.normalize('NFKC')),'PBKDF2',false,['deriveKey']); return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:acU(salt),iterations:iter},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }
+async function acEnc(key,id,txt){ const iv=crypto.getRandomValues(new Uint8Array(12)); return {iv:acB(iv),ct:acB(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(id)},key,new TextEncoder().encode(txt)))}; }
+async function acDec(key,id,o){ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:acU(o.iv),additionalData:new TextEncoder().encode(id)},key,acU(o.ct))); }
+function acWeak(p){ if(p.length<12) return 'Use at least 12 characters, for example four words that do not belong together.'; if(/^[\d\s+\-]+$/.test(p)) return 'Numbers only is too easy to guess. Use words.'; if(/hayat|majid|mandi|mandhi|password|8296786116/i.test(p)) return 'Do not use Hayat, your name, mandi or the shop number: people would guess that first.'; if(new Set(p).size<6) return 'Too many repeated letters. Use different words.'; return ''; }
 const ACS={ok:['✅','working'],wait:['⏳','waiting for their review'],todo:['✋','something to do'],off:['⛔','not used']};
 const acSlug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
 async function acSheet(edit){ const old=document.getElementById('drill'); if(old) old.remove(); const box=document.createElement('div'); box.className='sheetwrap'; box.id='drill';
   box.innerHTML=`<div class="sheet"><h2>🔑 Our accounts <button class="x" id="drillX">✕</button></h2><p class="sub">Loading…</p></div>`; document.body.appendChild(box);
   box.onclick=e=>{ if(e.target===box) box.remove(); }; $('drillX').onclick=()=>box.remove();
-  const ref=FB.fs.doc(FB.db,'settings','accounts'); let I=null; try{ const d=await FB.fs.getDoc(ref); I=d.exists()?(d.data().items||{}):{}; }catch(e){}
+  const ref=FB.fs.doc(FB.db,'settings','accounts'), sref=FB.fs.doc(FB.db,'settings','accounts_safe'); let I=null; try{ const d=await FB.fs.getDoc(ref); I=d.exists()?(d.data().items||{}):{}; const w=await FB.fs.getDoc(sref); ACK.d=w.exists()?w.data():null; }catch(e){ I=null; }
   if(!document.body.contains(box)) return;
   const sh=box.querySelector('.sheet'), head=`<h2>🔑 Our accounts <button class="x" id="drillX">✕</button></h2>`, put=h=>{ sh.innerHTML=head+h; $('drillX').onclick=()=>box.remove(); sh.scrollTop=0; };
   if(!I) return put('<p>Could not read the list. Check the internet and open it again.</p>');
   const save=async o=>{ await FB.fs.setDoc(ref,{items:o,at:new Date().toISOString()},{merge:true}); };
   const list=()=>{ const L=Object.entries(I).filter(x=>x[1]&&x[1].n).sort((a,b)=>(a[1].ord||999)-(b[1].ord||999)||a[1].n.localeCompare(b[1].n));
-    put(`<p class="sub">Which login belongs to which site. <b>Passwords are never written here</b>: keep them in your phone's password manager.</p>
+    put(`<p class="sub">Which login belongs to which site. Passwords are locked with your <b>master password</b>; without it nobody can read them.</p>
     <input id="acQ" class="acin" placeholder="Search a site or username" autocomplete="off">
     <div id="acL">${L.map(([id,a])=>{ const st=ACS[a.st]||ACS.ok; return `<div class="acrow" data-acs="${esc((a.n+' '+(a.u||'')+' '+(a.note||'')).toLowerCase())}"><div class="ach"><b>${esc(a.n)}</b><small>${st[0]} ${st[1]}</small></div>
       ${a.u?`<button class="acu" data-accopy="${esc(a.u)}" title="copy">${esc(a.u)} ⧉</button>`:''}<div class="acm">${esc([a.how,a.note].filter(Boolean).join(' · '))}</div>
-      <div class="chips">${/^https:\/\//.test(a.url||'')?`<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener">Open ↗</a>`:''}<button class="chip" data-aced="${esc(id)}">✎ Edit</button></div></div>`; }).join('')||'<p>No accounts saved yet.</p>'}</div>
-    <div class="chips" style="margin-top:12px"><button class="chip on" data-aced="">＋ Add an account</button></div>`);
+      <div class="chips">${/^https:\/\//.test(a.url||'')?`<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener">Open ↗</a>`:''}<button class="chip" data-acpw="${esc(id)}">${ACK.d&&ACK.d.p&&ACK.d.p[id]?'🔒 Password':'＋ Password'}</button><button class="chip" data-aced="${esc(id)}">✎ Edit</button></div></div>`; }).join('')||'<p>No accounts saved yet.</p>'}</div>
+    <div class="chips" style="margin-top:12px"><button class="chip on" data-aced="">＋ Add an account</button>${acOpen()?'<button class="chip" id="acLock">🔒 Lock passwords now</button>':''}</div>`);
+    if($('acLock')) $('acLock').onclick=()=>{ ACK.key=null; ACK.till=0; list(); };
+    sh.querySelectorAll('[data-acpw]').forEach(b=>b.onclick=()=>gate(()=>pw(b.dataset.acpw)));
     $('acQ').oninput=e=>{ const q=e.target.value.trim().toLowerCase(); sh.querySelectorAll('.acrow').forEach(r=>r.hidden=!!q&&!r.dataset.acs.includes(q)); };
     sh.querySelectorAll('[data-accopy]').forEach(b=>b.onclick=async()=>{ try{ await navigator.clipboard.writeText(b.dataset.accopy); toastR3('Copied '+b.dataset.accopy); }catch(e){ toastR3('Could not copy'); } });
     sh.querySelectorAll('[data-aced]').forEach(b=>b.onclick=()=>form(b.dataset.aced)); };
   const form=id=>{ const a=I[id]||{}, f=(k,l,ph)=>`<label class="aclab">${l}<input class="acin" id="ac_${k}" value="${esc(a[k]||'')}" placeholder="${ph||''}" autocomplete="off"></label>`;
-    put(`<p class="sub">${id?'Edit':'New account'}. Never type a password or a code here.</p>${f('n','Site','e.g. WeddingWire')}${f('u','Username or email')}${f('url','Sign-in page','https://…')}${f('how','How to sign in','e.g. Google button / own password')}${f('note','Note')}
+    put(`<p class="sub">${id?'Edit':'New account'}. The password has its own button in the list; do not type it here.</p>${f('n','Site','e.g. WeddingWire')}${f('u','Username or email')}${f('url','Sign-in page','https://…')}${f('how','How to sign in','e.g. Google button / own password')}${f('note','Note')}
       <label class="aclab">Status<select class="acin" id="ac_st">${Object.entries(ACS).map(([k,v])=>`<option value="${k}"${(a.st||'ok')===k?' selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select></label>
       <div class="chips"><button class="chip on" id="acSave">Save</button><button class="chip" id="acBack">Back</button>${id?'<button class="chip" id="acDel">Remove from list</button>':''}</div>`);
     $('acBack').onclick=list;
     $('acSave').onclick=async()=>{ const o={st:$('ac_st').value,at:new Date().toISOString()}; for(const k of ['n','u','url','how','note']) o[k]=$('ac_'+k).value.trim();
       if(!o.n){ toastR3('Type the site name'); return; } if(o.url&&!/^https:\/\//.test(o.url)){ toastR3('The sign-in page must start with https://'); return; }
-      if(/\b(password|passcode|pwd|pin|otp|token|api ?key)\s*(is|[:=\-])\s*\S/i.test([o.u,o.how,o.note].join(' | '))){ toastR3('That looks like a password or code. Leave it out.'); return; }
+      if(/\b(password|passcode|pwd|pin|otp|token|api ?key)\s*(is|[:=\-])\s*\S/i.test([o.u,o.how,o.note].join(' | '))){ toastR3('That looks like a password. Use the Password button in the list instead.'); return; }
       const key=id||acSlug(o.n)||('a'+Date.now()); if(!id&&I[key]&&I[key].n){ toastR3(o.n+' is already in the list'); return; }
       try{ await save({[key]:o}); I[key]=Object.assign({},a,o); toastR3('Saved'); list(); }catch(e){ toastR3('Could not save'); } };
-    const d=$('acDel'); if(d) d.onclick=async()=>{ if(!d.dataset.s){ d.dataset.s=1; d.textContent='Tap again to remove'; return; } try{ await save({[id]:FB.fs.deleteField()}); delete I[id]; list(); }catch(e){ toastR3('Could not remove'); } }; };
+    const d=$('acDel'); if(d) d.onclick=async()=>{ if(!d.dataset.s){ d.dataset.s=1; d.textContent='Tap again to remove'; return; } try{ await save({[id]:FB.fs.deleteField()}); if(ACK.d&&ACK.d.p&&ACK.d.p[id]){ await FB.fs.setDoc(sref,{p:{[id]:FB.fs.deleteField()}},{merge:true}); delete ACK.d.p[id]; } delete I[id]; list(); }catch(e){ toastR3('Could not remove'); } }; };
+  /* master password: first time = choose it, later = unlock */
+  const gate=then=>{ if(acOpen()){ ACK.till=Date.now()+5*60e3; return then(); } if(!(window.crypto&&crypto.subtle)){ toastR3('This browser cannot lock passwords'); return; }
+    const first=!(ACK.d&&ACK.d.check), pin=(id,l)=>`<label class="aclab">${l}<input class="acin" id="${id}" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>`;
+    put(first?`<p><b>Choose a master password.</b> It locks all the passwords you save here.</p><p class="sub">Use at least 12 characters, for example four words that do not belong together. Do not reuse a password from any site. <b>If you forget it, the saved passwords cannot be brought back</b>, so write it on paper and keep it safe.</p>${pin('acM1','Master password')}${pin('acM2','Type it again')}<p class="sub" id="acE" style="color:#c0392b"></p><div class="chips"><button class="chip on" id="acGo">Set master password</button><button class="chip" id="acBack">Back</button></div>`
+      :`<p><b>Type your master password</b> to open the saved passwords.</p>${pin('acM1','Master password')}<p class="sub" id="acE" style="color:#c0392b"></p><div class="chips"><button class="chip on" id="acGo">Unlock</button><button class="chip" id="acBack">Back</button></div><details style="margin-top:18px"><summary class="sub">Forgot it?</summary><p class="sub">Nobody can recover it. You can erase the saved passwords and choose a new master password. The usernames stay.</p><button class="chip" id="acWipe">Erase saved passwords</button></details>`);
+    $('acBack').onclick=list; const err=t=>{ $('acE').textContent=t; $('acGo').disabled=false; };
+    const go=async()=>{ const p=$('acM1').value; $('acGo').disabled=true; $('acE').textContent='';
+      try{ if(first){ const w=acWeak(p); if(w) return err(w); if(p!==$('acM2').value) return err('The two do not match.');
+          const salt=acB(crypto.getRandomValues(new Uint8Array(16))), iter=600000, key=await acKey(p,salt,iter), d={v:1,salt,iter,check:await acEnc(key,'check','hayat-ok'),p:{},at:new Date().toISOString()};
+          const mine=await FB.fs.runTransaction(FB.db,async t=>{ const c=await t.get(sref); if(c.exists()&&c.data().check) return false; t.set(sref,d); return true; });
+          if(!mine){ const c=await FB.fs.getDoc(sref); ACK.d=c.data(); toastR3('A master password was already set on another phone'); return gate(then); }
+          ACK.d=d; ACK.key=key;
+        }else{ const key=await acKey(p,ACK.d.salt,ACK.d.iter); let ok=false; try{ ok=await acDec(key,'check',ACK.d.check)==='hayat-ok'; }catch(e){} if(!ok) return err('That is not the master password.'); ACK.key=key; }
+        ACK.till=Date.now()+5*60e3; then();
+      }catch(e){ err('Could not do it. Check the internet and try again.'); } };
+    $('acGo').onclick=go; sh.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{ if(e.key==='Enter') go(); }); $('acM1').focus();
+    const w=$('acWipe'); if(w) w.onclick=async()=>{ if(!w.dataset.s){ w.dataset.s=1; w.textContent='Tap again: this cannot be undone'; return; } try{ await FB.fs.deleteDoc(sref); ACK.d=null; ACK.key=null; ACK.till=0; toastR3('Saved passwords erased'); list(); }catch(e){ toastR3('Could not erase'); } }; };
+  const pw=async id=>{ const a=I[id]||{}, o=ACK.d.p&&ACK.d.p[id]; let cur=''; if(o){ try{ cur=await acDec(ACK.key,id,o); }catch(e){ toastR3('Could not open this password'); return list(); } }
+    put(`<p><b>${esc(a.n||id)}</b>${a.u?`<br><span class="sub">${esc(a.u)}</span>`:''}</p><label class="aclab">Password<input class="acin" id="acP" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <div class="chips"><button class="chip" id="acEye">👁 Show</button><button class="chip" id="acCp">⧉ Copy</button><button class="chip on" id="acPs">Save</button>${o?'<button class="chip" id="acPd">Remove password</button>':''}<button class="chip" id="acBack">Back</button></div><p class="sub">Locked again 5 minutes after you unlock it. This does not change the password on the site itself.</p>`);
+    const P=$('acP'); P.value=cur; $('acBack').onclick=list;
+    $('acEye').onclick=()=>{ const s=P.type==='password'; P.type=s?'text':'password'; $('acEye').textContent=s?'🙈 Hide':'👁 Show'; };
+    $('acCp').onclick=async()=>{ if(!P.value) return; try{ await navigator.clipboard.writeText(P.value); toastR3('Password copied'); }catch(e){ toastR3('Could not copy'); } };
+    $('acPs').onclick=async()=>{ if(!P.value){ toastR3('Type the password'); return; } if(!acOpen()){ toastR3('Locked. Unlock it again.'); return gate(()=>pw(id)); }
+      try{ const n=Object.assign(await acEnc(ACK.key,id,P.value),{at:new Date().toISOString()}); await FB.fs.setDoc(sref,{p:{[id]:n}},{merge:true}); (ACK.d.p=ACK.d.p||{})[id]=n; toastR3('Password saved, locked'); list(); }catch(e){ toastR3('Could not save'); } };
+    const d=$('acPd'); if(d) d.onclick=async()=>{ if(!d.dataset.s){ d.dataset.s=1; d.textContent='Tap again to remove'; return; } try{ await FB.fs.setDoc(sref,{p:{[id]:FB.fs.deleteField()}},{merge:true}); delete ACK.d.p[id]; list(); }catch(e){ toastR3('Could not remove'); } };
+    const T=setInterval(()=>{ if(!document.body.contains(P)) return clearInterval(T); if(!acOpen()){ clearInterval(T); ACK.key=null; P.value=''; list(); } },5000); };
   list(); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-acgo]'); if(b){ e.preventDefault(); const sh=$('dockSheet'); if(sh) sh.hidden=true; acSheet(); } });
 /* v513: counted share links (go.html) */
