@@ -780,6 +780,7 @@ body:has(.sheetwrap) #alerts .alclr{display:none}
 /* ===== v452 R3b ===== */
 .csgrid{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0}@media(min-width:760px){.csgrid{grid-template-columns:1fr 1fr}}
 .csch{border:1px solid #eee;border-radius:10px;padding:6px 8px}.cschh{display:flex;justify-content:space-between;gap:8px;font-size:13px}.cschh span{color:#777;font-size:12px}
+.sphsvg{width:100%;max-width:680px;height:auto;display:block;margin:6px 0 2px}.sphk{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin:2px 0 8px}.sphk i,.sphdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.sphsal{font-size:13.5px;margin:6px 0 8px;line-height:1.45}.spht td,.spht th{font-size:12.5px;padding:5px 6px;white-space:nowrap}.spht td:first-child{white-space:normal;min-width:96px}.sphmv{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}.sphmv ul{margin:4px 0 0;padding-left:16px;line-height:1.55}@media(max-width:640px){.sphmv{grid-template-columns:1fr}}.spaw td,.spat td{font-size:13px;padding:6px;vertical-align:top}.spad{white-space:nowrap}.spab small,.spat small{font-size:11.5px}.spab{line-height:1.45}.kpis.spak{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));overflow:visible}.card .scroll table.spaw,.card .scroll table.spat,.card .scroll table.spck2{min-width:0}.spaw,.spat{width:100%}.spaw .spab{min-width:0;white-space:normal}@media(max-width:640px){.spaw td,.spat td{padding:5px 4px;font-size:12.5px}.spaw td:first-child{width:76px;white-space:normal}}.spck td{padding:5px 6px}@media(max-width:640px){.spht td,.spht th{padding:5px 3px;font-size:11.5px}.spht td:first-child{min-width:84px}}
 .cssvg{width:100%;height:74px;display:block}.fvsvg{width:100%;max-width:640px;height:auto;display:block;margin:4px 0}
 .csrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:14px}.csrow input{width:84px;font-size:16px;padding:6px;text-align:right}
 /* ===== v450 OWNER R2 ===== */.baltab .bdt{position:sticky;left:0;background:var(--card,#fff);z-index:1;white-space:nowrap}.baltab td.bdt small{display:block;font-size:11px;color:var(--mute,#777);font-weight:400}
@@ -1170,7 +1171,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v676';
+const BOARD='v677';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -3445,13 +3446,14 @@ function spCheckCard(d){ const today=d===bizToday(), doc=today?tdDoc():(DAY===d&
   rows.filter(r=>r.gp).forEach(r=>{ r.bk=take(r.gp); }); rows.filter(r=>!r.gp).forEach(r=>{ r.bk=take(r.a); });
   let tot=0,bank=0,cash=0,bad=0; rows.forEach(r=>{ tot+=r.a; if(r.bk){ bank+=Math.round(+r.bk.amt); if(r.a>Math.round(+r.bk.amt)) cash+=r.a-Math.round(+r.bk.amt); } else if(r.gp&&feed){ bad+=r.gp; cash+=r.a-r.gp; } else cash+=r.a; });
   const extra=debits.filter((r,i)=>!used.has(i)), exT=extra.reduce((n,r)=>n+Math.round(+r.amt),0);
-  const proof=r=>r.bk?`<span class="up">🏦 bank SMS ${esc(bnkT(bnkTOf(r.bk)))}${r.bk.to?' → '+esc(vndPayN(r.bk.to)):''}</span>`:r.gp&&feed?`<span class="dn">⚠ GPay ${rs(r.gp)} claimed · no bank debit found</span>`:r.gp?`<span class="vamb">📱 GPay claimed · bank SMS not on this browser</span>`:r.claim==='cash'?'💵 cash (cashier page)':r.src.startsWith('VMENU typed')?'<span class="vamb">typed, not saved yet</span>':'💵 cash per VMENU';
+  const proof=r=>r.bk?`<span class="up">🏦 bank SMS ${esc(bnkT(bnkTOf(r.bk)))}${r.bk.to?' → '+esc(vndPayN(r.bk.to)):''}</span>`:r.gp&&feed?`<span class="dn">⚠ GPay ${rs(r.gp)} claimed · no bank debit found</span>`:r.gp?`<span class="vamb">📱 GPay claimed · bank SMS not on this browser</span>`:r.claim==='cash'?'💵 cash (cashier page)':r.src.startsWith('VMENU typed')?'<span class="vamb">typed, not saved yet</span>':'💵 cash';
   const days=[]; for(let i=1;i<=14;i++){ const x=addDays(bizToday(),-i); let rr=null; try{ rr=sddRow(x); }catch(e){} if(rr&&(rr.cls==='dn'||rr.cls==='unp')) days.push([x,rr.st]); }
-  return `<div class="card wide spck" data-ck="spCheckCard"><h2>🔎 Spends check · ${esc(rpName(d))} <span class="n">${rows.length} line${rows.length===1?'':'s'} · ${rs(tot)}</span></h2>
+  rows.sort((a,b)=>b.a-a.a);
+  return `<div class="card wide spck" data-ck="spCheckCard"><h2>🧾 ${today?'Today\'s spends':'Spends · '+esc(rpName(d))} <span class="n">${rows.length} line${rows.length===1?'':'s'} · ${rs(tot)} · biggest first</span></h2>
     <div class="ln"><span>🏦 Proved by bank SMS</span><b class="up">${rs(bank)}</b></div><div class="ln"><span>💵 Cash</span><b>${rs(cash)}</b></div>
     ${bad?`<div class="ln"><span>⚠ GPay claimed, no bank debit found</span><b class="dn">${rs(bad)}</b></div>`:''}${extra.length?`<div class="ln"><span>Bank debits with no spend line (${extra.length})</span><b class="vamb">${rs(exT)}</b></div>`:''}
     ${feed?'':'<p class="note">Bank SMS not loaded on this browser: open <a href="phones.html">📞 Phones</a> once and sign in, then GPay claims are checked.</p>'}
-    ${rows.length?`<div class="scroll"><table><tr><th>Spend</th><th class="r">₹</th><th>Paid · proof</th></tr>${rows.map(r=>`<tr><td>${esc(r.n)}${r.t?` <small class="n">${esc(tm(r.t))}</small>`:''}<br><small class="n">${esc(r.src)}</small></td><td class="r"><b>${rs(r.a)}</b></td><td>${proof(r)}</td></tr>`).join('')}
+    ${rows.length?`<div class="scroll"><table class="spck2"><tr><th>Spend</th><th class="r">₹</th><th>Paid · proof</th></tr>${rows.map(r=>`<tr><td>${esc(r.n)}${r.t?` <small class="n">${esc(tm(r.t))}</small>`:''}${r.src!=='VMENU'?` <small class="n">· ${esc(r.src)}</small>`:''}</td><td class="r"><b>${rs(r.a)}</b></td><td>${proof(r)}</td></tr>`).join('')}
     ${extra.map(r=>`<tr><td>${esc(vndPayN(r.to||'bank debit'))} <small class="n">${esc(bnkT(bnkTOf(r)))}</small><br><small class="n">bank SMS only</small></td><td class="r"><b>${rs(Math.round(+r.amt))}</b></td><td><span class="vamb">no spend line for this</span></td></tr>`).join('')}</table></div>`:'<p class="note">No spends for this day in VMENU or on the cashier page yet.</p>'}
     ${days.length?`<h3 style="margin:10px 0 4px;font-size:14px">Days to check (last 14)</h3><div class="chips">${days.map(([x,st])=>`<button type="button" class="chip" data-spday="${x}" title="${esc(st)}">⚠ ${esc(dshort(x))}</button>`).join('')}</div>`:''}</div>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-spday]'); if(!b) return; MODE='day'; setDay(b.dataset.spday); render(); window.scrollTo(0,0); });
@@ -7889,6 +7891,191 @@ function spendFcCard(day){
     ${F.lowS||F.hiS?`<div class="note" style="margin-top:4px">Recent ${esc(wn)}s actually spent ${rs(F.lowS)}&ndash;${rs(F.hiS)} (${F.n} ${esc(wn)}s). Everyday goods scale with how busy the day is; rent, power, gas, salary and other bills are predicted on the days they usually fall.</div>`:''}
   </div>`;
 }
+/* ===== v677 SPENDS AHEAD + SPENDS OVER TIME (Majid 23 Dec: "would love to see more of spend predictions… and also historical salary
+   and other spends trends"). One model from the month spend records (vm_months spend.byDay via mspGet), history up to yesterday.
+   spModel(): every spend item with its rhythm. Near-daily items and one-offs = everyday goods (a day's worth, a busier weekday buys more).
+     Regular buys (every N days, weekly on a weekday, monthly around a date) get ONE next date: last buy + the usual gap, the next such
+     weekday, or that date of the month. Salary = the usual weekly salary, on the weekdays it is really paid (same as spendFc).
+     Replay on Jul–Dec 2026 (each guess only from the buys before it): next date within ±2 days on 65% of 290 buys; the median of ALL
+     gaps beat the last 3–8 gaps; amount = median of the last 3 buys (typical miss ±20%).
+   spAheadCard(): the next 7 days (today is the Spend forecast card above it), every regular buy with its next date and its own record,
+     the month likely total. spHistCard(): every month / week, by group, salary with its share of sales, any item's own bars, movers. */
+const SPG=[['sal','Salary & staff','#2f6fb0'],['chk','Chicken','#d98b2b'],['fish','Fish & seafood','#1f8a8a'],['beef','Beef & mutton','#a0453a'],['gas','Gas & fuel','#7a5bb0'],['rent','Rent & bills','#5d7080'],['oth','Other goods','#b9a26a'],['nit','Not itemised','#c4c4c4']];
+const SPGN=Object.fromEntries(SPG.map(x=>[x[0],x]));
+const spGk=(n,g)=>{ if(g==='salary') return 'sal'; const c=spCatOf(n); return c==='Salary & staff'?'sal':c==='Chicken'?'chk':c==='Fish & seafood'?'fish':c==='Beef & mutton'?'beef':c==='Gas & fuel'?'gas':c==='Rent & bills'?'rent':'oth'; };
+const spNm=m=>{ const x=new Date(m+'-15T12:00:00'); x.setMonth(x.getMonth()+1); return ymd(x).slice(0,7); };
+const spMed=a=>{ if(!a.length) return 0; const b=a.slice().sort((x,y)=>x-y), h=b.length>>1; return b.length%2?b[h]:(b[h-1]+b[h])/2; };
+const spDd=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000);
+const spWdOf=d=>new Date(d+'T12:00:00').getDay();
+const SP_WN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const spTc=n=>String(n||'').toLowerCase().replace(/(^|[\s(&\/-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/[A-Za-z]+/g,w=>w.length<=4&&!/[aeiouy]/i.test(w)?w.toUpperCase():w);
+const spDn=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+const spMn=m=>new Date(m+'-15T12:00:00').toLocaleDateString('en-IN',{month:'short'});
+let SPMC={k:'',v:null};
+function spModel(){
+  const td=bizToday(), end=addDays(td,-1), ks=Object.keys(INDEX).sort(), first=ks[0]; if(!first) return {few:true};
+  const ms=[]; for(let m=first.slice(0,7); m<=end.slice(0,7); m=spNm(m)) ms.push(m);
+  const MS={}; let busy=false; ms.forEach(m=>{ const S=mspGet(m); if(!S) busy=true; MS[m]=S; });
+  if(busy) return {loading:true};
+  const key=td+'|'+ms.map(m=>{ const a=MS[m]&&MS[m].asOf; return a&&a.seconds?a.seconds:String(a||''); }).join(',')+'|'+Object.keys(INDEX).length;
+  if(SPMC.k===key&&SPMC.v) return SPMC.v;
+  const items={}, day={}, sal={};
+  ms.forEach(m=>{ const B=(MS[m]&&MS[m].spend&&MS[m].spend.byDay)||{}; Object.keys(B).forEach(d=>{ if(d>end) return; const L=B[d]||[]; if(!L.length) return;
+    const o=day[d]=day[d]||{g:{},t:0};
+    L.forEach(x=>{ const v=+x.v||0; if(!v) return; const n=String(x.n||'\u2014').trim(), K=n.toUpperCase(), gk=spGk(n,x.g||spGrp(x.n,x.cat));
+      if(/^\(NOT ITEMI[SZ]ED\)$/.test(K)){ o.g.nit=(o.g.nit||0)+v; o.t+=v; return; } o.g[gk]=(o.g[gk]||0)+v; o.t+=v; if(gk==='sal'){ sal[d]=(sal[d]||0)+v; return; }
+      const it=items[K]||(items[K]={n:spTc(n),K,gk,by:{}}); it.by[d]=(it.by[d]||0)+v; }); }); });
+  const days=Object.keys(day).sort(); if(days.length<14) return {few:true};
+  /* each item's rhythm */
+  const reg=[];
+  Object.values(items).forEach(it=>{
+    const occ=Object.keys(it.by).sort(), cnt=occ.length, i0=days.indexOf(occ[0]), avail=Math.max(1,days.length-i0), gaps=[];
+    for(let i=1;i<cnt;i++) gaps.push(spDd(occ[i-1],occ[i]));
+    Object.assign(it,{occ,cnt,tot:occ.reduce((n,d)=>n+it.by[d],0),mg:spMed(gaps),amt:Math.round(spMed(occ.slice(-3).map(d=>it.by[d]))),last:occ[cnt-1],share:cnt/avail,kind:'odd'});
+    if(cnt<3) return;
+    if(it.share>=0.4||it.mg<=2){ it.kind='daily'; return; }
+    const wc=[0,0,0,0,0,0,0]; occ.forEach(d=>wc[spWdOf(d)]++); const mx=Math.max(...wc), months=Math.max(1,spDd(occ[0],end)/30.4), perM=cnt/months;
+    if(it.mg>=4&&it.mg<=10&&mx/cnt>=0.55){ it.kind='week'; it.wd=wc.indexOf(mx); }
+    else if(perM>=0.5&&perM<=1.8&&it.mg>=16){ it.kind='month'; it.dom=Math.round(spMed(occ.map(d=>+d.slice(8)))); }
+    else if(it.mg<=45) it.kind='every';
+    if(it.kind!=='odd'&&it.amt<300) it.kind='odd';                                  /* small regular items stay in everyday goods */
+    if(it.kind!=='odd') reg.push(it);
+  });
+  /* everyday goods + salary from the last 16 weeks of spend days (same window as the Spend forecast card) */
+  const W0=addDays(end,-111), win=days.filter(d=>d>=W0), nW=Math.max(1,win.length), poolIt=Object.values(items).filter(it=>it.kind==='daily'||it.kind==='odd');
+  let poolT=0; poolIt.forEach(it=>win.forEach(d=>{ poolT+=it.by[d]||0; }));
+  const salBy=[0,0,0,0,0,0,0]; let salT=0; win.forEach(d=>{ const v=sal[d]||0; salBy[spWdOf(d)]+=v; salT+=v; });
+  const salWeek=salT/(nW/7), salShare=salBy.map(v=>salT>0?v/salT:1/7);
+  const sWd=[[],[],[],[],[],[],[]]; let sA=0,sN=0; win.forEach(d=>{ const s=nrev(d); if(s>0){ sWd[spWdOf(d)].push(s); sA+=s; sN++; } });
+  const avgS=sN?sA/sN:0, sf=sWd.map(L=>(avgS&&L.length)?Math.max(0.5,Math.min(1.8,L.reduce((a,b)=>a+b,0)/L.length/avgS)):1);
+  const poolDay=poolT/nW;
+  /* replay: every buy since 90 days back, guessed only from the buys before it */
+  const R0=addDays(end,-90); let rn=0,r2=0,ra=0;
+  Object.values(items).forEach(it=>{ let n=0,h2=0; for(let i=3;i<it.cnt;i++){ const h=it.occ.slice(0,i), prev=h[i-1]; if(prev<R0) continue; const g=[];
+      for(let j=1;j<h.length;j++) g.push(spDd(h[j-1],h[j])); const mg=spMed(g); if(mg<3) continue; const am=spMed(h.slice(-3).map(d=>it.by[d])); if(spMed(h.map(d=>it.by[d]))<300) continue;
+      const err=spDd(addDays(prev,Math.round(mg)),it.occ[i]); n++; if(Math.abs(err)<=2) h2++; if(Math.abs(it.by[it.occ[i]]-am)<=0.25*it.by[it.occ[i]]) ra++; }
+    it.rn=n; it.r2=h2; rn+=n; r2+=h2; });
+  const v={days,day,items,reg,sal,poolDay,sf,salWeek,salShare,salBy,salT,nW,end,td,rn,r2,ra};
+  SPMC={k:key,v}; return v;
+}
+/* next likely buy of a regular item on or after `from` (may be before `from` for an every-N item that is late) */
+function spNextOf(it,from){
+  if(it.kind==='week'){ let d=from; for(let i=0;i<14;i++){ if(spWdOf(d)===it.wd&&spDd(it.last,d)>=4) return d; d=addDays(d,1); } return d; }
+  if(it.kind==='month'){ const mk=m=>{ const L=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(); return m+'-'+String(Math.min(it.dom,L)).padStart(2,'0'); };
+    let m=from.slice(0,7), d=mk(m); for(let i=0;i<3&&(d<from||spDd(it.last,d)<it.mg*0.5);i++){ m=spNm(m); d=mk(m); } return d; }
+  return addDays(it.last,Math.round(it.mg));
+}
+/* bills (regular buys) placed on their likely days in [from,to]; a late every-N item is taken as bought today, so its next comes a gap later */
+function spBills(M,from,to){
+  const out={}, put=(d,it)=>{ if(d<from||d>to) return; (out[d]=out[d]||[]).push({n:it.n,v:it.amt,K:it.K}); };
+  M.reg.forEach(it=>{
+    if(it.kind==='every'){ let d=spNextOf(it,from); const late=spDd(d,M.td); if(d<from){ if(late>Math.max(3,it.mg)) return; d=addDays(M.td,Math.round(it.mg)); }
+      for(let k=0;k<40&&d<=to;k++){ put(d,it); d=addDays(d,Math.round(it.mg)); } }
+    else if(it.kind==='week'){ let d=spNextOf(it,from); for(let k=0;k<6&&d<=to;k++){ put(d,it); d=addDays(d,7); } }
+    else { let d=spNextOf(it,from); for(let k=0;k<3&&d<=to;k++){ put(d,it); d=spNextOf(Object.assign({},it,{last:d}),addDays(d,1)); } }
+  });
+  return out;
+}
+const spDayExp=(M,d,B)=>{ const w=spWdOf(d); return Math.round(M.poolDay*M.sf[w]+M.salWeek*M.salShare[w]+(B[d]||[]).reduce((n,x)=>n+x.v,0)); };
+let SPA={all:false};
+function spAheadCard(){
+  const M=spModel(); if(!M||M.few) return '';
+  if(M.loading) return `<div class="card wide" data-ck="spAheadCard"><h2>&#128467; Spends ahead</h2><p class="note">&#9203; Loading past spends&hellip;</p></div>`;
+  const td=M.td, t1=addDays(td,1), t7=addDays(td,7), mEnd=(()=>{ const x=new Date(+td.slice(0,4),+td.slice(5,7),0); return ymd(x); })(), hz=mEnd>t7?mEnd:t7;
+  const B=spBills(M,t1,hz), wk=[]; for(let d=t1; d<=t7; d=addDays(d,1)) wk.push(d);
+  let wG=0,wS=0,wB=0; const rows=wk.map(d=>{ const w=spWdOf(d), g=Math.round(M.poolDay*M.sf[w]), s=Math.round(M.salWeek*M.salShare[w]), L=(B[d]||[]).slice().sort((a,b)=>b.v-a.v), b=L.reduce((n,x)=>n+x.v,0); wG+=g; wS+=s; wB+=b;
+    return `<tr><td class="spad">${esc(spDn(d))}</td><td class="r"><b>${rs(g+s+b)}</b></td><td class="spab">${L.length?L.map(x=>`${esc(x.n)} <small>${kfmt(x.v)}</small>`).join(' &middot; '):'<span class="n">everyday goods + salary</span>'}</td></tr>`; }).join('');
+  /* month: finished days + today + the rest */
+  const m0=td.slice(0,8)+'01', T=(()=>{ try{ return spendFc(td); }catch(e){ return null; } })(), tdv=T&&!T.few&&!T.loading?Math.max(T.exp,T.sofar):spDayExp(M,td,{});
+  let done=0, miss=0; for(let d=m0; d<td; d=addDays(d,1)){ const v=spentOf(d)||0; done+=v; if(!v&&mnSales(d)>0) miss++; }
+  let rest=0; for(let d=t1; d<=mEnd; d=addDays(d,1)) rest+=spDayExp(M,d,B);
+  const pm=(()=>{ const x=new Date(td.slice(0,8)+'15T12:00:00'); x.setMonth(x.getMonth()-1); return ymd(x).slice(0,7); })();
+  let last=0, lmiss=0; for(let d=pm+'-01'; d.slice(0,7)===pm; d=addDays(d,1)){ const v=spentOf(d)||0; last+=v; if(!v&&mnSales(d)>0) lmiss++; }
+  const mTot=done+tdv+rest;
+  /* regular buys with their next date */
+  const R=M.reg.map(it=>{ const nx=spNextOf(it,td), late=nx<td?spDd(nx,td):0, stop=it.kind==='every'&&late>Math.max(3,it.mg); return Object.assign({},it,{nx,late,stop,pm:it.tot/Math.max(1,spDd(it.occ[0],M.end)/30.4)}); })
+    .sort((a,b)=>(a.stop-b.stop)||(a.nx<b.nx?-1:a.nx>b.nx?1:b.amt-a.amt));
+  const how=it=>it.kind==='week'?'every '+SP_WN[it.wd]:it.kind==='month'?'monthly, around the '+it.dom+(({1:'st',2:'nd',3:'rd',21:'st',22:'nd',23:'rd',31:'st'})[it.dom]||'th'):'every ~'+Math.round(it.mg)+' days';
+  const nxt=it=>it.stop?`<span class="n">not bought for ${spDd(it.last,td)} days</span>`:it.late>0?`<b class="dn">due now</b> <small>${it.late} day${it.late>1?'s':''} late</small>`:it.nx===td?'<b class="dn">today</b>':`<b>${esc(spDn(it.nx))}</b>`;
+  const rec=it=>it.rn>=3?`<small class="${it.r2/it.rn>=0.6?'up':it.r2/it.rn<0.4?'dn':'n'}">${it.r2} of ${it.rn}</small>`:'<small class="n">new</small>';
+  const RR=SPA.all?R:R.filter(it=>!it.stop).slice(0,12);
+  const reg=`<div class="scroll"><table class="nostack spat"><tr><th>Item</th><th class="r">Usually</th><th>Next likely</th><th class="r" title="past buys whose date the app guessed within &plusmn;2 days">Right</th></tr>${RR.map(it=>`<tr><td><b>${esc(it.n)}</b><br><small class="n">${esc(how(it))}</small></td><td class="r">${rs(it.amt)}</td><td>${nxt(it)}<br><small class="n">last ${esc(spDn(it.last))}</small></td><td class="r">${rec(it)}</td></tr>`).join('')}</table></div>
+    ${R.length>RR.length||SPA.all?`<button type="button" class="chip" data-spaall="1">${SPA.all?'Show fewer':'Show all '+R.length+' regular buys'}</button>`:''}`;
+  const sc=M.rn?Math.round(100*M.r2/M.rn):0;
+  return `<div class="card wide" data-ck="spAheadCard"><h2>&#128467; Spends ahead <span class="n">next 7 days &middot; from ${esc(spDn(t1))}</span></h2>
+    <div class="kpis spak"><div class="kpi"><small>Next 7 days</small><b>~${kfmt(wG+wS+wB)}</b><em>goods ${kfmt(wG)} &middot; salary ${kfmt(wS)} &middot; regular buys ${kfmt(wB)}</em></div>
+      <div class="kpi"><small>${esc(spMn(td.slice(0,7)))} likely</small><b>~${kfmt(mTot)}</b><em>so far ${kfmt(done)}${miss?` (${miss} day${miss>1?'s':''} with no spends entered)`:''} &middot; today ~${kfmt(tdv)} &middot; rest ~${kfmt(rest)}</em></div>
+      <div class="kpi"><small>${esc(spMn(pm))} spent</small><b>${kfmt(last)}</b><em>${lmiss?lmiss+' day'+(lmiss>1?'s':'')+' with no spends entered':'every open day entered'}</em></div></div>
+    <div class="scroll"><table class="nostack spaw"><tr><th>Day</th><th class="r">Likely</th><th>Regular buys likely</th></tr>${rows}</table></div>
+    <h3 class="sph">Regular buys &middot; when next</h3>${reg}
+    <p class="note">Today's likely spend is the Spend forecast card. Everyday goods (chicken, gas, vegetables&hellip;) scale with how busy that weekday usually is; salary falls on the weekdays it is usually paid; each regular buy goes on its one likely day. Checked on the last 90 days, each guess made only from the buys before it: the date was right within &plusmn;2 days for <b>${M.r2} of ${M.rn}</b> buys (${sc}%), the amount within &plusmn;25% for ${M.rn?Math.round(100*M.ra/M.rn):0}%. "Right" = that item's own record.</p></div>`;
+}
+/* ---- spends over time ---- */
+let SPH={by:'m',v:'t',it:''}; try{ Object.assign(SPH,JSON.parse(localStorage.getItem('hayat-sph')||'{}')); }catch(e){}
+function spHistCard(){
+  const M=spModel(); if(!M||M.few) return '';
+  if(M.loading) return `<div class="card wide" data-ck="spHistCard"><h2>&#128200; Spends over time</h2><p class="note">&#9203; Loading past spends&hellip;</p></div>`;
+  const end=M.end, first=M.days[0];
+  const P=[]; if(SPH.by==='m'){ for(let m=first.slice(0,7); m<=end.slice(0,7); m=spNm(m)) P.push({k:m,a:m+'-01',lab:spMn(m)}); }
+  else { const x=new Date(end+'T12:00:00'); x.setDate(x.getDate()-((x.getDay()+6)%7)); let mon=ymd(x); for(let i=15;i>=0;i--){ const a=addDays(mon,-7*i); P.push({k:a,a,lab:+a.slice(8)+'/'+ +a.slice(5,7)}); } }
+  const sel=SPH.it, selIt=sel&&!sel.startsWith('g:')?M.items[sel]:null, selG=sel&&sel.startsWith('g:')?sel.slice(2):'';
+  P.forEach((p,i)=>{ const b=SPH.by==='m'?(i<P.length-1?P[i+1].a:addDays(end,1)):addDays(p.a,7); p.g={}; p.t=0; p.nd=0; p.s=0; p.sal=0; p.x=0; p.full=SPH.by==='m'?b<=end||spNm(p.k)<=end.slice(0,7):addDays(p.a,6)<=end;
+    for(let d=p.a<first?first:p.a; d<b&&d<=end; d=addDays(d,1)){ const o=M.day[d], it=o?o.t:0, sp=Math.max(it,spentOf(d)||0); if(sp<=0&&!(mnSales(d)>0)) continue;
+      if(sp>0) p.nd++; p.s+=mnSales(d)||0;
+      if(o) Object.keys(o.g).forEach(k=>{ p.g[k]=(p.g[k]||0)+o.g[k]; }); if(sp>it) p.g.nit=(p.g.nit||0)+(sp-it); p.t+=sp;
+      if(selIt) p.x+=selIt.by[d]||0; else if(selG&&o) p.x+=o.g[selG]||0; } });
+  const val=(p,v)=>SPH.v==='d'?(p.nd?v/p.nd:0):v, thr=SPH.by==='m'?10:4;
+  /* stacked bars */
+  const W=340,H=150,PL=34,PB=16,PT=6, n=P.length, bw=(W-PL-4)/n, top=Math.max(1,...P.map(p=>val(p,p.t)))*1.05, Y=v=>PT+(H-PT-PB)*(1-v/top);
+  let g=''; for(let i=0;i<=3;i++){ const v=top*i/3; g+=`<line x1="${PL}" x2="${W-2}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${PL-3}" y="${(Y(v)+3).toFixed(1)}" font-size="9" fill="var(--muted)" text-anchor="end">${kfmt(v)}</text>`; }
+  P.forEach((p,i)=>{ let y0=H-PB; const x=PL+i*bw+bw*0.12, w=bw*0.76;
+    SPG.forEach(([k,lab,c])=>{ const v=val(p,p.g[k]||0); if(v<=0) return; const h=(H-PT-PB)*v/top; y0-=h; g+=`<rect x="${x.toFixed(1)}" y="${y0.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${c}"${p.full?'':' opacity=".55"'}><title>${esc(lab)} ${p.lab}: ${rs(Math.round(v))}${SPH.v==='d'?' a day':''}</title></rect>`; });
+    if(n<=8||i%2===(n-1)%2) g+=`<text x="${(x+w/2).toFixed(1)}" y="${H-4}" font-size="9" fill="var(--muted)" text-anchor="middle">${esc(p.lab)}</text>`; });
+  const chart=`<svg viewBox="0 0 ${W} ${H}" class="sphsvg" role="img" aria-label="spends by group">${g}</svg>`;
+  const legend=`<div class="sphk">${SPG.map(([k,lab,c])=>`<span><i style="background:${c}"></i>${esc(lab)}</span>`).join('')}</div>`;
+  /* table: groups x last 6 periods */
+  const Q=P.slice(window.matchMedia&&matchMedia('(max-width:640px)').matches?-4:-6), cell=(p,v)=>v>0?kfmt(Math.round(val(p,v))):'<span class="n">&mdash;</span>';
+  const chg=k=>{ const F=Q.filter(p=>p.full&&p.nd>=thr); if(F.length<2) return ''; const a=F[F.length-2], b=F[F.length-1], va=a.nd?(k==='t'?a.t:a.g[k]||0)/a.nd:0, vb=b.nd?(k==='t'?b.t:b.g[k]||0)/b.nd:0; if(k==='nit'||va<=0||vb<=0||va*a.nd<3000||vb*b.nd<3000) return ''; const c=Math.round(100*(vb/va-1)); if(Math.abs(c)>300) return ''; return `<small class="${c>=10?'dn':c<=-10?'up':'n'}">${c>0?'+':''}${c}%</small>`; };
+  const tbl=`<div class="scroll"><table class="nostack spht"><tr><th></th>${Q.map(p=>`<th class="r">${esc(p.lab)}${p.full?'':'*'}</th>`).join('')}<th class="r" title="last full ${SPH.by==='m'?'month':'week'} vs the one before, a day">Change</th></tr>
+    ${SPG.map(([k,lab,c])=>Q.some(p=>p.g[k])?`<tr><td><i class="sphdot" style="background:${c}"></i>${esc(lab)}</td>${Q.map(p=>`<td class="r">${cell(p,p.g[k]||0)}</td>`).join('')}<td class="r">${chg(k)}</td></tr>`:'').join('')}
+    <tr class="spct"><td><b>All spends</b></td>${Q.map(p=>`<td class="r"><b>${cell(p,p.t)}</b></td>`).join('')}<td class="r">${chg('t')}</td></tr>
+    <tr><td>Sales</td>${Q.map(p=>`<td class="r">${cell(p,p.s)}</td>`).join('')}<td></td></tr>
+    <tr><td>Spends % of sales</td>${Q.map(p=>`<td class="r">${p.s&&p.nd>=thr?Math.round(100*p.t/p.s)+'%':'&mdash;'}</td>`).join('')}<td></td></tr>
+    <tr><td>Salary % of sales</td>${Q.map(p=>`<td class="r">${p.s&&p.g.sal&&p.nd>=thr?Math.round(100*p.g.sal/p.s)+'%':'&mdash;'}</td>`).join('')}<td></td></tr>
+    <tr><td class="n">Days with spends</td>${Q.map(p=>`<td class="r n">${p.nd}</td>`).join('')}<td></td></tr></table></div>`;
+  /* salary in a line */
+  const wkSal=[]; { const x=new Date(end+'T12:00:00'); x.setDate(x.getDate()-((x.getDay()+6)%7)-7); let a=ymd(x); for(let i=0;i<4;i++){ let s=0,ss=0; for(let j=0;j<7;j++){ const d=addDays(a,j); s+=M.sal[d]||0; ss+=mnSales(d)||0; } wkSal.push({a,s,ss}); a=addDays(a,-7); } }
+  const w4=wkSal.reduce((n,w)=>n+w.s,0)/4, w4s=wkSal.reduce((n,w)=>n+w.ss,0);
+  const salLine=`<p class="sphsal">&#128188; <b>Salary</b> lately ~<b>${kfmt(w4)} a week</b>${w4s?` (${Math.round(100*w4*4/w4s)}% of sales)`:''} &middot; ~${kfmt(w4*52/12)} a month. Paid on most days, more on ${M.salBy.map((v,i)=>[i,v]).filter(x=>M.salT&&x[1]/M.salT>=0.2).map(x=>SP_WN[x[0]]).join(', ')||'no one day'}. Blue in the bars; tap Week to see every week.</p>`;
+  /* any item or group on its own */
+  const opt=Object.values(M.items).filter(it=>it.tot>0).sort((a,b)=>b.tot-a.tot).slice(0,50);
+  const pick=`<label class="sppick">Look at <select data-sphit><option value="">&mdash; pick an item or group &mdash;</option><optgroup label="Groups">${SPG.filter(x=>x[0]!=='nit').map(([k,lab])=>`<option value="g:${k}"${sel==='g:'+k?' selected':''}>${esc(lab)}</option>`).join('')}</optgroup><optgroup label="Items">${opt.map(it=>`<option value="${esc(it.K)}"${sel===it.K?' selected':''}>${esc(it.n)}</option>`).join('')}</optgroup></select></label>`;
+  let one='';
+  if(selIt||selG){ const tp=Math.max(1,...P.map(p=>val(p,p.x)))*1.1, Y2=v=>PT+(H-40-PT-PB)*(1-v/tp), c=selIt?SPGN[selIt.gk][2]:SPGN[selG][2]; let g2='';
+    P.forEach((p,i)=>{ const v=val(p,p.x), x=PL+i*bw+bw*0.12, w=bw*0.76; if(v>0){ g2+=`<rect x="${x.toFixed(1)}" y="${Y2(v).toFixed(1)}" width="${w.toFixed(1)}" height="${(Y2(0)-Y2(v)).toFixed(1)}" fill="${c}"${p.full?'':' opacity=".55"'}><title>${esc(p.lab)}: ${rs(Math.round(v))}</title></rect>`; if(n<=8||i%2===(n-1)%2) g2+=`<text x="${(x+w/2).toFixed(1)}" y="${(Y2(v)-2).toFixed(1)}" font-size="8.5" fill="var(--ink)" text-anchor="middle">${kfmt(v)}</text>`; }
+      if(n<=8||i%2===(n-1)%2) g2+=`<text x="${(x+w/2).toFixed(1)}" y="${H-44}" font-size="9" fill="var(--muted)" text-anchor="middle">${esc(p.lab)}</text>`; });
+    let facts='';
+    if(selIt){ const it=selIt, kd={week:'every '+SP_WN[it.wd],month:'about once a month',every:'about every '+Math.round(it.mg)+' days',daily:'almost every day',odd:'now and then'}[it.kind];
+      const nx=['week','month','every'].includes(it.kind)?spNextOf(it,M.td):''; facts=`Bought <b>${it.cnt}</b> time${it.cnt>1?'s':''} since ${esc(spDn(it.occ[0]))}, ${esc(kd)} &middot; usually <b>${rs(it.amt)}</b> a time &middot; ~${kfmt(it.tot/Math.max(1,spDd(it.occ[0],M.end)/30.4))} a month &middot; last ${esc(spDn(it.last))}${nx?` &middot; next likely <b>${esc(nx<M.td?'now (late)':nx===M.td?'today':spDn(nx))}</b>`:''}.`; }
+    else { const F=P.filter(p=>p.full&&p.nd), a=F.slice(-1)[0]; facts=a?`${esc(SPGN[selG][1])}: ${rs(Math.round(a.x))} in ${esc(a.lab)} (${a.nd} spend days, ${kfmt(a.x/a.nd)} a day)${a.s?`, ${Math.round(100*a.x/a.s)}% of sales`:''}.`:''; }
+    one=`<svg viewBox="0 0 ${W} ${H-40}" class="sphsvg" role="img">${g2}</svg><p class="note">${facts}</p>`; }
+  /* biggest changes: last 28 days vs the 28 before, a spend day */
+  const ch=(()=>{ const a0=addDays(end,-27), b0=addDays(end,-55), b1=addDays(end,-28); const dA=M.days.filter(d=>d>=a0), dB=M.days.filter(d=>d>=b0&&d<=b1); if(dA.length<7||dB.length<7) return '';
+    const L=Object.values(M.items).map(it=>{ const x=dA.reduce((n,d)=>n+(it.by[d]||0),0)/dA.length, y=dB.reduce((n,d)=>n+(it.by[d]||0),0)/dB.length; return {n:it.n,x,y,d:x-y}; }).filter(o=>Math.abs(o.d)>=250);
+    const up=L.filter(o=>o.d>0).sort((a,b)=>b.d-a.d).slice(0,5), dn=L.filter(o=>o.d<0).sort((a,b)=>a.d-b.d).slice(0,5);
+    const li=o=>`<li>${esc(o.n)} <b class="${o.d>0?'dn':'up'}">${o.d>0?'+':'&minus;'}${kfmt(Math.abs(o.d))}</b> <small class="n">a day (${kfmt(o.y)} &rarr; ${kfmt(o.x)})</small></li>`;
+    return `<h3 class="sph">Biggest changes &middot; last 4 weeks vs the 4 before</h3><div class="sphmv"><div><b>Spending more</b><ul>${up.map(li).join('')||'<li class="n">nothing big</li>'}</ul></div><div><b>Spending less</b><ul>${dn.map(li).join('')||'<li class="n">nothing big</li>'}</ul></div></div>`; })();
+  return `<div class="card wide" data-ck="spHistCard"><h2>&#128200; Spends over time <span class="n">since ${esc(spDn(first))} &middot; finished days</span></h2>
+    <div class="chips"><button type="button" class="chip${SPH.by==='m'?' on':''}" data-sph="by:m">By month</button><button type="button" class="chip${SPH.by==='w'?' on':''}" data-sph="by:w">By week</button>
+      <button type="button" class="chip${SPH.v==='t'?' on':''}" data-sph="v:t">Total</button><button type="button" class="chip${SPH.v==='d'?' on':''}" data-sph="v:d">A spend day</button></div>
+    ${chart}${legend}${salLine}${tbl}
+    <h3 class="sph">One item or group</h3>${pick}${one}${ch}
+    <p class="note">A month with under 10 days of spends in VMENU (August) has no % and no change. From VMENU's spend lines. "Not itemised" = days the cashier book or cashier page has more than VMENU (no item names). * = ${SPH.by==='m'?'month':'week'} not finished. "A spend day" divides by the days that have spends, so months with days missing in VMENU stay comparable. Red change = spending more.</p></div>`;
+}
+document.addEventListener('click',e=>{ const t=e.target.closest('[data-sph],[data-spaall]'); if(!t) return;
+  if(t.dataset.spaall){ SPA.all=!SPA.all; (renderNow||render)(); return; }
+  const [k,v]=t.dataset.sph.split(':'); SPH[k]=v; try{ localStorage.setItem('hayat-sph',JSON.stringify(SPH)); }catch(x){} (renderNow||render)(); });
+document.addEventListener('change',e=>{ const t=e.target; if(!t||!t.matches||!t.matches('[data-sphit]')) return; SPH.it=t.value; try{ localStorage.setItem('hayat-sph',JSON.stringify(SPH)); }catch(x){} (renderNow||render)(); });
 function balFwd(){
   if(!CASHHIST){ if(!CASHHIST_BUSY) setTimeout(loadCashHist,0); return ''; }
   const td=bizToday(), to=MODE==='period'?(PER.to<td?PER.to:td):DAY; let from=MODE==='period'?PER.from:monthStart(to);
@@ -8365,7 +8552,7 @@ function period(){
     const itemCard=`<div class="card wide"><h2>Spend · by item <span class="n">${items.length} items · ${rs(spTot)}</span></h2><div class="scroll"><table><tr><th>Item</th><th class="m">Category</th><th class="r">Qty</th><th>Unit</th><th class="r m">Avg rate</th><th class="r">Total</th><th class="r">Share</th><th class="r m">Times</th></tr>${items.map(x=>`<tr><td>${esc(x.n)}</td><td class="m">${esc(x.cat)}</td><td class="r">${Math.round(x.q*100)/100}</td><td>${esc(x.unit)}</td><td class="r m">${rs(x.avg||0)}</td><td class="r"><b>${rs(x.v)}</b></td><td class="r">${spTot?Math.round(100*x.v/spTot):0}%</td><td class="r m">${x.lines}</td></tr>`).join('')}</table></div></div>`;
     const dayKeys=Object.keys(sp.byDay).sort().reverse();
     const dayCard=`<div class="card wide"><h2>Spend · day by day <span class="n">tap a day to open it</span></h2>${dayKeys.map(dk=>{ const L=sp.byDay[dk]; const t=L.reduce((n,x)=>n+x.v,0); return `<details class="dd"><summary><span>${dk}</span><small>${L.length} line${L.length===1?'':'s'}</small><b>${rs(t)}</b></summary><table><tr><th>Item</th><th class="m">Category</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate</th><th class="r">Total</th><th class="m">By</th></tr>${L.sort((a,b)=>b.v-a.v).map(x=>`<tr><td>${esc(x.n)}</td><td class="m">${esc(x.cat)}</td><td class="r">${x.q}</td><td>${esc(x.unit)}</td><td class="r">${rs(x.cost)}</td><td class="r"><b>${rs(x.v)}</b></td><td class="m">${esc(x.by)}</td></tr>`).join('')}</table></details>`; }).join('')||'<div class="note">No purchase lines in this span.</div>'}</div>`;
-    body=SAFE(spReco,'spReco')(PER.from,PER.to)+SAFE(spMissCard,'spMissCard')(PER.from,PER.to)+expDaily(pay,P,sp)+SAFE(bvuCard,'buyUse')(PER.from,PER.to)+spDupCard()+spendExplorer(sp)+salaryCard(pay,P,sp)+spCompare(sp)+(Object.keys(partyBy).length>1?mini('Expenses · by who was paid',partyBy):'');   /* discounts live on People */ }
+    body=SAFE(spReco,'spReco')(PER.from,PER.to)+SAFE(spMissCard,'spMissCard')(PER.from,PER.to)+expDaily(pay,P,sp)+SAFE(spHistCard,'spHistCard')()+SAFE(bvuCard,'buyUse')(PER.from,PER.to)+spDupCard()+spendExplorer(sp)+salaryCard(pay,P,sp)+spCompare(sp)+(Object.keys(partyBy).length>1?mini('Expenses · by who was paid',partyBy):'');   /* discounts live on People */ }
   else if(PTAB==='cash') body=SAFE(moneyNowCard,'moneyNowCard')()+SAFE(balSheet,'balSheet')(PER.from,PER.to)+SAFE(balFwd,'balFwd')();   /* v577: cashPeriod (drawer chain from a 30 Sep count) dropped */
   else body=SAFE(cxCard,'cxCard')({from:PER.from,to:PER.to,label:PER.label});
   return bar+perAvg(S,prev)+k+tabs+`<div class="grid">${body}</div>`;
@@ -9584,7 +9771,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='cust'?SAFE(custPage,'custPage')():
      TAB==='kitchen'?kitchenEmbed():
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
-     TAB==='buy'?`<div class="grid">${SAFE(spDayCard,'spDayCard')(DAY)}</div>${SAFE(spTop,'spTop')()}<div class="grid">${SAFE(spCheckCard,'spCheckCard')(DAY)}${DAY===bizToday()?drafts():''}${SAFE(spendFcCard,'spendFcCard')(DAY)}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(vndCard,'vndCard')()}${SAFE(tillCard,'tillCard')(DOC)}${SAFE(spFinder,'spFinder')()}${SAFE(fvCard,'fvCard')()}${SAFE(consumeCard,'consumeCard')(spPer())}${SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)}${daySpendCard(DOC,DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${payments()}</div>`:
+     TAB==='buy'?`<div class="grid">${SAFE(spDayCard,'spDayCard')(DAY)}${SAFE(spCheckCard,'spCheckCard')(DAY)}${DAY===bizToday()&&tdDoc()&&+tdDoc().draftTotal>0?drafts():''}</div>${SAFE(spTop,'spTop')()}<div class="grid">${SAFE(spendFcCard,'spendFcCard')(DAY)}${SAFE(spAheadCard,'spAheadCard')()}${SAFE(vndCard,'vndCard')()}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${SAFE(spHistCard,'spHistCard')()}</div>${moreG('spmore','More on spends · tap to open','finder · salaries & break-even · raw material · till · days not entered · paid out by party',SAFE(spFinder,'spFinder')()+SAFE(fvCard,'fvCard')()+SAFE(consumeCard,'consumeCard')(spPer())+SAFE(tillCard,'tillCard')(DOC)+SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)+payments(),1)}`:
      TAB==='patterns'?patterns():
      TAB==='lab'?SAFE(fcAccCard,'fcAccCard')()+lab():
      TAB==='similar'?`<div class="grid">${similar()}</div>`:
@@ -10051,7 +10238,7 @@ function varCard(){ const cut=nowCut(DAY), Y=ydays(DAY,'wd6'), st=rgReady(Y.conc
 /* hourMap moved to the v451 block */
 
 /* ---- spends: categories and vendors (VMENU spend lines carry only the rupees) ---- */
-const R2SPC=[['Salary & staff',/SALAR|WAGE|ADVANCE|BATA|OVERTIME|STAFF FOOD|INCENTIVE/],['Rent & bills',/RENT|ELECTRIC|KSEB|RECHARGE|INTERNET|WATER TEST|WATER CHECK|LICEN|TAX|BILL PAY/],['Gas & fuel',/\bGAS\b|PETROL|DIESEL|AUTO CHARGE|FIREWOOD|CHARCOAL|FUEL/],
+const R2SPC=[['Salary & staff',/SALAR|WAGE|ADVANCE|BATA|OVERTIME|STAFF FOOD|INCENTIVE/],['Rent & bills',/RENT|ELECTRIC|KSEB|RECHARGE|INTERNET|WATER TEST|WATER CHECK|LICEN|TAX|BILL PAY/],['Gas & fuel',/\bGAS\b|PETROL|DIESEL|AUTO CHARGE|FIREWOOD|CHARCOA?L|FUEL/],
   ['Chicken',/CHICKEN|K-?P\b|BROILER|KP CHI/],['Fish & seafood',/FISH|PRAWN|SQUID|KOONTHAL|AVOLI|SEER|NEYMEEN|MATHI|AYALA|CRAB/],['Beef & mutton',/BEEF|MUTTON|LAMB|GOAT|CAMEL|MEAT|FROZEN/],
   ['Dairy & eggs',/MILK|CURD|BUTTER|GHEE|CHEESE|CREAM|PANEER|\bEGG|YOG|MAYO/],['Vegetables & fruit',/VEG|ONION|TOMAT|GARLIC|GINGER|POTATO|FRUIT|LEMON|LIME|CHILL|CARROT|CUCUMB|CORIANDER|MINT|BANANA|CABBAGE|BEETROOT|LEAF/],
   ['Drinks',/SOFT DRINK|PEPSI|COLA|SODA|JUICE|7UP|SPRITE|WATER|DRINK/],['Rice, bread & grocery',/RICE|ATTA|MAIDA|FLOUR|OIL|SUGAR|SALT|MASALA|SPICE|POWDER|DAL|SAUCE|TEA|COFFEE|KUBOOS|BREAD|BUN|NOODLE|VINEGAR|GRAM|JEERA|CHICKPEA|PAPER|PACK|FOIL|CONTAINER|COVER/],
@@ -10636,7 +10823,7 @@ function fvCard(){ const P=spPer(), F=fvCalc(P.L); if(F.nd<7) return F.nd?`<div 
       <div class="kpi"><small>Salaries a month</small><b>${kfmt(salM)}</b><em>${pc(sal,sales)} of sales</em></div><div class="kpi"><small>Salaries a week</small><b>${kfmt(salW)}</b><em>${WK.length?'avg of '+WK.length+' full week'+(WK.length>1?'s':''):'no full week yet'}</em></div></div>
     <h3 class="sph">Cost curve · sales a day vs costs a day</h3>${curve}
     <p class="note">Green = sales. Red line = costs (fixed + variable share). Blue band = fixed costs. Dots = real weeks. Right of the white dot you make money.</p>
-    <h3 class="sph">Salaries by week</h3>${wkBars}
+    <p class="note">Salary week by week and month by month: <b>📈 Spends over time</b> on this page.</p>
     <h3 class="sph">By month · last 4</h3><div class="scroll" style="max-height:none"><table class="nostack fvm"><tr><th>Month</th><th class="r">Sales</th><th class="r">Spends</th>${oh?'<th class="r">Outside</th>':''}<th class="r">Left</th></tr>${mRows}</table></div>
     <details class="r3how"><summary>How this is worked out</summary><p class="note">Spends = the day's spend (VMENU, the cashier page or the paper book, the biggest). Fixed = the "Salary & staff" and "Rent & bills" lines in VMENU${oh?', plus '+kfmt(oh)+' a month you set as paid outside the app':''}. Variable = the rest (chicken, fish, gas, vegetables…). Salaries are paid in lumps, so weeks swing; the month line is steadier. Left = sales − spends${oh?' − outside costs':''}. Sales = customer bills (staff food out).${F.linesOk?'':' Loading the day lines…'}</p></details>
     ${R3PIC('costs')}</div>`; }
