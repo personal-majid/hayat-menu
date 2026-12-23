@@ -868,6 +868,7 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 [data-ck="moneyNowCard"]{--cx:var(--c-spend)}.mnow{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.mnow>b{font-size:18px}.mnow .mnv{font-size:20px;font-weight:800;white-space:nowrap}.mnow small{color:var(--muted);font-size:12px}.mnsub{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.45}
 /* v601 vendors · bills and payments (vndCard) + the one line on Cash & bank (vndStrip) */
 .fntoday{font-size:14px;margin:2px 0 8px}.fnday{display:flex;align-items:flex-end;gap:3px;height:84px;margin:4px 0 2px}.fnb{flex:1;position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.fnb i{display:block;width:100%;min-height:2px;background:var(--s1,#2a9d8f);opacity:.55;border-radius:3px 3px 0 0}.fnb b{position:absolute;top:-2px;font-size:11px;color:#1E7A3C}.fnb span{font-size:10px;color:var(--muted);margin-top:2px}.fnkey{margin-top:2px}.fnrow{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:8px 0 0;align-items:baseline}.fnrow>b{min-width:58px}.fnrow small{color:var(--muted)}
+[data-ck="cardMoneyCard"]{--cx:var(--c-spend)}.kpis.cmk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 10px}@media (max-width:640px){.kpis.cmk{grid-template-columns:1fr 1fr}}.kpis.cmk .kpi .s{font-size:12px;color:var(--muted);line-height:1.35}
 [data-ck="audCard"]{--cx:var(--c-spend)}.audsum{margin:2px 0 8px;font-size:14px}.audl{display:flex;flex-direction:column;gap:6px}.audr{display:grid;grid-template-columns:22px 58px 1fr;gap:6px;align-items:start;padding:8px 9px;border-radius:10px;background:var(--bg);font-size:13.5px;line-height:1.45}.audr.w3{background:color-mix(in srgb,#c0392b 9%,var(--card));border-left:3px solid #c0392b}.audr.w2{border-left:3px solid #b06a00}.audr[data-drill]{cursor:pointer}.audi{font-size:15px}.audtt{color:var(--muted);font-size:12px;white-space:nowrap;padding-top:1px}.audwho{color:#8e24aa;font-weight:600}:root[data-theme="dark"] .audwho{color:#d58ae6}.audf{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.audf>summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}.audp{margin:10px 0 14px}.audph{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.audpv{color:var(--muted);font-size:13px}.audmo{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:4px 0}.audsplit{display:flex;flex-direction:column;gap:2px;font-size:13px;margin:4px 0 6px}.audt{width:100%;border-collapse:collapse;font-size:13px}.audt td,.audt th{padding:6px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}.audt .r{text-align:right;white-space:nowrap}.audt small{color:var(--muted)}.audv.left{color:#c0392b}.audv.swap{color:#b06a00}.audhot{background:color-mix(in srgb,#c0392b 6%,var(--card))}.audh3{font-size:14px;margin:12px 0 4px}.audform{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.audform input,.audform select{flex:1 1 140px;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit}.audform button{min-height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--ink,#1b4332);color:#fff;font:inherit;font-weight:600}
 [data-ck="vndCard"],[data-ck="vndStrip"]{--cx:var(--c-spend)}.vamb{color:#b06a00;font-weight:600}:root[data-theme="dark"] .vamb{color:#f0a640}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .vamb{color:#f0a640}}
 .vndsum{font-size:13.5px;line-height:1.45;margin:6px 2px 8px}.vndl{border-top:1px solid var(--line)}.vndg{break-inside:avoid}@media (min-width:1000px){.vndl{columns:2;column-gap:28px}}.vndr{padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}.vndr:hover,.vndr.on{background:var(--bg)}.vndr.more{background:color-mix(in srgb,var(--line) 25%,transparent)}
@@ -1204,7 +1205,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v697';
+const BOARD='v698';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1344,7 +1345,7 @@ function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(
 function simpleMain(live){
   if(TAB==='days') return daysSimple();
   if(TAB==='items') return `<div class="pghead"><b>Dishes</b><span>${esc(rpName(DAY))}</span></div><div class="grid">${topDishes(15)}</div>`;
-  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(spDayCard,'spDayCard')(DAY)+SAFE(spendFcCard,'spendFcCard')(DAY)+SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(audCard,'audCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
+  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(spDayCard,'spDayCard')(DAY)+SAFE(spendFcCard,'spendFcCard')(DAY)+SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(cardMoneyCard,'cardMoneyCard')()+SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(audCard,'audCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
   return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; TPICK=true; loadPeriod(p[1],p[2],p[0]); });
@@ -10116,7 +10117,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='busyh'?(window.AR&&AR.hist?SAFE(AR.hist,'arHist')():''):
      TAB==='comp'?`<div class="grid">${SAFE(compPage,'compPage')()}</div>`:
      TAB==='gbiz'?`<div class="grid">${SAFE(gbPage,'gbPage')()}</div>`:
-     TAB==='cash'?`${SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${SAFE(vndStrip,'vndStrip')()}${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(gapsCard,'gapsCard')()}${SAFE(audCard,'audCard')()}${SAFE(bankCard,'bankCard')()}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${payments()}</div>`:itemsPage())+
+     TAB==='cash'?`${SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${SAFE(cardMoneyCard,'cardMoneyCard')()}${SAFE(vndStrip,'vndStrip')()}${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(gapsCard,'gapsCard')()}${SAFE(audCard,'audCard')()}${SAFE(bankCard,'bankCard')()}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${payments()}</div>`:itemsPage())+
     (DOC?`<div class="note">Day log ${esc(DOC.updatedAt||'')} · ${DOC.count||0} records · shop PC sends changes every minute · app ${BOARD}</div>`:`<div class="note">No bills today yet · board ${BOARD}</div>`);
   document.documentElement.style.setProperty('--toph',(document.querySelector('.top')||{offsetHeight:52}).offsetHeight+'px');
   { const to=$('tmOpen'); if(to) to.onclick=e=>{ e.preventDefault(); TMR.open=!TMR.open; tmSave(); render(); }; const tdo=$('tdOpen'); if(tdo) tdo.onclick=e=>{ e.preventDefault(); TMR.topen=!TMR.topen; tmSave(); render(); }; $$('[data-tmf]').forEach(b=>b.onclick=()=>{ TMR.f=b.dataset.tmf; tmSave(); render(); }); $$('[data-tmn]').forEach(b=>b.onclick=()=>{ TMR.n=+b.dataset.tmn; tmSave(); render(); }); }
@@ -11354,6 +11355,61 @@ document.addEventListener('toggle',e=>{ const t=e.target; if(t&&t.matches&&t.mat
 document.addEventListener('input',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.audf) AUD.form[t.dataset.audf]=t.value; },true);
 document.addEventListener('change',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.audf) AUD.form[t.dataset.audf]=t.value; },true);
 window.__OWNA={AUD,BNK,audDay,audTags,audHist,bnkLoad,renderNow,go:d=>{ MODE='day'; TAB='cash'; setDay(d); renderNow(); }};   /* test hook */
+
+/* ===== v698 💳 CARD MONEY (Majid 23 Dec: "in money tab exactly how much card payments pending, and how much we received from previous
+   days"). Card-machine swipes are paid by BharatPe the next morning (one credit for a CALENDAR day's swipes, about 1–3 % less).
+   For the last 10 business days: card bills with no GPay of their amount (bnkRecon wait, minus a big bill paid in 2–3 GPays the same day)
+   are the card swipes. Grouped by calendar day; the next morning's BharatPe credit covers the largest set of them it is 95.5–100 % of
+   (same rule as Payment gaps); the rest is waiting (before noon of the next day) or not received. Received = every BharatPe credit. ===== */
+const CARDM={k:'',R:null};
+function cardMoney(){ if(!BNK.rows) return null; const td=bizToday(), days=[]; for(let i=10;i>=0;i--) days.push(addDays(td,-i));
+  const docOf=d=>d===DAY&&MODE==='day'&&DOC?DOC:CACHE[d];
+  const need=days.filter(d=>docOf(d)===undefined); if(need.length){ setTimeout(()=>Promise.all(need.map(d=>loadDay(d))).then(()=>render()),0); }
+  const key=BNK.at+'|'+days.map(d=>{ const x=docOf(d); return x===undefined?'u':x?(x.updatedAt||'1'):'n'; }).join(',');
+  if(CARDM.k===key&&CARDM.R) return CARDM.R;
+  const W=[];
+  days.forEach(d=>{ if(!docOf(d)) return; let X=null; try{ X=bnkRecon(d,null); }catch(e){} if(!X) return;
+    let nb=X.lines.filter(l=>l.kind==='nobill'); const used=new Set();
+    X.wait.forEach(b=>{ if(b.a>=1000){ const I=nb.map((l,i)=>i); let hit=null;
+        for(const x of I) for(const z of I){ if(!hit&&x<z&&Math.abs(nb[x].c+nb[z].c-b.a)<=1) hit=[x,z]; }
+        if(!hit) for(const x of I) for(const y of I) for(const z of I){ if(!hit&&x<y&&y<z&&Math.abs(nb[x].c+nb[y].c+nb[z].c-b.a)<=1) hit=[x,y,z]; }
+        if(hit){ nb=nb.filter((l,i)=>!hit.includes(i)); used.add(b); return; } }
+      W.push({d,a:b.a,t:b.t,bill:b.r.billNo||('KOT '+(b.r.kot||'?')),sec:b.r.section||'',tbl:b.r.table||''}); }); });
+  const byCal={}; W.forEach(w=>{ const c=gapCal(w.t); (byCal[c]=byCal[c]||[]).push(w); });
+  const sets=BNK.rows.filter(bnkSettle).map(r=>({r,a:+r.amt||0,t:bnkTOf(r),c:gapCal(bnkTOf(r))}));
+  const C=[], now=Date.now(), first=gapCal(Math.min(...BNK.rows.map(bnkTOf)));
+  Object.keys(byCal).sort().forEach(c=>{ const B=byCal[c], nx=addDays(c,1), L=sets.filter(s=>s.c===nx), land=L.reduce((n,s)=>n+s.a,0), due=now>new Date(nx+'T12:00:00+05:30').getTime();
+    const B14=B.slice(0,16); let best=0,bs=0; if(land>0) for(let m=1;m<(1<<B14.length);m++){ let x=0; for(let i=0;i<B14.length;i++) if(m>>i&1) x+=B14[i].a; const q=land/x; if(q>=0.955&&q<=1.001&&x>bs){ bs=x; best=m; } }
+    const cov=B14.filter((b,i)=>best>>i&1), open=B.filter(b=>!cov.includes(b)), sw=B.reduce((n,b)=>n+b.a,0);
+    C.push({c,sw,n:B.length,land,L,cov:bs,fee:bs?bs-land:0,open,openSum:open.reduce((n,b)=>n+b.a,0),st:land&&!open.length?'paid':!due?'waiting':land?'part':'missing'}); });
+  /* BharatPe credits whose day had no card bills left over (e.g. matched as GPay, or before the window) still count as received */
+  const inC=new Set(C.map(x=>addDays(x.c,1)));
+  const extra=sets.filter(s=>!inC.has(s.c)&&s.c>=addDays(td,-10));
+  const pend=C.filter(x=>x.st==='waiting'||(x.st==='part'&&!(now>new Date(addDays(x.c,1)+'T12:00:00+05:30').getTime()))), miss=C.filter(x=>x.st==='missing'||x.st==='part');
+  const R={C,sets,extra,first,waitSum:pend.reduce((n,x)=>n+x.openSum,0),missSum:miss.reduce((n,x)=>n+x.openSum,0),need:need.length};
+  CARDM.k=key; CARDM.R=R; return R; }
+function cardMoneyCard(){ if(MODE!=='day') return ''; const tok=localStorage.getItem('hayat-phones-own');
+  if(!tok){ setTimeout(shpAuto,0); return `<div class="card wide" data-ck="cardMoneyCard"><h2>💳 Card machine money</h2><div class="note">Read from the bank's own SMS. Open <a href="phones.html">📞 Phones</a> once on this browser and sign in.</div></div>`; }
+  if(!BNK.rows){ setTimeout(()=>bnkLoad(),0); return `<div class="card wide" data-ck="cardMoneyCard"><h2>💳 Card machine money</h2><div class="note">${BNK.err?'⚠ '+esc(BNK.err):'Reading the bank SMS…'}</div></div>`; }
+  const M=cardMoney(); if(!M) return '';
+  const td=bizToday(), nowCal=gapCal(Date.now()), dn=c=>c===nowCal?'today':c===addDays(nowCal,-1)?'yesterday':rpName(c);
+  const pc=v=>(v*100).toFixed(1)+'%';
+  const wait=M.C.filter(x=>x.openSum>0&&(x.st==='waiting'||(x.st==='part'&&Date.now()<=new Date(addDays(x.c,1)+'T12:00:00+05:30').getTime())));
+  const miss=M.C.filter(x=>x.openSum>0&&!wait.includes(x));
+  const recv=[...M.C.filter(x=>x.land>0).map(x=>({c:x.c,land:x.land,t:x.L[0].t,sw:x.cov,fee:x.fee})),...M.extra.map(s=>({c:addDays(s.c,-1),land:s.a,t:s.t,sw:0,fee:0}))].sort((a,b)=>b.t-a.t);
+  const today=recv.filter(r=>bnkDay(r.t)===td), last7=recv.filter(r=>r.t>=Date.now()-7*864e5);
+  const rows=M.C.slice().reverse().map(x=>`<tr><td>${esc(dn(x.c))}<br><small>${x.n} card bill${x.n>1?'s':''}</small></td><td class="r">${rs(x.sw)}</td><td class="r">${x.land?`${rs(x.land)}<br><small>${bnkT(x.L[0].t)}, ${esc(rpName(gapCal(x.L[0].t)))}${x.cov?' · fee '+pc(x.fee/x.cov):''}</small>`:'—'}</td><td class="r">${x.openSum?`<b class="${x.st==='waiting'||wait.includes(x)?'vamb':'dn'}">${rs(x.openSum)}</b><br><small>${wait.includes(x)?'coming':'not received'}</small>`:'<span class="up">✓</span>'}</td></tr>`).join('');
+  const openList=miss.flatMap(x=>x.open.map(b=>({...b,c:x.c}))).sort((a,b)=>b.t-a.t).slice(0,12);
+  return `<div class="card wide cardm" data-ck="cardMoneyCard"><h2>💳 Card machine money <span class="n">BharatPe pays each day's card swipes the next morning</span></h2>
+    <div class="kpis cmk">
+      <div class="kpi"><div class="l">Still to come</div><div class="v vamb">${rs(M.waitSum)}</div><div class="s">${wait.length?wait.map(x=>dn(x.c)).join(' + ')+"'s swipes · about "+rs(M.waitSum*0.985)+' lands '+(wait.some(x=>x.c===nowCal)?'tomorrow':'this')+' morning':'nothing waiting'}</div></div>
+      <div class="kpi"><div class="l">Received today</div><div class="v up">${rs(today.reduce((n,r)=>n+r.land,0))}</div><div class="s">${today.length?today.map(r=>'for '+dn(r.c)+' · '+bnkT(r.t)).join(', '):'no BharatPe credit yet today'}</div></div>
+      <div class="kpi"><div class="l">Received, last 7 days</div><div class="v">${rs(last7.reduce((n,r)=>n+r.land,0))}</div><div class="s">${last7.length} payment${last7.length===1?'':'s'} from BharatPe</div></div>
+      <div class="kpi"><div class="l">Not received</div><div class="v ${M.missSum>0?'dn':''}">${rs(M.missSum)}</div><div class="s">${M.missSum>0?'card bills the next morning did not cover':'every card bill was paid'}</div></div>
+    </div>
+    <div class="scroll"><table class="audt"><tr><th>Swiped</th><th class="r">Card bills</th><th class="r">BharatPe paid</th><th class="r">Left</th></tr>${rows}</table></div>
+    ${openList.length?`<details class="audf"><summary>Card bills with no money · ${openList.length}</summary><table class="audt">${openList.map(b=>`<tr><td>${esc(dn(b.c))} ${bnkT(b.t)}</td><td>${esc(b.bill)}${b.sec||b.tbl?' · '+esc([b.sec,b.tbl].filter(Boolean).join(' ')):''}</td><td class="r">${rs(b.a)}</td></tr>`).join('')}</table><p class="note">Not on BharatPe: maybe paid in cash or GPay but saved as card. Payment gaps below has the details and likely reasons.</p></details>`:''}
+    <p class="note">Card bills = bills saved as card or GPay where no GPay of that amount reached the bank (so they were card swipes). Days in the shop's day (5 am to 5 am) are split at midnight, the way BharatPe pays. ${M.need?'⏳ Loading '+M.need+' more day'+(M.need>1?'s':'')+'… ':''}Bank texts since ${esc(rpName(M.first))}.</p></div>`; }
 
 let unsub=null;
 /* ALERTS (in the app): a banner + sound for every NEW bill and every VOID / edit, live day only.
