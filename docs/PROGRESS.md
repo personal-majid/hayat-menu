@@ -18,7 +18,7 @@ Rules for every batch: test at 390 px and 1440 px with the harness on the LOCAL 
 | B3 | 23 Dec 08:45–09:45 (parallel) | Market research + new business avenues + ranked roadmap → `docs/research/` | done (4 files) |
 | B4 | 23 Dec 09:00–10:30 (moved up) | Owner overhaul 1: "Needs you" — real-time problems up front + connection health | shipped v685 |
 | B5a | 23 Dec 10:00–11:00 | Fewer reads: day cache, forecast log, cash history; Money before the first bill; one Needs-you rule set | shipped v686 |
-| B5b | 23 Dec 11:00–13:00 | Owner: shut folds build nothing; forecast log + kitchen prep plan saved off the page drawing; card order fixes; wording fixes; Live trim | |
+| B5b | 23 Dec 10:45–11:30 | Owner: shut folds build nothing; forecast log + kitchen prep plan saved off the page drawing; card order fixes; wording fixes | shipped v687 |
 | B6 | 23 Dec 13:00–15:30 | Public menu site: guests read only the menu + their own orders (privacy + reads), review prompt never gated by stars, hours text, tap targets | |
 | B7 | 23 Dec 15:30–18:00 | Staff apps: kitchen masters never see supervisor marks, wastage sheet in dark mode, kitchen-screen pill from the PC heartbeat, cashier page reads less, captain logging slower, wording | |
 | B8 | 23 Dec 18:00–21:00 | Owner card design system (number → verdict → chart → details), calm colours, one "Compare with" | |
@@ -72,5 +72,12 @@ Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
   forecast log and paper cash-book history now kept on the phone).
 - Spends / Cash & bank open before the first bill; one Needs-you rule set; payment times in India time; Compare-two-days menus fixed.
 
+### B5b — shipped v687 (23 Dec)
+- Shut folds ("More sales cards", "🔮 Forecasts", "More live details", week/month "More period cards") now build nothing until tapped:
+  a Sales redraw takes ~40 ms instead of ~97 ms, and no history downloads start for cards nobody opened.
+- The 🔒 morning / 5 PM forecast locks, the hourly forecast log and the kitchen screen's chicken prep plan are saved every 5 minutes
+  from whatever page is open (before: only when their card was on screen).
+- Sales card order fixed for three cards that had dropped to the bottom; old wording about pre-bookings and the forecast corrected.
+
 ## Next
-B5b (owner: shut folds build nothing, saves off the page drawing).
+B6: public menu site (guests read only what they need; review prompt; hours text; tap targets).

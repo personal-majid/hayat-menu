@@ -25,7 +25,7 @@
   var NAMES = {
     todayBox:'Today so far (top box)', avgStrip:'Average a day', hourly:'Sales by hour', runLine:'Running total', billsCard:'Bills per hour',
     topItems:'Top items', catCard:'Items by category', items:'Item-wise list', breakdown:'Breakdown (section · type · payment)', pace:'Pace',
-    closures:'Bill times', waiters:'Waiters', upsell:'Upselling', tables:'Tables', voids:'Voids', discounts:'Discounts',
+    closures:'Bill times', waiters:'Waiters', upsell:'Upselling', tables:'Tables', voids:'Cancellations', discounts:'Discounts',
     newOrders:'New orders', alerts:'Needs attention', unrealized:'Unpaid now', floor:'Tables now', outlook:'Today / Tomorrow outlook',
     kitchens:'Kitchens', trafficCard:'Road traffic', bills:'Bills list', daySpendCard:'Spends day by day', drafts:'Bills being entered',
     payments:'Payments', cashCard:'Cash & bank', fcostCard:'Food cost', juiceCard:'Juice counter', similar:'Similar days', compare:'Compare days',
@@ -38,8 +38,8 @@
   var PAGES = { 'd/floor':'Live', 'd/sales':'Sales', 'd/buy':'Spends', 'd/cash':'Cash & bank', 'd/items':'Items', 'd/bills':'Bills',
     'd/patterns':'Patterns', 'd/growth':'Why we grew', 'd/similar':'Similar days', 'd/lab':'Forecast lab', 'd/cmp':'Compare',
     's/floor':'Simple · Today', 's/days':'Simple · Days', 's/buy':'Simple · Money', 's/cash':'Simple · Cash', 's/items':'Simple · Dishes',
-    'd/dgrp':'Dish groups', 'd/trend':'Trends', 'd/price':'Price & trend', 'd/ai':'Ask Gemini', 'd/dish':'Dish analysis', 'd/comp':'Competitors', 'd/cal':'Calendar', 'd/drivers':'What moved sales', 'd/traffic':'Traffic', 'd/items':'Dishes',
-    'p/overview':'Period · Sales', 'p/money':'Period · Spends', 'p/cash':'Period · Cash', 'p/items':'Period · Items', 'p/people':'Period · People', 'p/voids':'Period · Voids' };
+    'd/dgrp':'Dish groups', 'd/trend':'Trends', 'd/price':'Price & trend', 'd/ai':'Ask Gemini', 'd/dish':'Dish analysis', 'd/comp':'Competitors', 'd/cal':'Calendar', 'd/drivers':'What moved sales', 'd/traffic':'Traffic', 'd/items':'Dishes', 'd/around':'Around us', 'd/busyh':'Busyness history', 'd/voids':'Cancellations', 'd/cust':'Customers', 'd/pre':'Pre-orders', 'd/gbiz':'Google & Insta',
+    'p/overview':'Period · Sales', 'p/money':'Period · Spends', 'p/cash':'Period · Cash', 'p/items':'Period · Items', 'p/people':'Period · People', 'p/voids':'Period · Cancellations' };
 
   /* ---------- which element is a card, and its key ---------- */
   function cardsIn(main){
@@ -149,7 +149,7 @@
     /* v377: on Sales, Sales by hour → Running total → Sales trend is FIXED (Majid). No saved arrangement or auto order may change it. */
     /* v577 (Majid, 20 Dec: "Sales: keep 8 cards and then tap away"): the top box (above the grid) + hourly … gapsCard are the 8 on the page;
        stCard onwards live in ONE fold "More sales cards" (owner.html salesMore) and keep this order inside it. */
-    var FIX = { hourly: -30, runLine: -20, chRun: -20, noticeCard: -18, bigBills: -17, trendNow: -15, cashNowCard: -13, gapsCard: -12, stCard: -10, hourMap: -9, trendCard: -8, svsCard: -7, cbCard: -6, dgMini: -5, sumCard: 9, discounts: 10, likeCard: 11, outlook: 11, fcCheck: 12, next7: 12, dayMatrix: 12, breakdown: 13, closures: 14, waiters: 15, upsell: 16, tables: 17, voids: 17, cxCard: 16, riskCard: 18 };   /* v450 (Majid, 16 Dec): What to notice up, every graph before the number tables */   /* v574: Cash & GPay right now + Payment gaps right after Trending (they had no entry, so sat 13th/14th) */   /* v426: big bills right under the running total */   /* v379: Trending leads Sales (Majid OK'd the mock, 1 Dec) */
+    var FIX = { hourly: -30, runLine: -20, chRun: -20, spTodayStrip: -19, noticeCard: -18, bigBills: -17, peakCard: -16, trendNow: -15, inHandCard: -14, cashNowCard: -13, gapsCard: -12, stCard: -10, hourMap: -9, trendCard: -8, svsCard: -7, cbCard: -6, dgMini: -5, sumCard: 9, discounts: 10, likeCard: 11, outlook: 11, fcCheck: 12, next7: 12, dayMatrix: 12, breakdown: 13, closures: 14, waiters: 15, upsell: 16, tables: 17, voids: 17, cxCard: 16, riskCard: 18 };   /* v450 (Majid, 16 Dec): What to notice up, every graph before the number tables */   /* v687: spTodayStrip / peakCard / inHandCard had no entry and fell below Payment gaps */   /* v574: Cash & GPay right now + Payment gaps right after Trending (they had no entry, so sat 13th/14th) */   /* v426: big bills right under the running total */   /* v379: Trending leads Sales (Majid OK'd the mock, 1 Dec) */
     if(/(^|\/)sales$/.test(page)) list.forEach(function(c){ if(FIX[c.__uxk] != null){ c.style.order = String(FIX[c.__uxk]); c.classList.remove('uxmoved'); } });
     /* v396 (Majid, 3 Dec): on Live, Next customer leads and Demand ahead follows the last-order boxes - no arrangement moves them */
     var FIXL = { alerts: -50, nextCust: -40, fcCheck: 30, next7: 31, tmDishes: 32 };   /* v684: Forecasts fold keeps check → next 7 days → tomorrow's dishes */
