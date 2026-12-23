@@ -99,6 +99,7 @@ const APK='https://personal-majid.github.io/hayat-menu/apk/hayat-phones.apk';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let TOK=localStorage.getItem('hayat-phones-own')||'';
+const EMBED=/[?&]embed=1/.test(location.search);   /* v699: shown as a page inside the owner app */
 const ST={lv:{dev:"",until:0,rows:{}},tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false,shot:null,rlive:0,rdown:null,cview:localStorage.getItem('hayat-phones-cview')||'feed'};
 /* v443: one clean menu — 6 items with icons; WhatsApp + SMS live together under Messages */
 const TABS=[['today','Today','◷'],['calls','Calls','✆'],['missed','Missed','📵'],['contacts','Contacts','📇'],['msg','Messages','✉'],['talk','Listen','🎙'],['photos','Photos','📷'],['remote','Control','📱'],['phones','Phones','⚙']];
@@ -234,10 +235,11 @@ async function peopleLoad(){ if(PEOPLE) return; try{ PEOPLE=(await fetch(API+'/o
 function setupOwner(){
   peopleLoad(); autoLogin();
   const P=PEOPLE||[];
-  return `<div class="card"><h2>Sign in</h2><p class="sub">Same name and code as the owner app.</p>
+  return `<div class="card"><h2>Sign in</h2><p class="sub">Your name and office code, plus the phone-log PIN. You only do this once on a new device.</p>
   ${PEOPLE===null?'<div class="sub">Loading…</div>':`<select id="lgWho">${P.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
-  <input id="lgCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Your code"> <button class="pri" id="lgGo">Sign in</button>`}</div>
-  <div class="card"><h2>📲 Install the phone app</h2><p class="sub">On the Android phone open <a href="apk.html"><b>apk.html</b></a> (no sign-in needed).</p></div>
+  <input id="lgCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Your code">
+  <input id="lgPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4-digit PIN"> <button class="pri" id="lgGo">Sign in</button>`}</div>
+  ${EMBED?'':`<div class="card"><h2>📲 Install the phone app</h2><p class="sub">On the Android phone open <a href="apk.html"><b>apk.html</b></a> (no sign-in needed).</p></div>`}
   <details class="card"><summary>Other ways in</summary>
   <p class="sub">Owner invite code (from a signed-in browser):</p><input id="invCode" inputmode="numeric" placeholder="6-digit code"> <button id="useInv">Use code</button>
   <p class="sub" style="margin-top:10px">First owner ever (works once):</p><input id="ownName" placeholder="Your name" value="Majid"> <button id="claim">Make this browser the owner</button></details>`;
@@ -834,7 +836,8 @@ async function click1(b,D){
     if(D.savenum){ const phs=ST.devs.filter(x=>!x.del); const id=ST.savePhone||(phs.find(x=>x.role==='cashier')||phs.find(x=>x.role!=='dining')||phs[0]||{}).id;
       if(!id){ toast('No phone connected to save onto'); return; } ST.savePhone=id;
       const n=await saveOnto(id,[{num:D.savenum}]); toast('Saving +91'+D.savenum+' onto '+(id==='*'?n+' phones':devName(id))+' — lands within a minute (reopen the app if it is asleep)'); return; }
-    if(b.id==='lgGo'){ const r=await fetch(API+'/owner/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({crew:$('lgWho').value,code:$('lgCode').value.trim()})}).then(r=>r.json()); ST.typing=false;
+    if(b.id==='lgGo'){ const pin=($('lgPin')?$('lgPin').value.trim():''); if(!/^\d{4}$/.test(pin)){ ST.err='Enter the 4-digit PIN.'; draw(); return; }
+      const r=await fetch(API+'/owner/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({crew:$('lgWho').value,code:$('lgCode').value.trim(),pin})}).then(r=>r.json()); ST.typing=false;
       if(r.tok){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); ST.err=''; load(); } else { ST.err=r.error||'Could not sign in'; draw(); } return; }
     if(b.id==='claim'){ const r=await fetch(API+'/owner/claim',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('ownName').value})}).then(r=>r.json()); if(r.tok){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); ST.tab='phones'; load(); } else { ST.err=r.error||'failed'; draw(); } return; }
     if(b.id==='useInv'){ const r=await fetch(API+'/pair',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:$('invCode').value.trim(),name:'Owner'})}).then(r=>r.json()); if(r.tok&&r.owner){ TOK=r.tok; localStorage.setItem('hayat-phones-own',TOK); load(); } else { ST.err=r.error||'That is a phone code, not an owner code.'; draw(); } return; }

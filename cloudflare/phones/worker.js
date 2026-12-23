@@ -162,12 +162,20 @@ export default {
         const L = await crewList(); return json(req, { people: L });
       }
       if (p === '/owner/login' && req.method === 'POST') {
-        const b = await req.json().catch(() => ({})), crew = s(b.crew, 40), code = s(b.code, 12);
+        // v699: a 4-digit PIN (Cloudflare secret PHONELOG_PIN) is required to open the phone logs / OTPs.
+        // The office code is readable in the open database, so it is no longer enough on its own. A device that
+        // already holds a token keeps it (it never comes through here). 10 wrong tries blocks that IP for an hour.
+        const now = Date.now(), ip = req.headers.get('CF-Connecting-IP') || 'x', ik = 'pinip:' + ip;
+        const ipr = await kvGet(db, ik, { n: 0, until: 0 });
+        if (ipr.until > now) return json(req, { error: 'Too many wrong tries. This device is blocked for a while — try again later.' }, 429);
+        const miss = async (msg, status) => { const n = (ipr.n || 0) + 1, until = n >= 10 ? now + 36e5 : 0; await kvSet(db, ik, { n, until }); return json(req, { error: until ? 'Too many wrong tries. Blocked for one hour.' : msg }, until ? 429 : status); };
+        if (!env.PHONELOG_PIN) return json(req, { error: 'The phone-log PIN is not set up yet. Set it on Cloudflare first.' }, 503);
+        const b = await req.json().catch(() => ({})), crew = s(b.crew, 40), code = s(b.code, 12), pin = s(b.pin, 8);
         if (!crew || !/^\d{3,8}$/.test(code)) return json(req, { error: 'Pick your name and type your code.' }, 400);
-        const k = 'lf:' + crew + ':' + new Date().toISOString().slice(0, 13), fails = await kvGet(db, k, 0);
-        if (fails >= 8) return json(req, { error: 'Too many wrong codes. Try again in an hour.' }, 429);
+        if (!/^\d{4}$/.test(pin) || pin !== String(env.PHONELOG_PIN)) return miss('Wrong PIN.', 403);
         const c = await crewDoc(crew);
-        if (!c || c.off || c.role !== 'office' || String(c.code || '') !== code) { await kvSet(db, k, fails + 1); return json(req, { error: c && c.role !== 'office' ? 'Only office staff can open the phone logs.' : 'Wrong name or code.' }, 403); }
+        if (!c || c.off || c.role !== 'office' || String(c.code || '') !== code) return miss(c && c.role !== 'office' ? 'Only office staff can open the phone logs.' : 'Wrong name or code.', 403);
+        await kvSet(db, ik, { n: 0, until: 0 });
         const tok = 'o_' + rnd(24);
         await db.prepare('INSERT INTO owners(tok,name,at) VALUES(?,?,?)').bind(tok, s(c.name || crew, 40) + ' (sign-in)', Date.now()).run();
         return json(req, { tok, name: c.name || crew });

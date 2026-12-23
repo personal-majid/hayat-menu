@@ -93,7 +93,7 @@ select,button.tb{font:inherit;padding:6px 10px;border:1px solid var(--line);bord
 .card h2{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
 .card h2 .n{margin-left:auto;font-weight:700;color:var(--ink);letter-spacing:0;text-transform:none;font-size:12px}
 .alerts{display:grid;gap:6px}
-.al{display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:2px;align-items:baseline;padding:8px 10px;border-radius:8px;border-left:3px solid var(--warn);background:var(--soft)}.al b{grid-column:1}.al small{grid-column:1/-1;grid-row:2}.al .ago{grid-column:2;grid-row:1}   /* v685: title on its own line, detail under it (long titles were squeezed on phones) */
+.al{display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:2px;align-items:baseline;padding:8px 10px;border-radius:8px;border-left:3px solid var(--warn);background:var(--soft)}.al b{grid-column:1}.al small{grid-column:1/-1;grid-row:2}.al .ago{grid-column:2;grid-row:1}   /* v699: title on its own line, detail under it (long titles were squeezed on phones) */
 .al.bad{border-left-color:var(--bad)} .al b{font-size:13px} .al small{color:var(--muted)} .al .ago{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
 .floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .tbl.click{cursor:pointer} .tbl.click:hover{border-color:var(--line2)}
@@ -148,7 +148,8 @@ tr.open td{background:color-mix(in srgb,var(--s1) 8%,transparent)} tr.due td{bac
 /* ---- the dock: everything you touch, at the bottom, within a thumb ---- */
 
 #main{padding-bottom:calc(var(--dockh,120px) + 16px)}
-#kitWrap{position:fixed;left:0;right:0;top:var(--toph,44px);bottom:var(--dockh,120px);z-index:3;background:var(--bg);display:flex;flex-direction:column}#kitWrap[hidden]{display:none}#kitWrap iframe{flex:1;width:100%;border:0;background:var(--bg)}.kitbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 12px;font-size:13px;border-bottom:1px solid var(--line)}.kitbar span{color:var(--muted);flex:1}.kitbar a{font-weight:700;min-height:36px;display:inline-flex;align-items:center}body.kitopen #main{min-height:60vh}
+#kitWrap{position:fixed;left:0;right:0;top:var(--toph,44px);bottom:var(--dockh,120px);z-index:3;background:var(--bg);display:flex;flex-direction:column}#kitWrap[hidden]{display:none}#kitWrap iframe{flex:1;width:100%;border:0;background:var(--bg)}
+#phWrap{position:fixed;left:0;right:0;top:var(--toph,44px);bottom:var(--dockh,120px);z-index:3;background:var(--bg);display:flex;flex-direction:column}#phWrap[hidden]{display:none}#phWrap iframe{flex:1;width:100%;border:0;background:var(--bg)}.kitbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 12px;font-size:13px;border-bottom:1px solid var(--line)}.kitbar span{color:var(--muted);flex:1}.kitbar a{font-weight:700;min-height:36px;display:inline-flex;align-items:center}body.kitopen #main{min-height:60vh}
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line2);padding:0 0 env(safe-area-inset-bottom,0px);box-shadow:0 -8px 30px rgba(0,0,0,.08)}
 #dock .drow{display:flex;gap:6px;align-items:center;padding:6px 12px;flex-wrap:wrap}
 #dock .tabs.main .tab{padding:6px 11px;font-size:12.5px}
@@ -1205,7 +1206,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v698';
+const BOARD='v699';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -9712,7 +9713,7 @@ function dock(){
     :[['patterns','Insights','Insights','d'],['bills','Bills','Bills','d'],['voids','Cancellations','Cancels','d'],['cust','👥 Customers','Customers','d'],['pre','📦 Pre-orders & catering','Catering','d']];   /* v601: the kitchen app inside the owner app */
   const cur=PER_?(PTAB==='cash'?'money':PTAB):(TGRP[TAB]||TAB), attr=PER_?'data-ptab':'data-tab', inSec=SIM_?null:pages.find(t=>t[0]===cur&&(t[3]==='p')===PER_);
   const live=MODE==='day'&&DAY===bizToday();
-  const phoneBtn=SIM_?'':`<a class="dtab" href="phones.html" target="_blank" rel="noopener" title="shop phones: missed calls, call-backs, WhatsApp, SMS">${svg('phone')}<span>Phones</span></a>`;
+  const phoneBtn=SIM_?'':`<button type="button" class="dtab${cur==='phones'?' on':''}" data-dtab="phones" title="shop phones: calls, WhatsApp, SMS, OTPs, listen, control — as a page in this app">${svg('phone')}<span>Phones</span></button>`;
   $('dockTabs').innerHTML=prim.map(t=>t[0]==='@live'?`<button class="dtab" data-golive="1" title="today, live">${svg(t[2])}<span>${t[1]}</span></button>`:`<button class="dtab${cur===t[0]?' on':''}" ${attr}="${t[0]}">${svg(t[2])}<span>${t[1]}</span>${t[0]==='floor'&&!SIM_?'<i class="dtbad" id="liveN" hidden></i>':''}</button>`).join('')+phoneBtn+(SIM_?`<button class="dtab" data-full="sales" title="every chart and number">${svg('patterns')}<span>Analysis</span></button><button id="dockMoreBtn" hidden></button>`:`<button class="dtab${inSec?' on':''}" id="dockMoreBtn" aria-expanded="${!$('dockSheet').hidden}">${svg('more')}<span>${inSec?inSec[2]:'More'}</span></button>`);
   const grp=(h,body)=>`<div class="mgrp"><div class="mgh">${h}</div><div class="mrow">${body}</div></div>`;
   const app=(href,label,title)=>`<a class="tab" href="${href}" target="_blank" rel="noopener" title="${title}">${label}</a>`;
@@ -9724,7 +9725,7 @@ function dock(){
   $$('#dockTabs [data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; window.scrollTo(0,0); Q=''; sh.hidden=true; render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
   $$('#dockTabs [data-ptab],#dockMore [data-ptab]').forEach(b=>b.onclick=()=>{ PTAB=b.dataset.ptab; Q=''; sh.hidden=true; window.scrollTo(0,0); render(); });
   /* a day page from More - from a week / month too (back to the day you were on) */
-  $$('#dockMore [data-dtab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.dtab; if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; if(MODE!=='day'){ MODE='day'; TPICK=true; } window.scrollTo(0,0); Q=''; sh.hidden=true; dockH(); render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
+  $$('#dockTabs [data-dtab],#dockMore [data-dtab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.dtab; if(TLAST[TAB]&&TGRP[TLAST[TAB]]===TAB) TAB=TLAST[TAB]; if(MODE!=='day'){ MODE='day'; TPICK=true; } window.scrollTo(0,0); Q=''; sh.hidden=true; dockH(); render(); if(TAB==='cmp'&&!WEEK) loadWeek(); });
   $$('#dockMore [data-tblv],#dockMore #rpOpen').forEach(b=>b.addEventListener('click',()=>{ sh.hidden=true; dockH(); }));
   const ro=$('rpOpen'); if(ro) ro.onclick=openReplay;
   $$('[data-golive]').forEach(b=>b.onclick=()=>{ sh.hidden=true; MODE='day'; TAB='floor'; TPICK=true; window.scrollTo(0,0); if(DAY!==bizToday()) setDay(bizToday()); render(); });
@@ -10056,7 +10057,12 @@ const KIT={el:null};
 function kitVis(on){ if(on&&!KIT.el){ const w=document.createElement('div'); w.id='kitWrap'; w.innerHTML='<div class="kitbar"><b>🍳 Kitchen app</b><span>requests · received · wastage · fridge · mandi batches</span><a href="kitchen.html#/o" target="_blank" rel="noopener">full screen ↗</a></div><iframe src="kitchen.html#/o" title="Kitchen app"></iframe>'; document.body.appendChild(w); KIT.el=w; }
   if(KIT.el) KIT.el.hidden=!on; document.body.classList.toggle('kitopen',!!on); }
 function kitchenEmbed(){ setTimeout(()=>kitVis(TAB==='kitchen'&&MODE==='day'),0); return '<div class="kitspace"></div>'; }
-function renderNow(){ if(RQ.t){ clearTimeout(RQ.t); RQ.t=null; } try{ if(KIT.el&&!(TAB==='kitchen'&&MODE==='day')) kitVis(false); }catch(e){} RQ.last=Date.now(); try{ if(TBLV) setTimeout(tblView,0); setTimeout(ordBadge,0); }catch(e){} if(PS.drag){ PS.pend=true; return; } FC_MEMO={}; const AN=anchorGet(), P0=window.__PERF, t0=P0?performance.now():0; try{ render0(); if(P0){ P0.n++; const dt=performance.now()-t0; P0.ms+=dt; P0.list.push(Math.round(dt)); } const pe=document.getElementById('pgErr'); if(pe) pe.remove(); }
+/* v699: the shop phones as a page inside the owner app (same site, so the sign-in token is shared). embed=1 hides phones.html's own install card. */
+const PH={el:null};
+function phVis(on){ if(on&&!PH.el){ const w=document.createElement('div'); w.id='phWrap'; w.innerHTML='<div class="kitbar"><b>📞 Phones</b><span>calls · WhatsApp · SMS / OTPs · listen · control</span><a href="phones.html" target="_blank" rel="noopener">full screen ↗</a></div><iframe src="phones.html?embed=1" title="Phones"></iframe>'; document.body.appendChild(w); PH.el=w; }
+  if(PH.el) PH.el.hidden=!on; document.body.classList.toggle('kitopen',!!on); }
+function phonesEmbed(){ setTimeout(()=>phVis(TAB==='phones'&&MODE==='day'),0); return '<div class="kitspace"></div>'; }
+function renderNow(){ if(RQ.t){ clearTimeout(RQ.t); RQ.t=null; } try{ if(KIT.el&&!(TAB==='kitchen'&&MODE==='day')) kitVis(false); }catch(e){} try{ if(PH.el&&!(TAB==='phones'&&MODE==='day')) phVis(false); }catch(e){} RQ.last=Date.now(); try{ if(TBLV) setTimeout(tblView,0); setTimeout(ordBadge,0); }catch(e){} if(PS.drag){ PS.pend=true; return; } FC_MEMO={}; const AN=anchorGet(), P0=window.__PERF, t0=P0?performance.now():0; try{ render0(); if(P0){ P0.n++; const dt=performance.now()-t0; P0.ms+=dt; P0.list.push(Math.round(dt)); } const pe=document.getElementById('pgErr'); if(pe) pe.remove(); }
   catch(e){ console.error('render',e); try{ let b=document.getElementById('pgErr'); if(!b){ b=document.createElement('div'); b.id='pgErr'; b.className='note'; b.style.cssText='margin:8px 12px;padding:8px 10px;border:1px solid #c0392b;border-radius:10px'; const m=document.querySelector('main')||document.body; m.parentNode.insertBefore(b,m); } b.innerHTML='⚠ This page could not be drawn, so what you see may be old: '+esc(String(e&&e.message||e).slice(0,140))+' · <a href="#" onclick="location.reload();return false">reload</a>'; }catch(x){} }   /* v672: a throw outside a SAFE card used to leave the old page on screen silently */
   finally{ FC_MEMO=null; } try{ cardFrame(); }catch(e){ console.warn('cardFrame',e); } try{ if(window.OwnerUX) OwnerUX.after(); }catch(e){ console.warn('OwnerUX',e); } try{ ckHold(); }catch(e){} try{ anchorSet(AN); ancTake(); }catch(e){} }
 /* v298: a card that cannot draw shows a small note in its place - it no longer blanks the rest of the page.
@@ -10082,7 +10088,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   { const cut=cutTs(); if(cut!=null&&MODE==='day'&&cut<NOW) NOW=cut; }
   const m=$('main');
   if(!DOC&&MODE==='day'&&DOCWAIT){ m.innerHTML=`<div class="card wide"><h2>Loading today's sales…</h2><p class="note">Today's bills come first; the rest of the page follows. · app ${BOARD}</p>${DOCSLOW?`<p class="note"><b>Still waiting for the database.</b> Weak signal or the phone is offline. <button class="chip on" id="docRetry">↻ Try again</button></p>`:''}</div>`; { const b=$('docRetry'); if(b) b.onclick=()=>watchDay(); } document.body.classList.remove('period'); dock(); return; }
-  const NODOC_OK=['kitchen','around','busyh','patterns','drivers','ai','dish','traffic','trend','cal','comp','gbiz','price','growth','dgrp','buy','cash','lab','cust','pre'];   /* v686: Money (Spends, Cash & bank) opens before the first bill - that is when yesterday's close is checked */   /* v321: analysis pages work before today's first bill */
+  const NODOC_OK=['kitchen','phones','around','busyh','patterns','drivers','ai','dish','traffic','trend','cal','comp','gbiz','price','growth','dgrp','buy','cash','lab','cust','pre'];   /* v686: Money (Spends, Cash & bank) opens before the first bill - that is when yesterday's close is checked */   /* v321: analysis pages work before today's first bill */
   if(!DOC&&MODE==='day'&&!NODOC_OK.includes(TAB)){ m.innerHTML=DAY===bizToday()?dayStart():'<div class="note">No day log for '+esc(DAY)+' yet. Is the shop PC running <b>Hayat Day Log</b>?</div>'; document.body.classList.remove('period'); dock(); wireDayStart(); fAfter(); return; }
   const live=DAY===bizToday();
   document.body.classList.toggle('period',MODE==='period');
@@ -10098,6 +10104,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='pre'?SAFE(prePage,'prePage')():
      TAB==='cust'?SAFE(custPage,'custPage')():
      TAB==='kitchen'?kitchenEmbed():
+     TAB==='phones'?phonesEmbed():
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
      TAB==='buy'?`<div class="grid">${SAFE(spDayCard,'spDayCard')(DAY)}${SAFE(spCheckCard,'spCheckCard')(DAY)}${DAY===bizToday()&&tdDoc()&&+tdDoc().draftTotal>0?drafts():''}</div>${SAFE(spTop,'spTop')()}<div class="grid">${SAFE(spendFcCard,'spendFcCard')(DAY)}${SAFE(spAheadCard,'spAheadCard')()}${SAFE(vndCard,'vndCard')()}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${SAFE(spHistCard,'spHistCard')()}</div>${moreG('spmore','More on spends · tap to open','finder · salaries & break-even · raw material · till · days not entered · paid out by party',SAFE(spFinder,'spFinder')()+SAFE(fvCard,'fvCard')()+SAFE(consumeCard,'consumeCard')(spPer())+SAFE(tillCard,'tillCard')(DOC)+SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)+payments(),1)}`:
      TAB==='patterns'?patterns():
