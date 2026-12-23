@@ -460,6 +460,24 @@ export default {
           } catch (e) {}
           return json(req, { acct, rows: bankChain(rows) });
         }
+        if (p === '/owner/custstats') {   // v705: new / returning / unique customers by day, week and month - callers (incoming calls) and WhatsApp chats
+          const days = Math.min(400, Math.max(7, i(url.searchParams.get('days')) || 90));
+          const T = await kvGet(db, 'paytags', {}), skipNm = new Set(Object.entries(T).filter(([, v]) => v && v.rel && v.rel !== 'customer').map(([k]) => k.toUpperCase().replace(/\s+/g, ' ').trim()));
+          const own = new Set((await db.prepare('SELECT hb FROM devices').all()).results.map(r => { try { return n10(JSON.parse(r.hb || '{}').num); } catch (e) { return ''; } }).filter(x => x.length === 10));
+          const bday = ms => new Date(ms + 0.5 * 3600e3).toISOString().slice(0, 10);   // IST minus the 05:00 cut = UTC + 0.5 h
+          const C = (await db.prepare("SELECT num, name, at FROM calls WHERE type IN ('in','missed','rejected','elsewhere') ORDER BY at").all()).results;
+          const W = (await db.prepare("SELECT title, at FROM notes WHERE app IN ('com.whatsapp','com.whatsapp.w4b') ORDER BY at").all()).results;
+          const by = (rows, idOf) => { const first = {}, perDay = {}; for (const r of rows) { const id = idOf(r); if (!id) continue; const d = bday(r.at); if (!first[id]) first[id] = d; (perDay[d] = perDay[d] || new Set()).add(id); } return { first, perDay }; };
+          const callId = r => { const n = n10(r.num); if (!/^[6-9]\d{9}$/.test(n) || own.has(n)) return ''; if (r.name && skipNm.has(String(r.name).toUpperCase().replace(/\s+/g, ' ').trim())) return ''; return n; };
+          const waId = r => { const t = String(r.title || '').replace(/\s*\(\d+ messages?\)\s*$/i, '').trim(); if (!t || /^whatsapp( business)?$/i.test(t) || /messages? from \d+ chats|backup|checking for new messages|missed (voice|video) call|^you$/i.test(t) || /[:@]/.test(t)) return ''; return t.toLowerCase(); };
+          const A = by(C, callId), B = by(W, waId), today = bday(Date.now());
+          const mon = d => { const x = new Date(d + 'T12:00:00Z'); const k = (x.getUTCDay() + 6) % 7; x.setUTCDate(x.getUTCDate() - k); return x.toISOString().slice(0, 10); };
+          const stats = (G, keyOf) => { const P = {}; for (const [d, set] of Object.entries(G.perDay)) { const k = keyOf(d), o = P[k] = P[k] || { k, ids: new Map() }; for (const id of set) o.ids.set(id, (o.ids.get(id) || 0) + 1); }
+            return Object.values(P).sort((a, b) => b.k.localeCompare(a.k)).map(o => { let nw = 0, rp = 0, again = 0; const start = o.k; for (const [id, c] of o.ids) { const f = G.first[id]; if (keyOf(f) === o.k) nw++; else rp++; if (c >= 2) again++; } return { k: o.k, u: o.ids.size, nw, rp, again }; }); };
+          const from = bday(Date.now() - days * 864e5), cut = L => L.filter(x => x.k >= from.slice(0, x.k.length) || x.k >= from);
+          const out = g => ({ day: cut(stats(g, d => d)).slice(0, days), week: cut(stats(g, mon)).slice(0, 16), month: stats(g, d => d.slice(0, 7)).slice(0, 12), since: Object.keys(g.perDay).sort()[0] || null });
+          return json(req, { today, calls: out(A), wa: out(B) });
+        }
         if (p === '/owner/tags') {   // v684: who a bank payer / payee is (staff, staff family, vendor, customer, owner) - kept here, not in the open database
           const T = await kvGet(db, 'paytags', {});
           if (req.method === 'POST') { const nm = s(b.name, 40).toUpperCase().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim(); if (!nm) return json(req, { error: 'name' }, 400);
