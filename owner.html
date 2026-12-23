@@ -1207,7 +1207,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v703';
+const BOARD='v704';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -11853,6 +11853,14 @@ const hl = h => { h = +h; return h === 0 ? '12a' : h < 12 ? h + 'a' : h === 12 ?
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const sgn = v => v == null ? '' : (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(Math.round(v));
 const kindOf = x => { const k = (x && x.kind) || 'food'; if (k === 'food') return 'food'; if (/bus|ksrtc|stand|terminal|stop/i.test((x && x.name) || '')) return 'bus'; return k === 'shop' ? 'shop' : 'spot'; };
+/* v704 (Majid 24 Dec: "comparing Woodbine with ours makes no sense, we need to check mandi, fish and broast restaurants only"):
+   a rival = a restaurant whose name says mandi / fish / broast / alfaham / shawaya (or a known Arabian mandi house), unless the owner
+   switched it on or off (rival: true / false on its settings/competitors entry). Hayat always counts. */
+const RIVAL_RE = /mandi|mandhi|manthi|kuzhi|fish|sea ?food|meen|broast|alfaham|al ?faham|shawaya|madhbi|majlis|mathbak/i;
+const rivOv = id => { const L = (typeof COMPS !== 'undefined' && COMPS && COMPS.list) || []; const x = L.find(e => e.placeId === id); return x && typeof x.rival === 'boolean' ? x.rival : null; };
+const isRival = o => !!o && kindOf(o) === 'food' && (o.id === HAYAT_PID || (rivOv(o.id) ?? RIVAL_RE.test(o.name || '')));
+function rivToggle(id, P){ const o = P[id]; if (!o) return; const L = ((typeof COMPS !== 'undefined' && COMPS && COMPS.list) || []).map(x => Object.assign({}, x)); let e = L.find(x => x.placeId === id);
+  if (!e) { e = { placeId: id, name: o.name, area: o.area, kind: 'food', off: true }; L.push(e); } e.rival = !isRival(o); compSave(L); }
 const dcol = d => d == null ? C_NA : d >= 8 ? C_UP : d <= -8 ? C_DN : '#c9a227';
 const isNahl = n => /nahl/i.test(n || '');
 
@@ -12017,16 +12025,16 @@ function svgLines(S, hrs, o){ o = o || {}; const W = 640, H = o.h || 190, l = 30
     <div class="ptkey">${S.filter(s => !s.nokey).map(s => `<span><i class="trdot" style="background:${s.c}${s.dash ? ';opacity:.5' : ''}"></i>${esc(s.n)}</span>`).join('')}${o.bars ? `<span><i class="trdot" style="background:${o.bars.c};opacity:.35"></i>${esc(o.bars.n)}</span>` : ''}</div>`;
 }
 function vsCard(doc, P, hrs){
-  const nl = Object.values(P).find(o => o.nahl), hy = h => rd(doc, HAYAT_PID, h), oth = h => group(doc, P, h, o => o.k === 'food' && !o.hy && !o.nahl);
+  const nl = Object.values(P).find(o => o.nahl), hy = h => rd(doc, HAYAT_PID, h), oth = h => group(doc, P, h, o => isRival(o) && !o.hy && !o.nahl);
   const sales = hrs.map(h => salesH(DAY, h)), smax = Math.max(1, ...sales.filter(v => v != null));
   const S = [{ n: '★ Hayat busy', c: C_HY, vals: hrs.map(h => (hy(h) || {}).now), w: 3, dots: 1 }, { n: 'Hayat usual', c: C_HY, dash: 1, vals: hrs.map(h => (hy(h) || {}).usual), w: 1.5 }];
   if (nl) S.push({ n: 'Nahl busy', c: C_NL, vals: hrs.map(h => (rd(doc, nl.id, h) || {}).now), dots: 1 }, { n: 'Nahl usual', c: C_NL, dash: 1, vals: hrs.map(h => (rd(doc, nl.id, h) || {}).usual), w: 1.5 });
-  S.push({ n: 'Other restaurants (avg)', c: '#7a7466', vals: hrs.map(h => (oth(h) || {}).now), w: 1.8 });
-  const at = hrs.length ? Object.values(P).filter(o => o.k === 'food').map(o => ({ o, r: rd(doc, o.id, AR.h) })).filter(x => x.r).sort((a, b) => b.r.now - a.r.now) : [];
+  S.push({ n: 'Other mandi / fish / broast (avg)', c: '#7a7466', vals: hrs.map(h => (oth(h) || {}).now), w: 1.8 });
+  const at = hrs.length ? Object.values(P).filter(o => isRival(o)).map(o => ({ o, r: rd(doc, o.id, AR.h) })).filter(x => x.r).sort((a, b) => b.r.now - a.r.now) : [];
   const rank = at.findIndex(x => x.o.hy) + 1;
-  return `<div class="card wide" data-ck="arVs"><h2>★ Hayat vs other restaurants <span class="n">Google busy, hour by hour · bars = our sales that hour</span></h2>
+  return `<div class="card wide" data-ck="arVs"><h2>★ Hayat vs other mandi, fish &amp; broast places <span class="n">Google busy, hour by hour · bars = our sales that hour</span></h2>
     ${svgLines(S, hrs, { bars: { n: 'Our sales (scaled)', c: 'var(--c-sales,#0f766e)', vals: sales.map(v => v == null ? null : v / smax * 100), tip: i => hl(hrs[i]) + ' · ' + rs(sales[i] || 0) } })}
-    ${at.length ? `<details class="arrank"${rank ? '' : ' open'}><summary>At ${hl(AR.h)}: Hayat is <b>${rank ? '#' + rank + ' of ' + at.length : 'not read'}</b> among the restaurants read · tap for the list</summary><table class="artab">${at.map((x, i) => `<tr${x.o.hy ? ' class="psbad"' : ''}><td>${i + 1}</td><td>${x.o.hy ? '★ ' : ''}${esc(x.o.name)} <small class="n">${esc(x.o.area)}</small></td><td class="r"><b>${x.r.now}</b></td><td class="r" style="color:${dcol(x.r.usual != null ? x.r.now - x.r.usual : null)}">${x.r.usual != null ? sgn(x.r.now - x.r.usual) : ''}</td></tr>`).join('')}</table></details>` : ''}</div>`;
+    ${at.length ? `<details class="arrank"${rank ? '' : ' open'}><summary>At ${hl(AR.h)}: Hayat is <b>${rank ? '#' + rank + ' of ' + at.length : 'not read'}</b> among the mandi, fish &amp; broast places read · tap for the list</summary><table class="artab">${at.map((x, i) => `<tr${x.o.hy ? ' class="psbad"' : ''}><td>${i + 1}</td><td>${x.o.hy ? '★ ' : ''}${esc(x.o.name)} <small class="n">${esc(x.o.area)}</small></td><td class="r"><b>${x.r.now}</b></td><td class="r" style="color:${dcol(x.r.usual != null ? x.r.now - x.r.usual : null)}">${x.r.usual != null ? sgn(x.r.now - x.r.usual) : ''}</td></tr>`).join('')}</table></details>` : ''}</div>`;
 }
 function townCard(doc, P, hrs){
   const S = [['bus', '#6741d9'], ['shop', '#0b7285']].flatMap(([k, c]) => { const g = hrs.map(h => group(doc, P, h, o => o.k === k)); if (g.every(x => !x)) return [];
@@ -12112,7 +12120,7 @@ function anCard(D, P){
    Replaces the fold "Past busyness · everything saved" (crowdAll + bbhCard; the old Busy Board Worker history is empty).
    Open source looked at (populartimes, LivePopularTimes, gmaps-live-popular-times, BestTime): they only FETCH Google's
    figures; none analyses a saved history, so this is our own, inline SVG, no new library. */
-const BH = AR.bh = { kind: 'food', area: 'all', win: 'eve', sel: null, all: false, rv: 'a', rall: false, S: null, key: '', V: null, vkey: '' };
+const BH = AR.bh = { kind: 'rival', wp: 'day', area: 'all', win: 'eve', sel: null, all: false, rv: 'a', rall: false, S: null, key: '', V: null, vkey: '' };
 const BWIN = { eve: { n: 'Evening', t: '7–10 pm', hs: [19, 20, 21, 22] }, lun: { n: 'Lunch', t: '12–3 pm', hs: [12, 13, 14, 15] } };
 const BMIN = 8, NEAR = ['Makkaraparamba', 'Padaparamba'];
 const WDN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -12161,17 +12169,41 @@ AR.hist = function(){
   if (!S.n) return `<div class="grid"><div class="card wide" data-ck="bhLoad"><p class="note">Nothing saved yet. Busy Board on the shop PC saves a reading every hour while its Chrome is open.</p></div></div>`;
   const head = `<div class="card wide bhhead" data-ck="bhHead"><p class="bhexp"><b>Busy</b> = Google's estimate of how busy a place is, 0–100. <b>100 = that place's own busiest hour</b>, not a head count, so 60 at a small shop and 60 at a big one are not the same crowd. <b>Usual</b> = what Google says is normal for that place at that hour.</p>
     <p class="note">${plural(S.n, 'reading').replace(/^\d+/, m => (+m).toLocaleString('en-IN'))} on ${plural(S.days.length, 'day')} between ${dl(S.first)} and ${dl(S.last)}. Readings exist only while a Chrome with Busy Board was open, mostly 7–11 pm, so every figure says how many readings it rests on. Coverage is at the bottom.</p></div>`;
-  return `<div class="grid">${head}${SAFE(bhRank, 'bhRank')(S, P)}${SAFE(bhAreas, 'bhAreas')(S, P)}${SAFE(bhRivals, 'bhRivals')(S, P)}${SAFE(bhCover, 'bhCover')(S)}</div>`;
+  return `<div class="grid">${head}${SAFE(bhWin, 'bhWin')(S, P)}${SAFE(bhRank, 'bhRank')(S, P)}${SAFE(bhAreas, 'bhAreas')(S, P)}${SAFE(bhRivals, 'bhRivals')(S, P)}${SAFE(bhCover, 'bhCover')(S)}</div>`;
 };
 
+/* v704 winners: the busiest mandi / fish / broast place each day, week and month, with averages (Majid 24 Dec) */
+function bhWin(S, P){
+  const w = BWIN[BH.win], per = BH.wp || 'day', R = Object.values(P).filter(o => isRival(o) && S.R[o.id]); if (!R.length) return '';
+  const key = d => per === 'day' ? d : per === 'week' ? addDays(d, -((dO(d).getDay() + 6) % 7)) : d.slice(0, 7);
+  const G = {}; R.forEach(o => S.R[o.id].forEach(x => { if (!w.hs.includes(x.h)) return; const g = G[key(x.d)] = G[key(x.d)] || {}; (g[o.id] = g[o.id] || []).push(x.now); }));
+  const minN = per === 'day' ? 2 : 4, keep = per === 'day' ? 14 : per === 'week' ? 8 : 4;
+  const rows = Object.keys(G).sort().reverse().map(k => ({ k, L: Object.entries(G[k]).filter(([, a]) => a.length >= minN).map(([id, a]) => ({ o: P[id], a: mean(a), n: a.length })).sort((x, y) => y.a - x.a) })).filter(r => r.L.length >= 2).slice(0, keep);
+  const nm = o => o.hy ? '★ Hayat' : esc(o.name), lab = k => per === 'day' ? rpName(k) : per === 'week' ? 'Week of ' + dm(k) : new Date(k + '-15T12:00:00').toLocaleString('en', { month: 'long', year: 'numeric' });
+  const wins = {}; rows.forEach(r => { const id = r.L[0].o.id; wins[id] = (wins[id] || 0) + 1; });
+  const tot = {}; rows.forEach(r => r.L.forEach((x, i) => { const t = tot[x.o.id] = tot[x.o.id] || { o: x.o, s: 0, c: 0, rk: 0 }; t.s += x.a; t.c++; t.rk += i + 1; }));
+  const avg = Object.values(tot).filter(t => t.c >= Math.min(2, rows.length)).map(t => ({ o: t.o, a: t.s / t.c, c: t.c, rk: t.rk / t.c })).sort((a, b) => b.a - a.a);
+  const pw = { day: ['day', 'days'], week: ['week', 'weeks'], month: ['month', 'months'] }[per];
+  const tally = Object.entries(wins).sort((a, b) => b[1] - a[1]).map(([id, n]) => `<b>${nm(P[id])}</b> ${n}`).join(' · ');
+  const hyW = wins[HAYAT_PID] || 0, hyRow = r => { const i = r.L.findIndex(x => x.o.hy); return i < 0 ? '<span class="n">not read</span>' : `<b>#${i + 1}</b> of ${r.L.length} · ${r0(r.L[i].a)}`; };
+  const allFood = Object.values(P).filter(o => kindOf(o) === 'food' && S.R[o.id]).sort((a, b) => (isRival(b) - isRival(a)) || String(a.name).localeCompare(b.name));
+  return `<div class="card wide" data-ck="bhWin"><h2>🏆 Winners · mandi, fish &amp; broast <span class="n">busiest each ${pw[0]} · ${w.n.toLowerCase()} ${w.t}</span></h2>
+    <div class="chips">${[['day', 'Days'], ['week', 'Weeks'], ['month', 'Months']].map(([k, l]) => `<button type="button" class="chip${per === k ? ' on' : ''}" data-bhwp="${k}">${l}</button>`).join('')}${['eve', 'lun'].map(k => `<button type="button" class="chip${BH.win === k ? ' on' : ''}" data-bhw="${k}">${BWIN[k].n}</button>`).join('')}</div>
+    ${rows.length ? `<p class="bhsum">Most ${pw[0]} wins (last ${rows.length} ${pw[1]}): ${tally}. ${hyW ? `★ Hayat won <b>${hyW}</b>.` : '★ Hayat has not won one yet.'}</p>
+    <div class="scroll"><table class="audt"><tr><th>${per === 'day' ? 'Day' : per === 'week' ? 'Week' : 'Month'}</th><th>🏆 Winner</th><th>2nd</th><th>★ Hayat</th></tr>${rows.map(r => `<tr${r.L[0].o.hy ? ' class="audhot"' : ''}><td>${esc(lab(r.k))}</td><td><b>${nm(r.L[0].o)}</b> ${r0(r.L[0].a)}</td><td>${nm(r.L[1].o)} ${r0(r.L[1].a)}</td><td>${hyRow(r)}</td></tr>`).join('')}</table></div>
+    <h3 class="audh3">Average over these ${pw[1]}</h3><div class="scroll"><table class="audt"><tr><th>Place</th><th class="r">Avg busy</th><th class="r">Avg rank</th><th class="r">${pw[1][0].toUpperCase() + pw[1].slice(1)} read</th></tr>${avg.map(t => `<tr${t.o.hy ? ' class="audhot"' : ''}><td>${nm(t.o)} <small class="n">${esc(t.o.area)}</small></td><td class="r"><b>${r0(t.a)}</b></td><td class="r">${t.rk.toFixed(1)}</td><td class="r">${t.c}</td></tr>`).join('')}</table></div>`
+      : `<p class="note">Not enough ${w.n.toLowerCase()} readings yet: a ${pw[0]} needs ${minN}+ readings for at least two places.</p>`}
+    <details class="audf"><summary>Who counts as a rival · ${allFood.filter(isRival).length} of ${allFood.length} restaurants read</summary><div class="chips">${allFood.map(o => `<button type="button" class="chip${isRival(o) ? ' on' : ''}" data-bhrv="${esc(o.id)}"${o.hy ? ' disabled' : ''}>${nm(o)}</button>`).join('')}</div><p class="note">Tap to add or drop a place; saved for every phone. Picked by name (mandi, fish, broast, alfaham, shawaya) until you change it.</p></details>
+    <p class="note">Busy is Google's 0–100 for each place against its own busiest hour, so it compares how full each place is, not how many people. A ${pw[0]} counts a place with ${minN}+ readings in it.</p></div>`;
+}
 /* 1. ranking (+ 2. detail of the tapped place, right under its row) */
 function bhRank(S, P){
-  const w = BWIN[BH.win], wo = BWIN[BH.win === 'eve' ? 'lun' : 'eve'], kOk = o => BH.kind === 'all' || o.k === BH.kind;
+  const w = BWIN[BH.win], wo = BWIN[BH.win === 'eve' ? 'lun' : 'eve'], kOk = o => BH.kind === 'all' || (BH.kind === 'rival' ? isRival(o) : o.k === BH.kind);
   const areas = [...new Set(Object.values(P).filter(o => S.R[o.id] && kOk(o)).map(o => o.area))].sort((a, b) => (AREA_ORD.indexOf(a) + 1 || 99) - (AREA_ORD.indexOf(b) + 1 || 99));
   if (BH.area !== 'all' && !areas.includes(BH.area)) BH.area = 'all';
   const rows = Object.values(P).filter(o => S.R[o.id] && kOk(o) && (BH.area === 'all' || o.area === BH.area)).map(o => ({ o, s: bhStat(S.R[o.id], w.hs, S.last), x: bhStat(S.R[o.id], wo.hs, S.last) }));
   const good = rows.filter(r => r.s.n >= BMIN).sort((a, b) => b.s.a - a.s.a), few = rows.filter(r => r.s.n < BMIN).sort((a, b) => b.s.n - a.s.n);
-  const KL = { food: ['🍽 Restaurants', 'restaurants'], shop: ['🛒 Supermarkets', 'supermarkets'], bus: ['🚌 Bus stands', 'bus stands'], all: ['Everything', 'places'] };
+  const KL = { rival: ['⭐ Mandi · fish · broast', 'mandi, fish and broast places'], food: ['🍽 All restaurants', 'restaurants'], shop: ['🛒 Supermarkets', 'supermarkets'], bus: ['🚌 Bus stands', 'bus stands'], all: ['Everything', 'places'] };
   const chips = `<div class="bhctl"><div class="chips bhcr">${Object.keys(KL).map(k => `<button type="button" class="chip${BH.kind === k ? ' on' : ''}" data-bhk="${k}">${KL[k][0]}</button>`).join('')}</div>
     <div class="chips bhcr">${['all', ...areas].map(a => `<button type="button" class="chip${BH.area === a ? ' on' : ''}" data-bha="${esc(a)}">${a === 'all' ? 'All areas' : esc(a)}</button>`).join('')}</div>
     <div class="chips bhcr">${['eve', 'lun'].map(k => `<button type="button" class="chip${BH.win === k ? ' on' : ''}" data-bhw="${k}">${BWIN[k].n} ${BWIN[k].t}</button>`).join('')}</div></div>`;
@@ -12305,6 +12337,8 @@ function bhCover(S){
 function bhWire(){
   const on = (sel, f) => document.querySelectorAll(sel).forEach(b => b.onclick = e => { e.preventDefault(); f(b); render(); });
   on('[data-bhk]', b => { BH.kind = b.dataset.bhk; BH.area = 'all'; BH.sel = null; BH.all = false; });
+  on('[data-bhwp]', b => { BH.wp = b.dataset.bhwp; });
+  on('[data-bhrv]', b => { rivToggle(b.dataset.bhrv, places(data())); });
   on('[data-bha]', b => { BH.area = b.dataset.bha; BH.sel = null; BH.all = false; });
   on('[data-bhw]', b => { BH.win = b.dataset.bhw; });
   on('[data-bhall]', () => { BH.all = !BH.all; });
