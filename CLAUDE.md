@@ -2665,3 +2665,7 @@ Majid, 17 Dec (the APK three of the six).
 - review.html: "How was your meal?" + Write a review on Google / Tripadvisor (go.html?from=web) + the table card (assets/review: .png A6 300 dpi, .webp, A4 PDF with 4 cards). Card codes = go.html?from=table&to=review|ta, so scans are counted in golinks (table_review, table_ta). go.html gained to=ta (Tripadvisor write-a-review page). Never offer anything for a review, never ask only happy guests.
 - Menu landing: "Ate with us? Write a review" strip (.pcrev) under Instagram. links.json Tripadvisor opens the review form.
 - Tripadvisor d34885098 is claimed (23 Dec, shop Gmail); 2 free window stickers ordered, within six weeks.
+
+## v683 (23 Dec) Instagram videos on the menu (Majid: "can we also put some instagram videos")
+- config.js trending = {url, title, img} (old plain links still work): 5 reels made with Hayat's page (Choorum Meenum, Fish mandi, Fish fry, Fish meals, Chinese). Taken out: DapjpUJTzuf (old "Zaman Yemen Mandi" video by kerala_ongoing) and DZnI_k8Tfo3 (gone). Run build.py after a change. Covers assets/reels 270x360 from our own photos.
+- Phone landing igStrip() above the menu list; igOpen() loads Instagram's own player only on tap, phone Back closes it. Laptop keeps its reel cards with the new list. No kuzhimandi video exists yet - add one when it is filmed.

@@ -2631,6 +2631,26 @@ function welcomeCard(mine){
   '</div>';
 }
 
+/* v683: Instagram videos on the phone landing. Only small covers load; Instagram itself loads when one is tapped. */
+function igVids(){ return (C().trending || []).map(function(x){ var u = typeof x === "string" ? x : (x && x.url) || "", m = u.match(/instagram\.com\/(p|reel|tv)\/([A-Za-z0-9_-]+)/);
+  return m ? { url:u, src:"https://www.instagram.com/" + m[1] + "/" + m[2] + "/embed/", t:(x && x.title) || "Video", img:(x && x.img) || "" } : null; }).filter(Boolean); }
+function igStrip(){ var L = igVids(); if(!L.length) return "";
+  return '<section class="igs"><h3>Watch us on Instagram</h3><div class="igsr">' + L.map(function(v, i){
+    return '<button class="igst" data-igv="' + i + '" aria-label="Play video: ' + esc(v.t) + '">' + (v.img ? '<img loading="lazy" src="' + esc(v.img) + '" alt="" width="135" height="180">' : '') +
+      '<i aria-hidden="true">\u25B6</i><b>' + esc(v.t) + '</b></button>'; }).join("") + '</div></section>'; }
+function igOpen(i){ var v = igVids()[i]; if(!v || el("igPlay")) return;
+  var d = document.createElement("div"); d.id = "igPlay"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", v.t);
+  d.innerHTML = '<div class="igpb"><div class="igph"><b>' + esc(v.t) + '</b><button class="igpx" aria-label="Close">\u2715</button></div>' +
+    '<iframe src="' + esc(v.src) + '" title="' + esc(v.t) + '" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>' +
+    '<a class="igpo" href="' + esc(v.url) + '" target="_blank" rel="noopener">Open in Instagram</a></div>';
+  document.body.appendChild(d);
+  var shut = function(){ window.removeEventListener("popstate", back); document.removeEventListener("keydown", esck); d.remove(); };
+  var back = function(){ shut(); }, esck = function(e){ if(e.key === "Escape") history.back(); };
+  history.pushState({ ig:1 }, ""); window.addEventListener("popstate", back); document.addEventListener("keydown", esck);
+  d.onclick = function(e){ if(e.target === d || e.target.closest(".igpx")) history.back(); };
+  d.querySelector(".igpx").focus(); }
+document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-igv]"); if(b) igOpen(+b.getAttribute("data-igv")); });
+
 function viewLanding(main){
   var st   = openNow();
   var mine = STORE.myOrders();
@@ -2712,6 +2732,7 @@ function viewLanding(main){
                 esc((last.lines || []).map(function(l){ return l.q + "× " + l.name; }).join(", ")) +
               '</button>'
             : '') +
+          igStrip() +
           '<div class="mcats">' + cats.map(catBlock).join("") + '</div>'
         : /* search results, flat */
           (hits.length
