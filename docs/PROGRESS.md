@@ -16,7 +16,7 @@ Rules for every batch: test at 390 px and 1440 px with the harness on the LOCAL 
 | B1 | 23 Dec 08:10–10:00 | Local copy of the database for tests and replays · find and restore the missing forecast · this plan | shipped v684 |
 | B2 | 23 Dec 10:00–14:00 | Component inventory: every app, page, card, fold, sheet → `docs/components/` | |
 | B3 | 23 Dec 10:00–14:00 (parallel) | Market research + new business avenues + ranked roadmap → `docs/research/` | |
-| B4 | 23 Dec 14:00–17:00 | Owner overhaul 1: "Needs you" — real-time problems up front + connection health (shop PC, phones, day log age) | |
+| B4 | 23 Dec 09:00–10:30 (moved up) | Owner overhaul 1: "Needs you" — real-time problems up front + connection health | shipped v685 |
 | B5 | 23 Dec 17:00–20:00 | Owner overhaul 2: one card design (number → verdict → chart → details), calm colours, caching / fewer reads | |
 | B6 | 23 Dec 20:00–23:00 | Owner overhaul 3: simplify by real use (fold what is never used, keep what is used most), other apps' clear UI fixes | |
 | B7 | 23 Dec 23:00 – 24 Dec 02:00 | Algorithms: replay every detector / forecast touched on ALL days; free social/engagement items | |
@@ -47,5 +47,14 @@ Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
 - Tested: simulated live evening (22 Dec), past day, morning before the first bill; current and old card order; 390 + 1440 px;
   0 card errors, 0 page errors, no sideways scroll.
 
+### B4 — shipped v685 (23 Dec, done early while the helpers write B2/B3)
+- **Sales** now starts with one line: "⚠ n need you · first problem · 🔌 what is not connected" (or "✓ Nothing waiting · all connected"); tap = Live.
+- **🔌 Connections** (top of Live's "Needs you", tap for the list): shop PC heartbeat, bills feed, shop phones, Telegram, road traffic, news, Busy Board — green / amber / red / grey.
+- **Needs you** also shows: quiet shop phones, missed calls not called back, payment gaps to match (today + yesterday), and a slow spell.
+- **Slow spell** was replayed on every past day before shipping. A "slow last hour" alert was noise (fired 3.5 times a day and predicted
+  the next hour no better than chance), so it ships as "slow for 2 hours at half the usual", which does carry on into the next hour
+  about half the time (vs about a third for any hour).
+- Tested on a copy of an evening as it stood at 7:05 pm (later bills removed), current and old card order, 390 + 1440 px.
+
 ## Next
-B2 + B3 start now (helpers run the research and the inventory of the non-owner apps in parallel).
+B2 + B3 are running in parallel (helpers). Then B5: card design + caching.

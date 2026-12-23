@@ -93,7 +93,7 @@ select,button.tb{font:inherit;padding:6px 10px;border:1px solid var(--line);bord
 .card h2{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
 .card h2 .n{margin-left:auto;font-weight:700;color:var(--ink);letter-spacing:0;text-transform:none;font-size:12px}
 .alerts{display:grid;gap:6px}
-.al{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;border-left:3px solid var(--warn);background:var(--soft)}
+.al{display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:2px;align-items:baseline;padding:8px 10px;border-radius:8px;border-left:3px solid var(--warn);background:var(--soft)}.al b{grid-column:1}.al small{grid-column:1/-1;grid-row:2}.al .ago{grid-column:2;grid-row:1}   /* v685: title on its own line, detail under it (long titles were squeezed on phones) */
 .al.bad{border-left-color:var(--bad)} .al b{font-size:13px} .al small{color:var(--muted)} .al .ago{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
 .floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .tbl.click{cursor:pointer} .tbl.click:hover{border-color:var(--line2)}
@@ -673,7 +673,14 @@ body:has(.sheetwrap) #alerts .alclr{display:none}
 .fcmini{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;width:100%;text-align:left;font:inherit;font-size:13.5px;color:var(--fcink,#1f4f8a);background:transparent;border:1.5px dashed var(--fcline,#6d93c4);border-radius:11px;padding:8px 11px;cursor:pointer}
 .abh{width:100%;height:auto;display:block} .abh .g{stroke:var(--line);stroke-width:1} .abh .t{font-size:11px;fill:var(--muted)} .abh .d{fill:none;stroke:var(--muted);stroke-width:1;opacity:.6} .abh .m{fill:none;stroke:var(--ink);stroke-width:2.4} .abh .w{fill:var(--k-dine,#2a8f86)} .abh .n{fill:#c0882c;stroke:var(--card);stroke-width:2}
 .fcmini b.ok{color:#1e7a3c} .fcmini b.dn{color:#b3261e} .fcmini b.up{color:#1e7a3c} .fcmini .fcmq{margin-left:auto;font-weight:700} .grid>.wide{min-width:0}
-.grid>.outwrap{grid-column:1/-1;display:flex;flex-direction:column;gap:10px} .grid>.wide>.bigb{margin:0}
+.grid>.outwrap{grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
+.connl{display:flex;align-items:center;gap:5px;width:100%;margin:2px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);font:inherit;font-size:13px;color:var(--ink);text-align:left;cursor:pointer;min-height:40px}
+.connl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.connl em{font-style:normal;color:var(--muted)}.connl.warn{border-color:#d9a13b}.connl.bad{border-color:#c0392b;background:color-mix(in srgb,#c0392b 6%,var(--card))}
+.cd{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:#9aa0a6}.cd.ok{background:#1E7A3C}.cd.warn{background:#d9a13b}.cd.bad{background:#c0392b}.cd.off{background:#b9bec4}
+.connr{display:grid;grid-template-columns:14px 120px 1fr;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.connr span{color:var(--muted)}
+.nline{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 8px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:13.5px;color:var(--ink);text-align:left;cursor:pointer;min-height:42px}
+.nline span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nline em{font-style:normal;color:var(--muted);flex:none}.nline.ok{color:var(--muted)}.nline.bad{border-color:#c0392b;background:color-mix(in srgb,#c0392b 6%,var(--card))}
+ .grid>.wide>.bigb{margin:0}
 .dsheet .dsch{margin:2px 0 10px}
 .dskp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 6px}
 .dsopen{padding:8px 12px!important;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut,#777);box-shadow:none}.dsopen .dsa{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink,inherit);text-decoration:underline dotted;cursor:pointer}.dsopen .up{color:var(--up,#2a8a4a)}.dsopen .dn{color:var(--dn,#c0392b)}
@@ -1172,7 +1179,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v684';
+const BOARD='v685';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1352,8 +1359,8 @@ function kpis(part){
   const tables=FLOOR?FLOOR.tables.filter(t=>t.active):[]; const busy=new Set(open.filter(r=>r.kind==='dine').map(r=>r.table));
   const seats=tables.reduce((n,t)=>n+(t.chairs||0),0), seatsBusy=tables.filter(t=>busy.has(t.name)).reduce((n,t)=>n+(t.chairs||0),0);
   if(part!=='more'&&CLASSIC&&TAB==='floor') return `${staleBar()}${SAFE(liveStrip,'liveStrip')()}${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`;   /* v390 (Majid, 3 Dec): big bills, forecast check and More numbers are on Sales - not twice */
-  if(part!=='more') return CLASSIC?`${staleBar()}${todayBox()}${SAFE(bigBills,'bigBills')()}${SAFE(fcCheck,'fcCheck')()}
-  ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`+kpis('more'):`${staleBar()}${TAB==='floor'?SAFE(liveStrip,'liveStrip')():todayBox()}${TAB==='floor'&&live?alerts():''}
+  if(part!=='more') return CLASSIC?`${staleBar()}${TAB==='sales'?SAFE(needsLine,'needsLine')():''}${todayBox()}${SAFE(bigBills,'bigBills')()}${SAFE(fcCheck,'fcCheck')()}
+  ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`+kpis('more'):`${staleBar()}${TAB==='floor'?SAFE(liveStrip,'liveStrip')():SAFE(needsLine,'needsLine')()+todayBox()}${TAB==='floor'&&live?alerts():''}
   ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`;
   const spf=live?spendFc(DAY):null;
   return `${TAB==='floor'||!CLASSIC?'':avgStrip()}<details class="moreg kmore" data-mg="kpi2"${MOREG.kpi2!==false?' open':''}><summary><b>More numbers</b><small>seats · table time · cash / card · paid out</small></summary><div class="kpis">
@@ -1366,6 +1373,76 @@ function kpis(part){
 let FCSET={open:false};
 function avg(xs){ return xs.length?Math.round(xs.reduce((a,b)=>a+b,0)/xs.length):null; }
 
+/* ===== v685 NEEDS YOU · CONNECTIONS · SLOW HOUR =====
+   Majid, 23 Dec brief: problems up front (kitchen late, tables waiting, bills unpaid, delivery not dispatched, money gaps,
+   shop PC / phones offline, slow hour vs usual) and connection health visible. The usage log says Sales is where he looks,
+   so Sales gets a one-line strip; Live keeps the full card. */
+const HLT={at:0,busy:false,tg:null,news:null}, n10g=x=>String(x||'').replace(/\D/g,'').slice(-10);
+async function hltLoad(){ if(HLT.busy||Date.now()-HLT.at<10*60e3||!FB||!FB.fs) return; HLT.busy=true;
+  try{ const [a,b]=await Promise.all([FB.fs.getDoc(FB.fs.doc(FB.db,'settings','tg_health')),FB.fs.getDoc(FB.fs.doc(FB.db,'settings','news_health'))]); HLT.tg=a.exists()?a.data():null; HLT.news=b.exists()?b.data():null; }catch(e){}
+  HLT.at=Date.now(); HLT.busy=false; render(); }
+/* one row per thing that must be running: st ok | warn | bad | off (not set up / asleep on purpose) */
+function connList(){ if(DAY!==bizToday()) return []; if(Date.now()-HLT.at>10*60e3) setTimeout(hltLoad,0);
+  const L=[], shut=shopShut(), mAgo=t=>{ if(!t) return null; const x=typeof t==='number'?t:T(t).getTime(); return Math.round((Date.now()-x)/60000); },
+    ago=m=>m==null?'never':m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';
+  const P=pcPulse();
+  if(!P) L.push({k:'pc',l:'Shop PC',st:'off',n:'no health note from the shop PC yet'});
+  else if(P.age>12) L.push({k:'pc',l:'Shop PC',st:shut?'off':'bad',n:(shut?'asleep (shop closed) · ':'silent · ')+'last check-in '+ago(P.age)});
+  else if(!P.ok) L.push({k:'pc',l:'Shop PC',st:'bad',n:'on, but the Day Log task is not sending bills'});
+  else L.push({k:'pc',l:'Shop PC',st:'ok',n:'checked in '+ago(P.age)});
+  if(DOC&&DOC.updatedAt){ const m=mAgo(DOC.updatedAt); L.push({k:'feed',l:'Bills feed',st:shut||m<=15||(P&&P.ok&&P.age<=12)?'ok':'warn',n:'last bill change '+ago(m)+(m>15&&P&&P.ok&&!shut?' · PC is on, so a quiet spell':'')}); }
+  else L.push({k:'feed',l:'Bills feed',st:shut?'off':'warn',n:'no bill yet today'});
+  if(!localStorage.getItem('hayat-phones-own')) L.push({k:'ph',l:'Shop phones',st:'off',n:'open 📞 Phones once on this phone to see them here'});
+  else if(SHP.devs&&SHP.devs.length){ const q=SHP.devs.filter(d=>!d.seen||Date.now()-d.seen>15*60000); L.push({k:'ph',l:'Shop phones',st:!q.length?'ok':shut?'off':q.length===SHP.devs.length?'bad':'warn',n:q.length?q.map(d=>d.name).join(', ')+' quiet (no check-in for 15 min)':'all '+SHP.devs.length+' checking in'}); }
+  else L.push({k:'ph',l:'Shop phones',st:SHP.err?'warn':'off',n:SHP.err?'could not read: '+SHP.err:'loading…'});
+  if(HLT.tg){ const m=mAgo(HLT.tg.at); L.push({k:'tg',l:'Telegram alerts',st:HLT.tg.err?'warn':m>75?'warn':'ok',n:HLT.tg.err?String(HLT.tg.err).slice(0,80):'last run '+ago(m)}); }
+  if(typeof TRFH!=='undefined'&&TRFH){ const m=mAgo(TRFH.at); L.push({k:'trf',l:'Road traffic',st:TRFH.err?'warn':m>45?'warn':'ok',n:TRFH.err?String(TRFH.err).slice(0,80):'last reading '+ago(m)}); }
+  if(HLT.news){ const m=mAgo(HLT.news.at); L.push({k:'news',l:'News',st:m>180?'warn':'ok',n:'last read '+ago(m)}); }
+  if(typeof BBHL!=='undefined'&&BBHL){ const m=mAgo(BBHL.lastRun||BBHL.seen); L.push({k:'bb',l:'Busy Board',st:m>26*60?'warn':'ok',n:'last read '+ago(m)+(BBHL.ver?' · v'+BBHL.ver:'')}); }
+  return L; }
+function connLine(){ const L=connList(); if(!L.length) return ''; const bad=L.filter(x=>x.st==='bad'||x.st==='warn');
+  return `<button type="button" class="connl${bad.some(x=>x.st==='bad')?' bad':bad.length?' warn':''}" data-conn title="what is connected">${L.map(x=>`<i class="cd ${x.st}" title="${esc(x.l+': '+x.n)}"></i>`).join('')}<span>${bad.length?bad.map(x=>esc(x.l)).join(' · ')+' · need a look':'🔌 All connected'}</span><em>›</em></button>`; }
+function connSheet(){ const L=connList(); document.querySelectorAll('.sheetwrap.conns').forEach(x=>x.remove()); const box=document.createElement('div'); box.className='sheetwrap conns';
+  box.innerHTML=`<div class="sheet"><h2>🔌 Connections <button class="x" id="drillX">✕</button></h2><p class="sub">Everything the app needs to be running right now. Grey = not set up here, or asleep on purpose after closing.</p>
+    ${L.length?L.map(x=>`<div class="connr"><i class="cd ${x.st}"></i><b>${esc(x.l)}</b><span>${esc(x.n)}</span></div>`).join(''):'<p class="note">Open today to see the connections.</p>'}
+    <p class="note">Shop PC = the 5-minute heartbeat of the computer next to VMENU. Bills feed = the last time a bill changed (a quiet spell is normal when the PC is on). Phones need 📞 Phones opened once on this phone.</p></div>`;
+  document.body.appendChild(box); box.onclick=e=>{ if(e.target===box) box.remove(); }; $('drillX').onclick=()=>box.remove(); }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-conn]'); if(b){ e.preventDefault(); connSheet(); } });
+/* Slow spell: customer bills MADE in the last SLOW.w minutes (dgDay bs: pre-bookings and staff food out) vs the same 60 minutes on the
+   last 4 same weekdays. Fires when that usual is at least SLOW.min and today is at most SLOW.r of it. Replayed on every day:
+   window.__SLOW.replay(). */
+const SLOW={min:4000,r:0.5,n:4,w:120};   /* replay of all days (23 Dec): 60-min window at 0.6 fired 3.5×/day and next hour stayed slow 41% vs 38% for any hour = noise; 120 min at 0.5: 1.3 checks a day (half the days have one slow spell), next hour stays slow 53% vs 38%, rest of day ends low 37% vs 29% */
+function slowAt(day,m){ const D=tmDow(day,SLOW.n); if(D.length<3) return null; const need=D.filter(d=>CACHE[d]===undefined); if(need.length) return {need};
+  let u=0,n=0; D.forEach(d=>{ const x=dgDay(d); if(!x) return; n++; x.bs.forEach(b=>{ if(b[4]>m-SLOW.w&&b[4]<=m) u+=b[2]; }); }); if(!n) return null; u/=n;
+  const me=dgDay(day); if(!me) return null; let t=0; me.bs.forEach(b=>{ if(b[4]>m-SLOW.w&&b[4]<=m) t+=b[2]; });
+  return {t,u,fire:u>=SLOW.min&&t<=SLOW.r*u,lab:D.length+' '+rpWd(day)}; }
+function slowNow(){ if(DAY!==bizToday()||shopShut()) return null; const v=nowMinOf(); if(v<420||v>closeMin(DAY)) return null;   /* from noon to closing */
+  const s=slowAt(DAY,v); if(s&&s.need){ if(!DG.busy) setTimeout(()=>dgLoad(s.need),0); return null; } return s&&s.fire?s:null; }
+window.__SLOW={at:slowAt,cfg:SLOW,replay:async function(o){ Object.assign(SLOW,o||{}); const days=Object.keys(INDEX).filter(d=>d<bizToday()&&cnrev(d)>0).sort(); await dgLoad(days);
+  const R={checks:0,fires:0,days:0,fireDays:0,stillSlow:0,baseSlow:0,baseN:0,closeLow:0,closeLowBase:0,closeN:0};
+  for(const d of days){ if(tmDow(d,SLOW.n).length<3) continue; R.days++; let f=0; const cm=closeMin(d);
+    for(let m=480;m<=cm-60;m+=30){ const s=slowAt(d,m); if(!s||s.need) continue; R.checks++;
+      const me=dgDay(d), D=tmDow(d,SLOW.n); let t2=0,u2=0; me.bs.forEach(b=>{ if(b[4]>m&&b[4]<=m+60) t2+=b[2]; }); D.forEach(x=>{ const y=dgDay(x); if(y) y.bs.forEach(b=>{ if(b[4]>m&&b[4]<=m+60) u2+=b[2]; }); }); u2/=D.length;
+      let tr=0,ur=0; me.bs.forEach(b=>{ if(b[4]>m) tr+=b[2]; }); D.forEach(x=>{ const y=dgDay(x); if(y) y.bs.forEach(b=>{ if(b[4]>m) ur+=b[2]; }); }); ur/=D.length;
+      const nextSlow=u2>0&&t2<=0.8*u2, restLow=ur>0&&tr<=0.85*ur; R.baseN++; if(nextSlow) R.baseSlow++; if(restLow) R.closeLowBase++;
+      if(s.fire){ R.fires++; f++; if(nextSlow) R.stillSlow++; if(restLow) R.closeLow++; } }
+    if(f) R.fireDays++; }
+  R.firesPerDay=+(R.fires/Math.max(1,R.days)).toFixed(2); R.pNextSlowGivenFire=R.fires?+(R.stillSlow/R.fires).toFixed(3):null; R.pNextSlowBase=+(R.baseSlow/Math.max(1,R.baseN)).toFixed(3);
+  R.pRestLowGivenFire=R.fires?+(R.closeLow/R.fires).toFixed(3):null; R.pRestLowBase=+(R.closeLowBase/Math.max(1,R.baseN)).toFixed(3); return R; }};
+/* extra problems for Needs you (live day): phones quiet, missed calls never called back, payment gaps to match, slow last hour */
+function needsMore(){ const out=[]; if(DAY!==bizToday()) return out; const shut=shopShut();
+  if(!shut&&localStorage.getItem('hayat-phones-own')){ shpLoad(); if(SHP.devs&&SHP.devs.length){ const q=SHP.devs.filter(d=>!d.seen||Date.now()-d.seen>15*60000); if(q.length) out.push({bad:q.length===SHP.devs.length,b:`${q.length===1?q[0].name+' is':q.length+' shop phones are'} quiet`,s:'no check-in for 15 min · calls and payments from it will not show · 📞 Phones › wake it',ago:''}); }
+    const C=(SHP.calls||[]).slice().sort((a,b)=>a.at-b.at), nv={}; C.forEach((c,i)=>{ if(c.type!=='missed'&&c.type!=='rejected') return; const k=n10g(c.num); if(!k) return; for(let j=i+1;j<C.length;j++){ const x=C[j]; if(n10g(x.num)!==k) continue; if(x.type==='out'||(x.type==='in'&&x.dur>0)) return; } if(Date.now()-c.at>10*60000&&(!nv[k]||nv[k].at<c.at)) nv[k]=c; });
+    const L=Object.values(nv); if(L.length) out.push({bad:L.length>=3,b:`${L.length} missed call${L.length>1?'s':''} not called back`,s:'oldest '+Math.round((Date.now()-Math.min(...L.map(c=>c.at)))/60000)+' min ago · 📞 Phones › Missed',ago:''}); }
+  try{ const D=GAPS.doc||{}, N=D.notes||{}, y=addDays(bizToday(),-1), I=Object.entries(D.items||{}).filter(([id,x])=>!N[id]&&x.d>=y&&['card','short','nobill','cashg'].includes(x.k)&&x.st!=='waiting'&&Math.abs(x.k==='short'?(x.a||0)-(x.c||0):(x.a||0))>=50);
+    if(I.length) out.push({bad:I.length>=4,b:`${I.length} payment gap${I.length>1?'s':''} to match (today and yesterday)`,s:'bank vs bills · Sales › Payment gaps',ago:''}); }catch(e){}
+  let sl=null; try{ sl=slowNow(); }catch(e){} if(sl) out.push({bad:sl.t<0.35*sl.u,b:`Last 2 hours slow: ${kfmt(sl.t)} vs usual ${kfmt(sl.u)}`,s:`customer bills made in the last 2 hours vs the same 2 hours on the last ${esc(sl.lab)} · ${Math.round(100*(sl.t-sl.u)/sl.u)}% · in past days a spell like this went on into the next hour about half the time`,ago:''});
+  return out; }
+/* Sales: one line, tap = Live with the full card */
+function needsLine(){ if(DAY!==bizToday()) return ''; let n=0, top=''; try{ const L=alertList().map(a=>a.b).concat(needsMore().map(a=>a.b)); n=L.length; top=L[0]||''; }catch(e){}
+  const C=connList(), cb=C.filter(x=>x.st==='bad'||x.st==='warn');
+  if(!n&&!cb.length) return `<button type="button" class="nline ok" data-tab="floor" data-ck="needsLine"><span>✓ Nothing waiting · 🔌 all connected</span><em>Live ›</em></button>`;
+  return `<button type="button" class="nline${n||cb.some(x=>x.st==='bad')?' bad':''}" data-tab="floor" data-ck="needsLine"><span>⚠ ${n?`<b>${n} need${n===1?'s':''} you</b> · ${esc(top)}`:''}${n&&cb.length?' · ':''}${cb.length?'🔌 '+cb.map(x=>esc(x.l)).join(', '):''}</span><em>Live ›</em></button>`; }
 function alerts(){
   const R=recs(), out=[];
   R.filter(r=>(r.status==='open'||r.status==='due')&&r.kind!=='staff').forEach(r=>{
@@ -1381,10 +1458,11 @@ function alerts(){
     const lateLines=(r.items||[]).filter(i=>lineState(i,r)==='late'); if(lateLines.length){ const worst=Math.max(...lateLines.map(i=>(i.kotAt?mins(i.kotAt,tsNow()):0)-prepMin(i))); out.push({bad:worst>10,b:`${r.table||'Token '+(r.token||r.kot)} · kitchen running late`,s:lateLines.map(i=>i.q+'× '+i.n).join(', ').slice(0,60),ago:worst+' min over'}); }
   });
   try{ const t=bizToday(), M=spMissData(t.slice(0,8)+'01',t); if(M.none.length) out.push({bad:M.none.length>=3,b:`Spends not entered for ${M.none.length} day${M.none.length>1?'s':''} this month`,s:M.none.map(r=>+r.d.slice(8)).join(', ')+' · Spends tab has a message for the cashier',ago:''}); }catch(e){}
+  try{ needsMore().forEach(a=>out.push(a)); }catch(e){}   /* v685 */
   const voids=R.reduce((n,r)=>n+(r.edits||[]).length,0);
   const fd=feedRows();
   return `<div class="card wide needs"><h2>Needs you <span class="n">${out.length?out.length:'all calm'}${voids?' · '+voids+' edits/voids today':''}</span></h2>`+
-    fd+(out.length?`<div class="alerts">${out.sort((a,b)=>parseInt(b.ago)-parseInt(a.ago)).map(a=>`<div class="al${a.bad?' bad':''}"><b>${esc(a.b)}</b><small>${esc(a.s)}</small><span class="ago">${esc(a.ago)}</span></div>`).join('')}</div>`:'<div class="note">Nothing waiting too long.</div>')+'</div>';
+    connLine()+fd+(out.length?`<div class="alerts">${out.sort((a,b)=>parseInt(b.ago)-parseInt(a.ago)).map(a=>`<div class="al${a.bad?' bad':''}"><b>${esc(a.b)}</b><small>${esc(a.s)}</small><span class="ago">${esc(a.ago)}</span></div>`).join('')}</div>`:'<div class="note">Nothing waiting too long.</div>')+'</div>';
 }
 function sum(r){ return r.total!=null?r.total:(r.items||[]).reduce((n,i)=>n+(i.a||0),0); }
 function discOf(r){ const menu=(r.items||[]).reduce((n,i)=>n+(i.a||0),0); const off=r.status==='settled'&&r.total!=null&&menu?Math.round(menu-r.total):0; return Math.max(r.discount||0,off>0?off:0); }
