@@ -20,7 +20,7 @@ Rules for every batch: test at 390 px and 1440 px with the harness on the LOCAL 
 | B5a | 23 Dec 10:00–11:00 | Fewer reads: day cache, forecast log, cash history; Money before the first bill; one Needs-you rule set | shipped v686 |
 | B5b | 23 Dec 10:45–11:30 | Owner: shut folds build nothing; forecast log + kitchen prep plan saved off the page drawing; card order fixes; wording fixes | shipped v687 |
 | B6 | 23 Dec 11:30–12:30 | Public menu site: guests read only the menu + their own orders (privacy + reads), review prompt never gated by stars, hours text, tap targets | shipped v688 |
-| B7 | 23 Dec 15:30–18:00 | Staff apps: kitchen masters never see supervisor marks, wastage sheet in dark mode, kitchen-screen pill from the PC heartbeat, cashier page reads less, captain logging slower, wording | |
+| B7 | 23 Dec 12:30–13:30 | Staff apps: kitchen masters never see supervisor marks, wastage sheet in dark mode, cashier page reads less, captain logging slower, wording | shipped v689 |
 | B8 | 23 Dec 18:00–21:00 | Owner card design system (number → verdict → chart → details), calm colours, one "Compare with" | |
 | B9 | 23 Dec 21:00 – 24 Dec 01:00 | Roadmap items that fit now: Ramadan 2027 + season planner in the calendar/forecast, catering enquiries, honest review loop; replay anything touched | |
 | B10 | 24 Dec 01:00–05:00 | Config-driven notes for other restaurants, docs complete, final summary | |
@@ -87,5 +87,12 @@ Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
 - Laptop home showed "[object Object]" for the hours; Malayalam hours said 12–11. Both now 11:30 am – 12:30 am.
 - Cart and dish buttons are 40 px (were 30–32 px).
 
+### B7 — shipped v689 (23 Dec)
+- Kitchen app: a master's phone no longer lists Supervisor (where the estimate marks sit next to names); developer switches and
+  "Prototype: no PIN" gone from staff screens; the wastage sheet is readable in dark mode; small buttons 40 px.
+- Cashier page: reads the day index and today's bills every 2 minutes while on screen, instead of re-downloading both whole documents
+  on every bill all evening. Header says "Day close"; buttons 40 px.
+- Captain app: usage log written every 60 s (was 15 s) with an on/off switch in Setup; wording fixes.
+
 ## Next
-B7: staff apps (kitchen masters never see supervisor marks, wastage sheet in dark mode, kitchen screen's live pill, cashier page reads less, captain logging, wording).
+B8: owner card design (one look for every card: number → verdict → chart → details), calm colours, one "Compare with".

@@ -778,7 +778,7 @@ function pgPhones(){
         ${[['off','Off'],['app','While an app is open'],['on','Always (while the phone is on)']].map(m=>`<button data-rec="${d.id}|${m[0]}" class="${(c.rec||'off')===m[0]?'on':''}">${m[1]}</button>`).join('')}</div>
         ${c.rec==='app'?`<label class="sub">App that starts it: <select data-app="${d.id}"><option value="">— pick —</option>${apps.map(a=>`<option value="${esc(a.p)}" ${a.p===c.app?'selected':''}>${esc(a.n)}</option>`).join('')}${c.app&&!apps.some(a=>a.p===c.app)?`<option selected value="${esc(c.app)}">${esc(c.app)}</option>`:''}</select></label>${apps.length?'':'<div class="sub">The app list arrives a minute after the phone is paired.</div>'}`:''}
         <div class="chips" style="margin-top:6px"><label class="kpa"><input type="checkbox" data-keepbox="${d.id}" ${keep?'checked':''}> Keep audio files (to check quality) — untick = text only</label></div>
-        <div class="sub">Text is always kept. Audio is saved only in the rush hours below (lunch 12:30–2:30, dinner 7:30–9:30 unless you change them), at most 600 clips a day for all phones (free limit), and each clip deletes itself after 7 days.</div>
+        <div class="sub">Text is always kept. Audio is saved for every recorded piece while "Keep audio files" is ticked (untick it for text only), at most 600 clips a day for all phones (free limit), and each clip deletes itself after 7 days.</div>
         ${winHtml(d,c)}</div>${usageHtml(b,c)}`;
     }
     if(d.role==='cashier'||b.cash){ x+=`<div style="margin-top:8px"><label class="kpa"><input type="checkbox" data-wabills="${d.id}" ${c.wabills===0?'':'checked'}> 📱 Read vendor bills from WhatsApp</label>

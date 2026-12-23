@@ -761,7 +761,7 @@ function loginView(){
   return '<div class="login"><div class="hero"><div class="brand">Hayat<small>Captain</small></div><p class="muted" style="margin:10px 0 0">Who is using this phone?</p></div>' +
     (roles.length > 1 ? '<div class="chips" style="justify-content:center"><button class="chip' + (S.roleF ? '' : ' on') + '" data-a="rolef" data-r="">Everyone</button>' + roles.map(function(r){ return '<button class="chip' + (S.roleF === r ? ' on' : '') + '" data-a="rolef" data-r="' + r + '">' + ROLES[r] + 's</button>'; }).join('') + '</div>' : '') +
     (P.length ? '<div class="people">' + shown.map(function(p){ return '<button class="person" data-a="pick" data-id="' + esc(p.id) + '">' + avatar(p.name, 'big') + '<span>' + esc(p.name) + '<br><small>' + esc(ROLES[p.role || 'office'] || p.role) + '</small></span></button>'; }).join('') + '</div>'
-      : '<div class="card"><h2>No staff yet</h2><p class="sub">Owner app → More → 👥 Staff → add people with a code.</p></div>') +
+      : '<div class="card"><h2>No staff yet</h2><p class="sub">Setup (setup.html) → Staff → add people with a code.</p></div>') +
     '</div>';
 }
 async function verify(p, code){
@@ -802,7 +802,7 @@ function floorView(){
     var b = rows.filter(function(x){ return x[1].o; });
     return '<section class="space"><h3>' + esc(s.name) + '<span>' + b.length + ' of ' + rows.length + ' busy' + (b.length ? ' · ' + rs(b.reduce(function(n, x){ return n + x[1].m.total; }, 0)) : '') + '</span></h3><div class="tgrid">' + rows.map(function(x){ return tableCard(x[0], x[1]); }).join('') + '</div></section>';
   }).join('');
-  return head + (body || '<div class="empty"><b>🪑</b>No tables here' + (S.mine ? ' that are yours. Tap ★ Mine to see all.' : '.') + '</div>');
+  return head + (body || '<div class="empty"><b>🪑</b>No tables here' + (S.mine ? ' that are yours. Tap ★ My bills to see all.' : '.') + '</div>');
 }
 function shortName(n){ var w = String(n || '').replace(/^SIM · /, '').trim().split(/\s+/)[0] || ''; w = w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); return w.length > 7 ? w.slice(0, 7) : w; }
 /* the table drawn small: its chairs as dots, one filled per guest seated */
@@ -1124,7 +1124,7 @@ function staffAdmin(){
   return '<div class="card"><h2>Add a person</h2><p class="sub">Each person gets a code. Any phone works: they pick their name and type the code.</p>' +
     '<div class="adj"><label class="f" style="margin:0">Name<input id="nName" placeholder="e.g. Rafeek" autocomplete="off"></label><label class="f" style="margin:0">Role<select id="nRole">' + ['captain','waiter','runner','cashier','cleaner','kitchen','office'].map(function(r){ return '<option value="' + r + '">' + ROLES[r] + '</option>'; }).join('') + '</select></label>' +
     '<label class="f" style="margin:0">Phone<input id="nPhone" inputmode="tel" placeholder="98xxxxxxxx" autocomplete="off"></label><label class="f" style="margin:0">Code (4–6 digits)<input id="nCode" inputmode="numeric" value="' + (S.newCode || (S.newCode = rcode())) + '" autocomplete="off"></label></div>' +
-    '<div style="margin-top:12px"><button class="btn pri" data-a="padd" style="width:100%">+ Add ' + '</button></div></div>' +
+    '<div style="margin-top:12px"><button class="btn pri" data-a="padd" style="width:100%">+ Add person</button></div></div>' +
     '<div class="card"><h2>Team · ' + P.filter(function(p){ return !p.off; }).length + ' active</h2><p class="sub">Tap a person to change role, phone or code, or to switch them off.</p><div class="list">' +
     P.map(function(p){ return '<button class="li" data-a="pedit" data-id="' + esc(p.id) + '" style="' + (p.off ? 'opacity:.5' : '') + '">' + avatar(p.name) + '<span class="n">' + esc(p.name) + '<small>' + esc(ROLES[p.role || 'office'] || p.role) + (p.phone ? ' · ' + esc(p.phone) : '') + (p.off ? ' · switched off' : '') + '</small></span><span class="v">›</span></button>'; }).join('') + '</div></div>';
 }
@@ -1181,7 +1181,7 @@ function tablesAdmin(){
       '<div style="margin-top:8px">' + (sp.tables || []).map(function(t, ti){ return '<div class="trow"><input data-ft="' + si + ':' + ti + '" value="' + esc(t.name) + '" aria-label="table name"><div class="seats">' + SEATS.map(function(n){ return '<button class="' + (t.seats === n ? 'on' : '') + '" data-a="fseat" data-x="' + si + ':' + ti + ':' + n + '">' + n + '</button>'; }).join('') + '</div><div class="seats">' + SHAPES.map(function(s){ return '<button class="' + ((t.shape || 'square') === s[0] ? 'on' : '') + '" data-a="fshape" data-x="' + si + ':' + ti + ':' + s[0] + '" title="' + s[0] + '">' + s[1] + '</button>'; }).join('') + (t.shape === 'rect' ? '<button data-a="frot" data-x="' + si + ':' + ti + '" title="landscape / portrait">' + (t.rot ? '↕' : '↔') + '</button>' : '') + '</div><button class="mini bad" data-a="ftdel" data-x="' + si + ':' + ti + '" aria-label="remove table">✕</button></div>'; }).join('') + '</div>' +
       '<button class="mini" data-a="ftadd" data-si="' + si + '" style="margin-top:10px">+ Add table</button></div>';
   }).join('') + '<div class="row"><button class="btn" data-a="fsadd" style="flex:1">+ Add a space</button><button class="btn pri" data-a="fsave" style="flex:1">Save tables</button></div>' +
-    '<p class="muted" style="font-size:13px">Seats 2–12 and the shape show on the floor and help the simulator later. Drag-and-drop room design comes later.</p>';
+    '<p class="muted" style="font-size:13px">Seats 2–12 and the shape show on the floor and help the simulator later.</p>';
 }
 function settingsAdmin(){
   var ps = S.print || {}, ks = kitchens();
@@ -1191,7 +1191,7 @@ function settingsAdmin(){
     '<div class="card"><h2>UPI</h2><p class="sub">The bill screen shows a QR with the amount filled in. Any UPI app can scan it.</p>' +
     '<label class="f">UPI ID<input id="sVpa" placeholder="hayat@okaxis" value="' + esc(cfg('upi', '') || ((C.upi || {}).id || '')) + '" autocomplete="off"></label><label class="f">Name shown in the UPI app<input id="sPn" placeholder="Hayat Fish and Mandi" value="' + esc(cfg('upiName', '') || ((C.upi || {}).name || '')) + '"></label><button class="btn pri" data-a="supi" style="width:100%">Save UPI</button></div>' +
     '<div class="card"><h2>Trial & printing</h2><p class="sub">While VMENU is still the main billing, keep Trial on: the owner app keeps counting VMENU only.</p><div class="opts" style="grid-template-columns:1fr">' +
-    tg('trial', true, 'Trial mode', 'bills are marked TRIAL') + tg('printKot', !isTrial(), 'Print KOT in the kitchen', 'off during trial so the kitchen does not cook twice') + tg('kdsTrial', false, 'Show trial orders on the kitchen screen') + tg('printBill', true, 'Print the due bill at the counter') + tg('cleanAfter', true, 'Call the cleaner when a bill is paid') + '</div>' +
+    tg('trial', true, 'Trial mode', 'bills are marked TRIAL') + tg('printKot', !isTrial(), 'Print KOT in the kitchen', 'off during trial so the kitchen does not cook twice') + tg('kdsTrial', false, 'Show trial orders on the kitchen screen') + tg('printBill', true, 'Print the due bill at the counter') + tg('cleanAfter', true, 'Call the cleaner when a bill is paid') + tg('uxLog', true, 'Usage capture', 'records taps and searches to improve the app (Setup › Usage)') + '</div>' +
     '<p class="muted" style="font-size:13px;margin:0">Printer: ' + (ps.mode === 'agent' ? '✅ shop PC prints (' + ks.map(function(k){ return esc(k.name); }).join(', ') + ')' : '⚠️ not set up - website → Office → Printing → “Shop PC prints”') + '</p></div>';
 }
 
@@ -1559,7 +1559,7 @@ function uxStart(){ UX.started = true; S.F.setDoc(ref('ux_sessions', UX.sid), cl
 function uxFlush(){ if(!UX.buf.length || !S.F || !UX.started) return; var chunk = UX.buf.splice(0), n = UX.n++;
   S.F.setDoc(ref('ux_events', UX.sid + '_' + String(n).padStart(4, '0')), { sid:UX.sid, n:n, at:Date.now(), ev:chunk }).catch(function(){ UX.buf = chunk.concat(UX.buf); UX.n--; });
   S.F.setDoc(ref('ux_sessions', UX.sid), { end:Date.now(), events:UX.cnt }, { merge:true }).catch(function(){}); }
-setInterval(uxFlush, 15000);
+setInterval(uxFlush, 60000);   /* v689: every 60 s (was 15 s = 2 writes per phone every 15 s, a big share of the free daily writes); it also flushes when the app is hidden */
 document.addEventListener('visibilitychange', function(){ if(document.hidden){ ux('hide'); uxFlush(); } else ux('show'); });
 addEventListener('pagehide', function(){ uxFlush(); });
 document.addEventListener('pointerup', function(e){

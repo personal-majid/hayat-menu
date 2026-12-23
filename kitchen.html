@@ -45,7 +45,7 @@ button:active{transform:scale(.96)}
 .gc b{font-size:15px;font-weight:700;line-height:1.15}.gc small{color:var(--mut);font-size:12px;line-height:1.2}
 .ring{display:block}.ring text{font:700 11px system-ui,sans-serif;fill:var(--ink)}
 .flt{display:flex;gap:8px;padding:10px 16px 4px;overflow-x:auto;scrollbar-width:none}
-.fc{border:0;height:36px;padding:0 14px;border-radius:18px;background:var(--surf2);font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap}
+.fc{border:0;height:40px;padding:0 14px;border-radius:20px;background:var(--surf2);font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap}
 .fc.on{background:var(--accbg);color:var(--acc2)}
 /* list rows */
 .list{padding-bottom:110px}
@@ -118,7 +118,7 @@ button:active{transform:scale(.96)}
 .find:focus{box-shadow:0 0 0 2px var(--acc)}
 .pill{border:0;background:var(--surf2);border-radius:14px;height:44px;padding:0 14px;font-size:14px;font-weight:650;white-space:nowrap;color:var(--ink)}
 .pill.on{background:var(--acc);color:#fff}
-.pill.sm{height:34px;border-radius:17px;padding:0 12px;font-size:13px}
+.pill.sm{height:40px;border-radius:20px;padding:0 12px;font-size:13px}
 .sug{margin:0 16px 10px;background:var(--kbg);color:var(--kc);border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:600;line-height:1.35}
 .its{overflow-y:auto;flex:1;padding:0 12px 10px;overscroll-behavior:contain}
 .it{border-radius:18px;padding:12px;margin:6px 0;display:grid;grid-template-columns:32px 1fr auto;gap:6px 10px;align-items:center;background:var(--surf);border:1px solid var(--line);transition:background .2s,border-color .2s}
@@ -210,7 +210,7 @@ button:active{transform:scale(.96)}
 .fb{display:flex;gap:6px}.fb .pill{width:48px;padding:0;font-size:20px}
 .wq{font-weight:800;font-size:15px;margin:14px 0 8px}
 .wph{display:flex;gap:8px;flex-wrap:wrap} .wpi{position:relative} .wpi img{width:72px;height:72px;object-fit:cover;border-radius:10px} .wpi .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#111;color:#fff;font-size:12px} .wpadd{width:72px;height:72px;border:2px dashed var(--line,#cbd5e1);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer} .wnote{font-size:12px;opacity:.7;margin-top:4px}
-.wlist{display:flex;flex-direction:column;gap:6px} .wrow{display:grid;grid-template-columns:32px 1fr 92px 84px;align-items:center;gap:8px;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:6px 8px} .wrow.on{border-color:#00a884;background:#e7f8f2} .wrow .wi{font-size:22px;text-align:center} .wrow .wn{font-weight:600;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:14px} .wwhy{border:0;background:transparent;color:#00a884;font-size:12px;padding:0;font-weight:600} .wqin{width:100%;height:40px;font-size:18px;font-weight:700;text-align:right;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:0 8px} .wun{height:40px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:#f1f5f9;font-size:13px;font-weight:600} .wtot{text-align:center;font-weight:700;margin-bottom:6px;min-height:18px}
+.wlist{display:flex;flex-direction:column;gap:6px} .wrow{display:grid;grid-template-columns:32px 1fr 92px 84px;align-items:center;gap:8px;background:var(--surf);color:var(--ink);border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:6px 8px} .wrow.on{border-color:#00a884;background:var(--accbg)} .wrow .wi{font-size:22px;text-align:center} .wrow .wn{font-weight:600;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:14px} .wwhy{border:1px solid var(--line);background:var(--surf2);color:var(--acc2,#00a884);font-size:12.5px;padding:0 12px;min-height:40px;border-radius:999px;font-weight:650} .wqin{width:100%;height:40px;font-size:18px;font-weight:700;text-align:right;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:0 8px} .wun{height:40px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:var(--surf2);color:var(--ink);font-size:13px;font-weight:600} .wtot{text-align:center;font-weight:700;margin-bottom:6px;min-height:18px}
 .wsub{font-size:12px;color:var(--mut,#667);margin:8px 2px 4px;font-weight:600}
 .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wgrid.st{grid-template-columns:repeat(3,1fr)}
 .wb{border:0;background:var(--surf2);border-radius:16px;min-height:76px;padding:8px 6px;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;line-height:1.15}
@@ -1051,12 +1051,13 @@ function homeView(){ const ms=masters(), d=bizDay(), am=activeMs(); const nNeed=
   h+=`<div class="glance" style="grid-template-columns:1fr 1fr"><div class="gc">${ring(nNeed,am.length||ms.length,'#00a884')}<b>Requests</b><small>for ${esc(dayName(dayAdd(d,1)))}</small></div><div class="gc">${ring(nClose,am.length||ms.length,'#3b82f6')}<b>Closing stock</b><small>tonight</small></div></div>`;
   h+='<div class="sect">Masters · tap your name</div><div class="list" style="padding-bottom:8px">';
   ms.forEach(m=>{ const l=msgs().filter(x=>x.m===m.id&&x.kind!=='text').pop(); h+=`<div class="row" data-go="m:${esc(m.id)}">${avm(m)}<div class="mid"><div class="t1"><b>${esc(m.n)}</b><small>${l?(l.day===d?hm(l.at):esc(dayTalk(l.day))):''}</small></div><div class="t2"><span>${esc(m.role)}</span>${stChips(m.id)}</div></div></div>`; });
+  const meP=whoAmI(), staffP=!!(meP&&(ms.some(m=>m.id===meP.id)||meP.id==='store'||meP.id==='waster'));   /* v689: a master's / store's phone does not list Supervisor (its estimate marks sit next to names); the supervisor's phone, or "Switch person", still opens it */
   h+='<div class="sect">Office</div>';
-  h+=`<div class="row" data-go="sup"><div class="av" style="background:#37474f22">📋</div><div class="mid"><div class="t1"><b>Supervisor</b></div><div class="t2"><span>Order list by vendor · verify · stock</span></div></div></div>`;
+  if(!staffP) h+=`<div class="row" data-go="sup"><div class="av" style="background:#37474f22">📋</div><div class="mid"><div class="t1"><b>Supervisor</b></div><div class="t2"><span>Order list by vendor · verify · stock</span></div></div></div>`;
   h+=`<div class="row" data-go="store"><div class="av" style="background:#8d6e6322">🏪</div><div class="mid"><div class="t1"><b>Store</b></div><div class="t2"><span>Came from vendor · release to kitchen · store stock</span></div></div></div>`;
   h+=`<div class="row" data-go="waste"><div class="av" style="background:#c6282822">🗑</div><div class="mid"><div class="t1"><b>Wastage</b></div><div class="t2"><span>End of day: what is thrown, exact amounts</span></div></div></div>`;
   h+=`<div class="row" data-go="hist"><div class="av" style="background:#00a88422">💬</div><div class="mid"><div class="t1"><b>Kitchen history</b></div><div class="t2"><span>Every entry + the old WhatsApp group</span><span class="sc">${msgs().length}</span></div></div></div>`;
-  h+=`<div class="hint">${DB&&DB.name==='demo'?'🧪 Demo mode: entries stay on this phone.':'☁ Every entry is saved in the Hayat database.'} Prototype: no PIN.</div></div>`;
+  h+=`<div class="hint">${DB&&DB.name==='demo'?'🧪 Demo mode: entries stay on this phone.':'☁ Every entry is saved in the Hayat database.'}</div></div>`;
   return h; }
 
 /* v635 (Majid): each person opens on their own station; entering for another master only through a clear "Enter for …" step */
@@ -1146,7 +1147,7 @@ function entryCard(x,who){ const m=M(x.m), k=KINDS[x.kind]; const hasK=x.kind!==
   if((x.lines||[]).length) h+='<ul>'+x.lines.map(l=>{ const i=item(l.k); return `<li><span>${esc(iname(l.k,l.n||i.n))}${l.ck?' · '+esc(ckName(l.ck)):''}${l.auto?' <em class="au">auto</em>':''}</span><i>${esc(fmtQ(l.q,l.u||i.u))}${l.w?' · ⚖ '+esc(fmtQ(l.w,'kg')):''}</i>${l.ask?`<small class="lw">❓ ${esc(askName(l.ask.why))} · ${esc(t('ask_usual',{q:fmtQ(l.ask.u,l.u||i.u)}))}</small>`:''}${x.kind==='need'?stChip(x.day,l.k):''}${l.why||(l.st&&l.st!==x.m)?`<small class="lw">${esc([whyName(l.why),l.st&&l.st!==x.m?M(l.st).role.split('/')[0].trim():''].filter(Boolean).join(' · '))}</small>`:''}</li>`; }).join('')+'</ul>';
   if(x.kind==='mbatch'&&x.prev) h+=`<div class="tx">↩️ ${esc(t('mb_kept'))} ${esc(fmtQ(+x.prev.kept||0,'kg'))} · ${esc(t('mb_thrown'))} ${esc(fmtQ(+x.prev.thrown||0,'kg'))}${x.prev.mkept!=null||x.prev.mthrown!=null?' · 🍛 '+esc(fmtQ(+x.prev.mkept||0,'kg'))+' / '+esc(fmtQ(+x.prev.mthrown||0,'kg')):''}</div>`;
   if(x.text) h+=`<div class="tx">${esc(x.text)}</div>`;
-  if(x.kind==='close'){ const F=flagsFor(x), bad=F.filter(f=>f.bad); if(bad.length&&(VIEW.v==='sup'||VIEW.v==='own')) h+=bad.map(f=>`<div class="fl">ℹ ${esc(f.txt)}</div>`).join(''); else if(F.length&&F.every(f=>f.pv)) h+=`<div class="fl ok">✓ Matches the estimate</div>`; }
+  if(x.kind==='close'){ const F=flagsFor(x), bad=F.filter(f=>f.bad); if(bad.length&&(VIEW.v==='sup'||VIEW.v==='own')) h+=bad.map(f=>`<div class="fl">ℹ ${esc(f.txt)}</div>`).join(''); else if(F.length&&F.every(f=>f.pv)&&(VIEW.v==='sup'||VIEW.v==='own')) h+=`<div class="fl ok">✓ Matches the estimate</div>`; }   /* v689: staff never see estimate marks */
   return h+'</div>'; }
 
 function histView(){ const f=VIEW.f||'all', mf=VIEW.mf||''; let L=msgs().filter(x=>(f==='all'||x.kind===f)&&(!mf||x.m===mf)).slice().reverse(); const tot=L.length; L=L.slice(0,VIEW.more||60);
@@ -1263,7 +1264,7 @@ function menuView(){ return `<div class="scrim" data-menu style="background:tran
   <div class="lg"><label style="display:flex;align-items:center;gap:8px;font-weight:650">🌐 <select data-langsel style="flex:1;font-size:16px;padding:8px;border-radius:10px">${[['en','English'],['hi','हिंदी'],['ml','മലയാളം']].map(([k,n])=>`<option value="${k}"${LANG===k?' selected':''}>${n}</option>`).join('')}</select></label></div>
   <button data-go="switch">👤 ${whoAmI()?'This phone: '+esc(whoAmI().n)+' · change':'Switch person'}</button><button data-go="hist">💬 Kitchen history</button>
   ${VIEW.v==='sup'||VIEW.v==='own'?`<button data-go="sup">📋 Supervisor</button><button data-go="store">🏪 Store</button>`:''}
-  ${VIEW.v==='m'||VIEW.v==='store'?'':`<button data-tog="wa">${SHAREWA?'✅':'⬜'} Offer WhatsApp post after Save</button>
+  ${VIEW.v!=='sup'&&VIEW.v!=='own'?'':`<button data-tog="wa">${SHAREWA?'✅':'⬜'} Offer WhatsApp post after Save</button>
   <button data-tog="seed">${SHOWSEED?'✅':'⬜'} Use old WhatsApp history</button>
   ${DEMO?'<button data-real>🔗 Leave demo (real data)</button><button data-wipe>🧹 Clear demo data</button>':'<button data-demo>🧪 Demo mode (nothing saved)</button>'}`}</div>`; }
 

@@ -32,7 +32,7 @@ input[type=date]{font-size:16px}
 label.f{display:grid;gap:3px;font-size:13px;color:var(--muted);font-weight:600}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px} .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 14px;font:600 15px "Jost",sans-serif;cursor:pointer;display:inline-flex;gap:6px;align-items:center;justify-content:center}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff} .btn.wa{background:#1f8a4c;border-color:#1f8a4c;color:#fff} .btn:disabled{opacity:.5} .btn.sm{padding:6px 10px;font-size:13px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff} .btn.wa{background:#1f8a4c;border-color:#1f8a4c;color:#fff} .btn:disabled{opacity:.5} .btn.sm{padding:6px 12px;font-size:13px;min-height:40px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .now{border:2px solid var(--line,#ddd);border-radius:14px;padding:12px 14px;margin:10px 0;display:grid;gap:6px}.now .nh{font-weight:700}.now .nb small{display:block;opacity:.75;font-size:12.5px}.now .nb b{font-size:26px}.now .ln{font-size:13px;opacity:.85}
 .audit{border-radius:14px;padding:14px;display:grid;gap:6px;background:var(--soft)}
@@ -69,7 +69,7 @@ details>summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:14px
 .pick{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px;font:600 18px "Jost",sans-serif;color:var(--ink);cursor:pointer}
 .pick .ph{color:var(--muted);font-weight:500} .pick .cx{margin-left:auto;color:var(--muted)}
 .el{grid-template-columns:minmax(0,1fr) auto auto auto}
-.el .x{border:0;background:transparent;color:var(--muted);font-size:17px;cursor:pointer;padding:2px 4px}
+.el .x{border:0;background:transparent;color:var(--muted);font-size:17px;cursor:pointer;padding:0;min-width:40px;min-height:40px;margin-left:4px}   /* v689: 40 px ✎ / ✕ */
 .sheet{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
 .sbox{background:var(--card);border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:80vh;display:flex;flex-direction:column;padding:12px;gap:8px}
 @media(min-width:641px){ .sheet{align-items:center} .sbox{border-radius:18px;max-height:70vh} }
@@ -79,7 +79,7 @@ details>summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:14px
 .vrow{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:600 15px "Jost",sans-serif;color:var(--ink);cursor:pointer}
 .vrow small{color:var(--muted);font-weight:500;white-space:nowrap}
 tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
-.units{display:flex;gap:5px;flex-wrap:wrap} .units button{padding:8px 11px}
+.units{display:flex;gap:5px;flex-wrap:wrap} .units button{padding:8px 12px;min-height:40px}
 
 @media(min-width:900px){
   .wrap{max-width:1060px;grid-template-columns:1fr 1fr;align-items:start}
@@ -94,7 +94,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 }
 @media(min-width:1200px){ .wrap{max-width:1160px} }
 </style></head><body>
-<header><h1>💵 Hayat cash</h1><span class="sp"></span><span class="chip" id="who">…</span></header>
+<header><h1>💵 Day close</h1><span class="sp"></span><span class="chip" id="who">…</span></header>
 <main class="wrap" id="app"><div class="note">Loading…</div></main>
 <div class="savebar" id="savebar" hidden><button class="btn pri" id="save">✓ Save</button><button class="btn wa" id="wa">📤 WhatsApp</button></div>
 <script>
@@ -433,10 +433,14 @@ document.addEventListener('change',async e=>{ const t=e.target;
   const go=()=>{ $('who').textContent=(CTX.name||'staff')+' · '+CTX.role; const fs=CTX.fs, db=CTX.db, since=addD(bizDay(),-120);
     fs.onSnapshot(fs.query(fs.collection(db,'cashbook'),fs.where('day','>=',since)),q=>{ const n={}; q.docs.forEach(d=>{ n[d.id]=Object.assign({},d.data(),{__img:(CB[d.id]||{}).__img}); }); CB=n; if(!typing()) render(); },()=>{});
     fs.onSnapshot(fs.query(fs.collection(db,'cash_exp'),fs.where('day','>=',addD(bizDay(),-70))),q=>{ EXP={}; q.docs.forEach(d=>{ EXP[d.id]=d.data(); }); if(!typing()) render(); },()=>{});
-    fs.onSnapshot(fs.doc(db,'vm_meta','days'),d=>{ IDX=(d.exists()&&d.data().days)||{}; if(!typing()) render(); },()=>{});
-    { let un=null, on=''; const watch=()=>{ const t=bizDay(); if(on===t) return; on=t; if(un) try{ un(); }catch(e){} VLD=null;
-        un=fs.onSnapshot(fs.doc(db,'vm_daylog',t),d=>{ const x=d.exists()?d.data():null; VLD=x?{day:x.day||t,paidOut:x.paidOut,draftTotal:x.draftTotal||0,at:x.updatedAt||null}:null; if(!typing()) render(); },()=>{}); };
-      watch(); setInterval(watch,60e3); }
+    /* v689: the day index and today's whole day log were LIVE listeners - both change with every bill, so the cashier phone
+       downloaded the full documents again every minute all evening, for three numbers. Now read every 2 min while the page is
+       on screen, and at once when it comes back. */
+    { let busy=false, last=0; const poll=async(force)=>{ if(busy||(document.hidden&&!force)) return; if(!force&&Date.now()-last<110e3) return; busy=true; const t=bizDay();
+        try{ const [a,b]=await Promise.all([fs.getDoc(fs.doc(db,'vm_meta','days')),fs.getDoc(fs.doc(db,'vm_daylog',t))]); IDX=(a.exists()&&a.data().days)||{};
+          const x=b.exists()?b.data():null; VLD=x?{day:x.day||t,paidOut:x.paidOut,draftTotal:x.draftTotal||0,at:x.updatedAt||null}:null; last=Date.now(); if(!typing()) render(); }catch(e){}
+        busy=false; };
+      poll(true); setInterval(()=>poll(false),30e3); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(true); }); }
     fs.onSnapshot(fs.doc(db,'settings','cashbook'),d=>{ CFG=Object.assign({card:'in'},d.exists()?d.data():{}); if(!typing()) render(); },()=>{});
     fs.onSnapshot(fs.doc(db,'settings','cash_vendors'),d=>{ VENDORS=(d.exists()&&d.data().v)||{}; if(!typing()) render(); },()=>{});
     $('save').onclick=save; $('wa').onclick=share;
