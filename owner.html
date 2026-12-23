@@ -1202,7 +1202,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v694';
+const BOARD='v695';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -3590,14 +3590,17 @@ function spCheckCard(d){ const today=d===bizToday(), doc=today?tdDoc():(DAY===d&
   const tok=localStorage.getItem('hayat-phones-own'); if(tok&&!BNK.rows) setTimeout(()=>bnkLoad(),0); const feed=!!(tok&&BNK.rows);
   const tm=ms=>ms?bnkT(typeof ms==='number'?ms:Date.parse(String(ms).replace(' ','T')+'+05:30')):'';
   const rows=[];
-  spRows(doc).forEach(x=>{ const a=Math.round(+x.amount||0); if(a>0) rows.push({n:x.what||x.to||'spend',a,src:'VMENU',claim:''}); });
+  spRows(doc).forEach((x,vi)=>{ const a=Math.round(+x.amount||0); if(a>0) rows.push({n:x.what||x.to||'spend',a,src:'VMENU',claim:'',vi}); });
   if(today&&doc) Object.values(doc.drafts||{}).forEach(dr=>(dr.items||[]).forEach(i=>{ const a=Math.round(+i.total||0); if(a>0) rows.push({n:i.n||'spend',a,src:'VMENU typed, not saved',claim:'',t:dr.at}); }));
   Object.values((cx&&cx.lines)||{}).forEach(l=>{ const a=Math.round(+l.amt||0); if(!(a>0)) return; const claim=l.mode==='split'?'split':l.mode==='gpay'?'gpay':'cash';
     const r=rows.find(r=>!r.cx&&Math.abs(r.a-a)<=1); const o={cx:1,claim,gp:l.mode==='split'?Math.round(+l.gpay||0):claim==='gpay'?a:0,t:l.at,who:l.vendor||l.vm||l.cat||''};
     if(r) Object.assign(r,o,{src:r.src+' + cashier page'}); else rows.push(Object.assign({n:o.who||'spend',a,src:'cashier page only'},o)); });
   const debits=feed?(BNK.rows||[]).filter(r=>r.dir==='out'&&r.via!=='charge'&&+r.amt>0&&bnkDay(bnkTOf(r))===d):[], used=new Set();
   const take=amt=>{ let bi=-1; debits.forEach((r,i)=>{ if(bi<0&&!used.has(i)&&Math.abs(Math.round(+r.amt)-amt)<=1) bi=i; }); if(bi<0) return null; used.add(bi); return debits[bi]; };
-  rows.filter(r=>r.gp).forEach(r=>{ r.bk=take(r.gp); }); rows.filter(r=>!r.gp).forEach(r=>{ r.bk=take(r.a); });
+  /* v695: VMENU lines first take the payment the shared matcher (bnkSp, also behind the day card and the drawer maths) gave them -
+     ±₹10 and a day late included - so this card and the day card never disagree on "bank or cash" */
+  if(feed){ let M=null; try{ M=bnkSp(d); }catch(e){} const P=M&&M.day&&M.day[d]&&M.day[d].paid; if(P) rows.filter(r=>r.vi!=null&&!r.gp).forEach(r=>{ const bk=P[r.vi]; if(!bk) return; r.bk=bk; const j=debits.indexOf(bk); if(j>=0) used.add(j); }); }
+  rows.filter(r=>r.gp&&!r.bk).forEach(r=>{ r.bk=take(r.gp); }); rows.filter(r=>!r.gp&&!r.bk).forEach(r=>{ r.bk=take(r.a); });
   let tot=0,bank=0,cash=0,bad=0; rows.forEach(r=>{ tot+=r.a; if(r.bk){ bank+=Math.round(+r.bk.amt); if(r.a>Math.round(+r.bk.amt)) cash+=r.a-Math.round(+r.bk.amt); } else if(r.gp&&feed){ bad+=r.gp; cash+=r.a-r.gp; } else cash+=r.a; });
   const extra=debits.filter((r,i)=>!used.has(i)), exT=extra.reduce((n,r)=>n+Math.round(+r.amt),0);
   const proof=r=>r.bk?`<span class="up">🏦 bank SMS ${esc(bnkT(bnkTOf(r.bk)))}${r.bk.to?' → '+esc(vndPayN(r.bk.to)):''}</span>`:r.gp&&feed?`<span class="dn">⚠ GPay ${rs(r.gp)} claimed · no bank debit found</span>`:r.gp?`<span class="vamb">📱 GPay claimed · bank SMS not on this browser</span>`:r.claim==='cash'?'💵 cash (cashier page)':r.src.startsWith('VMENU typed')?'<span class="vamb">typed, not saved yet</span>':'💵 cash';
@@ -3864,7 +3867,7 @@ function noticeCard(){ const K=takeData(); if(!K) return ''; const {live,T,U,now
   const dev=T1.map((v,i)=>[v-U1[i],i]).filter(x=>x[1]<full&&U1[x[1]]>800).sort((a,b)=>a[0]-b[0]); if(dev.length&&dev[0][0]<-1000) L.push(`Weakest against usual: ${clk(dev[0][1])} (${kfmt(T1[dev[0][1]])} vs ${kfmt(U1[dev[0][1]])})`);
   if(dev.length&&dev[dev.length-1][0]>1000) L.push(`Strongest against usual: ${clk(dev[dev.length-1][1])} (${kfmt(T1[dev[dev.length-1][1]])} vs ${kfmt(U1[dev[dev.length-1][1]])})`);
   if(!L.length) return '';
-  return `<div class="card wide notice"><h2>What to notice <span class="n">${live?'so far today':'this day'} vs the last ${K.D.length} ${({Sun:'Sundays',Mon:'Mondays',Tue:'Tuesdays',Wed:'Wednesdays',Thu:'Thursdays',Fri:'Fridays',Sat:'Saturdays'}[K.wd]||K.wd)}</span></h2><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></div>`; }
+  return `<div class="card wide notice"><h2>What to notice <span class="n">${live?'so far today':'this day'} vs ${(()=>{ try{ const W=weekdayAvg(DAY); if(W&&W.label) return esc(W.label); }catch(e){} return 'the last '+K.D.length+' '+({Sun:'Sundays',Mon:'Mondays',Tue:'Tuesdays',Wed:'Wednesdays',Thu:'Thursdays',Fri:'Fridays',Sat:'Saturdays'}[K.wd]||K.wd); })()}</span></h2><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></div>`; }
 function dayMatrix(){ const x=dgDay(DAY); if(!x) return ''; const b=k=>x.b[k]||[0,0], C=[['dine','Dine','var(--k-dine)'],['counter','CO','var(--k-counter)'],['delivery','Deliv','var(--k-delivery)']];
   const tot=b('Tall')[0]; if(!tot) return ''; const Ld=b('Ldine')[0], La=b('Lall')[0];
   const row=(ss,l)=>`<tr><td><b>${l}</b></td>${C.map(([c])=>`<td class="r">${kfmt(b(ss+c)[0])}<small>${b(ss+c)[1]} bills</small></td>`).join('')}<td class="r"><b>${kfmt(b(ss+'all')[0])}</b><small>${b(ss+'all')[1]} bills</small></td></tr>`;
@@ -4121,7 +4124,7 @@ function aroundPage(){ const sec=(b,t)=>`<div class="pghead"><b>${b}</b><span>${
   const plc=(()=>{ const L=((COMPS&&COMPS.list)||[]); const n=L.length||(cmpPlaces()||[]).length; return n?(L.length?L.filter(x=>!x.off).length:n)+' on (max '+cmpMax()+')':'choose places'; })();
   const setup=bbOk?moreG('arSetup','Busy Board · status & places','working · '+plc+' · tap to change',SAFE(bbSetupCard,'bbSetupCard')()+SAFE(placesCard,'placesCard')({}),true)
     :`<div class="grid">${SAFE(bbSetupCard,'bbSetupCard')()}</div>${moreG('bbPlaces','Places Busy Board reads',plc+' · tap to choose',SAFE(placesCard,'placesCard')({}),true)}`;
-  return `${window.AR?SAFE(AR.page,'arPage')():''}<button type="button" class="linkbtn bhgo" data-bhgo="1">📈 Busyness history: busiest places, hours and towns, from every reading saved ›</button>${sec('Busy Board','status and places')}${setup}${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLiveCard,'gbLiveCard')()}${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(gbRevCard,'gbRevCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(funnelCard,'funnelCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(rkShareCard,'rkShareCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>`; }
+  return `${window.AR?SAFE(AR.page,'arPage')():''}<button type="button" class="linkbtn bhgo" data-bhgo="1">📈 Busyness history: busiest places, hours and towns, from every reading saved ›</button>${sec('Busy Board','status and places')}${setup}${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLiveCard,'gbLiveCard')()}${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(gbRevCard,'gbRevCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(funnelCard,'funnelCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(rkShareCard,'rkShareCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${moreG('gbjobs','Google profile jobs · tap to open','this week\'s jobs · set up once · post drafts (posting stays by hand)',()=>`<div class="grid">${SAFE(gbTodoCard,'gbTodoCard')(1)}${SAFE(gbTodoCard,'gbTodoCard')(0)}${SAFE(gbPostCard,'gbPostCard')()}</div>`,1)}${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>`; }
 /* v526: at most CMP_MAX places on (settings/competitors.max, 15 or 20; default 20). Busy Board 3.6 enforces the same cap. */
 const cmpMax=()=>{ const m=+(COMPS&&COMPS.max)||20; return Math.max(5,Math.min(40,m)); };
 async function compSave(list,max){ const m=max||cmpMax(); COMPS=Object.assign({},COMPS||{},{list,max:m}); render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','competitors'),{list,max:m,at:new Date().toISOString()},{merge:true}); }catch(e){ alert('Could not save: '+(e.code||e)); } }
@@ -8378,7 +8381,7 @@ function balFwd(){
   const salesWd=sBy.map(L=>L.length?L.reduce((n,v)=>n+v,0)/L.length:avgS), otherDay=Math.max(0,(S8.reduce((n,r)=>n+(r.spent||0),0)-salT)/Math.max(1,S8.length));
   const netOf=d=>salOk?salesWd[wdOf(d)]-otherDay-salWeek*salShare[wdOf(d)]:rate;
   const fwd=[]; let run=B0; for(let i=0;i<=14;i++){ const d=addDays(td,i); if(i>0) run+=netOf(d); fwd.push({d,total:Math.round(run),band:Math.round(sd*Math.sqrt(i)),net:i?Math.round(netOf(d)):null}); }
-  const d7=fwd[7], d14=fwd[14], dn=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+  const d7=fwd[7], d14=fwd[14], dn=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}), rateF=Math.round((d14.total-B0)/14);   /* v695: the headline uses the same weekday + salary model as the rows (it showed the flat rate) */
   const hist=known.slice(-10).map(r=>({v:r.v,f:false})), line=hist.concat(fwd.map(r=>({v:r.total,f:true})));
   const W=320,H=96,PX=4,PT=8,PB=14, vals=line.map(p=>p.v).concat(fwd.map(r=>r.total+r.band)).concat(fwd.map(r=>r.total-r.band));
   const lo=Math.min(...vals), hi=Math.max(...vals), rg=(hi-lo)||1, X=i=>PX+i*(W-2*PX)/Math.max(1,line.length-1), Y=v=>PT+(1-(v-lo)/rg)*(H-PT-PB), j0=hist.length;
@@ -8386,11 +8389,11 @@ function balFwd(){
   const dPath=line.map((p,i)=>i>=j0?(i===j0?'M':'L')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1):'').join(' ').trim();
   const band=fwd.map((r,i)=>(i?'L':'M')+X(j0+i).toFixed(1)+' '+Y(r.total+r.band).toFixed(1)).join(' ')+' '+fwd.map((r,i)=>'L'+X(j0+i).toFixed(1)+' '+Y(r.total-r.band).toFixed(1)).reverse().join(' ')+' Z';
   const chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:104px;margin:6px 0 2px"><path d="${band}" fill="var(--pri,#0a7)" opacity=".12"/>${sPath?`<path d="${sPath}" fill="none" stroke="var(--pri,#0a7)" stroke-width="2"/>`:''}<path d="${dPath}" fill="none" stroke="var(--pri,#0a7)" stroke-width="2" stroke-dasharray="4 3" opacity=".8"/>
-    <text x="2" y="10" font-size="9" fill="var(--muted)">solid = counts so far · dashed = from today at ${(rate>=0?'+':'−')+rs(Math.abs(rate))} a day</text><text x="${W-2}" y="${Math.max(10,Y(d14.total)-3).toFixed(0)}" text-anchor="end" font-size="9" fill="var(--muted)">${rs(d14.total)}</text></svg>`;
+    <text x="2" y="10" font-size="9" fill="var(--muted)">solid = counts so far · dashed = from today, about ${(rateF>=0?'+':'−')+rs(Math.abs(rateF))} a day</text><text x="${W-2}" y="${Math.max(10,Y(d14.total)-3).toFixed(0)}" text-anchor="end" font-size="9" fill="var(--muted)">${rs(d14.total)}</text></svg>`;
   return `<div class="card wide" data-ck="balFwd"><h2>&#128302; Balance forecast <span class="n">${salOk?'by weekday · salaries on '+(salDays.join(', ')||'the days paid'):'from today, one rate'}</span></h2>
     <div class="kpis balk">
       <div class="k"><small>Today (${esc(dn(td))})</small><b>${rs(B0)}</b><small>money now, cash + bank</small></div>
-      <div class="k"><small>Grows a day</small><b style="color:${rate<0?'var(--dn,#c33)':'var(--up,#2a7)'}">${(rate>=0?'+':'−')+rs(Math.abs(rate))}</b><small>sales − spent, ${cr.length} counted days</small></div>
+      <div class="k"><small>Grows a day</small><b style="color:${rateF<0?'var(--dn,#c33)':'var(--up,#2a7)'}">${(rateF>=0?'+':'−')+rs(Math.abs(rateF))}</b><small>next 14 days, ${salOk?'by weekday with salaries':'sales − spent'} · ${cr.length} counted days</small></div>
       <div class="k"><small>In 7 days (${esc(dn(d7.d))})</small><b>${rs(d7.total)}</b><small>&plusmn;${rs(d7.band)}</small></div>
       <div class="k"><small>In 14 days (${esc(dn(d14.d))})</small><b>${rs(d14.total)}</b><small>&plusmn;${rs(d14.band)}</small></div>
     </div>${chart}

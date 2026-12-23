@@ -26,7 +26,7 @@ Rules for every batch: test at 390 px and 1440 px with the harness on the LOCAL 
 | B10 | 09:40–10:10 | Roadmap #1: catering & party desk v1 (enquiries → quote → advance → kitchen sheet → won/lost) | shipped v692 |
 | B11 | 09:50–10:15 | Roadmap #3 + #11: honest review loop + menu-site funnel counts | shipped v693 |
 | B12 | 09:55–10:30 | Owner: keep listening to today while a past day is open, typing guard, Live trim by use, close-of-day brief | shipped v694 |
-| B13 | 18:00–21:00 | Algorithms: replay everything touched on ALL days; anything still open from the inventories | |
+| B13 | 10:00–10:45 | Algorithms: replay everything touched on ALL days; open inventory findings (wrong numbers, unreachable cards) | shipped v695 |
 | B14 | 21:00 – 24 Dec 01:00 | Config-driven notes for other restaurants, docs complete, final summary | |
 
 Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
@@ -141,5 +141,16 @@ Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
 - **🌙 Day closed** card after closing (Live and Sales): the day in eight lines — sales, bills, channels, walk-in vs the morning forecast
   and vs usual, best hour, top dishes, spends, till, missed calls, tomorrow — with Share / Copy for WhatsApp or Telegram.
 
+### B13 — shipped v695 (23 Dec)
+- **Replays on all days** of everything touched today:
+  | Algorithm | Before → after |
+  |---|---|
+  | Morning forecast (127 days) | 15.21% → 14.79% average miss; exam days 17.8 → 15.0; school-break days 19.1 → 17.9; ordinary days unchanged |
+  | Live forecast at 1 / 3 / 5 / 7 / 9 pm | 12.46 / 10.16 / 10.22 / 8.99 / 6.04% → 12.32 / 10.17 / 10.10 / 8.94 / 6.02% |
+  | Slow-spell alert (3,001 checks) | 1-hour version = noise (next hour slow 41% vs 38% base); shipped 2-hour version: 53% vs 38% |
+- Wrong numbers fixed: the balance forecast's headline used a different model from its own table; "What to notice" named the wrong
+  comparison; the two "today's spends" cards could disagree on bank vs cash for the same spend (now one matcher).
+- Google weekly jobs, the set-up checklist and the post drafts are back within reach (a fold on Around › Google).
+
 ## Next
-B13: algorithms — replay what was touched on all days, and the remaining inventory findings.
+B14: config-driven notes for other restaurants, docs complete, final summary.
