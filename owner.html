@@ -674,6 +674,8 @@ body:has(.sheetwrap) #alerts .alclr{display:none}
 .abh{width:100%;height:auto;display:block} .abh .g{stroke:var(--line);stroke-width:1} .abh .t{font-size:11px;fill:var(--muted)} .abh .d{fill:none;stroke:var(--muted);stroke-width:1;opacity:.6} .abh .m{fill:none;stroke:var(--ink);stroke-width:2.4} .abh .w{fill:var(--k-dine,#2a8f86)} .abh .n{fill:#c0882c;stroke:var(--card);stroke-width:2}
 .fcmini b.ok{color:#1e7a3c} .fcmini b.dn{color:#b3261e} .fcmini b.up{color:#1e7a3c} .fcmini .fcmq{margin-left:auto;font-weight:700} .grid>.wide{min-width:0}
 .grid>.outwrap{grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
+.cupsea{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.cuph{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:2px 0 6px}
+.cupi.sea .seah{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.35}.cupi.sea a{font-size:13px;font-weight:600}.rpl{margin:6px 0 12px 18px;padding:0;line-height:1.5;font-size:14px}.rpl li{margin:3px 0}
 .connl{display:flex;align-items:center;gap:5px;width:100%;margin:2px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);font:inherit;font-size:13px;color:var(--ink);text-align:left;cursor:pointer;min-height:40px}
 .connl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.connl em{font-style:normal;color:var(--muted)}.connl.warn{border-color:#d9a13b}.connl.bad{border-color:#c0392b;background:color-mix(in srgb,#c0392b 6%,var(--card))}
 .cd{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:#9aa0a6}.cd.ok{background:#1E7A3C}.cd.warn{background:#d9a13b}.cd.bad{background:#c0392b}.cd.off{background:#b9bec4}
@@ -1189,7 +1191,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v690';
+const BOARD='v691';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1699,9 +1701,10 @@ function comingUp(){ const t=bizToday(), end=addDays(t,28), L=calList().filter(e
       if(!pay&&(n===29||(n===1&&i>0))){ pay=1; items.push({d,t:dl(d)+' →',n:'Salary days (29th–4th): evenings and CO up',f:{mean:0.15,n:0,g:1}}); }
       if(!dip&&n===22){ dip=1; items.push({d,t:dl(d)+' – '+dl(addDays(d,6)),n:'4th week of the month: the slowest week',f:{mean:-0.10,n:0,g:1}}); }
       if(n>=22&&n<=28&&i===0){ dip=1; items.push({d,t:'<b>now</b> · till '+dl(d.slice(0,8)+'28'),n:'4th week of the month: the slowest week',f:{mean:-0.10,n:0,g:1}}); } } }
-  if(!items.length) return '';
+  /* v691 SEASON PLANNER: the big seasons 4 weeks to ~3 months ahead, each with what to plan (staff, stock, hours). Ramadan opens a plan. */
+  const later=seasonsAhead(t,end); if(!items.length&&!later) return '';
   items.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.r||0)-(b.r||0)); /* same day: school / holidays before the Sabarimala season (Majid: school matters more) */
-  return `<div class="card wide cupc"><h2>Coming up · next 4 weeks <span class="n"><a href="#" data-tab="cal">calendar →</a></span></h2><div class="cupl">${items.map(x=>`<div class="cupi"><small>${x.t}</small><b>${esc(x.n)}</b>${x.f&&x.f.mean!=null?`<em class="${x.f.mean<-0.03?'dn':x.f.mean>0.03?'up':''}">${x.f.g||x.f.k==='hol'?(x.f.k==='hol'?'holidays usually ':'usually '):x.f.k&&/^hol:/.test(x.f.k)?'last time ':'usually '}${x.f.mean>=0?'+':''}${Math.round(x.f.mean*100)}%${x.f.n?' ('+x.f.n+' day'+(x.f.n>1?'s':'')+')':''}</em>`:'<em class="n">no past day yet</em>'}</div>`).join('')}</div></div>`; }
+  return `<div class="card wide cupc"><h2>Coming up · next 4 weeks <span class="n"><a href="#" data-tab="cal">calendar →</a></span></h2><div class="cupl">${items.map(x=>`<div class="cupi"><small>${x.t}</small><b>${esc(x.n)}</b>${x.f&&x.f.mean!=null?`<em class="${x.f.mean<-0.03?'dn':x.f.mean>0.03?'up':''}">${x.f.g||x.f.k==='hol'?(x.f.k==='hol'?'holidays usually ':'usually '):x.f.k&&/^hol:/.test(x.f.k)?'last time ':'usually '}${x.f.mean>=0?'+':''}${Math.round(x.f.mean*100)}%${x.f.n?' ('+x.f.n+' day'+(x.f.n>1?'s':'')+')':''}</em>`:'<em class="n">no past day yet</em>'}</div>`).join('')}</div>${later||''}</div>`; }
 /* v321: WHAT MOVED SALES (Insights → What moved sales). Every finished day of the chosen weeks, customer bills only,
    pre-bookings out (dgDay). One least-squares model per channel × lunch/evening: sales a day (or bills a day) = usual
    level + weekday + every event at once (festival windows, salary days, rain mm, the step changes after a date, office
@@ -1710,6 +1713,27 @@ function comingUp(){ const t=bizToday(), end=addDays(t,28), L=calList().filter(e
 let MV={w:20,m:'v',off:{gulf:1}}; try{ Object.assign(MV,JSON.parse(localStorage.getItem('hayat-mv')||'{}')); }catch(e){}
 const mvSave=()=>{ try{ localStorage.setItem('hayat-mv',JSON.stringify(MV)); }catch(e){} };
 const MV_CH=[['dine','Dine-in','#12805d'],['counter','CO · walk-in parcel','#6656d0'],['delivery','Delivery','#c4532a']];
+/* v691: seasons further ahead (beyond the 4 weeks of Coming up, up to ~100 days), with what to plan. The Ramadan line opens a plan sheet:
+   the app has never seen a Ramadan (history starts Jul 2026), so the forecast learns from Ramadan's own first days (FC_SPAN) and,
+   until then, the 🌙 nudge is the owner's guess. */
+const SEASON_HINT={ramadan:'Lunch goes quiet, iftar (~6:30 pm) and late night get busy · iftar packs on pre-order · move staff to the evening · the forecast has no past Ramadan: it learns from the first 3 days, set a 🌙 nudge until then',
+  exams:'SSLC and Plus Two exams: families stay home · past exam weeks ran from about the same to 14% lower in the evening',
+  school:'School vacation: families out · lunch and weekends up (the Onam break ran about +21%) · more big tables, more staff on weekends',
+  gulf:'Gulf school holidays: NRI families home · weekends, big tables and pre-orders up',
+  eid:'Eid: one of the biggest days · extra chicken, rice and staff · pre-bookings · the day before is busy too'};
+function seasonsAhead(t,end){ const far=addDays(t,100), L=calList().filter(e=>!e.off&&e.d0>end&&e.d0<=far&&(['ramadan','exams','school','gulf'].includes(e.kind)||/^(Eid al-Fitr|Bakrid)$/.test(e.name||'')));
+  if(!L.length) return ''; const dl=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}), dd=d=>Math.round((new Date(d+'T12:00:00')-new Date(t+'T12:00:00'))/864e5);
+  const rows=L.sort((a,b)=>a.d0<b.d0?-1:1).map(e=>{ const k=/Eid|Bakrid/.test(e.name||'')?'eid':e.kind, nm=k==='eid'?e.name:k==='ramadan'?'Ramadan':k==='exams'?'Exams (SSLC / Plus Two)':k==='school'?'School vacation':'Gulf school holidays';
+    return `<div class="cupi sea"><small>${dl(e.d0)}${e.d1&&e.d1!==e.d0?' – '+dl(e.d1):''} · in ${dd(e.d0)} days</small><b>${esc(nm)}${k==='ramadan'?' <a href="#" data-ramplan>plan ›</a>':''}</b><span class="seah">${esc(SEASON_HINT[k]||'')}</span></div>`; }).join('');
+  return `<div class="cupsea"><div class="cuph">Further ahead · seasons to plan for</div>${rows}</div>`; }
+function ramPlan(){ document.querySelectorAll('.sheetwrap.ramp').forEach(x=>x.remove()); const R=(LAB_SPANS.ramadan||[]).find(([a,b])=>b>=bizToday())||[]; const box=document.createElement('div'); box.className='sheetwrap ramp';
+  const dl=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}):'?';
+  box.innerHTML=`<div class="sheet"><h2>🌙 Ramadan plan <button class="x" id="drillX">✕</button></h2><p class="sub">About ${dl(R[0])} – ${dl(R[1])} (starts and ends with the moon) · Eid al-Fitr about ${dl('2027-03-10')} · SSLC / Plus Two exams 1–30 March run into it.</p>
+    <h3>What the app will do</h3><ul class="rpl"><li>It has never seen a Ramadan, so the first days are a guess. Turn on the 🌙 nudge (⚙ on the forecast) for the first days if you expect lower sales.</li><li>From the 4th Ramadan day the forecast learns from the Ramadan days already gone (same way it now learns inside exam weeks and school breaks), so it settles within a week.</li><li>Sales by hour, Running total and Trending will show the new shape (quiet lunch, busy iftar and night) as it happens.</li></ul>
+    <h3>To decide a few weeks before</h3><ul class="rpl"><li>Opening hours: open for lunch at all? Last order after taraweeh?</li><li>Iftar packs (nombu thura snacks, juice, a mandi box) on pre-order through WhatsApp; a cut-off time for each day.</li><li>Staff: who works the evening rush; fewer people at lunch; who is fasting.</li><li>Stock: more chicken and rice for the evening, fruit and dates for juices; less lunch prep.</li><li>Eid al-Fitr: one of the biggest days of the year; take pre-bookings early, full staff, extra stock the day before.</li><li>Post the Ramadan timings on Google (hours) and WhatsApp a week before.</li></ul>
+    <p class="note">This is a plan, not a measured effect: the effect will be measured on the days themselves and shown here next year.</p></div>`;
+  document.body.appendChild(box); box.onclick=e=>{ if(e.target===box) box.remove(); }; $('drillX').onclick=()=>box.remove(); }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-ramplan]'); if(b){ e.preventDefault(); ramPlan(); } });
 function mvRain(d){ let mm=0; for(let i=6;i<=19;i++){ const w=wxAt(d,i); if(w) mm+=w.mm; } return mm; }
 function mvEvents(a,b){ const E=[
     {id:'fest',name:'Festival season',when:'Onam 23–30 Aug · Navaratri 11–21 Oct · Deepavali 8 Nov',f:d=>(d>='2026-08-23'&&d<='2026-08-30')||(d>='2026-10-11'&&d<='2026-10-21')||d==='2026-11-08'?1:0,mk:[['2026-08-23','Onam'],['2026-10-11','Navaratri']]},
@@ -2464,6 +2488,9 @@ function fcApplies(day,F){ if(!F) return ''; const pc=x=>x==null?'':(x>=1?'+':'�
   ch(`Usual ${wd} (last 4)`,kfmt(F.base||0),'base','the level: last 4 same weekdays, the latest counts most');
   if(F.trend&&Math.abs(F.trend-1)>=0.005) ch('Growth, last 4 weeks vs the 4 before',pc(F.trend),F.trend>=1?'up':'dn');
   if(F.self&&F.self!==1) ch(`Own misses, last ${F.selfN} days`,pc(F.self),F.self>=1?'up':'dn','the forecast corrects itself by how far it missed lately');
+  { let SM=null; try{ SM=fcModel(day); }catch(e){} if(SM&&SM.span){ const nm={school:'School break',exams:'Exam days',ramadan:'Ramadan'}[SM.span]||SM.span;   /* v691 span learning */
+      if(SM.spanK&&SM.spanK!==1) ch(`${nm}: learned from its ${SM.spanN} days so far`,pc(SM.spanK),SM.spanK>=1?'up':'dn','inside a school break, exam weeks or Ramadan the forecast follows how the span\'s own finished days went');
+      else ch(`${nm}: learns from its own days after the 3rd`,'','','until 3 days of it are finished the forecast cannot tell how this span runs'); } }
   const inPay=dm>=FC_MONTH.t0||dm<=FC_MONTH.t1, inDip=dm>=FC_MONTH.d0&&dm<=FC_MONTH.d1;
   const pv=Math.abs((F.pay||1)-1)<0.01?'≈0, in own misses':pc(F.pay); if(inPay) ch('Salary days (29th–4th)',pv,'up'); else if(inDip) ch('4th week of the month (22nd–28th)',pv,'dn'); else ch('Normal part of the month','','z');
   if(F.seg&&F.seg.f!==1) ch(F.seg.pd==='pay'?'How the last salary days went vs forecast':'How the last 4th weeks went vs forecast',pc(F.seg.f),F.seg.f>=1?'up':'dn','half of the median miss on the last 6 such days');
@@ -3157,14 +3184,14 @@ function fcNext7(){ if(!FC_BT) fcBacktest(); const out=[]; for(let i=1;i<=7;i++)
 /* calendar facts the forecast needs - approximate where marked; owner events override */
 const LAB_SPANS={
   ramadan:[['2025-03-01','2025-03-30'],['2026-02-18','2026-03-19'],['2027-02-08','2027-03-09']],
-  school:[['2025-04-01','2025-06-01'],['2025-08-29','2025-09-07'],['2025-12-24','2026-01-04'],['2026-04-01','2026-05-31'],['2026-08-21','2026-08-30'],['2026-12-18','2026-12-27']],   /* v320: Kerala state schools close ~18 Dec (exams 8–18 Dec), CBSE ~24 Dec */
-  exams:[['2025-03-03','2025-03-26'],['2026-03-05','2026-03-30'],['2026-08-13','2026-08-20'],['2026-12-08','2026-12-17']],   /* v353: Onam term exams 13–20 Aug (SSLC 13–20, Plus One/Two 14–20) measured −14% (evening −15%); Christmas exams 8–17 Dec (Careers360) */
+  school:[['2025-04-01','2025-06-01'],['2025-08-29','2025-09-07'],['2025-12-24','2026-01-04'],['2026-04-01','2026-05-31'],['2026-08-21','2026-08-30'],['2026-12-18','2026-12-27'],['2027-04-01','2027-05-31']],   /* v320: Kerala state schools close ~18 Dec (exams 8–18 Dec), CBSE ~24 Dec */
+  exams:[['2025-03-03','2025-03-26'],['2026-03-05','2026-03-30'],['2026-08-13','2026-08-20'],['2026-12-08','2026-12-17'],['2027-03-01','2027-03-30']],   /* v691: SSLC 1–30 Mar 2027, Higher Secondary 2–30 Mar (Pareeksha Bhavan notification, 12 Nov 2026) */   /* v353: Onam term exams 13–20 Aug (SSLC 13–20, Plus One/Two 14–20) measured −14% (evening −15%); Christmas exams 8–17 Dec (Careers360) */
   vrat:[['2025-11-17','2026-01-14'],['2026-11-17','2027-01-14']],   /* v319: Sabarimala Mandalam-Makaravilakku (Vrischikam 1 to Makaravilakku, approx.) - many keep a no-meat vratham */
-  gulf:[['2025-07-04','2025-08-24'],['2025-12-08','2026-01-04'],['2026-03-16','2026-03-29'],['2026-07-03','2026-08-30'],['2026-12-14','2027-01-03']]
+  gulf:[['2025-07-04','2025-08-24'],['2025-12-08','2026-01-04'],['2026-03-16','2026-03-29'],['2026-07-03','2026-08-30'],['2026-12-14','2027-01-03'],['2027-07-02','2027-08-29']]   /* 2027 summer approx. (Gulf school calendars) */
 };
 let EVENTS={};   /* settings/events {e:{'YYYY-MM-DD|n':{d,kind,note,oneoff}}} */
 const LAB_KINDS=[['launch','New dish / menu'],['reel','Instagram reel / post'],['board','Outdoor board / signage'],['offer','Offer / promotion'],['status','WhatsApp status'],['influencer','Influencer'],['match','Big match'],['wedding','Wedding season / local event'],['strike','Hartal / strike'],['rain','Heavy rain / alert'],['gulf','Gulf news (war, jobs)'],['fest','Festival / pooram'],['other','Other']];
-const inSpan=(d,L)=>L.some(([a,b])=>d>=a&&d<=b);
+const inSpan=(d,L)=>L.some(([a,b])=>d>=a&&d<=b); window.LAB_SPANS_T=LAB_SPANS;   /* test hook (replays) */
 const addDays=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return ymd(x); };
 const evOf=d=>Object.values(EVENTS).filter(e=>e&&e.d===d);
 const oneOff=d=>evOf(d).some(e=>e.oneoff);
@@ -6292,7 +6319,7 @@ function spendExplorer(sp){
    (Kerala holidays, Eid; learned once we have our own) → corrected live by how the
    day is actually running. Every number is shown, so a wrong factor is visible.
    ============================================================ */
-const HOLI={'2026-01-26':['Republic Day',1.2],'2026-03-20':['Eid al-Fitr',1.8],'2026-03-21':['Eid 2nd day',1.5],'2026-04-03':['Good Friday',1.1],'2026-04-14':['Vishu',1.2],'2026-05-01':['May Day',1.15],'2026-05-27':['Bakrid',1.8],'2026-05-28':['Bakrid 2nd day',1.4],'2026-06-26':['Muharram',1.1],'2026-08-15':['Independence Day',1.2],'2026-08-25':['Milad-un-Nabi',1.2],'2026-08-26':['Thiruvonam',1.3],'2026-08-27':['Onam 3rd',1.2],'2026-10-02':['Gandhi Jayanti',1.15],'2026-10-19':['Mahanavami',1.15],'2026-10-20':['Vijayadashami',1.15],'2026-08-28':['Sree Narayana Guru Jayanti',1.1],'2026-11-08':['Deepavali',1.1],'2026-12-25':['Christmas',1.3],'2026-12-31':["New Year's Eve",1.2],'2027-01-01':['New Year',1.2],'2027-01-02':['Mannam Jayanti',1.1],'2027-01-26':['Republic Day',1.2],'2027-03-10':['Eid al-Fitr',1.8],'2027-03-11':['Eid 2nd day',1.5]};
+const HOLI={'2026-01-26':['Republic Day',1.2],'2026-03-20':['Eid al-Fitr',1.8],'2026-03-21':['Eid 2nd day',1.5],'2026-04-03':['Good Friday',1.1],'2026-04-14':['Vishu',1.2],'2026-05-01':['May Day',1.15],'2026-05-27':['Bakrid',1.8],'2026-05-28':['Bakrid 2nd day',1.4],'2026-06-26':['Muharram',1.1],'2026-08-15':['Independence Day',1.2],'2026-08-25':['Milad-un-Nabi',1.2],'2026-08-26':['Thiruvonam',1.3],'2026-08-27':['Onam 3rd',1.2],'2026-10-02':['Gandhi Jayanti',1.15],'2026-10-19':['Mahanavami',1.15],'2026-10-20':['Vijayadashami',1.15],'2026-08-28':['Sree Narayana Guru Jayanti',1.1],'2026-11-08':['Deepavali',1.1],'2026-12-25':['Christmas',1.3],'2026-12-31':["New Year's Eve",1.2],'2027-01-01':['New Year',1.2],'2027-01-02':['Mannam Jayanti',1.1],'2027-01-26':['Republic Day',1.2],'2027-03-10':['Eid al-Fitr',1.8],'2027-03-11':['Eid 2nd day',1.5],'2027-03-26':['Good Friday',1.1],'2027-04-15':['Vishu',1.2],'2027-05-01':['May Day',1.15],'2027-05-17':['Bakrid',1.8],'2027-05-18':['Bakrid 2nd day',1.4],'2027-06-15':['Muharram',1.1],'2027-08-14':['Milad-un-Nabi',1.2],'2027-08-15':['Independence Day',1.2],'2027-09-11':['Onam (Uthradam)',1.2],'2027-09-12':['Thiruvonam',1.3],'2027-09-13':['Onam 3rd',1.2],'2027-09-15':['Sree Narayana Guru Jayanti',1.1],'2027-10-02':['Gandhi Jayanti',1.15],'2027-10-28':['Deepavali',1.1],'2027-12-25':['Christmas',1.3]};   /* v691: 2027 from the Government of Keralam holiday notification (cross-checked with PIB's list for central offices in Kerala); Eid, Bakrid, Muharram, Milad move with the moon */
 Object.assign(HOLI,{'2025-01-26':['Republic Day',1.2],'2025-03-31':['Eid al-Fitr',1.8],'2025-04-01':['Eid 2nd day',1.4],'2025-04-14':['Vishu',1.2],'2025-04-18':['Good Friday',1.1],'2025-05-01':['May Day',1.15],'2025-06-07':['Bakrid',1.8],'2025-07-06':['Muharram',1.1],'2025-08-15':['Independence Day',1.2],'2025-09-04':['Onam (Uthradam)',1.2],'2025-09-05':['Thiruvonam / Milad-un-Nabi',1.3],'2025-09-06':['Onam 3rd',1.2],'2025-10-02':['Gandhi Jayanti / Vijayadashami',1.15],'2025-10-20':['Deepavali',1.1],'2025-12-25':['Christmas',1.3]});
 const wom=d=>Math.min(3,Math.floor((+d.slice(8,10)-1)/7));          /* week of month 0..3 */
 /* three ways to build the hour profile; the one that would have missed least over the last 28 days is the one used */
@@ -6314,7 +6341,18 @@ const FC_VARIANTS={
 };
 let FC_BEST=null, FC_BT=null;
 let FC_MC={};   /* plans for past days, kept while one backtest runs (a past day's plan never changes) */
-function fcModel(day,variant){ const k=day+'|'+(variant||FC_BEST||'trim'); if(FC_MC[k]!==undefined) return FC_MC[k]; const M=fcModelS(day,variant); FC_MC[k]=M; return M; }
+function fcModel(day,variant){ const k=day+'|'+(variant||FC_BEST||'trim'); if(FC_MC[k]!==undefined) return FC_MC[k]; const M=fcModelP(day,variant); FC_MC[k]=M; return M; }
+/* v691 SPAN LEARNING. School breaks, exam weeks and Ramadan are left out of the self-correction (fcSpecial), so inside one of them the
+   forecast never learned from the days already gone (the Dec exams ran 14% above a plan built on August's exam dip; school-break days
+   ran 7% high). Inside a span, once FC_SPAN.min of its days are finished (holidays left out), the plan moves by the median of
+   real ÷ plan on those days, at weight n/(n+c), capped lo–hi. Ramadan 2027 has no history at all, so this is how the forecast will learn it. */
+let FC_SPAN={on:1,kinds:'school,exams,ramadan',min:3,c:2,lo:0.75,hi:1.3};   /* replay of 127 days (each from the days before it): morning miss 15.21 → 14.81%, exam days 17.8 → 15.3%, school-break days 19.1 → 17.9%, ordinary days unchanged 14.39%; min 2/3, c 1/2/4 all 14.8–14.9 */
+function spanOf(d){ for(const k of FC_SPAN.kinds.split(',')) for(const [a,b] of (LAB_SPANS[k]||[])) if(d>=a&&d<=b) return {k,a,b}; return null; }
+function fcModelP(day,variant){ const M=fcModelS(day,variant); if(!M||!FC_SPAN.on) return M; const S=spanOf(day); if(!S) return M;
+  const P=Object.keys(INDEX).filter(d=>d>=S.a&&d<day&&d<bizToday()&&INDEX[d].rev>0&&!HOLI[d]).sort().map(d=>[d,fcModelS(d,variant)]).filter(([d,m])=>m&&m.plan>0&&cnrev(d)>0);
+  if(P.length<FC_SPAN.min) return Object.assign({},M,{span:S.k,spanN:P.length,spanK:1});
+  const r=P.map(([d,m])=>cnrev(d)/m.plan).sort((a,b)=>a-b), n=r.length, md=n%2?r[(n-1)/2]:(r[n/2-1]+r[n/2])/2, k=Math.min(FC_SPAN.hi,Math.max(FC_SPAN.lo,md)), w=n/(n+FC_SPAN.c), f=1+(k-1)*w;
+  return Object.assign({},M,{span:S.k,spanN:n,spanK:f,plan:M.plan*f,f:M.f*f}); }
 /* v336: SELF-CORRECTION. The plan is multiplied by the middle value (median) of real ÷ plan over the last 10 finished days
    (holidays left out; capped 0.8–1.25), using the RAW plans of those days, so nothing feeds on itself.
    Replay 27 Sep – 25 Nov (each day only from days before it): morning plan miss ±18.0% → ±13.8%, leaning +10.9% → +0.7%;
@@ -6357,7 +6395,7 @@ function fcModelS(day,variant){ const M=fcModelC(day,variant); if(!M||!(FC_SEG.w
    shift -6% 14.5%. The 4-Sunday level already holds the wedding Sundays, so a weight double-counts -> OFF; season shown in Coming up. */
 let FC_WED={on:0,w:-0.06,mode:'shift',seasons:[['2026-08-17','2027-02-08'],['2027-03-12','2027-07-16'],['2027-08-17','2028-01-28']]};
 const inWed=d=>FC_WED.seasons.some(([a,b])=>d>=a&&d<=b);
-let FC_HOL={on:1,wSingle:0.3,wBridge:0.6,wSeason:0.9,wkend:1,school:0.2,after:0.15,eve:0,clean:0,exam:-0.1};   /* v353 exam: Onam exam week ran −14% (one season) → −10% until more seasons are seen */   /* v348 replay: days near holidays / breaks ±19.3 → ±16.5%, live 1–7 pm −0.2…−0.5 pt; eve lift and cleaning holidays out of the weekday level both made it worse */
+let FC_HOL={on:1,wSingle:0.3,wBridge:0.6,wSeason:0.9,wkend:1,school:0.2,after:0.15,eve:0,clean:0,exam:-0.05};   /* v353 exam: Onam exam week ran −14% (one season) → −10% until more seasons are seen */   /* v348 replay: days near holidays / breaks ±19.3 → ±16.5%, live 1–7 pm −0.2…−0.5 pt; eve lift and cleaning holidays out of the weekday level both made it worse */
 function fcHolKind(day){ const dw=d=>new Date(d+'T12:00:00').getDay(), wk=d=>dw(d)===0||dw(d)===6, sch=d=>(LAB_SPANS.school||[]).some(([a,b])=>d>=a&&d<=b), off=d=>!!HOLI[d]||wk(d)||sch(d);
   const blk=d=>{ if(!off(d)) return null; let a=d,b=d; while(off(addDays(a,-1))) a=addDays(a,-1); while(off(addDays(b,1))) b=addDays(b,1); let hol=false,n=0; for(let x=a;x<=b;x=addDays(x,1)){ n++; if(HOLI[x]||sch(x)) hol=true; } return hol?{a,b,n}:null; };
   let w=0, x=1, lab=''; const B=blk(day);
@@ -7191,7 +7229,7 @@ function scnBar(){ return `<div class="scnbar"><small>Forecast outlook</small><d
 /* ---- v287 MODIFIERS: things the app cannot see (Majid: "can't I get some modifiers to slightly influence the forecast").
    Tapped per day, same on every phone (settings/fc_mods), they move ONLY what is still to come. Each is logged with the
    forecast it replaced, so after the day we can see whether it helped. ---- */
-const MODS=[['rain','🌧','Rain',-10],['func','🎉','Function nearby',10],['match','🏏','Match on TV',-8],['strike','✊','Strike / hartal',-40],['fest','🎊','Festival',15],['wed','💍','Wedding Sunday',-10],['foot','⚽','Big football match',-8]];
+const MODS=[['rain','🌧','Rain',-10],['func','🎉','Function nearby',10],['match','🏏','Match on TV',-8],['strike','✊','Strike / hartal',-40],['fest','🎊','Festival',15],['wed','💍','Wedding Sunday',-10],['foot','⚽','Big football match',-8],['ramadan','🌙','Ramadan day (no past Ramadan yet: your guess)',-20]];
 let FCM={};
 const modOf=d=>(FCM&&FCM[d])||null;
 function modMult(d){ const x=modOf(d); if(!x) return 1; let m=1; MODS.forEach(([k,,,e])=>{ if(x.m&&x.m[k]) m*=1+(x.m[k]===true?e:+x.m[k])/100; }); return m*(1+(+x.pct||0)/100); }
@@ -11397,7 +11435,7 @@ async function go(){
 }
 window.__OWN={gaps:()=>GAPS,ohOf,bh,tab:t=>{ MODE='day'; TAB=t; render(); },of:()=>OF,alVm:alVmSpend,alPay:alPayPoll,alm:()=>ALM};
 window.__OWNSP={fc:d=>spendFc(d||DAY),card:d=>spendFcCard(d||DAY)};   /* v617 test hook (spend forecast) */
-window.__FC={kch:o=>{ Object.assign(FC_KCH,o); for(const k in KCHC) delete KCHC[k]; },chKind:d=>chKind(d),chMix:D=>chMix(D),tmDow:(d,n)=>tmDow(d,n),chf:()=>CHF_CH,ksh:o=>{ Object.assign(FC_KSH,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },kind:d=>fcKind(d),hours:d=>fcHours(d),dg:d=>dgDay(d),dgl:L=>dgLoad(L),wed:o=>{ Object.assign(FC_WED,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },shp:o=>{ Object.assign(FC_SHP,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },mom:o=>{ Object.assign(FC_MOM,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },hol:o=>{ Object.assign(FC_HOL,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },seg:o=>{ Object.assign(FC_SEG,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },trend:o=>{ Object.assign(FC_TREND,o); FC_MC={}; FC_RC={}; },month:o=>{ Object.assign(FC_MONTH,o); FC_MC={}; FC_RC={}; },shift:(on,S,pen)=>{ FC_SHIFT=on; if(S) FC_SHIFTS=S; if(pen!=null) FC_SHIFTPEN=pen; },self:o=>{ Object.assign(FC_SELF,o); FC_MC={}; FC_RC={}; },fcLive:(...a)=>fcLive(...a),fcModel:(...a)=>fcModel(...a),index:()=>INDEX,cnrev:d=>cnrev(d),bt:()=>{ if(!FC_BT) fcBacktest(); },set:(p,p0,cap)=>{ FC_PACE=p; FC_PACE0=p0||0; if(cap) FC_CAP=cap; }};   /* test hook: replay the live forecast */   /* test hook */
+window.__FC={span:o=>{ Object.assign(FC_SPAN,o); FC_MC={}; },kch:o=>{ Object.assign(FC_KCH,o); for(const k in KCHC) delete KCHC[k]; },chKind:d=>chKind(d),chMix:D=>chMix(D),tmDow:(d,n)=>tmDow(d,n),chf:()=>CHF_CH,ksh:o=>{ Object.assign(FC_KSH,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },kind:d=>fcKind(d),hours:d=>fcHours(d),dg:d=>dgDay(d),dgl:L=>dgLoad(L),wed:o=>{ Object.assign(FC_WED,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },shp:o=>{ Object.assign(FC_SHP,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },mom:o=>{ Object.assign(FC_MOM,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },hol:o=>{ Object.assign(FC_HOL,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },seg:o=>{ Object.assign(FC_SEG,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },trend:o=>{ Object.assign(FC_TREND,o); FC_MC={}; FC_RC={}; },month:o=>{ Object.assign(FC_MONTH,o); FC_MC={}; FC_RC={}; },shift:(on,S,pen)=>{ FC_SHIFT=on; if(S) FC_SHIFTS=S; if(pen!=null) FC_SHIFTPEN=pen; },self:o=>{ Object.assign(FC_SELF,o); FC_MC={}; FC_RC={}; },fcLive:(...a)=>fcLive(...a),fcModel:(...a)=>fcModel(...a),index:()=>INDEX,cnrev:d=>cnrev(d),bt:()=>{ if(!FC_BT) fcBacktest(); },set:(p,p0,cap)=>{ FC_PACE=p; FC_PACE0=p0||0; if(cap) FC_CAP=cap; }};   /* test hook: replay the live forecast */   /* test hook */
 /* ===== v530 AROUND PAGE (was around.js; lives inside this script so it sees the app's state) ===== */
 /* around.js — v530 "Around" page (owner app). Loaded after owner.html's main script, so it reads that script's globals
    (FB, DAY, TAB, CHA/chaLoad, COMPS, HAYAT_PID, OHS, INDEX, BH0, normalHour, TRU/trfUsual, TRT, trfKey, bizToday, addDays,

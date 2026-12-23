@@ -11,19 +11,23 @@ Rules for every batch: test at 390 px and 1440 px with the harness on the LOCAL 
 
 ## Batch plan
 
-| # | When (IST) | What | Status |
+| # | When (IST, 23 Dec) | What | Status |
 |---|---|---|---|
-| B1 | 23 Dec 08:10–10:00 | Local copy of the database for tests and replays · find and restore the missing forecast · this plan | shipped v684 |
-| B2 | 23 Dec 08:45–10:45 | Component inventory: every app, page, card, fold, sheet → `docs/components/` | done (446 entries, 14 files) |
-| B3 | 23 Dec 08:45–09:45 (parallel) | Market research + new business avenues + ranked roadmap → `docs/research/` | done (4 files) |
-| B4 | 23 Dec 09:00–10:30 (moved up) | Owner overhaul 1: "Needs you" — real-time problems up front + connection health | shipped v685 |
-| B5a | 23 Dec 10:00–11:00 | Fewer reads: day cache, forecast log, cash history; Money before the first bill; one Needs-you rule set | shipped v686 |
-| B5b | 23 Dec 10:45–11:30 | Owner: shut folds build nothing; forecast log + kitchen prep plan saved off the page drawing; card order fixes; wording fixes | shipped v687 |
-| B6 | 23 Dec 11:30–12:30 | Public menu site: guests read only the menu + their own orders (privacy + reads), review prompt never gated by stars, hours text, tap targets | shipped v688 |
-| B7 | 23 Dec 12:30–13:30 | Staff apps: kitchen masters never see supervisor marks, wastage sheet in dark mode, cashier page reads less, captain logging slower, wording | shipped v689 |
-| B8 | 23 Dec 13:30–15:00 | Owner card design pass: calm colours, dark mode, dock, one pre-booking question | shipped v690 |
-| B9 | 23 Dec 21:00 – 24 Dec 01:00 | Roadmap items that fit now: Ramadan 2027 + season planner in the calendar/forecast, catering enquiries, honest review loop; replay anything touched | |
-| B10 | 24 Dec 01:00–05:00 | Config-driven notes for other restaurants, docs complete, final summary | |
+| B1 | 08:10–08:31 | Local copy of the database for tests and replays · find and restore the missing forecast · this plan | shipped v684 |
+| B4 | 08:31–08:44 | "Needs you" — real-time problems up front + connection health (done early while helpers ran B2/B3) | shipped v685 |
+| B2 | 08:35–08:54 | Component inventory: every app → `docs/components/` (6 helpers in parallel) | done (446 entries) |
+| B3 | 08:35–08:54 | Market research, Kerala context, new avenues, ranked roadmap → `docs/research/` | done (4 files) |
+| B5a | 08:44–08:53 | Fewer reads (day cache, forecast log, cash history), Money before the first bill, one Needs-you rule set | shipped v686 |
+| B5b | 08:53–09:05 | Shut folds build nothing; forecast locks + kitchen prep plan saved off the page drawing; card order; wording | shipped v687 |
+| B6 | 09:05–09:12 | Public menu site: guests read only what they need, honest review prompt, hours, 40 px buttons | shipped v688 |
+| B7 | 09:12–09:17 | Staff apps: kitchen masters, dark-mode wastage, cashier reads less, captain logging, wording | shipped v689 |
+| B8 | 09:17–09:29 | Card design pass: one green / one red, neutral boxes, dark-mode contrast, dock, one pre-booking question | shipped v690 |
+| B9 | 09:30–10:05 | Roadmap #2 + #7: Ramadan 2027 and the season planner (calendar, forecast, Coming up) — replayed | shipped v691 |
+| B10 | 11:30–13:30 | Roadmap #1: catering & party desk v1 (enquiries → quote → advance → kitchen sheet → won/lost) | |
+| B11 | 13:30–15:30 | Roadmap #3 + #11: honest review loop + menu-site funnel counts | |
+| B12 | 15:30–18:00 | Owner: keep listening to today while a past day is open, typing guard, Live trim by use, close-of-day brief | |
+| B13 | 18:00–21:00 | Algorithms: replay everything touched on ALL days; anything still open from the inventories | |
+| B14 | 21:00 – 24 Dec 01:00 | Config-driven notes for other restaurants, docs complete, final summary | |
 
 Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
 
@@ -105,5 +109,15 @@ Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
 - Decided NOT to do: repainting the charts (palette validated in light and dark earlier) and removing the extra "Compare with"
   dropdowns on the charts (they all change the same one setting, and Sales by hour is the most-tapped card).
 
+### B9 — shipped v691 (23 Dec)
+- **The forecast now learns inside school breaks, exam weeks and Ramadan.** These days were left out of its self-correction, so inside
+  one it could not learn from the days already gone. Replayed on all 127 replayable days (each forecast only from earlier days):
+  average morning miss 15.2% → 14.8%; exam days 17.8% → 15.0%; school-break days 19.1% → 17.9%; ordinary days unchanged.
+- The app has never seen a Ramadan (history starts July 2026). From the 4th Ramadan day it will learn from Ramadan itself; before that
+  a 🌙 nudge is the owner's choice. A **Ramadan plan** sheet lists what to decide a few weeks before (hours, iftar packs, staff, stock, Eid).
+- **Season planner** in Coming up: Ramadan, SSLC / Plus Two exams (1–30 Mar 2027), Eid, school vacation, Gulf holidays — up to
+  ~3 months ahead, each with a staff / stock hint.
+- 2027 Kerala holidays added from the state notification (cross-checked with PIB).
+
 ## Next
-B9: roadmap items that fit now (Ramadan 2027 and the season planner, catering enquiries, honest review loop); replay anything touched.
+B10: catering & party desk v1 (roadmap #1).
