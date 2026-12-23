@@ -11014,7 +11014,7 @@ function posStyle(){
   ".poswhat{display:flex;align-items:center;gap:8px;min-height:26px;margin:0 0 8px}" +
   ".poswhat .pwl{font-size:var(--t-small);color:var(--muted);letter-spacing:.2px}" +
   ".poswhat .pwl b{color:var(--ink)}" +
-  ".pwchip{height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--line2);" +
+  ".pwchip{height:40px;padding:0 11px;border-radius:999px;border:1px solid var(--line2);" +
     "background:transparent;color:var(--muted);font-family:inherit;font-size:var(--t-small);cursor:pointer}" +
   ".pwchip.on{background:var(--accentwash);border-color:var(--gold);color:var(--gold2);font-weight:700}" +
 
@@ -11066,16 +11066,16 @@ function posStyle(){
   ".posopenrow .pon b{font-size:var(--t-small);font-weight:650}" +
   ".posopenrow .pon small{font-size:var(--t-tiny);color:var(--muted)}" +
   ".posopenrow .pov{font-size:var(--t-small);font-weight:700}" +
-  ".poedit{height:30px;padding:0 10px;border-radius:var(--r3);border:1px solid var(--line2);" +
+  ".poedit{height:40px;padding:0 10px;border-radius:var(--r3);border:1px solid var(--line2);" +
     "background:transparent;color:var(--ink);font-family:inherit;font-size:var(--t-tiny);" +
     "font-weight:700;text-transform:uppercase;letter-spacing:.3px;cursor:pointer}" +
   ".poedit:hover{background:var(--soft2)}" +
-  ".poexit{margin-left:8px;height:28px;padding:0 10px;border-radius:var(--r3);" +
+  ".poexit{margin-left:8px;height:40px;padding:0 10px;border-radius:var(--r3);" +
     "border:1px solid var(--line2);background:transparent;color:var(--muted);" +
     "font-family:inherit;font-size:var(--t-tiny);cursor:pointer}" +
   ".poskot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:32px}" +
   ".poskot .pkl{font-size:var(--t-tiny);text-transform:uppercase;letter-spacing:1px;color:var(--muted)}" +
-  ".pkchip{height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);" +
+  ".pkchip{height:40px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);" +
     "background:transparent;color:var(--muted);font-family:inherit;font-size:var(--t-small);cursor:pointer}" +
   ".pkchip.on{background:var(--accentwash);border-color:var(--gold);color:var(--gold2);font-weight:700}" +
   ".pkchip small{opacity:.7;margin-left:2px}" +

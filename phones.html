@@ -15,6 +15,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .tabs{display:flex;gap:2px;padding:4px 0 6px}
 .tabs button{flex:1 1 0;min-width:0;border:0;background:none;border-radius:12px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--mute);min-height:48px}
 .tabs button i{font-style:normal;font-size:19px;line-height:1.1}.tabs button span{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media (max-width:430px){ .tabs{overflow-x:auto;scrollbar-width:none;justify-content:flex-start} .tabs::-webkit-scrollbar{display:none} .tabs button{flex:0 0 auto;min-width:62px} .tabs button span{overflow:visible} }   /* v696: 9 tabs on a phone - labels were cut ("Mess…"); the bar scrolls sideways instead */
 .tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600}
 .seg{display:flex;background:var(--line);border-radius:999px;padding:3px;margin-bottom:10px}.seg button{flex:1;border:0;background:none;min-height:34px}.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
 @media (max-width:700px){.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom))}main{padding-bottom:96px}}
@@ -203,7 +204,7 @@ function draw(){
   if(ST.typing) return;
   document.body.style.overflow=ST.rfull||ST.tsheet?'hidden':'';
   if(ST.tab==='wa'||ST.tab==='sms'){ ST.msg=ST.tab; ST.tab='msg'; }
-  $('tabs').innerHTML=TOK?TABS.map(t=>`<button data-tab="${t[0]}" class="${ST.tab===t[0]?'on':''}"><i>${t[2]}</i><span>${t[1]}</span></button>`).join(''):'';
+  $('tabs').innerHTML=TOK?TABS.map(t=>`<button data-tab="${t[0]}" class="${ST.tab===t[0]?'on':''}"><i>${t[2]}</i><span>${t[1]}</span></button>`).join(''):''; try{ const on=$('tabs').querySelector('.on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'center'}); }catch(e){}
   const ft=feedTab(), showBar=TOK&&(DAYTABS[ST.tab]||ft);
   $('dayBar').style.display=showBar?'':'none';
   const devSel=`<select id="devSel"><option value="">All phones</option>${ST.devs.map(d=>`<option value="${d.id}" ${ST.dev===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select>`;

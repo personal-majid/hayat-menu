@@ -27,7 +27,7 @@ Rules for every batch: test at 390 px and 1440 px with the harness on the LOCAL 
 | B11 | 09:50–10:15 | Roadmap #3 + #11: honest review loop + menu-site funnel counts | shipped v693 |
 | B12 | 09:55–10:30 | Owner: keep listening to today while a past day is open, typing guard, Live trim by use, close-of-day brief | shipped v694 |
 | B13 | 10:00–10:45 | Algorithms: replay everything touched on ALL days; open inventory findings (wrong numbers, unreachable cards) | shipped v695 |
-| B14 | 21:00 – 24 Dec 01:00 | Config-driven notes for other restaurants, docs complete, final summary | |
+| B14 | 10:10–10:40 | Config-driven notes for other restaurants, docs complete, Phones tab bar, counter chips, repo tests checked | shipped v696 |
 
 Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
 
@@ -152,5 +152,24 @@ Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
   comparison; the two "today's spends" cards could disagree on bank vs cash for the same spend (now one matcher).
 - Google weekly jobs, the set-up checklist and the post drafts are back within reach (a fold on Around › Google).
 
-## Next
-B14: config-driven notes for other restaurants, docs complete, final summary.
+### B14 — shipped v696 (23 Dec)
+- `docs/research/commercial-grade.md`: what is Hayat-only today and the order to turn it into settings for another restaurant.
+- `docs/components/README.md`: what was done about each inventory finding, and what was left on purpose (with the reason).
+- Phones page: the 9 tabs fit a phone (the bar scrolls; labels no longer cut). Counter buttons 40 px.
+- The repo's own test suites were run against the code from before today and after: same results (the counter and pos-flow
+  failures are old ones, logged in CLAUDE.md v405); login passed.
+
+## Done (23 Dec, 10:40 IST)
+
+Everything in the brief is done:
+- ✓ Component inventory of every app — [`docs/components/`](components/README.md) (446 entries, 14 files)
+- ✓ The missing forecast restored — 🔮 Forecasts fold on Live and Sales (v684)
+- ✓ Market research, Kerala context, new avenues, ranked roadmap, commercial-grade notes — [`docs/research/`](research/roadmap.md)
+- ✓ Owner overhaul shipped in 13 tested releases (v684–v696): problems up front + connection health, ~70% fewer reads on a repeat
+  open, lazy folds, calmer colours, dark-mode fixes, alerts on any day, typing never wiped, close-of-day brief, catering desk,
+  season planner + Ramadan plan, reviews + menu funnel on Around
+- ✓ Other apps: menu site (privacy + reads, honest review prompt, hours, buttons), kitchen, cashier, captain, phones, counter
+- ✓ Every algorithm touched was replayed on all days before shipping (table under B13)
+
+Left for the owner to decide (not changed): the open Firestore rules and the service page without a sign-in; whether customers may
+cancel an accepted order; Ramadan opening hours and iftar packs (the plan sheet lists the decisions).

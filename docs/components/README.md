@@ -42,6 +42,27 @@ Behaviour only: no business numbers, names, phone numbers, ids or keys (the repo
 5. **Config hard-coded to Hayat.** Names, place ids, sections, tables, dish rules and thresholds live in code; each file
    lists what would become a setting for another restaurant (see the roadmap in `docs/research/roadmap.md`).
 
-## Status of the decisions
+## Status of the decisions (23 Dec)
 
-Tracked in [docs/PROGRESS.md](../PROGRESS.md) batch by batch.
+| Finding (file) | Done | Release |
+|---|---|---|
+| Forecast views lost in folds (owner Sales / Live) | One 🔮 Forecasts fold on Live and Sales, numbers in its title | v684 |
+| Live problems only on Live; two "Needs you" rule sets (owner-shell-live-sheets) | One rule set; a line on Sales; connection health; quiet phones, missed calls, payment gaps, slow spell | v685, v686 |
+| Day logs re-downloaded every open; forecast log re-read every 30 min (owner) | Fixed: ~200 → ~60 reads on a repeat open | v686 |
+| Money pages blocked before the first bill (owner-money…) | Fixed | v686 |
+| Compare-two-days menus swallowed (owner-money…) | Fixed | v686 |
+| Shut folds built every card (owner-sales…) | Folds build only when opened (Sales redraw ~97 → ~40 ms) | v687 |
+| Prep plan / forecast locks saved only when their card was drawn (owner-shell…) | Saved every 5 min from any page | v687 |
+| Guests read every order, rider and settings doc (menu-site) | Guests read the menu and their own orders only | v688 |
+| Review prompt gated by stars (menu-site) | Every guest asked the same way | v688 |
+| "[object Object]" hours on the laptop home; Malayalam hours (menu-site) | Fixed | v688 |
+| Buttons under 40 px (menu-site, cashier, kitchen, captain) | Cart / dish / size buttons, cashier and kitchen buttons 40 px | v688, v689 |
+| Kitchen masters can reach supervisor marks; dark-mode wastage (kitchen) | Fixed | v689 |
+| Cashier page re-downloads whole documents all evening (cashier) | Polls every 2 min while on screen | v689 |
+| Captain usage log every 15 s, no switch (captain) | 60 s + a switch | v689 |
+| Five reds / three greens; invisible dark-mode text (owner) | One green, one red; contrast fixed | v690 |
+| Same big bill asked about twice (owner-sales…) | Fixed | v690 |
+| Alerts stop while a past day is open; typing wiped by redraws (owner-shell…) | Fixed | v694 |
+| Balance forecast headline ≠ its rows; "What to notice" names the wrong comparison; two bank matchers on Spends (owner) | Fixed | v695 |
+| Google jobs, post drafts and review QR unreachable (owner-money…) | On Around › Google | v693, v695 |
+| Left as is, with reason | `dbq.html` without sign-in and the open Firestore rules (owner's choice, see CLAUDE.md "Rules — deliberately open"); repainting the validated chart palette; removing per-chart "Compare with" dropdowns (same single setting); the kitchen screen's live pill (its source is still written every 2 min); customers cancelling accepted orders (owner to decide) | — |

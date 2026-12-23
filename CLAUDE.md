@@ -2755,3 +2755,9 @@ Majid, 17 Dec (the APK three of the six).
 - noticeCard title says what it is really compared with (weekdayAvg(DAY).label, the "Compare with" choice — default the morning forecast), not "the last N Tuesdays".
 - spCheckCard ("Today's spends" check): VMENU lines first take the bank payment the shared matcher bnkSp gave them (±₹10, a day late, payee hints) — the same answer as the day card and the drawer maths; only the rest use its own same-day ±₹1 match. Tested with a faked feed: a ₹10,512 debit now proves a ₹10,507 VMENU line in both cards (was "cash" in this card).
 - Around › Google: shut lazy fold 'gbjobs' "Google profile jobs" = this week's jobs, set-up-once list, post drafts (gbTodoCard ×2, gbPostCard) — they were only on the unreachable Google & Insta page. gbWire already runs on Around.
+
+## v696 — Phones tab bar fits a phone · counter chips 40 px · commercial-grade notes · repo tests checked
+- phones.html: at ≤ 430 px the 9-tab bottom bar scrolls sideways with whole labels (were cut to "Mess…"); the open tab is scrolled into view.
+- shop.js counter (#/admin/pos): .pwchip / .poedit / .poexit / .pkchip 40 px high (were 28–30 px).
+- tools/harness/offline-preload.cjs (tracked copy of the v405 idea): `node -r ./tools/harness/offline-preload.cjs tests/<suite>.test.js` maps Google hosts to a dead port so the repo suites can never reach the live project. Run on 23 Dec against the code before today (a9dae1c) and after: counter 3 FAIL and pos-flow 7 FAIL identical before / after (pre-existing, CLAUDE.md v405); login flaky either way (passed twice after).
+- docs/research/commercial-grade.md: what is Hayat-specific (brand, calendar, till, dish rules, business rules, floor, integrations) and the order to make it settings; docs/components/README.md: status of every inventory decision.
