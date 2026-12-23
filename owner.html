@@ -870,6 +870,7 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 /* v601 vendors · bills and payments (vndCard) + the one line on Cash & bank (vndStrip) */
 .fntoday{font-size:14px;margin:2px 0 8px}.fnday{display:flex;align-items:flex-end;gap:3px;height:84px;margin:4px 0 2px}.fnb{flex:1;position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.fnb i{display:block;width:100%;min-height:2px;background:var(--s1,#2a9d8f);opacity:.55;border-radius:3px 3px 0 0}.fnb b{position:absolute;top:-2px;font-size:11px;color:#1E7A3C}.fnb span{font-size:10px;color:var(--muted);margin-top:2px}.fnkey{margin-top:2px}.fnrow{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:8px 0 0;align-items:baseline}.fnrow>b{min-width:58px}.fnrow small{color:var(--muted)}
 [data-ck="cardMoneyCard"]{--cx:var(--c-spend)}.kpis.cmk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 10px}@media (max-width:640px){.kpis.cmk{grid-template-columns:1fr 1fr}}.kpis.cmk .kpi .s{font-size:12px;color:var(--muted);line-height:1.35}
+.mapmv{width:40px;height:40px;border-radius:8px;border:2px solid rgba(0,0,0,.2);background:#fff;color:#1b4332;font:700 20px/1 system-ui,sans-serif;cursor:pointer;padding:0}.leaflet-container.mapfs{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;z-index:400!important;border-radius:0!important;margin:0!important}body.mapfsopen{overflow:hidden}body.mapfsopen #dock,body.mapfsopen .top{visibility:hidden}
 [data-ck="audCard"]{--cx:var(--c-spend)}.audsum{margin:2px 0 8px;font-size:14px}.audl{display:flex;flex-direction:column;gap:6px}.audr{display:grid;grid-template-columns:22px 58px 1fr;gap:6px;align-items:start;padding:8px 9px;border-radius:10px;background:var(--bg);font-size:13.5px;line-height:1.45}.audr.w3{background:color-mix(in srgb,#c0392b 9%,var(--card));border-left:3px solid #c0392b}.audr.w2{border-left:3px solid #b06a00}.audr[data-drill]{cursor:pointer}.audi{font-size:15px}.audtt{color:var(--muted);font-size:12px;white-space:nowrap;padding-top:1px}.audwho{color:#8e24aa;font-weight:600}:root[data-theme="dark"] .audwho{color:#d58ae6}.audf{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.audf>summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}.audp{margin:10px 0 14px}.audph{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.audpv{color:var(--muted);font-size:13px}.audmo{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:4px 0}.audsplit{display:flex;flex-direction:column;gap:2px;font-size:13px;margin:4px 0 6px}.audt{width:100%;border-collapse:collapse;font-size:13px}.audt td,.audt th{padding:6px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}.audt .r{text-align:right;white-space:nowrap}.audt small{color:var(--muted)}.audv.left{color:#c0392b}.audv.swap{color:#b06a00}.audhot{background:color-mix(in srgb,#c0392b 6%,var(--card))}.audh3{font-size:14px;margin:12px 0 4px}.audform{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.audform input,.audform select{flex:1 1 140px;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit}.audform button{min-height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--ink,#1b4332);color:#fff;font:inherit;font-weight:600}
 [data-ck="vndCard"],[data-ck="vndStrip"]{--cx:var(--c-spend)}.vamb{color:#b06a00;font-weight:600}:root[data-theme="dark"] .vamb{color:#f0a640}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .vamb{color:#f0a640}}
 .vndsum{font-size:13.5px;line-height:1.45;margin:6px 2px 8px}.vndl{border-top:1px solid var(--line)}.vndg{break-inside:avoid}@media (min-width:1000px){.vndl{columns:2;column-gap:28px}}.vndr{padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}.vndr:hover,.vndr.on{background:var(--bg)}.vndr.more{background:color-mix(in srgb,var(--line) 25%,transparent)}
@@ -1206,7 +1207,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v700';
+const BOARD='v701';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -11925,13 +11926,27 @@ function loadLF(){ if (window.L && window.L.map) return Promise.resolve(window.L
     const go = () => { if (i >= B.length) { AR.lfP = null; return rej(new Error('map library did not load')); } const s = document.createElement('script'); s.src = B[i] + 'leaflet.js';
       s.onload = () => res(window.L); s.onerror = () => { i++; if (B[i]) css.href = B[i] + 'leaflet.css'; go(); }; document.head.appendChild(s); }; go(); });
   return AR.lfP; }
+/* v701: ⤢ full screen for the Around maps (Majid: "on phone can't pan, probably a button for full screen"). On a phone one finger
+   scrolls the page past the map; in full screen one finger moves the map. ✕, Esc or the phone's Back button closes it. */
+let MAPFS=null;
+function mapFsClose(fromPop){ const o=MAPFS; if(!o) return; MAPFS=null; o.el.classList.remove('mapfs'); document.body.classList.remove('mapfsopen'); if(o.touch){ o.map.dragging.disable(); } o.btn.textContent='⤢'; o.btn.title='Full screen';
+  setTimeout(()=>{ try{ o.map.invalidateSize(); }catch(e){} },60); if(!fromPop&&history.state&&history.state.mapfs) history.back(); }
+function mapMoveBtn(LF, map){ const touch=matchMedia('(hover:none)').matches; const C=LF.Control.extend({ options:{ position:'topright' }, onAdd(){ const b=LF.DomUtil.create('button','mapmv'); b.type='button'; b.textContent='⤢'; b.title='Full screen';
+    LF.DomEvent.disableClickPropagation(b); LF.DomEvent.disableScrollPropagation(b);
+    b.onclick=()=>{ if(MAPFS){ mapFsClose(); return; } const el=map.getContainer(); MAPFS={el,map,btn:b,touch}; el.classList.add('mapfs'); document.body.classList.add('mapfsopen'); map.dragging.enable(); b.textContent='✕'; b.title='Close full screen';
+      try{ history.pushState(Object.assign({},history.state||{},{mapfs:1}),''); }catch(e){} setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} },60); };
+    return b; } });
+  map.addControl(new C()); }
+window.addEventListener('popstate',()=>{ if(MAPFS) mapFsClose(true); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&MAPFS) mapFsClose(); });
 function mapWire(){
   const host = document.getElementById('arMap'); if (!host) return;
   if (!AR.mapEl) { AR.mapEl = document.createElement('div'); AR.mapEl.className = 'armapin'; }
   host.appendChild(AR.mapEl);   /* the same map element survives every re-render */
   loadLF().then(LF => {
-    if (!AR.map) { const touch = LF.Browser.mobile || matchMedia('(pointer:coarse)').matches;   /* v579: one finger scrolls the page on phones; two fingers zoom */
+    if (!AR.map) { const touch = matchMedia('(hover:none)').matches;   /* v701: phones / tablets only (pointer:coarse also caught touch-screen laptops, so the mouse could not drag the map); one finger scrolls the page, ✋ Move map lets one finger pan */
       AR.map = LF.map(AR.mapEl, { zoomControl: true, attributionControl: true, scrollWheelZoom: false, dragging: !touch, tap: !touch }).fitBounds(LF.latLngBounds(Object.values(AREA_C)), { padding: [28, 28] });
+      mapMoveBtn(LF, AR.map);
       AR.map.on('zoomend', () => { try { drawMap(LF); } catch (e) {} });
       LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(AR.map);
       AR.lay = LF.layerGroup().addTo(AR.map); }
@@ -12401,6 +12416,7 @@ function heatDraw(){
     if (host.firstChild !== BX.mapEl) host.appendChild(BX.mapEl);
     if (!BX.map) { const touch = matchMedia('(hover:none)').matches;
       BX.map = LF.map(BX.mapEl, { scrollWheelZoom: false, dragging: !touch, tap: !touch }).fitBounds(LF.latLngBounds(Object.values(AREA_C)), { padding: [20, 20] });
+      mapMoveBtn(LF, BX.map);
       LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(BX.map); }
     BX.map.invalidateSize();
     if (BX.lay) BX.lay.remove(); BX.lay = LF.layerGroup().addTo(BX.map);
