@@ -5,6 +5,7 @@
    Fails (exit 1) on a page error, a card that could not draw (.ckerr) or sideways overflow.
    If today has no bills yet it steps back one day (‹) so the cards have something to show.
    Browser: $CHROME_PATH (set in cloud sessions) or Playwright's own Chromium.
+   Free plan: run with HARNESS_OFFLINE=1 and HARNESS_CACHE=<local copy> so only today's day log is read from Firestore.
    Playwright: the repo's node_modules on the PC, /opt/hayat-tools in the cloud (tools/cloud-setup.sh). */
 const path=require('path'), fs=require('fs'), os=require('os'), { spawn }=require('child_process');
 const ROOT=path.resolve(__dirname,'..','..');
@@ -46,7 +47,9 @@ const PORT=8800+Math.floor(Math.random()*150), URL0=`http://localhost:${PORT}/ow
     if(er.length){ bad++; console.log(`FAIL ${W}px page errors:\n  `+er.join('\n  ')); }
     await p.close();
   }
-  await b.close(); srv.kill();
+  await b.close();
+  try{ const st=await (await fetch(`http://localhost:${PORT}/__fs/stats`)).json(); console.log(`Firestore reads this run: ${st.netReads}${st.offline?' (local copy, HARNESS_OFFLINE=1)':''}`); }catch(e){}
+  srv.kill();
   console.log(bad?`\n${bad} problem(s). Screenshots: ${OUT}`:`\nALL GREEN. Screenshots: ${OUT}`);
   process.exit(bad?1:0);
 })().catch(e=>{ console.error(e); process.exit(1); });

@@ -33,7 +33,7 @@
     spDupCard:'Possible duplicates', trendNow:'Trending now', dgMini:'Dish groups today',pushCard:'Pushes', dishPace:'Dishes so far vs usual', demandAhead:'Demand ahead', chFc:'Rest of today by channel',
     fcCheck:'Forecast check', chRun:'Running total by channel', dayMatrix:'Lunch and evening', stCard:'Sales trend', likeCard:'Days like today',
     'mg:kpi2':'More numbers', bigBills:'Big bills', noticeCard:'What to notice', nextCust:'Next customer', comingUp:'Coming up', prepCard:'Chicken prep',
-    riderCard:'Riders', tmDishes:"Tomorrow's dishes", newsTop:'Matters for Hayat', newsCard:'News', 'mg:live':'More live details', 'mg:sales':'More breakdowns'
+    riderCard:'Riders', tmDishes:"Tomorrow's dishes", newsTop:'Matters for Hayat', newsCard:'News', 'mg:live':'More live details', 'mg:sales':'More breakdowns', next7:'Next 7 days', 'mg:fcfold':'Forecasts', 'mg:sales3':'More sales cards', 'mg:live2':'More live details'
   };
   var PAGES = { 'd/floor':'Live', 'd/sales':'Sales', 'd/buy':'Spends', 'd/cash':'Cash & bank', 'd/items':'Items', 'd/bills':'Bills',
     'd/patterns':'Patterns', 'd/growth':'Why we grew', 'd/similar':'Similar days', 'd/lab':'Forecast lab', 'd/cmp':'Compare',
@@ -149,10 +149,10 @@
     /* v377: on Sales, Sales by hour → Running total → Sales trend is FIXED (Majid). No saved arrangement or auto order may change it. */
     /* v577 (Majid, 20 Dec: "Sales: keep 8 cards and then tap away"): the top box (above the grid) + hourly … gapsCard are the 8 on the page;
        stCard onwards live in ONE fold "More sales cards" (owner.html salesMore) and keep this order inside it. */
-    var FIX = { hourly: -30, runLine: -20, chRun: -20, noticeCard: -18, bigBills: -17, trendNow: -15, cashNowCard: -13, gapsCard: -12, stCard: -10, hourMap: -9, trendCard: -8, svsCard: -7, cbCard: -6, dgMini: -5, sumCard: 9, discounts: 10, likeCard: 11, outlook: 11, dayMatrix: 12, breakdown: 13, closures: 14, waiters: 15, upsell: 16, tables: 17, voids: 17, cxCard: 16, riskCard: 18 };   /* v450 (Majid, 16 Dec): What to notice up, every graph before the number tables */   /* v574: Cash & GPay right now + Payment gaps right after Trending (they had no entry, so sat 13th/14th) */   /* v426: big bills right under the running total */   /* v379: Trending leads Sales (Majid OK'd the mock, 1 Dec) */
+    var FIX = { hourly: -30, runLine: -20, chRun: -20, noticeCard: -18, bigBills: -17, trendNow: -15, cashNowCard: -13, gapsCard: -12, stCard: -10, hourMap: -9, trendCard: -8, svsCard: -7, cbCard: -6, dgMini: -5, sumCard: 9, discounts: 10, likeCard: 11, outlook: 11, fcCheck: 12, next7: 12, dayMatrix: 12, breakdown: 13, closures: 14, waiters: 15, upsell: 16, tables: 17, voids: 17, cxCard: 16, riskCard: 18 };   /* v450 (Majid, 16 Dec): What to notice up, every graph before the number tables */   /* v574: Cash & GPay right now + Payment gaps right after Trending (they had no entry, so sat 13th/14th) */   /* v426: big bills right under the running total */   /* v379: Trending leads Sales (Majid OK'd the mock, 1 Dec) */
     if(/(^|\/)sales$/.test(page)) list.forEach(function(c){ if(FIX[c.__uxk] != null){ c.style.order = String(FIX[c.__uxk]); c.classList.remove('uxmoved'); } });
     /* v396 (Majid, 3 Dec): on Live, Next customer leads and Demand ahead follows the last-order boxes - no arrangement moves them */
-    var FIXL = { alerts: -50, nextCust: -40 };
+    var FIXL = { alerts: -50, nextCust: -40, fcCheck: 30, next7: 31, tmDishes: 32 };   /* v684: Forecasts fold keeps check → next 7 days → tomorrow's dishes */
     if(/(^|\/)floor$/.test(page)) list.forEach(function(c){ if(FIXL[c.__uxk] != null){ c.style.order = String(FIXL[c.__uxk]); c.classList.remove('uxmoved'); } });
     var FIXB = { spDayCard: -50, spCheckCard: -45, drafts: -44, spendFcCard: -30, spAheadCard: -29 };   /* v677 (Majid, 23 Dec): today's spends on top of Spends, then the forecast */
     if(/(^|\/)buy$/.test(page)) list.forEach(function(c){ if(FIXB[c.__uxk] != null){ c.style.order = String(FIXB[c.__uxk]); c.classList.remove('uxmoved'); } });

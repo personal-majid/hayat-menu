@@ -16,18 +16,22 @@ const un=v=>{ if(v==null) return null; if('nullValue' in v) return null; if('int
 const key=p=>p.replace(/[^\w.-]/g,'_');
 /* business day = IST, rolls over at 05:00 */
 const bizDay=(off=0)=>{ const d=new Date(Date.now()+5.5*3600e3-5*3600e3+off*864e5); return d.toISOString().slice(0,10); };
-const fresh=(f,ms)=>fs.existsSync(f)&&Date.now()-fs.statSync(f).mtimeMs<ms;
-async function getDoc(p){ const f=path.join(CACHE,'d_'+key(p)+'.json'), live=p==='vm_meta/health'||(/^vm_daylog\//.test(p)&&[bizDay(0),bizDay(-1)].includes(p.split('/')[1]));
-  if(fresh(f,live?120e3:6*3600e3)) return JSON.parse(fs.readFileSync(f,'utf8'));
-  const r=await fetch(BASE+p.split('/').map(encodeURIComponent).join('/')); let out;
+/* HARNESS_OFFLINE=1: a local copy of the database (Majid: do not use up the free plan). Cached files never expire;
+   only today's day log and vm_meta/health are re-read, at most every 10 min. Network reads are counted (/__fs/stats). */
+const OFF=process.env.HARNESS_OFFLINE==='1'; let NET=0;
+const fresh=(f,ms)=>fs.existsSync(f)&&(OFF&&ms>=6*3600e3 || Date.now()-fs.statSync(f).mtimeMs<ms);
+async function getDoc(p){ const f=path.join(CACHE,'d_'+key(p)+'.json'), live=p==='vm_meta/health'||(/^vm_daylog\//.test(p)&&(OFF?[bizDay(0)]:[bizDay(0),bizDay(-1)]).includes(p.split('/')[1]));
+  if(fresh(f,live?(OFF?600e3:120e3):6*3600e3)) return JSON.parse(fs.readFileSync(f,'utf8'));
+  const r=await fetch(BASE+p.split('/').map(encodeURIComponent).join('/')); NET++; let out;
   if(r.status===404) out={exists:false}; else if(!r.ok) throw new Error('firestore '+r.status+' '+p); else { const j=await r.json(); out={exists:true,data:un({mapValue:{fields:j.fields||{}}})}; }
   fs.writeFileSync(f,JSON.stringify(out)); return out; }
 async function getCol(p){ const f=path.join(CACHE,'c_'+key(p)+'.json'); if(fresh(f,6*3600e3)) return JSON.parse(fs.readFileSync(f,'utf8'));
   const out=[]; let tok='';   /* follow every page: one page of 60 cut vm_forecast at 7 Dec (looked like "forecasts stopped saving") */
-  for(let i=0;i<50;i++){ const r=await fetch(BASE+p+'?pageSize=300'+(tok?'&pageToken='+encodeURIComponent(tok):'')); const j=r.ok?await r.json():{}; (j.documents||[]).forEach(d=>out.push({id:d.name.split('/').pop(),data:un({mapValue:{fields:d.fields||{}}})})); tok=j.nextPageToken||''; if(!tok) break; }
+  for(let i=0;i<50;i++){ const r=await fetch(BASE+p+'?pageSize=300'+(tok?'&pageToken='+encodeURIComponent(tok):'')); const j=r.ok?await r.json():{}; NET+=(j.documents||[]).length||1; (j.documents||[]).forEach(d=>out.push({id:d.name.split('/').pop(),data:un({mapValue:{fields:d.fields||{}}})})); tok=j.nextPageToken||''; if(!tok) break; }
   fs.writeFileSync(f,JSON.stringify(out)); return out; }
 const send=(r,code,type,body)=>{ r.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'}); r.end(body); };
 http.createServer(async (q,r)=>{ try{ const u=new URL(q.url,'http://x'); let p=decodeURIComponent(u.pathname);
+  if(p==='/__fs/stats') return send(r,200,T['.json'],JSON.stringify({offline:OFF,netReads:NET}));
   if(p==='/__fs/doc') return send(r,200,T['.json'],JSON.stringify(await getDoc(u.searchParams.get('p'))));
   if(p==='/__fs/col') return send(r,200,T['.json'],JSON.stringify(await getCol(u.searchParams.get('p'))));
   if(p==='/hayat-auth.js') return send(r,200,T['.js'],fs.readFileSync(path.join(__dirname,'stub-auth.js')));
