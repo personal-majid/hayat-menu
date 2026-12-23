@@ -172,6 +172,7 @@ export default {
         if (!env.PHONELOG_PIN) return json(req, { error: 'The phone-log PIN is not set up yet. Set it on Cloudflare first.' }, 503);
         const b = await req.json().catch(() => ({})), crew = s(b.crew, 40), code = s(b.code, 12), pin = s(b.pin, 8);
         if (!crew || !/^\d{3,8}$/.test(code)) return json(req, { error: 'Pick your name and type your code.' }, 400);
+        if (!pin) return json(req, { error: 'Type the 4-digit PIN.' }, 400);   // v706: no PIN sent (old auto sign-in) is not a wrong try
         if (!/^\d{4}$/.test(pin) || pin !== String(env.PHONELOG_PIN)) return miss('Wrong PIN.', 403);
         const c = await crewDoc(crew);
         if (!c || c.off || c.role !== 'office' || String(c.code || '') !== code) return miss(c && c.role !== 'office' ? 'Only office staff can open the phone logs.' : 'Wrong name or code.', 403);
@@ -477,6 +478,21 @@ export default {
           const from = bday(Date.now() - days * 864e5), cut = L => L.filter(x => x.k >= from.slice(0, x.k.length) || x.k >= from);
           const out = g => ({ day: cut(stats(g, d => d)).slice(0, days), week: cut(stats(g, mon)).slice(0, 16), month: stats(g, d => d.slice(0, 7)).slice(0, 12), since: Object.keys(g.perDay).sort()[0] || null });
           return json(req, { today, calls: out(A), wa: out(B) });
+        }
+        // v706: account passwords behind the same 4-digit PIN as the phone logs (Majid 24 Dec: "master password is painful, use the same pin").
+        // Kept here in private D1, never in the open Firestore. Every read or change needs the PIN; 10 wrong tries block that IP for an hour.
+        if (p === '/owner/vaultids') { const V = await kvGet(db, 'vault', {}); return json(req, { ids: Object.keys(V) }); }
+        if (p === '/owner/vault' && req.method === 'POST') {
+          const now = Date.now(), ip = req.headers.get('CF-Connecting-IP') || 'x', ik = 'pinip:' + ip, ipr = await kvGet(db, ik, { n: 0, until: 0 });
+          if (ipr.until > now) return json(req, { error: 'Too many wrong tries. Blocked for a while, try again later.' }, 429);
+          if (!env.PHONELOG_PIN) return json(req, { error: 'The PIN is not set up on Cloudflare yet.' }, 503);
+          const pin = s(b.pin, 8); if (!pin) return json(req, { error: 'Type the 4-digit PIN.' }, 400);
+          if (!/^\d{4}$/.test(pin) || pin !== String(env.PHONELOG_PIN)) { const n = (ipr.n || 0) + 1, until = n >= 10 ? now + 36e5 : 0; await kvSet(db, ik, { n, until }); return json(req, { error: until ? 'Too many wrong tries. Blocked for one hour.' : 'Wrong PIN.' }, until ? 429 : 403); }
+          if (ipr.n) await kvSet(db, ik, { n: 0, until: 0 });
+          const V = await kvGet(db, 'vault', {}), id = s(b.id, 40).toLowerCase().replace(/[^a-z0-9-]/g, '');
+          if (b.op === 'set') { if (!id) return json(req, { error: 'no account' }, 400); const pw = String(b.pw || '').slice(0, 200);
+            if (pw) V[id] = { pw, at: now, by: s(own.name, 40) }; else delete V[id]; await kvSet(db, 'vault', V); }
+          return json(req, { p: Object.fromEntries(Object.entries(V).map(([k, v]) => [k, v.pw])) });
         }
         if (p === '/owner/tags') {   // v684: who a bank payer / payee is (staff, staff family, vendor, customer, owner) - kept here, not in the open database
           const T = await kvGet(db, 'paytags', {});
