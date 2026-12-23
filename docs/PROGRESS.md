@@ -24,7 +24,7 @@ Rules for every batch: test at 390 px and 1440 px with the harness on the LOCAL 
 | B8 | 09:17–09:29 | Card design pass: one green / one red, neutral boxes, dark-mode contrast, dock, one pre-booking question | shipped v690 |
 | B9 | 09:30–10:05 | Roadmap #2 + #7: Ramadan 2027 and the season planner (calendar, forecast, Coming up) — replayed | shipped v691 |
 | B10 | 09:40–10:10 | Roadmap #1: catering & party desk v1 (enquiries → quote → advance → kitchen sheet → won/lost) | shipped v692 |
-| B11 | 13:30–15:30 | Roadmap #3 + #11: honest review loop + menu-site funnel counts | |
+| B11 | 09:50–10:15 | Roadmap #3 + #11: honest review loop + menu-site funnel counts | shipped v693 |
 | B12 | 15:30–18:00 | Owner: keep listening to today while a past day is open, typing guard, Live trim by use, close-of-day brief | |
 | B13 | 18:00–21:00 | Algorithms: replay everything touched on ALL days; anything still open from the inventories | |
 | B14 | 21:00 – 24 Dec 01:00 | Config-driven notes for other restaurants, docs complete, final summary | |
@@ -128,5 +128,11 @@ Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
 - Coming up shows confirmed catering; Needs you flags an unanswered enquiry and a confirmed order tomorrow with no advance.
 - No customer phone numbers are stored (the database is open); the contact stays in the WhatsApp chat.
 
+### B11 — shipped v693 (23 Dec)
+- **Reviews** card on Around › Google (it was stuck on a page with no button): review QR, the weekly count and rating, and how often the
+  review links were opened (table card, menu site) — with the honest-ask rule written on it.
+- **Menu site funnel**: counts (no personal data) of visits → section opened → dish added → cart opened → "Order on WhatsApp", once per
+  visit. The card says where people stop and what that points to. Counting starts today.
+
 ## Next
-B11: honest review loop + menu-site funnel counts (roadmap #3, #11).
+B12: owner — keep listening to today while a past day is open, typing guard, Live trim by use, close-of-day brief.

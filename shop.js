@@ -1425,6 +1425,7 @@ function addLine(id, name, label, price){
   var hit = CART.filter(function(l){ return l.k===k; })[0];
   if(hit) hit.q++;
   else CART.push({ k:k, id:id, name:name, label:label, price:price, q:1 });
+  funCount("add");
   saveCart();
 }
 function bump(k, d){
@@ -2043,6 +2044,7 @@ function wireCartFinder(main){
 }
 
 function viewCart(main){
+  funCount("cart");
   if(!CART.length){
     main.innerHTML = shell("Your cart",
       '<p class="shopsub">Nothing in it yet.</p>' +
@@ -2622,6 +2624,24 @@ function waoText(){
   return t;
 }
 function waoUrl(){ return wa(C().whatsapp || "918296786116", waoText()); }
+/* v693 menu-site funnel (roadmap #11): visit -> a section opened -> something added -> cart opened -> "Order on WhatsApp" (cart_waorder).
+   Counts only, once per browser tab per step, in golinks/{YYYY-MM} d.{day}.fun_<step> like the WhatsApp tap. Staff screens never count. */
+function funCount(step){
+  try{
+    if(/^#\/(admin|drive)/.test(location.hash || "") || window.HAYAT_RIDER_APP) return;
+    var k = "hayat_fun_" + step; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1");
+    var cf = C().firebase || {}; if(!cf.projectId || !cf.apiKey) return;
+    var t = new Date(Date.now() + 0.5 * 3600e3), day = t.toISOString().slice(0, 10), mo = day.slice(0, 7);
+    var P = "projects/" + cf.projectId + "/databases/(default)/documents";
+    var body = { writes: [{ transform: { document: P + "/golinks/" + mo,
+      fieldTransforms: [{ fieldPath: "d.`" + day + "`.fun_" + step, increment: { integerValue: "1" } }] } }] };
+    fetch("https://firestore.googleapis.com/v1/" + P + ":commit?key=" + cf.apiKey,
+      { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(function(){});
+  }catch(e){}
+}
+/* the laptop menu opens sections by address (#/c/<id>) and has its own home: count those too */
+window.addEventListener("hashchange", function(){ if(/^#\/c\//.test(location.hash || "")) funCount("section"); });
+window.addEventListener("load", function(){ var h = location.hash || ""; if(!h || h === "#/" || /^#\/c\//.test(h)) funCount("visit"); });
 function waoCount(){
   try{
     var cf = C().firebase || {}; if(!cf.projectId || !cf.apiKey) return;
@@ -2704,6 +2724,7 @@ function igOpen(i){ var v = igVids()[i]; if(!v || el("igPlay")) return;
 document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-igv]"); if(b) igOpen(+b.getAttribute("data-igv")); });
 
 function viewLanding(main){
+  funCount("visit");
   var st   = openNow();
   var mine = STORE.myOrders();
   var live = mine.filter(function(o){ return o.status !== "delivered" && o.status !== "cancelled"; })[0];
@@ -2822,7 +2843,7 @@ function viewLanding(main){
   main.querySelectorAll("[data-cat]").forEach(function(b){
     b.onclick = function(){
       var id = b.dataset.cat;
-      MOPEN[id] = !MOPEN[id];
+      MOPEN[id] = !MOPEN[id]; if(MOPEN[id]) funCount("section");
       viewLanding(main);
       /* an opened category should start at its own top */
       if(MOPEN[id]){ var sec = main.querySelector('[data-cat="' + id + '"]');
@@ -2838,7 +2859,7 @@ function viewLanding(main){
   /* a section chip OPENS that section (never closes it) and goes to it */
   main.querySelectorAll("[data-catgo]").forEach(function(b){
     b.onclick = function(){
-      var id = b.dataset.catgo; MOPEN[id] = true; viewLanding(main);
+      var id = b.dataset.catgo; MOPEN[id] = true; funCount("section"); viewLanding(main);
       var sec = main.querySelector('[data-cat="' + id + '"]');
       if(sec) try{ sec.scrollIntoView({ block:"start", behavior:"smooth" }); }catch(e){}
     };
