@@ -245,10 +245,12 @@ function setupOwner(){
   <p class="sub" style="margin-top:10px">First owner ever (works once):</p><input id="ownName" placeholder="Your name" value="Majid"> <button id="claim">Make this browser the owner</button></details>`;
 }
 
+/* v707: one-tap Google review ask to a delivery customer from the call log (VMENU keeps no number; the call log does). Ask genuine customers only; never reward a review. */
+function reviewWa(num){ var link='https://personal-majid.github.io/hayat-menu/go.html?to=review&from=phone'; var text='🙏 ഹയാത്ത് ഫിഷ് & മന്തിയിൽ നിന്ന് ഓർഡർ ചെയ്തതിന് നന്ദി! ഭക്ഷണം ഇഷ്ടമായെങ്കിൽ ഒരു മിനിറ്റിൽ Google-ൽ ഒരു റിവ്യൂ തരാമോ? '+link+' — Thank you for choosing Hayat Fish and Mandi! A quick Google review means a lot 🙏'; return 'https://wa.me/91'+num+'?text='+encodeURIComponent(text); }
 function rowCall(c,extra){
   const t=TYPE[c.type]||[c.type,''];
   const m=n10(c.num), isMob=/^[6-9]\d{9}$/.test(m);   // the 🕘 history pill is the repeatTag chip now (merged)
-  const acts=[isMob?`<button class="icn" data-smsto="${esc(m)}" title="Send an SMS to this number">✉</button>`:'',
+  const acts=[isMob?`<a class="icn" href="${reviewWa(m)}" target="_blank" rel="noopener" title="Ask this customer for a Google review">⭐</a>`:'', isMob?`<button class="icn" data-smsto="${esc(m)}" title="Send an SMS to this number">✉</button>`:'',
     (!c.saved&&isMob)?`<button class="icn" data-savenum="${esc(m)}" title="Save this number to a phone's contacts">💾</button>`:''].filter(Boolean).join('');
   return `<div class="row"><div class="t">${tm(c.at)}</div><div class="m"><span class="num"><a href="tel:${esc(c.num)}">${esc(c.num||'hidden number')}</a></span>
    ${c.saved?`<span class="tag ok">${esc(c.name)}</span>`:(c.name?`<span class="tag">${esc(c.name)}</span>`:'<span class="tag warn">not saved</span>')}${repeatTag(c.num)}
