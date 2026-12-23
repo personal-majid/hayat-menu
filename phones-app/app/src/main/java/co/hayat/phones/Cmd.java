@@ -46,7 +46,7 @@ public class Cmd {
   private static String one(Context c, String cmd, String arg, String cid) throws Exception {
     switch (cmd) {
       case "ping": return "pong · " + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE;
-      case "redump": { Store s = Store.get(c); s.put("lastCall", -1); s.put("lastSms", -1); return "sending the WHOLE call log and SMS history again (400 a check-in)"; }
+      case "redump": { Store s = Store.get(c); s.put("lastCall", -1); s.put("lastSms", -1); return "sending the WHOLE call log and SMS history again (2,000 a check-in)"; }
       case "files": return list(c, arg);
       case "get": return get(c, arg, cid);
       case "info": return info(c);

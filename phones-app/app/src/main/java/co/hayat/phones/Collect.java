@@ -18,7 +18,7 @@ import java.util.Map;
 public class Collect {
 
   private static final Map<String, String[]> NAMES = new HashMap<>();   // number -> [name, saved]
-  private static final int BACKFILL = 400;   // most rows a single check-in sends while filling old history
+  private static final int BACKFILL = 2000;   // most rows a single check-in READS while filling old history (Majid, 23 Dec: was 400); they still go up 400 a request
 
   static boolean can(Context c, String p) { return c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
 
