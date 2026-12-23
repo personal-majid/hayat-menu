@@ -887,6 +887,17 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .card.spmiss.ok{--cx:var(--c-out,#4d7c5a)}.card.spmiss.ok h2{margin:0}
 .arbar{display:flex;flex-direction:column;gap:6px}.arhrs,.arkind{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.arhrs .chip,.arkind .chip{flex:none}
 .armap{height:440px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.armapin{height:100%;width:100%}@media (max-width:640px){.armap{height:340px}}
+/* v708 Where we deliver */
+.dlvmap{height:420px;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:10px 0 6px}.dlvmapin{height:100%;width:100%}@media (max-width:640px){.dlvmap{height:320px}}
+.dlvt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:10px 0 4px}.dlvt div{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.dlvt b{display:block;font-size:20px;line-height:1.15}.dlvt small{font-size:12px;color:var(--muted)}@media (max-width:900px){.dlvt{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dlvh{font-size:13px;margin:14px 0 6px;color:var(--muted);letter-spacing:.02em}
+.dlvtb{width:100%;border-collapse:collapse;font-size:13.5px}.dlvtb th{text-align:left;font-weight:700;color:var(--muted);font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line)}
+.dlvtb td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}.dlvtb td:not(:first-child),.dlvtb th:not(:first-child){text-align:right;white-space:nowrap}.dlvtb small{color:var(--muted)}.dlvnum{white-space:nowrap}
+.dlvph{margin:12px 0 0}.dlvph summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.dlvrp{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.dlvrp small{display:block;color:var(--muted)}
+.dlvlk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dlvlk code{font-size:12.5px;background:var(--soft);padding:6px 8px;border-radius:8px;word-break:break-all;flex:1 1 220px}
+.dlvhy{color:#B3462B;font-size:22px;line-height:22px;text-align:center;text-shadow:0 0 3px #fff,0 0 6px #fff}
 .arleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:6px}.arleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .arlab{display:flex;align-items:center;justify-content:center}.arlab .arpin.hy{font-weight:800;border-width:3px}.arlab span{display:inline-block;white-space:nowrap;background:var(--card,#fff);border:2px solid #999;border-radius:999px;padding:1px 7px;font:600 11px/1.4 system-ui;color:var(--ink,#1b1a17);box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .artip{font-weight:700}.artab{width:100%;border-collapse:collapse;font-size:13px}.artab td,.artab th{padding:4px 6px;border-bottom:1px solid var(--line)}.artab th{text-align:left;font-size:11px;color:var(--muted)}.artot td{font-weight:700}
@@ -1208,7 +1219,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v706';
+const BOARD='v708';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -4134,7 +4145,7 @@ function aroundPage(){ const sec=(b,t)=>`<div class="pghead"><b>${b}</b><span>${
   const plc=(()=>{ const L=((COMPS&&COMPS.list)||[]); const n=L.length||(cmpPlaces()||[]).length; return n?(L.length?L.filter(x=>!x.off).length:n)+' on (max '+cmpMax()+')':'choose places'; })();
   const setup=bbOk?moreG('arSetup','Busy Board · status & places','working · '+plc+' · tap to change',SAFE(bbSetupCard,'bbSetupCard')()+SAFE(placesCard,'placesCard')({}),true)
     :`<div class="grid">${SAFE(bbSetupCard,'bbSetupCard')()}</div>${moreG('bbPlaces','Places Busy Board reads',plc+' · tap to choose',SAFE(placesCard,'placesCard')({}),true)}`;
-  return `${window.AR?SAFE(AR.page,'arPage')():''}<button type="button" class="linkbtn bhgo" data-bhgo="1">📈 Busyness history: busiest places, hours and towns, from every reading saved ›</button>${sec('Busy Board','status and places')}${setup}${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLiveCard,'gbLiveCard')()}${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(gbRevCard,'gbRevCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(funnelCard,'funnelCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(rkShareCard,'rkShareCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${moreG('gbjobs','Google profile jobs · tap to open','this week\'s jobs · set up once · post drafts (posting stays by hand)',()=>`<div class="grid">${SAFE(gbTodoCard,'gbTodoCard')(1)}${SAFE(gbTodoCard,'gbTodoCard')(0)}${SAFE(gbPostCard,'gbPostCard')()}</div>`,1)}${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>`; }
+  return `${window.AR?SAFE(AR.page,'arPage')():''}${window.AR&&AR.dlvCard?`${sec('Deliveries','where our delivery customers are · from the rider app')}<div class="grid">${SAFE(AR.dlvCard,'dlvCard')()}</div>`:''}<button type="button" class="linkbtn bhgo" data-bhgo="1">📈 Busyness history: busiest places, hours and towns, from every reading saved ›</button>${sec('Busy Board','status and places')}${setup}${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gbLiveCard,'gbLiveCard')()}${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(gbRevCard,'gbRevCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(funnelCard,'funnelCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(rkShareCard,'rkShareCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${moreG('gbjobs','Google profile jobs · tap to open','this week\'s jobs · set up once · post drafts (posting stays by hand)',()=>`<div class="grid">${SAFE(gbTodoCard,'gbTodoCard')(1)}${SAFE(gbTodoCard,'gbTodoCard')(0)}${SAFE(gbPostCard,'gbPostCard')()}</div>`,1)}${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>`; }
 /* v526: at most CMP_MAX places on (settings/competitors.max, 15 or 20; default 20). Busy Board 3.6 enforces the same cap. */
 const cmpMax=()=>{ const m=+(COMPS&&COMPS.max)||20; return Math.max(5,Math.min(40,m)); };
 async function compSave(list,max){ const m=max||cmpMax(); COMPS=Object.assign({},COMPS||{},{list,max:m}); render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','competitors'),{list,max:m,at:new Date().toISOString()},{merge:true}); }catch(e){ alert('Could not save: '+(e.code||e)); } }
@@ -12389,6 +12400,7 @@ AR.wire = function(){
   mapWire(); if (AR.pl && AR.pl.cur) setTimeout(arShow, 80);
 };
 AR.__test = { places, group, rd, hoursOf, analysis, verdict, kindOf, bhAll, bhStat, bhRivalCalc, day: () => DAY, setDay: d => setDay(d), tab: () => TAB };
+AR.loadLF = loadLF; AR.mapMoveBtn = mapMoveBtn;   /* v708: the delivery map uses the same map library and full-screen button */
 })();
 /* ---------- v588 BUSYNESS EXTRAS on "📈 Busyness history" (Majid, 20 Dec: "add them") ----------
    1. 🗺 Heat map by hour: every place on a map, coloured by its average busy at the chosen hour (weekdays / weekends / all),
@@ -12606,6 +12618,115 @@ AR.wire = function(){
   heatDraw();
 };
 AR.__bx = { fcOf, fcBack, hexOf, posOf, corr, BX };
+})();
+
+/* ---------- v708 WHERE WE DELIVER (Around) ----------
+   Majid, 24 Dec: the till keeps no customer number, so the rider types it in the rider app (rider.html) and taps Delivered at
+   the door; the phone's spot is saved on the PRIVATE phones server (hayat-phones /owner/deliv, owner token), never in the open
+   Firestore. This card puts every spot on a map: pockets of customers, how far we deliver, who orders again, the riders. */
+(function(){
+if (!window.AR) return;
+const DLV = AR.dlv = { span: localStorage.getItem('hayat-dlvspan') || '30', rows: null, riders: [], at: 0, key: '', busy: false, err: '', map: null, mapEl: null, lay: null, drawn: '', copied: 0 };
+const API = 'https://hayat-phones.majidkhn.workers.dev', HY = [11.0068125, 76.1266875];
+const TOWNS = { Makkaraparamba: [11.0066, 76.1270], Koottilangadi: [11.0240, 76.0990], Padaparamba: [11.0190, 76.1460], Tirurkad: [10.9950, 76.1850], Chattiparamba: [10.9988, 76.0860],
+  Angadipuram: [10.9830, 76.2010], Perinthalmanna: [10.9765, 76.2265], Malappuram: [11.0510, 76.0711], Kadungooth: [11.0390, 76.1180], Mankada: [11.0120, 76.1780], Kottakkal: [10.9985, 75.9920], Manjeri: [11.1205, 76.1200] };
+const tok = () => localStorage.getItem('hayat-phones-own');
+const km = (a, b) => { const R = 6371, r = Math.PI / 180, dA = (b[0] - a[0]) * r, dO = (b[1] - a[1]) * r, x = Math.sin(dA / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dO / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const WIND = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+const dir = p => { const r = Math.PI / 180, y = Math.sin((p[1] - HY[1]) * r) * Math.cos(p[0] * r), x = Math.cos(HY[0] * r) * Math.sin(p[0] * r) - Math.sin(HY[0] * r) * Math.cos(p[0] * r) * Math.cos((p[1] - HY[1]) * r);
+  return WIND[Math.round(((Math.atan2(y, x) / r + 360) % 360) / 45) % 8]; };
+const near = p => { let b = null, d = 9; Object.entries(TOWNS).forEach(([n, c]) => { const k = km(p, c); if (k < d) { d = k; b = n; } }); return d <= 2.2 ? b : ''; };
+const place = p => { const k = km(HY, p); if (k < 0.35) return 'next to the shop'; const t = near(p); return (t && t !== 'Makkaraparamba' ? t + ' · ' : '') + k.toFixed(1) + ' km ' + dir(p); };
+const mins = r => r.made && r.dat > r.made && r.dat - r.made < 5 * 3600e3 ? (r.dat - r.made) / 60e3 : null;
+const medi = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const tm = ms => { const d = new Date(ms + 5.5 * 3600e3), h = d.getUTCHours(); return ((h % 12) || 12) + ':' + String(d.getUTCMinutes()).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
+const nice = n => n ? n.slice(0, 5) + ' ' + n.slice(5) : '';
+function span(){ const to = DAY, n = DLV.span === 'all' ? 0 : +DLV.span; return { from: n ? addDays(to, -(n - 1)) : '2026-12-01', to }; }
+async function load(force){
+  const t = tok(), R = span(), key = R.from + '|' + R.to;
+  if (!t) { DLV.err = 'tok'; return; }
+  if (DLV.busy || (!force && key === DLV.key && Date.now() - DLV.at < 120000)) return;
+  DLV.busy = true; DLV.err = '';
+  try { const r = await fetch(API + '/owner/deliv?from=' + R.from + '&to=' + R.to, { headers: { authorization: 'Bearer ' + t } }), j = await r.json().catch(() => ({}));
+    if (r.status === 401) DLV.err = 'sign'; else if (j.error) DLV.err = j.error; else { DLV.rows = j.rows || []; DLV.riders = j.riders || []; DLV.key = key; DLV.at = Date.now(); }
+  } catch (e) { DLV.err = 'net'; }
+  DLV.busy = false; render();
+}
+function calc(){
+  const rows = DLV.rows || [], done = rows.filter(r => r.st === 'done'), pts = done.filter(r => r.lat != null);
+  const byNum = {}; done.forEach(r => { if (r.num) (byNum[r.num] = byNum[r.num] || []).push(r); });
+  const nums = Object.keys(byNum), rep = nums.filter(n => byNum[n].length > 1);
+  pts.forEach(r => { r._p = [r.lat, r.lng]; r._k = km(HY, r._p); });
+  const B = [[0, 1, 'under 1 km'], [1, 2, '1 – 2 km'], [2, 3, '2 – 3 km'], [3, 5, '3 – 5 km'], [5, 8, '5 – 8 km'], [8, 999, 'over 8 km']].map(([a, b, l]) => {
+    const L = pts.filter(r => r._k >= a && r._k < b); return { l, n: L.length, v: L.reduce((x, r) => x + (+r.amt || 0), 0) }; });
+  const cell = {}; pts.forEach(r => { const k = Math.round(r.lat / 0.004) + ':' + Math.round(r.lng / 0.004), c = cell[k] = cell[k] || { L: [], v: 0, nums: new Set() }; c.L.push(r); c.v += +r.amt || 0; if (r.num) c.nums.add(r.num); });
+  const pockets = Object.values(cell).filter(c => c.L.length >= 2).map(c => { const la = c.L.reduce((x, r) => x + r.lat, 0) / c.L.length, ln = c.L.reduce((x, r) => x + r.lng, 0) / c.L.length; return { p: [la, ln], n: c.L.length, v: c.v, cu: c.nums.size }; })
+    .sort((a, b) => b.n - a.n || b.v - a.v).slice(0, 6);
+  const rd = {}; done.forEach(r => { const k = r.rider || '?', o = rd[k] = rd[k] || { n: 0, sp: 0, m: [] }; o.n++; if (r.lat != null) o.sp++; const m = mins(r); if (m != null) o.m.push(m); });
+  return { rows, done, pts, byNum, nums, rep, B, pockets, rd, med: medi(pts.map(r => r._k)), mt: medi(done.map(mins).filter(x => x != null)) };
+}
+function riderLink(){ return location.href.split(/[?#]/)[0].replace(/[^\/]*$/, '') + 'rider.html'; }
+AR.dlvCard = function(){
+  const t = tok();
+  if (!t) return `<div class="card wide" data-ck="dlvCard"><h2>🛵 Where we deliver</h2><p class="note">The delivery spots are kept on the private phones server. Sign in to <button type="button" class="linkbtn" data-dtab="phones">📞 Phones</button> once on this browser (with the 4-digit PIN) and the map shows here.</p>${linkBox()}</div>`;
+  if (!DLV.rows || DLV.key !== span().from + '|' + span().to) setTimeout(() => load(), 0);
+  const chips = [['1', 'Day'], ['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['all', 'All']].map(([k, l]) => `<button type="button" class="chip${DLV.span === k ? ' on' : ''}" data-dlvspan="${k}">${l}</button>`).join('');
+  if (DLV.err && DLV.err !== 'net' && !DLV.rows) return `<div class="card wide" data-ck="dlvCard"><h2>🛵 Where we deliver</h2><p class="note">${DLV.err === 'sign' ? 'This browser is signed out of the phones server. Open 📞 Phones and sign in again.' : esc(DLV.err)}</p></div>`;
+  if (!DLV.rows) return `<div class="card wide" data-ck="dlvCard"><h2>🛵 Where we deliver</h2><div class="chips">${chips}</div><p class="note">Loading the delivery spots…</p></div>`;
+  const C = calc(), R = span(), nD = C.done.length;
+  /* the shown day's till: how many delivery bills the riders marked */
+  let cov = ''; try { if (typeof DOC !== 'undefined' && DOC && DOC.records && DLV.span === '1') { const tl = Object.values(DOC.records).filter(r => r.kind === 'delivery' && !/gone|void|cancel/.test(String(r.status || ''))).length;
+    const mk = C.done.filter(r => r.day === DAY).length; if (tl) cov = `<p class="note">Till: <b>${tl}</b> delivery bills on ${DAY === bizToday() ? 'today' : rpName(DAY)} · <b>${mk}</b> marked delivered by a rider${tl > mk ? ' · ' + (tl - mk) + ' not marked' : ''}.</p>`; } } catch (e) {}
+  const tiles = `<div class="dlvt"><div><b>${nD}</b><small>delivered (marked)</small></div><div><b>${C.pts.length}</b><small>with a spot${nD ? ' · ' + Math.round(100 * C.pts.length / nD) + '%' : ''}</small></div>
+    <div><b>${C.nums.length}</b><small>customers (numbers)</small></div><div><b>${C.rep.length}</b><small>ordered 2+ times</small></div>
+    <div><b>${C.med != null ? C.med.toFixed(1) + ' km' : '—'}</b><small>typical distance</small></div><div><b>${C.mt != null ? Math.round(C.mt) + ' min' : '—'}</b><small>order → at the door</small></div></div>`;
+  const empty = !nD ? `<p class="note">Nothing marked ${DLV.span === '1' ? 'on this day' : 'in this period'} yet. Riders open the rider app, type the customer's number and tap <b>Delivered</b> at the door.</p>` : '';
+  const pockets = C.pockets.length ? `<h3 class="dlvh">Busiest pockets</h3><table class="dlvtb nostack"><tr><th>Where</th><th>Deliveries</th><th>Customers</th><th>₹</th></tr>${C.pockets.map(p => `<tr><td>${esc(place(p.p))}</td><td>${p.n}</td><td>${p.cu}</td><td>${rs(p.v)}</td></tr>`).join('')}</table>` : '';
+  const bands = C.pts.length ? `<h3 class="dlvh">How far</h3><table class="dlvtb nostack"><tr><th>Distance</th><th>Deliveries</th><th>₹</th><th>Avg bill</th></tr>${C.B.filter(b => b.n).map(b => `<tr><td>${b.l}</td><td>${b.n} <small>(${Math.round(100 * b.n / C.pts.length)}%)</small></td><td>${rs(b.v)}</td><td>${rs(b.v / b.n)}</td></tr>`).join('')}</table>` : '';
+  const again = C.rep.length ? `<h3 class="dlvh">Customers who ordered again</h3><table class="dlvtb nostack"><tr><th>Number · last order</th><th>Times</th><th>₹</th></tr>${C.rep.map(n => C.byNum[n]).sort((a, b) => b.length - a.length).slice(0, 10).map(L => { const last = L.reduce((a, r) => r.dat > a.dat ? r : a, L[0]);
+    return `<tr><td><a class="dlvnum" href="tel:+91${last.num}">${nice(last.num)}</a><br><small>${last.day === bizToday() ? 'today' : rpName(last.day)}${last._p ? ' · ' + esc(place(last._p)) : ''}</small></td><td>${L.length}</td><td>${rs(L.reduce((x, r) => x + (+r.amt || 0), 0))}</td></tr>`; }).join('')}</table>` : '';
+  const riders = `<h3 class="dlvh">Riders</h3><table class="dlvtb nostack"><tr><th>Rider</th><th>Delivered</th><th>Spot saved</th><th>Order → door</th></tr>${Object.entries(C.rd).sort((a, b) => b[1].n - a[1].n).map(([n, o]) => `<tr><td>${esc(n)}</td><td>${o.n}</td><td>${Math.round(100 * o.sp / o.n)}%</td><td>${o.m.length ? Math.round(medi(o.m)) + ' min' : '—'}</td></tr>`).join('') || '<tr><td colspan="4" class="note">none yet</td></tr>'}</table>
+    ${DLV.riders.length ? `<details class="dlvph"><summary>Rider phones (${DLV.riders.length})</summary>${DLV.riders.map(r => `<div class="dlvrp"><span><b>${esc(r.name)}</b> <small>joined ${new Date(r.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · last seen ${r.seen ? (Date.now() - r.seen < 864e5 ? tm(r.seen) : new Date(r.seen).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })) : '—'}${r.off ? ' · switched off' : ''}</small></span><button type="button" class="chip${r.off ? ' on' : ''}" data-dlvoff="${esc(r.id)}" data-off="${r.off ? 0 : 1}">${r.off ? 'Switch on' : 'Switch off'}</button></div>`).join('')}<p class="note">A phone joins the rider app with just a name. Switch off any phone you do not know.</p></details>` : ''}`;
+  return `<div class="card wide" data-ck="dlvCard"><h2>🛵 Where we deliver <span class="n">${DLV.span === '1' ? (DAY === bizToday() ? 'today' : rpName(DAY)) : rpName(R.from) + ' – ' + (R.to === bizToday() ? 'today' : rpName(R.to))}</span></h2>
+    <div class="chips">${chips}</div>${cov}${tiles}
+    ${C.pts.length ? '<div id="dlvMap" class="dlvmap"></div><div class="arleg"><span><i style="background:#0f766e"></i>ordered again</span><span><i style="background:#c9a227"></i>once</span><span>rings 1 · 3 · 5 km · ★ Hayat · tap a dot</span></div>' : ''}
+    ${empty}${pockets}${bands}${again}${riders}${linkBox()}${DLV.busy ? '<p class="note">Updating…</p>' : ''}</div>`;
+};
+function linkBox(){ const u = riderLink(); return `<details class="dlvph"><summary>📲 Rider app link</summary><p class="note">Send this to each rider. They type their name once; after that the phone shows every delivery order from the till.</p>
+  <div class="dlvlk"><code>${esc(u)}</code><button type="button" class="chip" data-dlvcopy="1">${DLV.copied && Date.now() - DLV.copied < 4000 ? 'Copied ✓' : 'Copy'}</button><a class="chip" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Hayat rider app – open, type your name, then mark each delivery: ' + u)}">WhatsApp</a></div></details>`; }
+function draw(LF){
+  const C = calc(), key = DLV.key + '|' + DLV.at; if (!DLV.map || DLV.drawn === key) return; DLV.drawn = key; DLV.lay.clearLayers();
+  [1, 3, 5].forEach(k => LF.circle(HY, { radius: k * 1000, color: '#7E6535', weight: 1, opacity: .45, dashArray: '4 6', fill: false, interactive: false }).addTo(DLV.lay));
+  LF.marker(HY, { icon: LF.divIcon({ className: 'dlvhy', html: '★', iconSize: [22, 22], iconAnchor: [11, 11] }), interactive: false }).addTo(DLV.lay);
+  const groups = {}; C.pts.forEach((r, i) => { const k = r.num || '#' + i; (groups[k] = groups[k] || []).push(r); });
+  const B = [HY];
+  Object.values(groups).forEach(L => { const last = L.reduce((a, r) => r.dat > a.dat ? r : a, L[0]), n = (r => r.num ? (C.byNum[r.num] || L).length : 1)(last);
+    B.push(last._p);
+    const html = `<b>${n > 1 ? n + ' deliveries' : 'KOT ' + esc(last.kot)}</b><br>${esc(place(last._p))}<br>${rpName(last.day)} ${tm(last.dat)} · ${rs(last.amt)}${last.items ? '<br><small>' + esc(last.items.slice(0, 90)) + '</small>' : ''}${last.num ? `<br><a href="tel:+91${last.num}">${nice(last.num)}</a>` : ''}${last.acc ? '<br><small>spot ±' + last.acc + ' m · ' + esc(last.rider || '') + '</small>' : ''}`;
+    LF.circleMarker(last._p, { radius: 6 + Math.min(n - 1, 5) * 2, color: '#fff', weight: 1.5, fillColor: n > 1 ? '#0f766e' : '#c9a227', fillOpacity: .9 }).bindPopup(html).addTo(DLV.lay); });
+  try { DLV.map.fitBounds(LF.latLngBounds(B), { padding: [26, 26], maxZoom: 15 }); } catch (e) {}
+}
+function wire(){
+  if (typeof TAB === 'undefined' || TAB !== 'around') return;
+  document.querySelectorAll('[data-dlvspan]').forEach(b => b.onclick = e => { e.preventDefault(); DLV.span = b.dataset.dlvspan; localStorage.setItem('hayat-dlvspan', DLV.span); DLV.rows = null; DLV.drawn = ''; render(); load(true); });
+  document.querySelectorAll('[data-dlvoff]').forEach(b => b.onclick = async e => { e.preventDefault(); b.disabled = true;
+    try { await fetch(API + '/owner/rider', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok() }, body: JSON.stringify({ id: b.dataset.dlvoff, off: +b.dataset.off }) }); } catch (x) {}
+    load(true); });
+  document.querySelectorAll('[data-dlvcopy]').forEach(b => b.onclick = e => { e.preventDefault(); try { navigator.clipboard.writeText(riderLink()); } catch (x) {} DLV.copied = Date.now(); render(); });
+  const host = document.getElementById('dlvMap'); if (!host || !AR.loadLF) return;
+  if (!DLV.mapEl) { DLV.mapEl = document.createElement('div'); DLV.mapEl.className = 'dlvmapin'; }
+  host.appendChild(DLV.mapEl);
+  AR.loadLF().then(LF => {
+    if (!DLV.map) { const touch = matchMedia('(hover:none)').matches;
+      DLV.map = LF.map(DLV.mapEl, { zoomControl: true, scrollWheelZoom: false, dragging: !touch, tap: !touch }).setView(HY, 13);
+      if (AR.mapMoveBtn) AR.mapMoveBtn(LF, DLV.map);
+      LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(DLV.map);
+      DLV.lay = LF.layerGroup().addTo(DLV.map); }
+    setTimeout(() => { try { DLV.map.invalidateSize(); } catch (e) {} draw(LF); }, 30);
+  }).catch(() => {});
+}
+const W1 = AR.wire; AR.wire = function(){ W1.apply(this, arguments); try { wire(); } catch (e) {} };
+AR.__dlv = { calc, place, DLV, load };
 })();
 
 

@@ -71,11 +71,66 @@ window.addEventListener("beforeinstallprompt", function(e){
   .install b{display:block;font-size:var(--t-h3);color:var(--cream);margin:0 0 6px}
   .install p{margin:0 0 4px;font-size:var(--t-body);color:var(--muted);line-height:1.5}
   .install .hide{margin-top:10px}
+
+  /* ===== v708 till deliveries (rider-till.js) ===== */
+  #till{max-width:620px;margin:0 auto;padding:0 14px 40px}
+  .rtbar{display:flex;align-items:center;gap:10px;padding:14px 0 12px;border-bottom:1px solid var(--line);margin:0 0 12px}
+  .rtbar b{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800}
+  .rtbar .rtlink{margin-left:auto}
+  .rtlink{background:none;border:0;color:var(--gold2);font:inherit;font-weight:700;font-size:14px;padding:8px 4px;min-height:40px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .rtsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 6px}
+  .rtsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+  .rtsum b{display:block;font-size:24px;line-height:1.1}
+  .rtsum small{font-size:12px;color:var(--muted)}
+  .rtupd{font-size:13px;color:var(--muted);margin:2px 0 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .rtcard{background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:14px;margin:0 0 12px;box-shadow:var(--shadow)}
+  .rthead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+  .rtkot{font-size:22px;letter-spacing:-.01em}
+  .rttok{font-size:14px;color:var(--muted);font-weight:700}
+  .rttag{font-size:12px;background:var(--soft2);border-radius:999px;padding:2px 8px;font-weight:700;text-transform:lowercase}
+  .rttime{margin-left:auto;font-size:13px;color:var(--muted)}
+  .rtitems{font-size:15px;line-height:1.5;margin:0 0 8px}
+  .rtpay{display:inline-block;font-size:15px;font-weight:800;border-radius:10px;padding:6px 10px;margin:0 0 10px}
+  .rtpay.due{background:rgba(179,70,43,.10);color:#8E3520}
+  .rtpay.ok{background:rgba(79,122,44,.12);color:#3D6122}
+  .rtnum{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+  .rtnum.in .rtin{flex:1 1 180px}
+  .rtin{min-height:50px;font-size:18px;border:1px solid var(--line2);border-radius:12px;padding:0 12px;background:var(--paper);color:var(--ink);font-family:inherit;width:100%;box-sizing:border-box}
+  .rtin.big{min-height:56px;font-size:20px;margin:0 0 12px}
+  .rtbtn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
+  .rtbtn.pri{background:var(--pri);color:var(--onaccent);border-color:var(--pri)}
+  .rtcall{display:inline-flex;align-items:center;min-height:46px;padding:0 14px;border-radius:12px;background:var(--soft2);color:var(--ink);font-size:18px;font-weight:800;text-decoration:none;letter-spacing:.02em}
+  .rtnav{display:block;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(43,108,176,.10);color:#1F4F86;font-weight:700;font-size:14px;text-decoration:none}
+  .rtnote{font-size:13px;color:var(--muted);margin:-4px 0 10px}
+  .rtdone{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:#2F7D3A;color:#fff;font:inherit;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(47,125,58,.28)}
+  .rtdone:disabled{opacity:.75}
+  .rtempty{color:var(--muted);text-align:center;padding:26px 8px;font-size:15px;line-height:1.5}
+  .rtwarn{background:rgba(179,70,43,.10);border:1px solid rgba(179,70,43,.3);color:#8E3520;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 10px}
+  .rtold{margin:4px 0 10px}
+  .rtold summary{cursor:pointer;font-weight:700;color:var(--muted);padding:10px 2px;min-height:40px}
+  .rtall{display:block;margin:4px auto 14px}
+  .rth2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+  .rtdrow{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0}
+  .rtdl{font-size:15px;line-height:1.4}
+  .rtdl small{color:var(--muted);font-size:13px}
+  .rtdb{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto}
+  .rtdb .rtbtn{min-height:42px;font-size:14px}
+  .rtinst{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card);border:1px dashed var(--line2);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+  .rtinst b{flex:1 1 100%;font-size:15px}
+  .rtinst small{flex:1 1 100%;color:var(--muted);font-size:13px}
+  .rtjoin{padding:24px 4px}
+  .rtjoin h1{font-size:28px;margin:0 0 6px}
+  .rtjoin p{color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 16px}
+  .rtsmall{font-size:13px!important;margin-top:14px!important}
+  .rtweb{display:block;text-align:center;color:var(--muted);font-size:13px;margin:26px 0 0;padding:10px}
 </style>
 </head>
 <body class="ridework">
 
-<div id="main"><p class="boot">Opening your deliveries&hellip;</p></div>
+<!-- v708: the rider's main screen = today's delivery orders from the till (rider-till.js).
+     The website-order screens (shop.js) open only on rider.html?web=1#/drive. -->
+<div id="till" hidden></div>
+<div id="main" hidden><p class="boot">Opening your deliveries&hellip;</p></div>
 
 <script>
   /* shop.js reads a language code and a toast from its host page.
@@ -98,15 +153,19 @@ window.addEventListener("beforeinstallprompt", function(e){
     window.__toastJob = setTimeout(function(){ t.classList.remove("on"); }, 2600);
   };
 
-  /* The install offer lives in shop.js now, so the customer's
-     app and this one behave the same way: one tap when Chrome
-     allows it, the two Apple steps when it does not. */
+  /* Which screen: till deliveries (the everyday job) or the website-order flow.
+     The website flow loads the whole shop.js and its database listeners, so it is
+     only loaded when asked for (a #/drive or #join= link, or ?web=1). */
+  (function(){
+    var h = location.hash || "", web = /^#\/drive|^#join=/.test(h) || /[?&]web=1/.test(location.search);
+    document.getElementById(web ? "main" : "till").hidden = false;
+    var list = web ? ["config.js", "nav.js", "assets/qr.js", "call.js", "shop.js"] : ["config.js", "rider-till.js"];
+    list.forEach(function(src){
+      var e = document.createElement("script"); e.src = src; e.async = false;
+      if(src === "nav.js" || src === "call.js") e.onerror = function(){};
+      document.body.appendChild(e);
+    });
+  })();
 </script>
-
-<script src="config.js"></script>
-<script src="nav.js" onerror="0"></script>
-<script src="assets/qr.js"></script>
-<script src="call.js" onerror="0"></script>
-<script src="shop.js"></script>
 </body>
 </html>

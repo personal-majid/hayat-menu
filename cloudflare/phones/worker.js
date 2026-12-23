@@ -46,6 +46,11 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS cmds(cid TEXT PRIMARY KEY, dev TEXT, cmd TEXT, arg TEXT, at INTEGER, state TEXT, result TEXT, blob INTEGER, done INTEGER)`,
   `CREATE INDEX IF NOT EXISTS cmds_dev ON cmds(dev,at)`,
+  // v708: delivery riders. One row per till delivery bill (day = business day, k = the day log's record key "k<KOT>"):
+  // the customer's number the rider typed, and where the rider stood when he tapped Delivered. Private: never in the open Firestore.
+  `CREATE TABLE IF NOT EXISTS deliv(day TEXT, k TEXT, kot INTEGER, tok INTEGER, amt INTEGER, items TEXT, made INTEGER, kind TEXT, num TEXT, cname TEXT, rider TEXT, rid TEXT, st TEXT, lat REAL, lng REAL, acc INTEGER, dat INTEGER, upd INTEGER, PRIMARY KEY(day,k))`,
+  `CREATE INDEX IF NOT EXISTS deliv_num ON deliv(num)`,
+  `CREATE TABLE IF NOT EXISTS riders(tok TEXT PRIMARY KEY, id TEXT, name TEXT, at INTEGER, seen INTEGER, off INTEGER DEFAULT 0, ua TEXT)`,
 ];
 /* v524: chat (RCS) messages never reach the phone's SMS store, so no app can read them there - but the messaging
    app still shows a notification, which the phones already send. Those notifications join the SMS list as box 'chat'.
@@ -268,6 +273,74 @@ export default {
         return json(req, await talk(env, req, url, dev, cfg));
       }
 
+      // ---------- v708: delivery riders (rider.html) ----------
+      // The till (VMENU) keeps no customer number and no rider. The rider types the customer's number on the order and taps
+      // Delivered where he stands; that spot builds the owner's "Where we deliver" map. A rider phone joins with a name, no code
+      // (Majid: easy first); the owner sees every rider phone and can switch one off. A rider reads only today's / yesterday's
+      // orders and, for a number he already has, where it was delivered before (to find the house again).
+      if (p.startsWith('/rider/')) {
+        const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+        if (p === '/rider/join' && req.method === 'POST') {
+          const name = s(b.name, 30).trim(); if (name.length < 2) return json(req, { error: 'Type your name.' }, 400);
+          const tok = 'r_' + rnd(20), id = 'r' + rnd(3);
+          await db.prepare('INSERT INTO riders(tok,id,name,at,seen,off,ua) VALUES(?,?,?,?,?,0,?)').bind(tok, id, name, Date.now(), Date.now(), s(req.headers.get('user-agent'), 140)).run();
+          return json(req, { tok, id, name });
+        }
+        const rd = await db.prepare('SELECT * FROM riders WHERE tok=?').bind(bearer(req)).first();
+        if (!rd) return json(req, { error: 'join', why: 'Type your name again to start.' }, 401);
+        if (rd.off) return json(req, { error: 'off', why: 'The office switched this phone off. Ask the office.' }, 403);
+        const now = Date.now(), today = istDay(now - 5 * 3600e3), yday = istDay(now - 29 * 3600e3);
+        if (now - (rd.seen || 0) > 5 * 60e3) await db.prepare('UPDATE riders SET seen=? WHERE tok=?').bind(now, rd.tok).run();
+        if (p === '/rider/name' && req.method === 'POST') {
+          const name = s(b.name, 30).trim(); if (name.length < 2) return json(req, { error: 'Type your name.' }, 400);
+          await db.prepare('UPDATE riders SET name=? WHERE tok=?').bind(name, rd.tok).run(); return json(req, { ok: true, name });
+        }
+        if (p === '/rider/today') {
+          const day = s(url.searchParams.get('day'), 10);
+          if (day !== today && day !== yday) return json(req, { rows: [], me: { id: rd.id, name: rd.name } });
+          const rows = (await db.prepare('SELECT k,kot,num,cname,rider,rid,st,(lat IS NOT NULL) loc,acc,dat,upd FROM deliv WHERE day=?').bind(day).all()).results;
+          return json(req, { rows, me: { id: rd.id, name: rd.name } });
+        }
+        if (p === '/rider/lookup') {   // only for a number the rider already typed: how often we delivered there, and the last spot
+          const num = n10(url.searchParams.get('num')); if (num.length !== 10) return json(req, { n: 0, loc: null });
+          const c = await db.prepare("SELECT COUNT(*) n FROM deliv WHERE num=? AND st='done'").bind(num).first();
+          const loc = await db.prepare('SELECT lat,lng,acc,dat,cname FROM deliv WHERE num=? AND lat IS NOT NULL ORDER BY dat DESC LIMIT 1').bind(num).first();
+          return json(req, { n: c ? c.n : 0, loc: loc || null });
+        }
+        if (p === '/rider/save' && req.method === 'POST') {
+          const day = s(b.day, 10), k = s(b.k, 8), act = s(b.act, 8);
+          if (day !== today && day !== yday) return json(req, { error: 'That day is closed now.' }, 400);
+          if (!/^k\d{1,6}$/.test(k)) return json(req, { error: 'Unknown order.' }, 400);
+          const ex = await db.prepare('SELECT * FROM deliv WHERE day=? AND k=?').bind(day, k).first() || {};
+          const r = { kot: i(b.kot) || ex.kot || 0, tok: i(b.tok) || ex.tok || 0, amt: i(b.amt) || ex.amt || 0, items: s(b.items, 300) || ex.items || '', made: i(b.made) || ex.made || 0,
+            kind: s(b.kind, 10) || ex.kind || 'delivery', num: ex.num || '', cname: ex.cname || '', rider: ex.rider || '', rid: ex.rid || '', st: ex.st || '',
+            lat: ex.lat == null ? null : ex.lat, lng: ex.lng == null ? null : ex.lng, acc: ex.acc == null ? null : ex.acc, dat: ex.dat || null };
+          const setNum = () => { if (b.num == null) return true; const n = n10(b.num); if (b.num !== '' && n.length !== 10) return false; r.num = n; if (b.cname != null) r.cname = s(b.cname, 40); return true; };
+          if (act === 'phone') {
+            if (!setNum()) return json(req, { error: 'Type the 10-digit number.' }, 400);
+            if (!r.rid) { r.rider = rd.name; r.rid = rd.id; }
+          } else if (act === 'done') {
+            if (!setNum()) return json(req, { error: 'Type the 10-digit number.' }, 400);
+            r.st = 'done'; r.dat = now; r.rider = rd.name; r.rid = rd.id;
+            const la = Number(b.lat), ln = Number(b.lng);
+            if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln)) { r.lat = la; r.lng = ln; r.acc = i(b.acc); } else { r.lat = null; r.lng = null; r.acc = null; }
+          } else if (act === 'loc') {   // the spot came after the tap (GPS was slow)
+            if (r.st !== 'done' || r.rid !== rd.id) return json(req, { error: 'Mark it delivered first.' }, 400);
+            const la = Number(b.lat), ln = Number(b.lng);
+            if (!(Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln))) return json(req, { error: 'No location.' }, 400);
+            r.lat = la; r.lng = ln; r.acc = i(b.acc);
+          } else if (act === 'undo') {
+            if (r.st !== 'done') return json(req, { ok: true, row: r });
+            if (r.rid !== rd.id || now - (r.dat || 0) > 60 * 60e3) return json(req, { error: 'Only the rider who marked it can undo it, within an hour.' }, 403);
+            r.st = ''; r.dat = null; r.lat = null; r.lng = null; r.acc = null;
+          } else return json(req, { error: 'Unknown action.' }, 400);
+          await db.prepare('INSERT OR REPLACE INTO deliv(day,k,kot,tok,amt,items,made,kind,num,cname,rider,rid,st,lat,lng,acc,dat,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+            .bind(day, k, r.kot, r.tok, r.amt, r.items, r.made, r.kind, r.num, r.cname, r.rider, r.rid, r.st, r.lat, r.lng, r.acc, r.dat, now).run();
+          return json(req, { ok: true, row: { k, kot: r.kot, num: r.num, cname: r.cname, rider: r.rider, rid: r.rid, st: r.st, loc: r.lat != null ? 1 : 0, acc: r.acc, dat: r.dat, upd: now } });
+        }
+        return json(req, { error: 'not found' }, 404);
+      }
+
       // ---------- the owner ----------
       if (p.startsWith('/owner/')) {
         const own = await db.prepare('SELECT * FROM owners WHERE tok=?').bind(bearer(req)).first();
@@ -282,6 +355,15 @@ export default {
         if (p === '/owner/devices') {
           const r = await db.prepare('SELECT id,name,role,at,seen,hb,cfg,fp FROM devices WHERE COALESCE(del,0)=0 ORDER BY role,name').all();
           return json(req, { devices: r.results.map(d => ({ ...d, hb: JSON.parse(d.hb || '{}'), cfg: JSON.parse(d.cfg || '{}') })), mins: await kvGet(db, 'min:' + istDay(Date.now()), 0), cap: DAY_MIN });
+        }
+        if (p === '/owner/deliv') {   // v708: every till delivery a rider touched (number, spot), and the rider phones
+          const from = s(url.searchParams.get('from'), 10) || '2000-01-01', to = s(url.searchParams.get('to'), 10) || '2999-12-31';
+          const rows = (await db.prepare('SELECT * FROM deliv WHERE day>=? AND day<=? ORDER BY day,made LIMIT 20000').bind(from, to).all()).results;
+          const riders = (await db.prepare('SELECT id,name,at,seen,off FROM riders ORDER BY seen DESC LIMIT 200').all()).results;
+          return json(req, { rows, riders });
+        }
+        if (p === '/owner/rider' && req.method === 'POST') {   // v708: switch a rider phone off / on
+          await db.prepare('UPDATE riders SET off=? WHERE id=?').bind(b.off ? 1 : 0, s(b.id, 20)).run(); return json(req, { ok: true });
         }
         if (p === '/owner/removed') {   // phones removed from the list — can be brought back (fixes a delete by mistake)
           const r = await db.prepare('SELECT id,name,role,at,seen,hb,cfg,fp FROM devices WHERE del=1 ORDER BY seen DESC').all();

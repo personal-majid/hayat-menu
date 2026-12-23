@@ -1,0 +1,421 @@
+/* ============================================================
+   HAYAT RIDER · TILL DELIVERIES  (v708)
+
+   The rider's main screen. Delivery orders are typed into the till
+   (VMENU) on the shop PC, which sends them to the day log every
+   minute. The till keeps no customer number and no rider, so:
+
+     1. the rider sees every delivery bill of today,
+     2. types the customer's number on it,
+     3. taps Delivered at the door - the phone's location is saved.
+
+   Those spots make the owner app's "Where we deliver" map.
+
+   Reads: the day log (vm_daylog/<business day>) through the
+   Firestore REST API with a field mask, so a phone downloads only
+   the delivery bills, not the whole day (~200 KB a change).
+   Writes: the private phones server (hayat-phones), never the open
+   database - customer numbers and home spots stay private.
+   ============================================================ */
+(function(){
+  "use strict";
+  var CFG = window.CONFIG || {}, FB = CFG.firebase || {};
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var Q = new URLSearchParams(location.search);
+  var API = (LOCAL && Q.get("api")) || "https://hayat-phones.majidkhn.workers.dev";
+  var FSB = (LOCAL && Q.get("fs")) || "https://firestore.googleapis.com/v1";
+  var DOCROOT = "projects/" + (FB.projectId || "h-menu") + "/databases/(default)/documents";
+  var SHOP = (CFG.shop && CFG.shop.lat) ? { lat: +CFG.shop.lat, lng: +CFG.shop.lng } : { lat: 11.0065785, lng: 76.1270507 };
+  var DELIV_WORDS = /^(d\.?m+\w*|hd|h\.d|deliver\w*|home ?del\w*|zomato|swiggy)\b/i;   /* same rule as the owner app */
+  var POLL = 30000, SETTLED_KEEP = 150 * 60e3;   /* a paid delivery stays in "To deliver" 2.5 h, then moves to "earlier" */
+  var root = document.getElementById("till");
+  var LS = window.localStorage;
+
+  var S = {
+    tok: LS.getItem("hayat-rider-tok") || "",
+    name: LS.getItem("hayat-rider-name") || "",
+    me: LS.getItem("hayat-rider-id") || "",
+    day: "", upd: "", count: 0, scan: 220,
+    kinds: {},      /* k -> {kind, remarks, status, ver} */
+    bills: {},      /* k -> full bill (delivery ones) */
+    mine: {},       /* k -> server row (number, st, spot) */
+    look: {},       /* number -> {n, loc} */
+    edit: {},       /* k -> number being typed */
+    open: {},       /* k -> card expanded for number */
+    showAll: false, showOld: false, err: "", busy: {}, at: 0, first: true, seen: null, fixing: {}
+  };
+
+  /* ---------- small helpers ---------- */
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+  function istDay(ms){ return new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 10); }
+  function bizDay(){ return istDay(Date.now() - 5 * 3600e3); }
+  function tms(s){ if(!s) return 0; var m = String(s).match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/); if(!m) return 0;
+    return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) - 5.5 * 3600e3; }   /* the till writes India time */
+  function hm(ms){ if(!ms) return ""; var d = new Date(ms + 5.5 * 3600e3), h = d.getUTCHours(), m = d.getUTCMinutes();
+    return ((h % 12) || 12) + ":" + String(m).padStart(2, "0") + (h < 12 ? " am" : " pm"); }
+  function ago(ms){ var m = Math.round((Date.now() - ms) / 60e3); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.floor(m / 60) + " h " + (m % 60) + " min ago"; }
+  function rs(n){ return "\u20b9" + Math.round(+n || 0).toLocaleString("en-IN"); }
+  function n10(x){ return String(x || "").replace(/\D/g, "").slice(-10); }
+  function title(s){ return String(s || "").toLowerCase().replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); }).replace(/\bQtr\b/, "Qtr"); }
+  function km(a, b){ var R = 6371, dLa = (b.lat - a.lat) * Math.PI / 180, dLo = (b.lng - a.lng) * Math.PI / 180;
+    var x = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+    return 2 * R * Math.asin(Math.sqrt(x)); }
+  function toast(m){ if(window.toast) window.toast(m); }
+  function save(k, v){ try{ if(v) LS.setItem(k, v); else LS.removeItem(k); }catch(e){} }
+
+  /* ---------- the phones server ---------- */
+  function api(path, body){
+    return fetch(API + path, { method: body ? "POST" : "GET",
+      headers: Object.assign({ "content-type": "application/json" }, S.tok ? { authorization: "Bearer " + S.tok } : {}),
+      body: body ? JSON.stringify(body) : undefined })
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ j._s = r.status; return j; }); });
+  }
+
+  /* ---------- the day log, through a field mask ---------- */
+  function fv(v){
+    if(!v) return null;
+    if("stringValue" in v) return v.stringValue;
+    if("integerValue" in v) return +v.integerValue;
+    if("doubleValue" in v) return v.doubleValue;
+    if("booleanValue" in v) return v.booleanValue;
+    if("nullValue" in v) return null;
+    if("timestampValue" in v) return v.timestampValue;
+    if("mapValue" in v){ var o = {}, f = v.mapValue.fields || {}; for(var k in f) o[k] = fv(f[k]); return o; }
+    if("arrayValue" in v) return (v.arrayValue.values || []).map(fv);
+    return null;
+  }
+  function getMasked(day, paths){
+    return fetch(FSB + "/" + DOCROOT + ":batchGet?key=" + encodeURIComponent(FB.apiKey || ""), {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ documents: [DOCROOT + "/vm_daylog/" + day], mask: { fieldPaths: paths } })
+    }).then(function(r){ if(!r.ok) throw new Error("day log " + r.status); return r.json(); })
+    .then(function(a){ var d = (a || []).filter(function(x){ return x.found; })[0]; return d ? fv({ mapValue: d.found }) : null; });
+  }
+  function isDelivery(x){ if(!x) return false; if(x.kind === "delivery") return true;
+    return x.kind !== "dine" && DELIV_WORDS.test(String(x.remarks || "").trim()); }
+  function gone(x){ return /void|cancel|gone|removed/i.test(String(x && x.status || "")); }
+
+  var DETAIL = ["kot", "token", "total", "status", "createdAt", "dueAt", "settledAt", "items", "payMode", "cash", "card", "credit", "remarks", "kind", "section", "ver"];
+  function scanPaths(upTo){
+    var p = ["updatedAt", "count"];
+    for(var n = 1; n <= upTo; n++) p.push("records.k" + n + ".kind", "records.k" + n + ".remarks", "records.k" + n + ".status", "records.k" + n + ".ver", "records.k" + n + ".createdAt");
+    return p;
+  }
+
+  async function loadDay(){
+    var day = bizDay();
+    if(day !== S.day){ S.day = day; S.upd = ""; S.kinds = {}; S.bills = {}; S.mine = {}; S.scan = 220; S.first = true; }
+    var d = await getMasked(day, scanPaths(S.scan));
+    if(!d){ S.count = 0; S.upd = ""; S.kinds = {}; S.bills = {}; return; }
+    var rec = d.records || {}, maxK = 0, found = 0;
+    S.count = +d.count || 0; S.upd = d.updatedAt || "";
+    var kinds = {};
+    Object.keys(rec).forEach(function(k){ var n = +k.slice(1); if(n > maxK) maxK = n; found++; kinds[k] = rec[k]; });
+    /* bills past the scan window: look further once */
+    if(found < S.count && maxK >= S.scan - 40){
+      S.scan = Math.max(S.count, maxK) + 300;
+      d = await getMasked(day, scanPaths(S.scan)); rec = (d && d.records) || {};
+      kinds = {}; maxK = 0; Object.keys(rec).forEach(function(k){ var n = +k.slice(1); if(n > maxK) maxK = n; kinds[k] = rec[k]; });
+    }
+    S.scan = Math.max(220, Math.max(maxK, S.count) + 40);
+    var want = Object.keys(kinds).filter(function(k){
+      var x = kinds[k]; if(gone(x)) return false;
+      if(isDelivery(x)) return true;
+      if(S.showAll && x.kind !== "dine") return Date.now() - tms(x.createdAt) < 4 * 3600e3;   /* parcel / counter bills of the last 4 h */
+      return false;
+    });
+    var need = want.filter(function(k){ var b = S.bills[k]; return !b || b.ver !== kinds[k].ver; });
+    if(need.length){
+      var paths = []; need.forEach(function(k){ DETAIL.forEach(function(f){ paths.push("records." + k + "." + f); }); });
+      var dd = await getMasked(day, paths), r2 = (dd && dd.records) || {};
+      need.forEach(function(k){ if(r2[k]) S.bills[k] = r2[k]; });
+    }
+    Object.keys(S.bills).forEach(function(k){ if(want.indexOf(k) < 0 && !S.mine[k]) delete S.bills[k]; });
+    /* a new delivery while the screen is open: a short beep */
+    var dl = want.filter(function(k){ return isDelivery(kinds[k]); });
+    if(S.seen && dl.some(function(k){ return !S.seen[k]; })) ding();
+    S.seen = {}; dl.forEach(function(k){ S.seen[k] = 1; });
+    S.kinds = kinds;
+  }
+
+  async function loadMine(){
+    if(!S.tok) return;
+    var j = await api("/rider/today?day=" + S.day);
+    if(j._s === 401){ S.tok = ""; save("hayat-rider-tok", ""); return; }
+    if(j._s === 403){ S.err = j.why || "This phone was switched off by the office."; return; }
+    if(j.me){ S.me = j.me.id; S.name = j.me.name; save("hayat-rider-name", S.name); save("hayat-rider-id", S.me); }
+    var m = {}; (j.rows || []).forEach(function(r){ m[r.k] = r; }); S.mine = m;
+    /* bills the rider touched but which fell out of the list (yesterday's are not loaded) */
+    var miss = Object.keys(m).filter(function(k){ return !S.bills[k]; });
+    if(miss.length && S.upd){
+      var paths = []; miss.forEach(function(k){ DETAIL.forEach(function(f){ paths.push("records." + k + "." + f); }); });
+      try{ var dd = await getMasked(S.day, paths), r2 = (dd && dd.records) || {}; miss.forEach(function(k){ if(r2[k]) S.bills[k] = r2[k]; }); }catch(e){}
+    }
+  }
+
+  var timer = 0, running = false;
+  async function refresh(force){
+    if(running) return; running = true;
+    try{
+      await loadDay(); S.err = S.err === "net" ? "" : S.err;
+      await loadMine();
+      S.at = Date.now();
+    }catch(e){ S.err = "net"; }
+    running = false; S.first = false;
+    softPaint();
+    clearTimeout(timer);
+    if(document.visibilityState === "visible") timer = setTimeout(refresh, POLL);
+  }
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible" && S.tok) refresh(); else clearTimeout(timer); });
+
+  /* ---------- a beep for a new order (only after the first tap: phones block sound before) ---------- */
+  var AC = null;
+  document.addEventListener("pointerdown", function(){ try{ if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === "suspended") AC.resume(); }catch(e){} }, { passive: true });
+  function ding(){
+    try{ if(navigator.vibrate) navigator.vibrate([120, 80, 120]); }catch(e){}
+    try{ if(!AC) return; [880, 1175].forEach(function(f, n){ var o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.connect(g); g.connect(AC.destination);
+      var t = AC.currentTime + n * 0.18; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.start(t); o.stop(t + 0.17); }); }catch(e){}
+    toast("🛵 New delivery order");
+  }
+
+  /* ---------- location: the best fix in a few seconds ---------- */
+  function fix(maxMs, good){
+    return new Promise(function(done){
+      if(!navigator.geolocation) return done({ err: "This phone gives no location." });
+      var best = null, id = null, t = setTimeout(end, maxMs);
+      function end(){ try{ if(id != null) navigator.geolocation.clearWatch(id); }catch(e){} clearTimeout(t); done(best || { err: S._gerr || "No location yet." }); }
+      try{
+        id = navigator.geolocation.watchPosition(function(p){
+          var c = p.coords; if(!best || c.accuracy < best.acc) best = { lat: c.latitude, lng: c.longitude, acc: Math.round(c.accuracy) };
+          if(c.accuracy <= good) end();
+        }, function(e){ S._gerr = e && e.code === 1 ? "blocked" : "No location yet."; if(e && e.code === 1) end(); },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: maxMs });
+      }catch(e){ done({ err: "No location." }); }
+    });
+  }
+
+  /* ---------- actions ---------- */
+  function billInfo(k){
+    var b = S.bills[k] || {}, it = (b.items || []).filter(function(i){ return i && i.n; });
+    return { kot: b.kot || +k.slice(1), tok: b.token || 0, amt: Math.round(b.total || 0), made: tms(b.createdAt),
+      items: it.map(function(i){ return title(i.n) + (i.q > 1 ? " \u00d7" + i.q : ""); }).join(", ").slice(0, 280),
+      kind: isDelivery(S.kinds[k] || b) ? "delivery" : (b.kind || "counter") };
+  }
+  async function savePhone(k){
+    var raw = S.edit[k] || "", n = n10(raw);
+    if(n.length !== 10){ toast("Type the 10-digit number"); return; }
+    S.busy[k] = "num"; paint();
+    var j = await api("/rider/save", Object.assign({ day: S.day, k: k, act: "phone", num: n }, billInfo(k))).catch(function(){ return { _s: 0 }; });
+    delete S.busy[k];
+    if(j.ok){ S.mine[k] = j.row; delete S.edit[k]; delete S.open[k]; lookup(n); toast("Number saved"); }
+    else toast(j.error || "Could not save - check the internet and try again");
+    paint();
+  }
+  async function lookup(n){
+    if(!n || S.look[n]) return;
+    S.look[n] = { n: 0, loc: null, wait: 1 };
+    var j = await api("/rider/lookup?num=" + n).catch(function(){ return {}; });
+    S.look[n] = { n: j.n || 0, loc: j.loc || null }; softPaint();
+  }
+  async function delivered(k){
+    if(S.busy[k]) return;
+    var typed = n10(S.edit[k] || "");
+    if(typed && typed.length !== 10){ toast("The number needs 10 digits"); return; }
+    S.busy[k] = "gps"; paint();
+    var f = await fix(12000, 25);
+    var near = f.lat != null && km(SHOP, f) < 0.06;
+    var body = Object.assign({ day: S.day, k: k, act: "done" }, billInfo(k));
+    if(typed.length === 10) body.num = typed;
+    if(f.lat != null && !near){ body.lat = f.lat; body.lng = f.lng; body.acc = f.acc; }
+    S.busy[k] = "save"; paint();
+    var j = await api("/rider/save", body).catch(function(){ return { _s: 0 }; });
+    delete S.busy[k];
+    if(!j.ok){ toast(j.error || "Not saved - check the internet and tap again"); paint(); return; }
+    S.mine[k] = j.row; delete S.edit[k]; delete S.open[k];
+    if(near) toast("Delivered \u00b7 you are at the shop, so the spot was not saved");
+    else if(f.err === "blocked") toast("Delivered \u00b7 location is blocked for this app");
+    else if(f.lat == null){ toast("Delivered \u00b7 still finding your location\u2026"); later(k); }
+    else toast("Delivered \u2713 spot saved (\u00b1" + f.acc + " m)");
+    paint();
+  }
+  async function later(k){   /* GPS was slow: keep trying 30 s more, then add the spot */
+    S.fixing[k] = 1; paint();
+    var f = await fix(30000, 40); delete S.fixing[k];
+    if(f.lat != null && km(SHOP, f) >= 0.06){
+      var j = await api("/rider/save", { day: S.day, k: k, act: "loc", lat: f.lat, lng: f.lng, acc: f.acc }).catch(function(){ return {}; });
+      if(j.ok){ S.mine[k] = j.row; toast("Spot saved (\u00b1" + f.acc + " m)"); }
+    }
+    paint();
+  }
+  async function undo(k){
+    var j = await api("/rider/save", { day: S.day, k: k, act: "undo" }).catch(function(){ return {}; });
+    if(j.ok){ S.mine[k] = j.row; toast("Back in To deliver"); } else toast(j.error || "Could not undo");
+    paint();
+  }
+  async function join(){
+    var nm = (document.getElementById("rtName") || {}).value || "";
+    nm = nm.trim(); if(nm.length < 2){ toast("Type your name"); return; }
+    var b = document.getElementById("rtGo"); if(b){ b.disabled = true; b.textContent = "Starting\u2026"; }
+    /* this tap is the moment the phone may ask for location, so ask now - not at the customer's door */
+    try{ navigator.geolocation && navigator.geolocation.getCurrentPosition(function(){}, function(){}, { enableHighAccuracy: true, timeout: 8000 }); }catch(e){}
+    var j = await api("/rider/join", { name: nm }).catch(function(){ return {}; });
+    if(!j.tok){ toast(j.error || "No internet - try again"); if(b){ b.disabled = false; b.textContent = "Start"; } return; }
+    S.tok = j.tok; S.me = j.id; S.name = j.name;
+    save("hayat-rider-tok", S.tok); save("hayat-rider-id", S.me); save("hayat-rider-name", S.name);
+    paint(); refresh();
+  }
+  async function rename(){
+    var nm = prompt("Your name", S.name || ""); if(nm == null) return; nm = nm.trim(); if(nm.length < 2) return;
+    var j = await api("/rider/name", { name: nm }).catch(function(){ return {}; });
+    if(j.ok){ S.name = nm; save("hayat-rider-name", nm); paint(); }
+  }
+
+  /* a live refresh never redraws under a finger that is typing a number (the keyboard would jump) */
+  function typing(){ var a = document.activeElement; return !!(a && root && root.contains(a) && a.tagName === "INPUT"); }
+  function softPaint(){ if(typing()) S.pend = 1; else paint(); }
+  root && root.addEventListener("focusout", function(){ if(S.pend) setTimeout(function(){ if(!typing() && S.pend){ S.pend = 0; paint(); } }, 400); });
+
+  /* ---------- drawing ---------- */
+  function reviewLink(n){
+    var link = location.href.split("#")[0].split("?")[0].replace(/[^\/]*$/, "") + "go.html?to=review&from=rider";
+    var txt = "🙏 ഹയാത്ത് ഫിഷ് & മന്തിയിൽ നിന്ന് ഓർഡർ ചെയ്തതിന് നന്ദി! ഭക്ഷണം ഇഷ്ടമായെങ്കിൽ ഒരു മിനിറ്റിൽ Google-ൽ ഒരു റിവ്യൂ തരാമോ? വലിയ ഉപകാരമാകും " + link + " — Thank you for ordering from Hayat Fish and Mandi! A quick Google review means a lot.";
+    return "https://wa.me/91" + n + "?text=" + encodeURIComponent(txt);
+  }
+  function payLine(b, done){
+    var st = String(b.status || ""), amt = Math.round(b.total || 0);
+    if(st === "settled"){
+      var m = String(b.payMode || "").toLowerCase(), card = +b.card || 0, cash = +b.cash || 0, cr = +b.credit || 0;
+      var how = cr > 0 && !cash && !card ? "credit" : card > 0 && cash > 0 ? "cash + GPay" : card > 0 || /card|upi|gpay|online/.test(m) ? "GPay / card" : "cash";
+      return '<span class="rtpay ok">' + rs(amt) + ' \u00b7 paid in the till (' + how + ')</span>';
+    }
+    return '<span class="rtpay due">' + (done ? "" : "Collect ") + rs(amt) + (done ? " \u00b7 not paid in the till yet" : "") + '</span>';
+  }
+  function numBlock(k, row){
+    var n = row && row.num, busy = S.busy[k];
+    if(n && !S.open[k]){
+      var lk = S.look[n]; if(!lk) lookup(n);
+      var prev = lk && !lk.wait && lk.n > 0 && !(row.st === "done" && lk.n === 1);
+      return '<div class="rtnum"><a class="rtcall" href="tel:+91' + n + '">📞 ' + n.slice(0, 5) + " " + n.slice(5) + '</a>' +
+        '<a class="rtbtn" href="https://wa.me/91' + n + '" target="_blank" rel="noopener">💬 WhatsApp</a>' +
+        '<button class="rtlink" data-rt="edit" data-k="' + k + '">change</button></div>' +
+        (prev && lk.loc ? '<a class="rtnav" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + lk.loc.lat + "," + lk.loc.lng + '">🧭 Delivered to this number ' + lk.n + (lk.n === 1 ? " time" : " times") + ' before \u00b7 go to that spot</a>'
+          : prev ? '<div class="rtnote">Delivered to this number ' + lk.n + (lk.n === 1 ? " time" : " times") + ' before</div>' : "");
+    }
+    return '<div class="rtnum in"><input class="rtin" inputmode="tel" autocomplete="off" maxlength="16" placeholder="Customer\u2019s number" data-rtin="' + k + '" value="' + esc(S.edit[k] != null ? S.edit[k] : (n || "")) + '">' +
+      '<button class="rtbtn pri" data-rt="num" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + (busy === "num" ? "Saving\u2026" : "Save") + '</button></div>';
+  }
+  function card(k){
+    var b = S.bills[k] || {}, row = S.mine[k], made = tms(b.createdAt), busy = S.busy[k];
+    var it = (b.items || []).filter(function(i){ return i && i.n; });
+    var items = it.slice(0, 6).map(function(i){ return esc(title(i.n)) + (i.q > 1 ? " <b>\u00d7" + i.q + "</b>" : ""); }).join(" \u00b7 ") + (it.length > 6 ? " \u00b7 +" + (it.length - 6) + " more" : "");
+    var dl = isDelivery(S.kinds[k] || b);
+    return '<div class="rtcard" data-key="' + k + '">' +
+      '<div class="rthead"><b class="rtkot">KOT ' + esc(b.kot || k.slice(1)) + '</b>' + (b.token ? '<span class="rttok">#' + esc(b.token) + '</span>' : "") +
+        (dl ? "" : '<span class="rttag">' + esc(b.remarks || "parcel") + '</span>') +
+        '<span class="rttime">' + hm(made) + ' \u00b7 ' + ago(made) + '</span></div>' +
+      '<div class="rtitems">' + (items || "\u2014") + '</div>' +
+      payLine(b, false) +
+      numBlock(k, row) +
+      '<button class="rtdone" data-rt="done" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' +
+        (busy === "gps" ? "📍 Getting your location\u2026" : busy === "save" ? "Saving\u2026" : "✅ Delivered") + '</button>' +
+    '</div>';
+  }
+  function doneRow(k){
+    var b = S.bills[k] || {}, r = S.mine[k] || {}, mine = r.rid === S.me;
+    var canUndo = mine && Date.now() - (r.dat || 0) < 55 * 60e3;
+    return '<div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(r.kot || b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(r.dat) + ' \u00b7 ' + esc(r.rider || "") +
+        (b.total ? ' \u00b7 ' + rs(b.total) : "") + '<br><small>' +
+        (S.fixing[k] ? "📍 finding the spot\u2026" : r.loc ? "📍 spot saved" + (r.acc ? " (\u00b1" + r.acc + " m)" : "") : "no spot saved") +
+        (r.num ? " \u00b7 " + r.num.slice(0, 5) + " " + r.num.slice(5) : " \u00b7 no number") + '</small></div>' +
+      '<div class="rtdb">' + (r.num ? '<a class="rtbtn" target="_blank" rel="noopener" href="' + esc(reviewLink(r.num)) + '">📲 Ask for a review</a>' : "") +
+        (canUndo ? '<button class="rtlink" data-rt="undo" data-k="' + k + '">undo</button>' : "") + '</div></div>';
+  }
+  function installCard(){
+    var inst = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    var hid = +(LS.getItem("hayat-rider-inst") || 0) > Date.now();
+    if(inst || hid) return "";
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if(window.__hayatOffer) return '<div class="rtinst"><b>Put Hayat Rider on your home screen</b><button class="rtbtn pri" data-rt="install">Install</button><button class="rtlink" data-rt="noinst">not now</button></div>';
+    if(ios) return '<div class="rtinst"><b>Put Hayat Rider on your home screen</b><small>Tap Share <span aria-hidden="true">⬆</span> below, then <b>Add to Home Screen</b>.</small><button class="rtlink" data-rt="noinst">not now</button></div>';
+    return "";
+  }
+  function stale(){
+    var u = tms(S.upd); if(!u) return "";
+    var mins = (Date.now() - u) / 60e3, h = new Date(Date.now() + 5.5 * 3600e3).getUTCHours();
+    var open = h >= 11 || h < 1;
+    return open && mins > 15 ? '<div class="rtwarn">The shop PC last sent bills at ' + hm(u) + '. A new order may not show yet.</div>' : "";
+  }
+
+  function paint(){
+    if(!root) return;
+    if(S.err && S.err !== "net" && !S.tok){ S.err = ""; }
+    if(!S.tok){
+      root.innerHTML = '<div class="rtbar"><b>🛵 Hayat \u00b7 Deliveries</b></div>' +
+        '<div class="rtjoin"><h1>Rider</h1><p>Type your name once. After that this phone shows every delivery order from the till.</p>' +
+        '<input class="rtin big" id="rtName" autocomplete="name" placeholder="Your name" value="' + esc(S.name) + '">' +
+        '<button class="rtdone" id="rtGo" data-rt="join">Start</button>' +
+        '<p class="rtsmall">The app will ask for your location. Allow it: the spot is saved when you tap Delivered at the customer\u2019s door.</p></div>' +
+        '<a class="rtweb" href="rider.html?web=1#/drive">Website orders \u203a</a>';
+      return;
+    }
+    var keep = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.rtin;
+    var caret = keep ? document.activeElement.selectionStart : 0;
+    var keys = Object.keys(S.bills).filter(function(k){ return S.bills[k] && !gone(S.bills[k]); });
+    keys.sort(function(a, b){ return tms(S.bills[a].createdAt) - tms(S.bills[b].createdAt); });
+    var todo = [], old = [], done = [];
+    keys.forEach(function(k){
+      var r = S.mine[k];
+      if(r && r.st === "done") return done.push(k);
+      var b = S.bills[k], st = String(b.status || "");
+      if(!isDelivery(S.kinds[k] || b) && !(r && (r.num || r.st))){ if(S.showAll) todo.push(k); return; }
+      if(st === "settled" && Date.now() - tms(b.settledAt) > SETTLED_KEEP) old.push(k); else todo.push(k);
+    });
+    /* not paid in the till yet first (the parcel is still out), oldest first; bills paid already come after */
+    var paid = function(k){ return String(S.bills[k].status || "") === "settled" ? 1 : 0; };
+    todo.sort(function(a, b){ return paid(a) - paid(b) || tms(S.bills[a].createdAt) - tms(S.bills[b].createdAt); });
+    done.sort(function(a, b){ return (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
+    var mineDone = done.filter(function(k){ return S.mine[k].rid === S.me; }).length;
+    var html = '<div class="rtbar"><b>🛵 Hayat \u00b7 Deliveries</b><button class="rtlink" data-rt="rename">' + esc(S.name || "me") + ' \u270e</button></div>' +
+      installCard() +
+      (S.err && S.err !== "net" ? '<div class="rtwarn">' + esc(S.err) + '</div>' : "") +
+      '<div class="rtsum"><div><b>' + todo.length + '</b><small>to deliver</small></div><div><b>' + done.length + '</b><small>delivered today</small></div><div><b>' + mineDone + '</b><small>by you</small></div></div>' +
+      '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : S.first ? "Loading today\u2019s orders\u2026" : "") +
+        ' <button class="rtlink" data-rt="refresh">\u21bb refresh</button></div>' +
+      stale() +
+      (todo.length ? todo.map(card).join("") : (S.first ? "" : '<p class="rtempty">No delivery order waiting. New ones show here a minute after the till prints them.</p>')) +
+      (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Earlier today, paid but not marked (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") +
+      '<button class="rtlink rtall" data-rt="all">' + (S.showAll ? "Show delivery orders only" : "Not in the list? Show all parcel bills of the last 4 hours") + '</button>' +
+      (done.length ? '<h2 class="rth2">Delivered today</h2>' + done.map(doneRow).join("") : "") +
+      '<a class="rtweb" href="rider.html?web=1#/drive">Website orders \u203a</a>';
+    root.innerHTML = html;
+    if(keep){ var e = root.querySelector('[data-rtin="' + keep + '"]'); if(e){ e.focus(); try{ e.setSelectionRange(caret, caret); }catch(x){} } }
+  }
+
+  root && root.addEventListener("click", function(e){
+    var t = e.target.closest("[data-rt]"); if(!t) return;
+    var a = t.dataset.rt, k = t.dataset.k;
+    if(a === "old"){ S.showOld = !t.parentNode.open; return; }
+    e.preventDefault();
+    if(a === "join") join();
+    else if(a === "num") savePhone(k);
+    else if(a === "edit"){ S.open[k] = 1; S.edit[k] = (S.mine[k] && S.mine[k].num) || ""; paint(); var i = root.querySelector('[data-rtin="' + k + '"]'); if(i) i.focus(); }
+    else if(a === "done") delivered(k);
+    else if(a === "undo") undo(k);
+    else if(a === "refresh"){ S.at = 0; paint(); refresh(); }
+    else if(a === "all"){ S.showAll = !S.showAll; paint(); refresh(); }
+    else if(a === "rename") rename();
+    else if(a === "install"){ var o = window.__hayatOffer; if(o){ o.prompt(); window.__hayatOffer = null; paint(); } }
+    else if(a === "noinst"){ save("hayat-rider-inst", String(Date.now() + 7 * 864e5)); paint(); }
+  });
+  root && root.addEventListener("input", function(e){ var k = e.target.dataset && e.target.dataset.rtin; if(k) S.edit[k] = e.target.value; });
+  root && root.addEventListener("keydown", function(e){
+    if(e.key !== "Enter") return;
+    if(e.target.id === "rtName") join();
+    else if(e.target.dataset && e.target.dataset.rtin) savePhone(e.target.dataset.rtin);
+  });
+  window.addEventListener("hayat-offer", paint);
+
+  window.RIDER_TILL = { S: S, refresh: refresh, paint: paint, isDelivery: isDelivery, tms: tms };
+  paint();
+  if(S.tok) refresh();
+})();

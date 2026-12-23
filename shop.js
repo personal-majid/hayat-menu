@@ -11450,7 +11450,7 @@ if(riderApp()){
   (function(){
     var main = document.getElementById("main");
 
-    var bar = '<div class="ridebar"><b>Hayat \u00b7 deliveries</b></div>';
+    var bar = '<div class="ridebar"><b>Hayat \u00b7 website orders</b><a class="sp linky" href="rider.html">\ud83e\uddfe Till orders \u203a</a></div>';   /* v708: the till deliveries are the rider app's main screen */
 
     function paint(){
       var h = (location.hash || "").replace(/^#\/?/, "");

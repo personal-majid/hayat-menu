@@ -1,10 +1,10 @@
 /* Hayat menu — offline cache.
    Bump CACHE below whenever you upload changes, so tablets pick them up. */
-const CACHE = "hayat-v707";
+const CACHE = "hayat-v708";
 const CORE = [
   "./","./index.html","./app.css","./premium.css","./config.js","./menu-data.js","./lang.js",
   "./assets/icons.js","./assets/qr.js","./assets/html-to-image.js","./shop.js","./call.js",
-  "./rider.webmanifest","./rider.html","./captain.html","./captain.js","./setup.html","./stock.html","./kitchen.html","./kitchen.webmanifest","./kitchen-seed.js","./cash.html","./hayat-ui.js","./stock-read.js","./planner.html","./site3d.html","./planner.js","./planner3d.js","./planner-models.js","./planner-sketch.js","./hub.html","./nav.js","./captain.webmanifest","./hayat-auth.js","./print.html",
+  "./rider.webmanifest","./rider.html","./rider-till.js","./captain.html","./captain.js","./setup.html","./stock.html","./kitchen.html","./kitchen.webmanifest","./kitchen-seed.js","./cash.html","./hayat-ui.js","./stock-read.js","./planner.html","./site3d.html","./planner.js","./planner3d.js","./planner-models.js","./planner-sketch.js","./hub.html","./nav.js","./captain.webmanifest","./hayat-auth.js","./print.html",
   "./owner.html","./owner-ux.js","./dbq.html","./kds.html","./clean.html","./waitlist.html","./sim.html","./hayat-clean.js",   // pages + kds/clean helper, so they open offline after install
 "./assets/logo.png","./assets/mark.png",
   "./assets/icon-192.png","./assets/icon-512.png","./manifest.webmanifest",
