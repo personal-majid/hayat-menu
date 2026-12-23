@@ -674,6 +674,7 @@ body:has(.sheetwrap) #alerts .alclr{display:none}
 .abh{width:100%;height:auto;display:block} .abh .g{stroke:var(--line);stroke-width:1} .abh .t{font-size:11px;fill:var(--muted)} .abh .d{fill:none;stroke:var(--muted);stroke-width:1;opacity:.6} .abh .m{fill:none;stroke:var(--ink);stroke-width:2.4} .abh .w{fill:var(--k-dine,#2a8f86)} .abh .n{fill:#c0882c;stroke:var(--card);stroke-width:2}
 .fcmini b.ok{color:#1e7a3c} .fcmini b.dn{color:#b3261e} .fcmini b.up{color:#1e7a3c} .fcmini .fcmq{margin-left:auto;font-weight:700} .grid>.wide{min-width:0}
 .grid>.outwrap{grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
+.dbr{font-size:14.5px;line-height:1.55;margin:4px 0 8px}.dbr div{padding:2px 0;border-bottom:1px dashed var(--line)}.dbr div:last-child{border:0}
 .catc .catnew{margin:10px 0 4px}.cath{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
 .catr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"a c" "b c";gap:2px 10px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:6px 0;cursor:pointer;min-height:48px}
 .catr .cd1{grid-area:a;font-size:12.5px;color:var(--muted)}.catr .cd2{grid-area:b;font-size:13.5px}.catr .cd3{grid-area:c;text-align:right;display:flex;flex-direction:column;justify-content:center}.catr .cd3 small{font-size:11.5px;color:var(--muted)}.catr.late{border-color:var(--k-dn)}
@@ -1201,7 +1202,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v693';
+const BOARD='v694';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1373,8 +1374,8 @@ function kpis(part){
   const tables=FLOOR?FLOOR.tables.filter(t=>t.active):[]; const busy=new Set(open.filter(r=>r.kind==='dine').map(r=>r.table));
   const seats=tables.reduce((n,t)=>n+(t.chairs||0),0), seatsBusy=tables.filter(t=>busy.has(t.name)).reduce((n,t)=>n+(t.chairs||0),0);
   if(part!=='more'&&CLASSIC&&TAB==='floor') return `${staleBar()}${SAFE(liveStrip,'liveStrip')()}${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`;   /* v390 (Majid, 3 Dec): big bills, forecast check and More numbers are on Sales - not twice */
-  if(part!=='more') return CLASSIC?`${staleBar()}${TAB==='sales'?SAFE(needsLine,'needsLine')():''}${todayBox()}${SAFE(bigBills,'bigBills')()}${SAFE(fcCheck,'fcCheck')()}
-  ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`+kpis('more'):`${staleBar()}${TAB==='floor'?SAFE(liveStrip,'liveStrip')():SAFE(needsLine,'needsLine')()+todayBox()}${TAB==='floor'&&live?alerts():''}
+  if(part!=='more') return CLASSIC?`${staleBar()}${TAB==='sales'?SAFE(needsLine,'needsLine')()+SAFE(dayBrief,'dayBrief')():''}${todayBox()}${SAFE(bigBills,'bigBills')()}${SAFE(fcCheck,'fcCheck')()}
+  ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`+kpis('more'):`${staleBar()}${TAB==='floor'?SAFE(liveStrip,'liveStrip')():SAFE(needsLine,'needsLine')()+SAFE(dayBrief,'dayBrief')()+todayBox()}${TAB==='floor'&&live?alerts():''}
   ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`;
   const spf=live?spendFc(DAY):null;
   return `${TAB==='floor'||!CLASSIC?'':avgStrip()}<details class="moreg kmore" data-mg="kpi2"${MOREG.kpi2!==false?' open':''}><summary><b>More numbers</b><small>seats · table time · cash / card · paid out</small></summary><div class="kpis">
@@ -1453,6 +1454,28 @@ function needsMore(){ const out=[]; if(DAY!==bizToday()) return out; const shut=
   let sl=null; try{ sl=slowNow(); }catch(e){} if(sl) out.push({bad:sl.t<0.35*sl.u,b:`Last 2 hours slow: ${kfmt(sl.t)} vs usual ${kfmt(sl.u)}`,s:`customer bills made in the last 2 hours vs the same 2 hours on the last ${esc(sl.lab)} · ${Math.round(100*(sl.t-sl.u)/sl.u)}% · in past days a spell like this went on into the next hour about half the time`,ago:''});
   return out; }
 /* Sales: one line, tap = Live with the full card */
+/* v694 CLOSE-OF-DAY BRIEF (roadmap #19): after closing, one card with the day in a few lines and tomorrow's plan, shareable as text
+   (WhatsApp / Telegram). Same numbers as the top box: customer bills made (Dine + CO + Delivery, staff food out). */
+function dayBrief(){ if(DAY!==bizToday()||!DOC||!afterClose()) return ''; const L=dayBriefLines(); if(!L) return '';
+  return `<div class="card wide" data-ck="dayBrief"><h2>🌙 Day closed · in a few lines <span class="n">share it to WhatsApp or Telegram</span></h2><div class="dbr">${L.map(x=>`<div>${esc(x)}</div>`).join('')}</div><div class="cbtns"><button type="button" class="btnp" data-dbshare>Share</button><button type="button" class="chip" data-dbcopy>Copy</button></div></div>`; }
+function dayBriefLines(){ const R=recs().filter(r=>(r.status==='settled'||r.status==='open'||r.status==='due')&&KINDS.some(([k])=>k===r.kind)); if(!R.length) return null;
+  const val=r=>r.status==='settled'?(r.total||0):sum(r), tot=R.reduce((n,r)=>n+val(r),0), nb=R.length, out=[], kf=v=>kfmt(Math.round(v));
+  out.push(`🧾 ${rpName(DAY)}: ${rs(Math.round(tot))} from ${nb} bills (avg ${rs(Math.round(tot/nb))})`);
+  const ch={}; R.forEach(r=>{ ch[r.kind]=(ch[r.kind]||0)+val(r); }); out.push(KINDS.filter(([k])=>ch[k]).map(([k,l])=>`${l} ${kf(ch[k])}`).join(' · '));
+  const lg=R.filter(r=>{ try{ return isLarge(r,DAY); }catch(e){ return false; } }).reduce((n,r)=>n+val(r),0), walk=tot-lg; if(lg) out.push(`incl. pre-booking / catering ${kf(lg)} · walk-in ${kf(walk)}`);
+  /* both comparisons on walk-in money: the morning forecast and the "usual" leave pre-bookings out */
+  try{ const m0=FCL.day===DAY&&FCL.doc&&FCL.doc.m0&&FCL.doc.m0.t?FCL.doc.m0.t:null, M=fcModel(DAY), said=m0||(M?M.plan:null); if(said){ const d=Math.round(100*(walk-said)/said); out.push(`${m0?'🔒 Morning forecast':'Forecast'} (walk-in) ${kf(said)} · ${d>0?'+':''}${d}%`); } }catch(e){}
+  try{ const u=usualByNow(); if(u&&u.v>0){ const d=Math.round(100*(walk-u.v)/u.v); out.push(`Walk-in vs ${u.lab||'usual'}: ${d>0?'+':''}${d}%`); } }catch(e){}
+  try{ const H={}; R.forEach(r=>{ const t=r.createdAt; if(!t) return; const h=T(t).getHours(); H[h]=(H[h]||0)+val(r); }); const bh=Object.entries(H).sort((a,b)=>b[1]-a[1])[0]; if(bh) out.push(`Best hour ${hlabel(((+bh[0])-BH0+24)%24)}:00 · ${kf(bh[1])}`); }catch(e){}
+  try{ const I=Object.values(itemsOf(recs())).sort((a,b)=>b.v-a.v).slice(0,3); if(I.length) out.push('Top: '+I.map(i=>`${i.n} ${Math.round(i.q)}`).join(', ')); }catch(e){}
+  try{ const po=+DOC.paidOut||0, dr=+DOC.draftTotal||0; out.push(po?`Spends in VMENU ${kf(po)}${dr?' (+'+kf(dr)+' typed, not saved)':''}`:'Spends not in VMENU yet'+(dr?' ('+kf(dr)+' typed)':'')); }catch(e){}
+  try{ const b=DOC.balances&&(DOC.balances.c||DOC.balances); if(b&&b.counted!=null&&b.expected!=null){ const d=Math.round(b.counted-b.expected); out.push(`Till counted ${kf(b.counted)} · ${d>=0?'over':'short'} ${rs(Math.abs(d))} by VMENU's count`); } }catch(e){}
+  try{ needsMore().filter(a=>/missed call/.test(a.b)).forEach(a=>out.push('📞 '+a.b)); }catch(e){}
+  try{ const t=addDays(DAY,1), M=fcModel(t), PB=preFor(t), cat=Object.values(CAT.docs||{}).filter(c=>c.st==='conf'&&c.d===t); let line=`Tomorrow ${rpName(t)}: ~${kf((M?M.plan:0)+(PB.add||0))}`; const tg=(()=>{ try{ return dayTags(t).labels||[]; }catch(e){ return []; } })(); if(HOLI[t]) line+=' · '+HOLI[t][0]; if(cat.length) line+=` · 🎉 catering ${cat.map(c=>c.g+' guests').join(', ')}`; out.push(line); }catch(e){}
+  return out.filter(Boolean); }
+document.addEventListener('click',e=>{ const s=e.target.closest&&e.target.closest('[data-dbshare],[data-dbcopy]'); if(!s) return; e.preventDefault(); const L=dayBriefLines(); if(!L) return; const txt='Hayat · '+L.join('\n');
+  if(s.dataset.dbcopy!=null){ try{ navigator.clipboard.writeText(txt); s.textContent='Copied ✓'; }catch(x){} return; }
+  if(navigator.share) navigator.share({text:txt}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); });
 function needsLine(){ if(DAY!==bizToday()) return ''; let n=0, top=''; try{ const L=alertList().map(a=>a.b); n=L.length; top=L[0]||''; }catch(e){}
   const C=connList(), cb=C.filter(x=>x.st==='bad'||x.st==='warn');
   if(!n&&!cb.length) return `<button type="button" class="nline ok" data-tab="floor" data-ck="needsLine"><span>✓ Nothing waiting · 🔌 all connected</span><em>Live ›</em></button>`;
@@ -10000,8 +10023,13 @@ function ancTake(){ const m=document.getElementById("main"); ANC=anchorGet(); AN
 /* v363: live data arrives in bursts (55+ snapshots while the app opens). A tap / key redraws at once; anything else is
    gathered and drawn once: at most every 0.4 s, 1.2 s while the first data is still arriving. */
 const RQ={t:null,last:0,boot:Date.now()};
+function ownTyping(){ const a=document.activeElement; return !!(a&&a.closest&&a.closest('#main')&&(/^(TEXTAREA|SELECT)$/.test(a.tagName)||(a.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|range|date|time)$/.test(a.type))||a.isContentEditable)); }
 function render(){ const ev=window.event, user=ev&&ev.isTrusted&&/^(click|input|change|keydown|keyup|submit|pointerup|touchend|popstate|hashchange)$/.test(ev.type);
-  if(user) return renderNow(); const gap=(!ESS||Date.now()-RQ.boot<15000)?1200:400, wait=RQ.last+gap-Date.now();
+  if(user) return renderNow();
+  /* v694: a live update (snapshot, timer) waits while someone is typing in a box on the page, and draws when they leave it. The
+     dish finder, notes, cost boxes and the prep record inputs lost what was being typed when a bill came in. */
+  if(ownTyping()){ if(!RQ.held){ RQ.held=1; const m=document.getElementById('main'); const h=()=>setTimeout(()=>{ if(ownTyping()) return; m.removeEventListener('focusout',h); RQ.held=0; renderNow(); },60); m.addEventListener('focusout',h); } return; }
+  const gap=(!ESS||Date.now()-RQ.boot<15000)?1200:400, wait=RQ.last+gap-Date.now();
   if(wait<=0&&!RQ.t) return renderNow(); if(!RQ.t) RQ.t=setTimeout(()=>{ RQ.t=null; renderNow(); },Math.max(0,wait)); }
 /* v601 (Majid 20 Dec: "embed the other app we built for request, wastage etc"): kitchen.html's owner view (#/o: requests, received,
    wastage, fridge steps, mandi batches, perishables) shown inside the owner app, same site so same sign-in. The frame lives OUTSIDE
@@ -10047,7 +10075,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
     (TAB==='sales'&&CLASSIC?`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${hourly()}${rtSwitch()}${SAFE(peakCard,'peakCard')()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(pushCard,'pushCard')()}${SAFE(likeCard,'likeCard')()}${SAFE(dayMatrix,'dayMatrix')()}${billsCard()}</div>${fcFold('sales')}${moreG('sales','More breakdowns','by section · type · payment · pace · bill times · waiters · upselling · tables · discounts',breakdown()+pace()+closures()+waiters()+upsell()+tables()+discounts())}${layoutFoot()}`:
      TAB==='sales'?`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${hourly()}${SAFE(spTodayStrip,'spTodayStrip')()}${rtSwitch()}${SAFE(peakCard,'peakCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(bigBillsCard,'bigBills')()}${SAFE(trendNow,'trendNow')(1)}${SAFE(cashNowCard,'cashNowCard')()}${SAFE(gapsCard,'gapsCard')(1)}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${fcFold('sales')}${salesMore()}${layoutFoot()}`:
      TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(inHandCard,'inHandCard')()}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${SAFE(billPayCard,'billPayCard')()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · kitchens',`<div class="grid">${outlook()}${kitchens()}</div>`)}${fcFold('floor')}${layoutFoot()}`:
-     TAB==='floor'?`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${SAFE(billPayCard,'billPayCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${fcFold('floor')}${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens',()=>`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}</div>`,1)}${layoutFoot()}`:
+     TAB==='floor'?`<div class="grid">${SAFE(dayBrief,'dayBrief')()}${SAFE(inHandCard,'inHandCard')()}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${fcFold('floor')}${moreG('livepay','💰 Payments today · tap to open','bank / GPay payments received · card and GPay bills vs money that came in',()=>`<div class="grid">${SAFE(payCard,'payCard')()}${SAFE(billPayCard,'billPayCard')()}</div>`,1)}${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens',()=>`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}</div>`,1)}${layoutFoot()}`:
      TAB==='voids'?`<div class="grid">${SAFE(cxCard,'cxCard')()}${SAFE(rdCard,'rdCard')()}${SAFE(riskCard,'riskCard')()}</div>`:
      TAB==='pre'?SAFE(prePage,'prePage')():
      TAB==='cust'?SAFE(custPage,'custPage')():
@@ -11196,6 +11224,14 @@ function alBar(){ const box=document.getElementById('alerts'); if(!box) return; 
 function alGone(el,dir){ if(!el||el.classList.contains('gone')) return; el.classList.add('gone'); el.classList.remove('drag'); clearTimeout(el._t);
   el.style.transform=`translateX(${dir<0?-115:115}%)`; el.style.opacity='0'; setTimeout(()=>{ el.remove(); alBar(); },210); alBar(); }
 function alArm(el){ clearTimeout(el._t); el._t=setTimeout(()=>alGone(el,1),el._ms); }
+/* v694: alerts while a PAST day is open. watchDay listens to the shown day only, so a bill or void today went unseen while the owner
+   looked at another day. With 🔔 on, today's log is watched in the background; a tap switches to today and opens the bill. */
+let AL_OPEN=null; const ALBG={un:null,day:''};
+function alToastK(kk,kind,title,sub,key){ return alToast(kind,title,sub,kk(key)); }
+function alBg(){ const t=bizToday(), need=ALERT_ON&&DAY!==t&&FB&&FB.fs;
+  if(!need){ if(ALBG.un){ try{ ALBG.un(); }catch(e){} ALBG.un=null; ALBG.day=''; } return; }
+  if(ALBG.un&&ALBG.day===t) return; if(ALBG.un) try{ ALBG.un(); }catch(e){}
+  ALBG.day=t; ALBG.un=FB.fs.onSnapshot(FB.fs.doc(FB.db,'vm_daylog',t),d=>{ if(DAY===t||!d.exists()) return; try{ alCheck(prep(d.data()),t,true); }catch(e){} },()=>{}); }
 function alToast(kind,title,sub,key){ let box=document.getElementById('alerts'); if(!box){ box=document.createElement('div'); box.id='alerts'; box.setAttribute('aria-live','polite'); document.body.appendChild(box); }
   const el=document.createElement('div'); el.className='altoast '+kind; el.setAttribute('role','status'); el.innerHTML=`<b>${title}</b><small>${sub}</small><button type="button" aria-label="dismiss">✕</button>`;
   el._ms=kind==='void'?30000:15000;
@@ -11210,11 +11246,11 @@ function alToast(kind,title,sub,key){ let box=document.getElementById('alerts');
     else { el.style.transform=''; el.style.opacity=''; alArm(el); } };
   el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
   el.addEventListener('mouseenter',()=>clearTimeout(el._t)); el.addEventListener('mouseleave',()=>{ if(!down&&!el.classList.contains('gone')) alArm(el); });
-  el.onclick=e=>{ if(el.classList.contains('gone')||Date.now()-(el._sup||0)<400) return; if(e.target.closest('button')){ alGone(el,1); return; } alGone(el,1); if(key) try{ drill(key); }catch(x){} };
+  el.onclick=e=>{ if(el.classList.contains('gone')||Date.now()-(el._sup||0)<400) return; if(e.target.closest('button')){ alGone(el,1); return; } alGone(el,1); if(key) try{ if(/^T:/.test(key)){ const k=key.slice(2); if(DAY!==bizToday()){ AL_OPEN=k; setDay(bizToday()); } else drill(k); } else drill(key); }catch(x){} };
   const c=box.querySelector('.alclr'); box.insertBefore(el,c?c.nextSibling:box.firstChild);
   const live=alLive(box); live.slice(window.innerWidth<640?3:4).forEach(t=>alGone(t,1));   /* at most 3 on a phone, 4 on a PC; the oldest slides away */
   alArm(el); alBar(); }
-function alCheck(doc){ if(!doc||!doc.records||DAY!==bizToday()) return; const day=DAY;
+function alCheck(doc,dayArg,bg){ const day=dayArg||DAY; if(!doc||!doc.records||day!==bizToday()) return; const kk=k=>bg?'T:'+k:k;   /* v694: bg = today's log watched while a past day is open */
   const qmap=r=>{ const m={}; (r.items||[]).forEach(i=>{ m[i.n]=(m[i.n]||0)+(+i.q||0); }); return m; };
   const snap={}; Object.values(doc.records).forEach(r=>{ snap[r.key]={e:(r.edits||[]).length,k:(r.kots||[]).length,s:sum(r),q:qmap(r)}; });
   if(AL_DAY!==day||!AL_SEEN){ AL_SEEN=snap; AL_DAY=day; aoLoad(day); return; }   /* baseline */
@@ -11228,9 +11264,9 @@ function alCheck(doc){ if(!doc||!doc.records||DAY!==bizToday()) return; const da
   AL_SEEN=snap; if(adds.length) aoSave(day); if(!ALERT_ON) return;
   const where=r=>r.kind==='dine'?(r.table||r.section||'dine'):r.kind==='delivery'?'delivery':r.kind==='staff'?'staff':(r.token?'token '+r.token:r.kind||'');
   const items=r=>(r.items||[]).slice(0,3).map(i=>i.q+'× '+esc(i.n)).join(', ')+((r.items||[]).length>3?'…':'');
-  adds.slice(0,4).forEach(([r,ev])=>alToast('bill addon',`<span class="alamt">＋${rs(ev.d)}</span> ＋ add-on · ${esc(where(r))}`,`KOT ${esc(r.kot||'')}${r.waiter?' · '+esc(r.waiter):''} · now ${rs(sum(r))}${ev.items.length?'<br>'+ev.items.slice(0,3).map(i=>i.q+'× '+esc(i.n)).join(', ')+(ev.items.length>3?'…':''):''}`,r.key));
-  fresh.slice(0,4).forEach(r=>alToast('bill',`<span class="alamt">${rs(sum(r))}</span> 🧾 ${esc(where(r))}`,`KOT ${esc(r.kot||'')}${r.waiter?' · '+esc(r.waiter):''}${items(r)?'<br>'+items(r):''}`,r.key));
-  voidsNew.slice(0,4).forEach(([r,E])=>alToast('void',`✂ Void · KOT ${esc(r.kot||'')} · ${esc(where(r))}`,E.map(e=>`${esc(e.item||'')} ${e.from!=null?e.from+'→'+(e.void||e.from===e.to?0:e.to):''}${e.reason?' ('+esc(e.reason)+')':''}${e.by?' · '+esc(e.by):''}`).join('<br>'),r.key));
+  adds.slice(0,4).forEach(([r,ev])=>alToastK(kk,'bill addon',`<span class="alamt">＋${rs(ev.d)}</span> ＋ add-on · ${esc(where(r))}`,`KOT ${esc(r.kot||'')}${r.waiter?' · '+esc(r.waiter):''} · now ${rs(sum(r))}${ev.items.length?'<br>'+ev.items.slice(0,3).map(i=>i.q+'× '+esc(i.n)).join(', ')+(ev.items.length>3?'…':''):''}`,r.key));
+  fresh.slice(0,4).forEach(r=>alToastK(kk,'bill',`<span class="alamt">${rs(sum(r))}</span> 🧾 ${esc(where(r))}`,`KOT ${esc(r.kot||'')}${r.waiter?' · '+esc(r.waiter):''}${items(r)?'<br>'+items(r):''}`,r.key));
+  voidsNew.slice(0,4).forEach(([r,E])=>alToastK(kk,'void',`✂ Void · KOT ${esc(r.kot||'')} · ${esc(where(r))}`,E.map(e=>`${esc(e.item||'')} ${e.from!=null?e.from+'→'+(e.void||e.from===e.to?0:e.to):''}${e.reason?' ('+esc(e.reason)+')':''}${e.by?' · '+esc(e.by):''}`).join('<br>'),r.key));
   if(voidsNew.length) alBeep('void'); else if(fresh.length||adds.length) alBeep('bill');
   if(fresh.length||voidsNew.length||adds.length){ const t0=document.title; document.title=(voidsNew.length?'✂ void · ':'🧾 new bill · ')+t0.replace(/^(✂ void|🧾 new bill) · /,''); setTimeout(()=>{ document.title=document.title.replace(/^(✂ void|🧾 new bill) · /,''); },8000); } }
 
@@ -11279,7 +11315,7 @@ async function watchDay(){
     /* a finished day: the published file, else Firebase once */
     const d=await loadDay(DAY); got(); if(want!==DAY) return; DOCWAIT=false; DOC=d; stamp(); render(); return;
   }
-  unsub=fs.onSnapshot(fs.doc(db,'vm_daylog',DAY),d=>{ got(); DOCWAIT=false; DOCSLOW=false; DOC=prep(d.exists()?d.data():null); alCheck(DOC); try{ alVmSpend(DOC); alSpendWatch(); }catch(e){} CACHE[DAY]=DOC; SRC[DAY]='firebase'; syncIndexToday(); cashLive(); stamp(); render(); },e=>{ LIVE_ERR=String(e&&e.code||e||'error'); liveLine(); });
+  unsub=fs.onSnapshot(fs.doc(db,'vm_daylog',DAY),d=>{ got(); DOCWAIT=false; DOCSLOW=false; DOC=prep(d.exists()?d.data():null); alCheck(DOC); if(AL_OPEN&&DOC&&DOC.records&&DOC.records[AL_OPEN]){ const k=AL_OPEN; AL_OPEN=null; setTimeout(()=>{ try{ drill(k); }catch(e){} },400); } try{ alVmSpend(DOC); alSpendWatch(); }catch(e){} CACHE[DAY]=DOC; SRC[DAY]='firebase'; syncIndexToday(); cashLive(); stamp(); render(); },e=>{ LIVE_ERR=String(e&&e.code||e||'error'); liveLine(); });
 }
 /* the index is read once an hour; today's entry is refreshed from the live doc so every trend has the last sale */
 function syncIndexToday(){ if(!DOC||DAY!==bizToday()) return; const S=recs().filter(isSale).map(r=>r.status==='settled'?r:Object.assign({},r,{total:sum(r)})); const cs=closeStats(recs()), close={}; Object.keys(cs).forEach(k=>{ const a=avg(cs[k].total); if(a!=null) close[k]=a; });
@@ -11435,7 +11471,7 @@ function stamp(){ liveLine(); }
 function healthPill(){ liveLine(); }
 
 /* the calendar: three months of squares, darker = bigger day */
-function setDay(d){ if(!d||d===DAY) return; rpStop(); SIM.pick=[]; SIM.touched=false; SIM.hour=null; SIM.open=null; RP.days=[]; RP.auto=true; RP.docs={}; RP.cur={}; DAY=d; TCUT=null; CMP=null; WEEK=null; watchDay(); }
+function setDay(d){ if(!d||d===DAY) return; setTimeout(()=>{ try{ alBg(); }catch(e){} },0); rpStop(); SIM.pick=[]; SIM.touched=false; SIM.hour=null; SIM.open=null; RP.days=[]; RP.auto=true; RP.docs={}; RP.cur={}; DAY=d; TCUT=null; CMP=null; WEEK=null; watchDay(); }
 function stepDay(n){ /* v594: next / previous day that has a day log; works even when the shown day has none (e.g. a closed day) */
   const list=(DAYS||[]).slice().sort(), td=bizToday(); let d=null;
   if(n<0){ for(let i=list.length-1;i>=0;i--) if(list[i]<DAY){ d=list[i]; break; } }
@@ -11548,7 +11584,7 @@ async function go(){
   let BIZ0=bizToday();
   setInterval(()=>{ const bt=bizToday();
     if(bt!==BIZ0){ const was=BIZ0; BIZ0=bt; [bt,tomorrow()].forEach(pbWatch); if(DAY===was) setDay(bt); }   /* 05:00 rollover: follow the new business day (setDay re-watches the live log) */
-    if(DOC){ stamp(); render(); } healthPill(); },60000);
+    if(DOC){ stamp(); render(); } healthPill(); try{ alBg(); }catch(e){} },60000);
 }
 window.__OWN={gaps:()=>GAPS,ohOf,bh,tab:t=>{ MODE='day'; TAB=t; render(); },of:()=>OF,alVm:alVmSpend,alPay:alPayPoll,alm:()=>ALM};
 window.__OWNSP={fc:d=>spendFc(d||DAY),card:d=>spendFcCard(d||DAY)};   /* v617 test hook (spend forecast) */
