@@ -5146,6 +5146,8 @@ function mapsFromShop(o){
          "&destination=" + encodeURIComponent(d) + "&travelmode=driving";
 }
 function waCustomer(o, text){ return wa(o.phone, text); }
+/* v707: the review ask a rider sends on WhatsApp the moment an order is delivered. Google rules: ask everyone, never reward a review. */
+function reviewAskText(o){ var link = siteRoot() + "go.html?to=review&from=rider"; return "🙏 " + (o.name ? o.name + ", " : "") + "ഹയാത്ത് ഫിഷ് & മന്തിയിൽ നിന്ന് ഓർഡർ ചെയ്തതിന് നന്ദി! ഭക്ഷണം ഇഷ്ടമായെങ്കിൽ ഒരു മിനിറ്റിൽ Google-ൽ ഒരു റിവ്യൂ തരാമോ? വലിയ ഉപകാരമാകും " + link + " — Thank you for ordering from Hayat Fish and Mandi! A quick Google review means a lot."; }
 
 /* The first landmark, not the whole essay. Makkaraparamba
    addresses are directions, and directions belong to the rider's
@@ -9104,7 +9106,7 @@ function viewDrive(main, id){
           '<span class="slt">Slide to mark delivered</span><span class="slk">\u203a</span></div>' +
         '<button class="linky slidealt" id="dvGo">or tap here to mark delivered</button>'
       : next ? '<button class="shopbtn" id="dvGo">' + esc(doWord(next)) + '</button>'
-          : '<p class="shopnote">Done. Thank you.</p>' +
+          : '<p class="shopnote">Done. Thank you.</p>' + (o.status === "delivered" && o.phone ? '<a class="shopbtn revask" target="_blank" rel="noopener" href="' + esc(waCustomer(o, reviewAskText(o))) + '">📲 Ask for a Google review</a>' : '') +
             (function(){ var nx = riderLive(me.id).sort(function(a,b){ return (a.tripSeq || 99) - (b.tripSeq || 99); })[0];
               return nx ? '<button class="shopbtn" id="dvNext" data-go="#/drive/' + esc(nx.id) + '">Next stop: ' + esc(nx.name || nx.id) + ' ›</button>' : ''; })()) +
     /* Read from the order, not set by hand, so a repaint cannot
