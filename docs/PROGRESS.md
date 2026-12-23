@@ -19,7 +19,7 @@ Rules for every batch: test at 390 px and 1440 px with the harness on the LOCAL 
 | B4 | 23 Dec 09:00–10:30 (moved up) | Owner overhaul 1: "Needs you" — real-time problems up front + connection health | shipped v685 |
 | B5a | 23 Dec 10:00–11:00 | Fewer reads: day cache, forecast log, cash history; Money before the first bill; one Needs-you rule set | shipped v686 |
 | B5b | 23 Dec 10:45–11:30 | Owner: shut folds build nothing; forecast log + kitchen prep plan saved off the page drawing; card order fixes; wording fixes | shipped v687 |
-| B6 | 23 Dec 13:00–15:30 | Public menu site: guests read only the menu + their own orders (privacy + reads), review prompt never gated by stars, hours text, tap targets | |
+| B6 | 23 Dec 11:30–12:30 | Public menu site: guests read only the menu + their own orders (privacy + reads), review prompt never gated by stars, hours text, tap targets | shipped v688 |
 | B7 | 23 Dec 15:30–18:00 | Staff apps: kitchen masters never see supervisor marks, wastage sheet in dark mode, kitchen-screen pill from the PC heartbeat, cashier page reads less, captain logging slower, wording | |
 | B8 | 23 Dec 18:00–21:00 | Owner card design system (number → verdict → chart → details), calm colours, one "Compare with" | |
 | B9 | 23 Dec 21:00 – 24 Dec 01:00 | Roadmap items that fit now: Ramadan 2027 + season planner in the calendar/forecast, catering enquiries, honest review loop; replay anything touched | |
@@ -79,5 +79,13 @@ Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
   from whatever page is open (before: only when their card was on screen).
 - Sales card order fixed for three cards that had dropped to the bottom; old wording about pre-bookings and the forecast corrected.
 
+### B6 — shipped v688 (23 Dec)
+- A customer's phone now reads only the menu and their own orders. Before, every visit to the menu site downloaded every order
+  (other customers' names, phones, addresses), every rider record and ~40 settings documents. Office, counter and rider pages still
+  read everything. Checked: the customer landing, a tracking link opened on a fresh phone, the cart's "Order on WhatsApp", and #/admin.
+- "How was it? ★" now asks every guest the same way (it only sent 4–5 star guests to Google — against Google's rules and Hayat's own).
+- Laptop home showed "[object Object]" for the hours; Malayalam hours said 12–11. Both now 11:30 am – 12:30 am.
+- Cart and dish buttons are 40 px (were 30–32 px).
+
 ## Next
-B6: public menu site (guests read only what they need; review prompt; hours text; tap targets).
+B7: staff apps (kitchen masters never see supervisor marks, wastage sheet in dark mode, kitchen screen's live pill, cashier page reads less, captain logging, wording).

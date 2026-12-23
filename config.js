@@ -196,7 +196,7 @@ window.CONFIG = {
 
   /* ---- 4. LOCATION & REVIEWS ------------------------------- */
   address:    "NH966, near Punarppa UP School, Makkaraparamba, Kerala 676507",
-  hours:      "Open daily · 12 pm – 11 pm",
+  hoursText:  "Open daily · 11:30 am – 12:30 am",   /* v688: was a second "hours" key - the object below won, so the laptop home showed [object Object] */
   mapsLink:   "https://www.google.com/maps/dir/?api=1&destination=11.0065785,76.1270507",
 
   /* ---- WHERE THE RESTAURANT IS -----------------------------
@@ -279,8 +279,10 @@ window.CONFIG = {
        Worth knowing: Google calls the first one review gating and it
        is against their policy. A listing caught doing it can have
        reviews removed, carry a "fake reviews removed" banner, or be
-       suspended. Set this to false and that risk goes away.          */
-    gate: true,
+       suspended. Set this to false and that risk goes away.
+       v688 (23 Dec): off - Hayat's own rule is to ask every guest the
+       same way, never only the happy ones.                          */
+    gate: false,
 
     writeLink: "https://search.google.com/local/writereview?placeid=ChIJ6e-dHwDLpzsRJqS5O3bgSV8",
     topics: ["the mandi", "the service", "the room"],

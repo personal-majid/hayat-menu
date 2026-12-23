@@ -325,14 +325,66 @@ async function connectFirebase(cfg){
       fire();
     }, function(err){ FAULT = err && (err.code || err.message); LIVE = false; fire(); });
   }
-  watch("orders", "orders");
-  watch("riders", "riders");
   DB.customers = custLoad();       /* the book is local; see custLoad */
-  watch("verify", "verify");
-  watch("pings",  "pings");
-  watch("menus",  "menus");
-  watch("crowd",  "crowd");        /* the busy bars, from the extension */
-  watch("settings", "settings");   /* one small doc per thing the office set up: printers, ... */
+  watch("menus",  "menus");        /* everyone: the live menu and its layout */
+  /* v688: a GUEST (the public menu site) reads only the menu, their own orders (the ids this browser remembers + any that carry
+     their sign-in id), the rider of their own order and their own "past orders" request. Before, every visitor's phone listened to
+     the whole orders, riders, verify, pings, crowd and settings collections - other customers' names, phones and addresses, riders'
+     codes, ~65 settings documents (some over 1 MB) - costing reads on every visit and slowing the first load on mobile data.
+     Staff pages (office / counter / rider, #/admin, #/drive, rider.html) and any staff sign-in switch to the full reads at once. */
+  var FULLW = false, GW = { key:"", un:[], o:{} };
+  function staffCtx(){
+    var h = location.hash || "";
+    if(/^#\/(admin|drive)/.test(h) || window.HAYAT_RIDER_APP) return true;
+    if(isCrewRole(ME.role) || ME.role === "rider") return true;
+    try{ if(sessionStorage.getItem("hayat_admin") === "1") return true; }catch(e){}
+    return !!riderPhone();
+  }
+  function fullWatch(){
+    if(FULLW) return; FULLW = true;
+    GW.un.forEach(function(u){ try{ u(); }catch(e){} }); GW.un = [];
+    watch("orders", "orders");
+    watch("riders", "riders");
+    watch("verify", "verify");
+    watch("pings",  "pings");
+    watch("crowd",  "crowd");        /* the busy bars, from the extension */
+    watch("settings", "settings");   /* one small doc per thing the office set up: printers, ... */
+  }
+  function guestSync(){
+    if(FULLW) return;
+    if(staffCtx()){ fullWatch(); return; }
+    var ids = localOrderIds().slice(-29), uid = ME.uid || "", sk = SEEKING ? (phoneKey(SEEKING) || "") : "", rid = {};
+    var oh = (/^#\/o\/([^\/?&#]+)/.exec(location.hash || "") || [])[1]; if(oh && ids.indexOf(oh) < 0) ids.push(decodeURIComponent(oh));   /* a tracking link opened on another phone */
+    Object.keys(GW.o).forEach(function(k){ var o = GW.o[k]; if(o && o.riderId) rid[o.riderId] = 1; });
+    var key = ids.join(",") + "|" + uid + "|" + Object.keys(rid).sort().join(",") + "|" + sk;
+    if(key === GW.key) return; GW.key = key;
+    GW.un.forEach(function(u){ try{ u(); }catch(e){} }); GW.un = [];
+    var parts = {};
+    function put(tag, m){
+      parts[tag] = m; var all = {}; Object.keys(parts).forEach(function(t){ Object.assign(all, parts[t]); });
+      var mine = localOrderIds(); Object.keys(DB.orders).forEach(function(k){ if(!all[k] && mine.indexOf(k) >= 0) all[k] = DB.orders[k]; });   /* an order just placed, before its listener answers */
+      GW.o = all; DB.orders = all; fire();
+    }
+    function q(tag, qq){
+      GW.un.push(fsMod.onSnapshot(qq, function(snap){
+        var m = {}; snap.forEach(function(d){ m[d.id] = Object.assign({ id:d.id }, d.data()); });
+        if(!snap.metadata.fromCache){ LIVE = true; ORDERS_LOADED = true; }
+        put(tag, m);
+      }, function(err){ FAULT = err && (err.code || err.message); fire(); }));
+    }
+    if(ids.length) q("ids", fsMod.query(fsMod.collection(db, "orders"), fsMod.where(fsMod.documentId(), "in", ids)));
+    if(uid) q("uid", fsMod.query(fsMod.collection(db, "orders"), fsMod.where("custUid", "==", uid)));
+    if(!ids.length && !uid) ORDERS_LOADED = true;
+    Object.keys(rid).forEach(function(r){
+      GW.un.push(fsMod.onSnapshot(fsMod.doc(db, "riders", r), function(d){ if(d.exists()){ DB.riders[r] = Object.assign({ id:r }, d.data()); fire(); } }, function(){}));
+    });
+    if(sk) GW.un.push(fsMod.onSnapshot(fsMod.doc(db, "verify", sk), function(d){
+      if(d.exists()) DB.verify[sk] = Object.assign({ id:sk }, d.data()); else delete DB.verify[sk]; fire();
+    }, function(){}));
+  }
+  watchers.push(guestSync); onMe(guestSync);
+  window.addEventListener("hashchange", guestSync);
+  guestSync();
   /* print_jobs is watched only once the office opens; see printWatch() */
   window.__printWatch = function(){ watch("print_jobs", "prints"); watch("pos_days", "pos"); };
 
