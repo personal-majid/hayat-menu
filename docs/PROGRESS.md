@@ -14,13 +14,16 @@ Rules for every batch: test at 390 px and 1440 px with the harness on the LOCAL 
 | # | When (IST) | What | Status |
 |---|---|---|---|
 | B1 | 23 Dec 08:10–10:00 | Local copy of the database for tests and replays · find and restore the missing forecast · this plan | shipped v684 |
-| B2 | 23 Dec 10:00–14:00 | Component inventory: every app, page, card, fold, sheet → `docs/components/` | |
-| B3 | 23 Dec 10:00–14:00 (parallel) | Market research + new business avenues + ranked roadmap → `docs/research/` | |
+| B2 | 23 Dec 08:45–10:45 | Component inventory: every app, page, card, fold, sheet → `docs/components/` | done (446 entries, 14 files) |
+| B3 | 23 Dec 08:45–09:45 (parallel) | Market research + new business avenues + ranked roadmap → `docs/research/` | done (4 files) |
 | B4 | 23 Dec 09:00–10:30 (moved up) | Owner overhaul 1: "Needs you" — real-time problems up front + connection health | shipped v685 |
-| B5 | 23 Dec 17:00–20:00 | Owner overhaul 2: one card design (number → verdict → chart → details), calm colours, caching / fewer reads | |
-| B6 | 23 Dec 20:00–23:00 | Owner overhaul 3: simplify by real use (fold what is never used, keep what is used most), other apps' clear UI fixes | |
-| B7 | 23 Dec 23:00 – 24 Dec 02:00 | Algorithms: replay every detector / forecast touched on ALL days; free social/engagement items | |
-| B8 | 24 Dec 02:00–06:00 | Config-driven notes for other restaurants, finish docs, final summary | |
+| B5a | 23 Dec 10:00–11:00 | Fewer reads: day cache, forecast log, cash history; Money before the first bill; one Needs-you rule set | shipped v686 |
+| B5b | 23 Dec 11:00–13:00 | Owner: shut folds build nothing; forecast log + kitchen prep plan saved off the page drawing; card order fixes; wording fixes; Live trim | |
+| B6 | 23 Dec 13:00–15:30 | Public menu site: guests read only the menu + their own orders (privacy + reads), review prompt never gated by stars, hours text, tap targets | |
+| B7 | 23 Dec 15:30–18:00 | Staff apps: kitchen masters never see supervisor marks, wastage sheet in dark mode, kitchen-screen pill from the PC heartbeat, cashier page reads less, captain logging slower, wording | |
+| B8 | 23 Dec 18:00–21:00 | Owner card design system (number → verdict → chart → details), calm colours, one "Compare with" | |
+| B9 | 23 Dec 21:00 – 24 Dec 01:00 | Roadmap items that fit now: Ramadan 2027 + season planner in the calendar/forecast, catering enquiries, honest review loop; replay anything touched | |
+| B10 | 24 Dec 01:00–05:00 | Config-driven notes for other restaurants, docs complete, final summary | |
 
 Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
 
@@ -56,5 +59,18 @@ Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
   about half the time (vs about a third for any hour).
 - Tested on a copy of an evening as it stood at 7:05 pm (later bills removed), current and old card order, 390 + 1440 px.
 
+### B2 + B3 — done (23 Dec, helpers in parallel)
+- `docs/components/`: 446 entries in 14 files + README index. Biggest findings: the public menu site subscribes every visitor to whole
+  private collections; the owner app builds every card inside shut folds; "Needs you" only on Live (fixed v685); kitchen masters can
+  reach the supervisor's mismatch marks; several pages read whole day logs for three numbers.
+- `docs/research/`: competitors (Petpooja, Restroworks, Toast, Square, Lightspeed, 7shifts, MarketMan, R365, Tenzo, Nory, Zomato/Swiggy,
+  Google Business Profile + India extras), Kerala context, new avenues, ranked roadmap (top: catering & party desk, Ramadan 2027 mode,
+  honest review loop, regulars with consent, weekly food-cost check).
+
+### B5a — shipped v686 (23 Dec)
+- Repeat open of the owner app: ~200 → ~60 document reads (day logs were re-downloaded every open because of an index time stamp;
+  forecast log and paper cash-book history now kept on the phone).
+- Spends / Cash & bank open before the first bill; one Needs-you rule set; payment times in India time; Compare-two-days menus fixed.
+
 ## Next
-B2 + B3 are running in parallel (helpers). Then B5: card design + caching.
+B5b (owner: shut folds build nothing, saves off the page drawing).
