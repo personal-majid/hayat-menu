@@ -18,7 +18,7 @@ const key=p=>p.replace(/[^\w.-]/g,'_');
 const bizDay=(off=0)=>{ const d=new Date(Date.now()+5.5*3600e3-5*3600e3+off*864e5); return d.toISOString().slice(0,10); };
 /* HARNESS_OFFLINE=1: a local copy of the database (Majid: do not use up the free plan). Cached files never expire;
    only today's day log and vm_meta/health are re-read, at most every 10 min. Network reads are counted (/__fs/stats). */
-const OFF=process.env.HARNESS_OFFLINE==='1'; let NET=0;
+const OFF=process.env.HARNESS_OFFLINE==='1'; let NET=0; const HITS={};   /* /__fs/hits: what the page asked for (doc path or collection: documents returned) = what one open costs in Firestore reads */
 const fresh=(f,ms)=>fs.existsSync(f)&&(OFF&&ms>=6*3600e3 || Date.now()-fs.statSync(f).mtimeMs<ms);
 async function getDoc(p){ const f=path.join(CACHE,'d_'+key(p)+'.json'), live=p==='vm_meta/health'||(/^vm_daylog\//.test(p)&&(OFF?[bizDay(0)]:[bizDay(0),bizDay(-1)]).includes(p.split('/')[1]));
   if(fresh(f,live?(OFF?600e3:120e3):6*3600e3)) return JSON.parse(fs.readFileSync(f,'utf8'));
@@ -32,8 +32,11 @@ async function getCol(p){ const f=path.join(CACHE,'c_'+key(p)+'.json'); if(fresh
 const send=(r,code,type,body)=>{ r.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'}); r.end(body); };
 http.createServer(async (q,r)=>{ try{ const u=new URL(q.url,'http://x'); let p=decodeURIComponent(u.pathname);
   if(p==='/__fs/stats') return send(r,200,T['.json'],JSON.stringify({offline:OFF,netReads:NET}));
-  if(p==='/__fs/doc') return send(r,200,T['.json'],JSON.stringify(await getDoc(u.searchParams.get('p'))));
-  if(p==='/__fs/col') return send(r,200,T['.json'],JSON.stringify(await getCol(u.searchParams.get('p'))));
+  if(p==='/__fs/hits'){ const o=Object.assign({},HITS); if(u.searchParams.get('reset')) for(const k in HITS) delete HITS[k]; return send(r,200,T['.json'],JSON.stringify(o)); }
+  if(p==='/__fs/doc'){ const q=u.searchParams.get('p'); HITS[q]=(HITS[q]||0)+1; return send(r,200,T['.json'],JSON.stringify(await getDoc(q))); }
+  if(p==='/__fs/col'){ const q=u.searchParams.get('p'); let L=await getCol(q); const W=JSON.parse(u.searchParams.get('w')||'[]');
+    const ok=(x,{f,op,v})=>{ const a=f==='__name__'?x.id:(x.data||{})[f]; switch(op){ case '==':return a===v; case '!=':return a!==v; case '<':return a<v; case '<=':return a<=v; case '>':return a>v; case '>=':return a>=v; case 'in':return Array.isArray(v)&&v.includes(a); case 'array-contains':return Array.isArray(a)&&a.includes(v); default:return true; } };
+    if(W.length) L=L.filter(x=>W.every(w=>ok(x,w))); HITS['col:'+q]=(HITS['col:'+q]||0)+L.length; return send(r,200,T['.json'],JSON.stringify(L)); }
   if(p==='/hayat-auth.js') return send(r,200,T['.js'],fs.readFileSync(path.join(__dirname,'stub-auth.js')));
   if(p==='/sw.js') return send(r,404,'text/plain','');
   if(p==='/') p='/owner.html'; const f=path.join(ROOT,p);

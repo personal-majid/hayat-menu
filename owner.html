@@ -1179,7 +1179,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v685';
+const BOARD='v686';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1249,7 +1249,7 @@ function tbMomentum(R){ let WA=null; try{ WA=weekdayAvg(DAY); }catch(e){} const 
    Sales tab"). Same numbers as the box (customer bills Dine + CO + Delivery, paid + unpaid); tap = Sales with the full box. */
 function liveStrip(){ const R=recs().filter(r=>(r.status==='settled'||r.status==='open'||r.status==='due')&&KINDS.some(([k])=>k===r.kind)), live=DAY===bizToday();
   const val=r=>r.status==='settled'?(r.total||0):sum(r), tot=R.reduce((n,r)=>n+val(r),0), nb=R.length, open=R.filter(r=>r.status!=='settled').length;
-  let u=null; try{ u=live?usualByNow():null; }catch(e){} const pc=u&&u.v>0?Math.round(100*(tot-u.v)/u.v):null;
+  let u=null; try{ u=live?usualByNow():null; }catch(e){} const lg=R.filter(r=>{ try{ return isLarge(r,DAY); }catch(e){ return false; } }).reduce((n,r)=>n+val(r),0), pc=u&&u.v>0?Math.round(100*(tot-lg-u.v)/u.v):null;   /* v686: like the Sales box, pre-bookings are left out of the % (the usual has none) */
   let fT=null; if(live){ try{ const F=fcToday(), PB=preToday(); if(F) fT=Math.max(tot,F.total+((PB&&PB.add)||0)); }catch(e){} }
   return `<button type="button" class="lvstrip" data-ck="liveStrip" data-tab="sales" title="open Sales for the full box"><span class="lvm"><small>${live?'Today so far':'Sales · '+esc(rpName(DAY))}</small><b>${rs(tot)}</b></span>
     <span class="lvi">${nb} bills${open?` · ${open} open`:''}${pc!=null?` · <em class="${pc>=0?'up':'dn'}">${pc>0?'+':''}${pc}% vs ${esc(u.lab||'usual '+u.wd)} by now</em>`:''}${fT&&fT-tot>=300?` · <span class="lvf">~${kfmt(fT)} by closing</span>`:''}</span><span class="lvgo">Sales ›</span></button>`; }
@@ -1306,16 +1306,8 @@ function todayBox(){
 /* ---- v283 SIMPLE VIEW for partners/family: Today · Days · Money · Dishes; "Analysis" = the full app (remembered per device) ---- */
 let VIEW='full'; try{ if(!localStorage.getItem('hayat-view-v298')){ localStorage.setItem('hayat-view-v298','1'); localStorage.setItem('hayat-view','full'); } VIEW=localStorage.getItem('hayat-view')||'full'; }catch(e){}   /* v298: Majid wants every graph back - full is the default again; Simple stays one tap away in More */
 function setView(v){ VIEW=v; try{ localStorage.setItem('hayat-view',v); }catch(e){} document.body.classList.toggle('simple',v==='simple'); }
-function alertList(){ const R=recs(), out=[];
-  try{ const t=bizToday(), M=spMissData(t.slice(0,8)+'01',t); if(M.none.length) out.push({bad:M.none.length>=3,b:`Spends not entered for ${M.none.length} day${M.none.length>1?'s':''} this month (${M.none.map(r=>+r.d.slice(8)).join(', ')}) · Spends tab`,a:0,ago:0}); }catch(e){}
-  R.filter(r=>(r.status==='open'||r.status==='due')&&r.kind!=='staff').forEach(r=>{ const age=mins(r.createdAt,tsNow()), sd=r.dueAt?mins(r.dueAt,tsNow()):null, who=r.table||(r.kind==='counter'?'CO token '+(r.token||r.kot):r.kind==='delivery'?'Delivery '+((r.customer&&r.customer.name)||'KOT '+r.kot):'KOT '+r.kot);
-    if(r.status==='due'&&sd>10&&r.kind!=='delivery') out.push({bad:sd>25,b:who+' · bill given, not paid',a:sum(r),ago:sd});
-    else if(r.kind==='dine'&&age>75) out.push({bad:age>110,b:who+' · seated a long time',a:sum(r),ago:age});
-    else if(r.kind==='counter'&&age>15) out.push({bad:age>30,b:who+' · waiting at the counter',a:sum(r),ago:age});
-    else if(r.kind==='delivery'&&age>90) out.push({bad:age>150,b:who+' · still open',a:sum(r),ago:age}); });
-  return out.sort((a,b)=>b.ago-a.ago); }
 function needsYou(){ if(DAY!==bizToday()) return ''; const L=alertList(), show=L.slice(0,4);
-  return `<div class="card sny"><h2>Needs you <span class="n">${L.length?L.length:'✓ all calm'}</span></h2>${show.length?show.map(a=>`<div class="nyr${a.bad?' bad':''}"><i></i><span>${esc(a.b)}</span><b>${rs(a.a)}</b><small>${a.ago} min</small></div>`).join('')+(L.length>4?`<div class="note">+${L.length-4} more · <a href="#" data-full="floor">see all</a></div>`:''):'<div class="note">Nothing waiting too long.</div>'}</div>`; }
+  return `<div class="card sny"><h2>Needs you <span class="n">${L.length?L.length:'✓ all calm'}</span></h2>${show.length?show.map(a=>`<div class="nyr${a.bad?' bad':''}"><i></i><span>${esc(a.b)}</span><b>${a.a?rs(a.a):''}</b><small>${a.ago!=null?a.ago+' min':''}</small></div>`).join('')+(L.length>4?`<div class="note">+${L.length-4} more · <a href="#" data-full="floor">see all</a></div>`:''):'<div class="note">Nothing waiting too long.</div>'}</div>`; }
 function topDishes(n){ const R=Object.values(itemsOf(recs())).sort((x,y)=>y.v-x.v), T=R.reduce((a,r)=>a+r.v,0); if(!R.length) return ''; const top=R.slice(0,n), rest=R.slice(n).reduce((a,r)=>a+r.v,0), mx=top[0].v||1;
   return `<div class="card sdish"><h2>Top dishes <span class="n">${R.length} sold · ${kfmt(T)}</span></h2>${top.map((r,i)=>`<div class="sdr"><span class="rk">${i+1}</span><span class="nm">${esc(r.n)}<small>${Math.round(r.q)} sold</small></span><span class="bw"><i style="width:${(100*r.v/mx).toFixed(1)}%"></i></span><b>${kfmt(r.v)}</b><small class="pc">${Math.round(100*r.v/T)}%</small></div>`).join('')}${rest?`<div class="sdr oth"><span class="rk"></span><span class="nm">Others<small>${R.length-n} dishes</small></span><span class="bw"></span><b>${kfmt(rest)}</b><small class="pc">${Math.round(100*rest/T)}%</small></div>`:''}</div>`; }
 function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(addDays(td,-i));
@@ -1439,30 +1431,36 @@ function needsMore(){ const out=[]; if(DAY!==bizToday()) return out; const shut=
   let sl=null; try{ sl=slowNow(); }catch(e){} if(sl) out.push({bad:sl.t<0.35*sl.u,b:`Last 2 hours slow: ${kfmt(sl.t)} vs usual ${kfmt(sl.u)}`,s:`customer bills made in the last 2 hours vs the same 2 hours on the last ${esc(sl.lab)} · ${Math.round(100*(sl.t-sl.u)/sl.u)}% · in past days a spell like this went on into the next hour about half the time`,ago:''});
   return out; }
 /* Sales: one line, tap = Live with the full card */
-function needsLine(){ if(DAY!==bizToday()) return ''; let n=0, top=''; try{ const L=alertList().map(a=>a.b).concat(needsMore().map(a=>a.b)); n=L.length; top=L[0]||''; }catch(e){}
+function needsLine(){ if(DAY!==bizToday()) return ''; let n=0, top=''; try{ const L=alertList().map(a=>a.b); n=L.length; top=L[0]||''; }catch(e){}
   const C=connList(), cb=C.filter(x=>x.st==='bad'||x.st==='warn');
   if(!n&&!cb.length) return `<button type="button" class="nline ok" data-tab="floor" data-ck="needsLine"><span>✓ Nothing waiting · 🔌 all connected</span><em>Live ›</em></button>`;
   return `<button type="button" class="nline${n||cb.some(x=>x.st==='bad')?' bad':''}" data-tab="floor" data-ck="needsLine"><span>⚠ ${n?`<b>${n} need${n===1?'s':''} you</b> · ${esc(top)}`:''}${n&&cb.length?' · ':''}${cb.length?'🔌 '+cb.map(x=>esc(x.l)).join(', '):''}</span><em>Live ›</em></button>`; }
-function alerts(){
+/* v686: ONE rule set for every "Needs you" (Live card, Sales line, simple view, counts). alertList() was a second, shorter copy
+   without kitchen-late and not-dispatched rows. ago = minutes (number) or null; agoTxt for display. */
+function alertRows(){
   const R=recs(), out=[];
   R.filter(r=>(r.status==='open'||r.status==='due')&&r.kind!=='staff').forEach(r=>{
     const age=mins(r.createdAt, tsNow()), sinceDue=r.dueAt?mins(r.dueAt,tsNow()):null;
     /* a delivery bill is settled when the rider is back - or at the end of the day; never an alert */
     const note=r.remarks?' · “'+r.remarks+'”':'';
-    if(r.status==='due'&&sinceDue>10&&r.kind!=='delivery') out.push({bad:sinceDue>25,b:`${r.table||'Token '+(r.token||'')} · bill printed, not paid`,s:`${r.waiter||''} · ${rs(sum(r))}${note}`,ago:sinceDue+' min'});
-    else if(r.kind==='dine'&&age>75) out.push({bad:age>110,b:`${r.table} · seated a long time`,s:`${r.waiter||''} · ${r.kotCount} KOT · ${rs(sum(r))}`,ago:age+' min'});
-    else if(r.kind==='counter'&&age>15) out.push({bad:age>30,b:`Token ${r.token||r.kot} · waiting at counter`,s:(r.remarks?'“'+r.remarks+'” · ':'')+(r.items||[]).map(i=>i.q+'× '+i.n).join(', ').slice(0,60),ago:age+' min'});
+    if(r.status==='due'&&sinceDue>10&&r.kind!=='delivery') out.push({bad:sinceDue>25,b:`${r.table||'Token '+(r.token||'')} · bill printed, not paid`,s:`${r.waiter||''} · ${rs(sum(r))}${note}`,a:sum(r),ago:sinceDue});
+    else if(r.kind==='dine'&&age>75) out.push({bad:age>110,b:`${r.table} · seated a long time`,s:`${r.waiter||''} · ${r.kotCount} KOT · ${rs(sum(r))}`,a:sum(r),ago:age});
+    else if(r.kind==='counter'&&age>15) out.push({bad:age>30,b:`Token ${r.token||r.kot} · waiting at counter`,s:(r.remarks?'“'+r.remarks+'” · ':'')+(r.items||[]).map(i=>i.q+'× '+i.n).join(', ').slice(0,60),a:sum(r),ago:age});
     /* a delivery takes longer by nature: cooking + the road + the rider coming back before it can be settled */
-    else if(r.kind==='delivery'&&age>90) out.push({bad:age>150,b:`Delivery ${r.customer&&r.customer.name||('KOT '+r.kot)} · still open`,s:(r.rider?'rider '+r.rider:'no rider')+(r.dispatchAt?' · left '+hm(r.dispatchAt):' · not dispatched')+' · '+rs(sum(r)),ago:age+' min'});
-    else if(r.kind==='delivery'&&!r.viaNote&&!r.dispatchAt&&age>35) out.push({bad:age>60,b:`Delivery ${r.customer&&r.customer.name||('KOT '+r.kot)} · not dispatched`,s:(r.rider?'rider '+r.rider:'no rider')+' · '+rs(sum(r)),ago:age+' min'});
-    const lateLines=(r.items||[]).filter(i=>lineState(i,r)==='late'); if(lateLines.length){ const worst=Math.max(...lateLines.map(i=>(i.kotAt?mins(i.kotAt,tsNow()):0)-prepMin(i))); out.push({bad:worst>10,b:`${r.table||'Token '+(r.token||r.kot)} · kitchen running late`,s:lateLines.map(i=>i.q+'× '+i.n).join(', ').slice(0,60),ago:worst+' min over'}); }
+    else if(r.kind==='delivery'&&age>90) out.push({bad:age>150,b:`Delivery ${r.customer&&r.customer.name||('KOT '+r.kot)} · still open`,s:(r.rider?'rider '+r.rider:'no rider')+(r.dispatchAt?' · left '+hm(r.dispatchAt):' · not dispatched')+' · '+rs(sum(r)),a:sum(r),ago:age});
+    else if(r.kind==='delivery'&&!r.viaNote&&!r.dispatchAt&&age>35) out.push({bad:age>60,b:`Delivery ${r.customer&&r.customer.name||('KOT '+r.kot)} · not dispatched`,s:(r.rider?'rider '+r.rider:'no rider')+' · '+rs(sum(r)),a:sum(r),ago:age});
+    const lateLines=(r.items||[]).filter(i=>lineState(i,r)==='late'); if(lateLines.length){ const worst=Math.max(...lateLines.map(i=>(i.kotAt?mins(i.kotAt,tsNow()):0)-prepMin(i))); out.push({bad:worst>10,b:`${r.table||'Token '+(r.token||r.kot)} · kitchen running late`,s:lateLines.map(i=>i.q+'× '+i.n).join(', ').slice(0,60),a:sum(r),ago:worst,over:1}); }
   });
-  try{ const t=bizToday(), M=spMissData(t.slice(0,8)+'01',t); if(M.none.length) out.push({bad:M.none.length>=3,b:`Spends not entered for ${M.none.length} day${M.none.length>1?'s':''} this month`,s:M.none.map(r=>+r.d.slice(8)).join(', ')+' · Spends tab has a message for the cashier',ago:''}); }catch(e){}
-  try{ needsMore().forEach(a=>out.push(a)); }catch(e){}   /* v685 */
+  try{ const t=bizToday(), M=spMissData(t.slice(0,8)+'01',t); if(M.none.length) out.push({bad:M.none.length>=3,b:`Spends not entered for ${M.none.length} day${M.none.length>1?'s':''} this month`,s:M.none.map(r=>+r.d.slice(8)).join(', ')+' · Spends tab has a message for the cashier',a:0,ago:null}); }catch(e){}
+  try{ needsMore().forEach(a=>out.push(Object.assign({a:0},a,{ago:null}))); }catch(e){}   /* v685 */
+  return out.sort((a,b)=>(b.ago||0)-(a.ago||0)); }
+function alertList(){ return DAY===bizToday()?alertRows():[]; }
+function alerts(){
+  const R=recs(), out=alertRows();
   const voids=R.reduce((n,r)=>n+(r.edits||[]).length,0);
-  const fd=feedRows();
+  const fd=feedRows(), ag=a=>a.ago==null?'':a.ago+(a.over?' min over':' min');
   return `<div class="card wide needs"><h2>Needs you <span class="n">${out.length?out.length:'all calm'}${voids?' · '+voids+' edits/voids today':''}</span></h2>`+
-    connLine()+fd+(out.length?`<div class="alerts">${out.sort((a,b)=>parseInt(b.ago)-parseInt(a.ago)).map(a=>`<div class="al${a.bad?' bad':''}"><b>${esc(a.b)}</b><small>${esc(a.s)}</small><span class="ago">${esc(a.ago)}</span></div>`).join('')}</div>`:'<div class="note">Nothing waiting too long.</div>')+'</div>';
+    connLine()+fd+(out.length?`<div class="alerts">${out.map(a=>`<div class="al${a.bad?' bad':''}"><b>${esc(a.b)}</b><small>${esc(a.s)}</small><span class="ago">${esc(ag(a))}</span></div>`).join('')}</div>`:'<div class="note">Nothing waiting too long.</div>')+'</div>';
 }
 function sum(r){ return r.total!=null?r.total:(r.items||[]).reduce((n,i)=>n+(i.a||0),0); }
 function discOf(r){ const menu=(r.items||[]).reduce((n,i)=>n+(i.a||0),0); const off=r.status==='settled'&&r.total!=null&&menu?Math.round(menu-r.total):0; return Math.max(r.discount||0,off>0?off:0); }
@@ -2118,7 +2116,12 @@ function chRun(){ const live=DAY===bizToday(), x=dgDay(DAY); if(!x||!x.bs.length
     <p class="note">Customer bills by the time they were made; pre-bookings out. ${live?'Channel closing = so far + the forecast split by how those days shared each hour.':''}</p></div>`; }
 let FCREC={d:null,at:0,busy:false}, FCA=null;
 async function fcRecLoad(){ if(FCREC.busy||(FCREC.at&&Date.now()-FCREC.at<30*60e3)||!FB||!FB.fs||!ESS) return; FCREC.busy=true;
-  try{ const fs=FB.fs, q=await fs.getDocs(fs.collection(FB.db,'vm_forecast')), D={}; q.docs.forEach(sn=>{ const x=sn.data(); if(x&&x.day) D[x.day]=x; }); FCREC={d:D,at:Date.now(),busy:false}; FCA=null; render(); }
+  /* v686: a day's forecast record is only written on that day (hourly log, 🔒 locks) and the evening before (e0), so finished days are kept
+     on the phone (IndexedDB 'fcrec') and only the last 3 days are asked for again; the whole log once a week. Was: every record (one more
+     each day) on every open and every 30 min. */
+  try{ const fs=FB.fs, c=await IDB.get('fcrec'), D=(c&&c.d)||{}, full=!c||!c.full||Date.now()-c.full>7*864e5, y=addDays(bizToday(),-2);
+    const q=full?await fs.getDocs(fs.collection(FB.db,'vm_forecast')):await fs.getDocs(fs.query(fs.collection(FB.db,'vm_forecast'),fs.where('day','>=',y)));
+    q.docs.forEach(sn=>{ const x=sn.data(); if(x&&x.day) D[x.day]=x; }); IDB.set('fcrec',{d:D,full:full?Date.now():c.full}); FCREC={d:D,at:Date.now(),busy:false}; FCA=null; render(); }
   catch(e){ FCREC.busy=false; FCREC.at=Date.now(); } }
 function fcAcc(){ if(!FCREC.d){ fcRecLoad(); return null; } const k=Object.keys(INDEX).length+'|'+FCREC.at; if(FCA&&FCA.k===k) return FCA;
   const by={}, nx={}, plan=[], t=bizToday();
@@ -2582,7 +2585,7 @@ function cardFrame(){ if(!matchMedia('(max-width:640px)').matches) return;
 document.addEventListener('click',e=>{ const k=e.target.closest&&e.target.closest('.ckmore'); const open=document.querySelector('h2.ckopen');
   if(k){ const h=k.parentNode; if(open&&open!==h) open.classList.remove('ckopen'); h.classList.toggle('ckopen'); e.preventDefault(); e.stopPropagation(); return; }
   if(open) setTimeout(()=>open.classList.remove('ckopen'),0); },true);
-function ordBadge(){ try{ tblBadge(); }catch(e){} try{ pctPaint(); }catch(e){} try{ cardFrame(); }catch(e){ console.warn('cardFrame',e); } const el=document.getElementById('ordN'); if(!el) return; let n=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const now=tsNow(); n=Object.values(DOC.records).filter(r=>isSale(r)&&r.createdAt&&mins(r.createdAt,now)>=0&&mins(r.createdAt,now)<=15).length; } }catch(e){} el.hidden=!n; el.textContent=n; const ob=document.getElementById('ordBtn'); if(ob){ ob.hidden=!n; ob.title=n?n+' new order'+(n===1?'':'s')+' in the last hour · tap to see':'new orders, last 60 min'; } const m=document.getElementById('mOrdN'); if(m){ m.hidden=!n; m.textContent=n||''; } }
+function ordBadge(){ try{ tblBadge(); }catch(e){} try{ pctPaint(); }catch(e){} try{ cardFrame(); }catch(e){ console.warn('cardFrame',e); } const el=document.getElementById('ordN'); if(!el) return; let n=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const now=tsNow(); n=Object.values(DOC.records).filter(r=>isSale(r)&&r.createdAt&&mins(r.createdAt,now)>=0&&mins(r.createdAt,now)<=15).length; } }catch(e){} el.hidden=!n; el.textContent=n; const ob=document.getElementById('ordBtn'); if(ob){ ob.hidden=!n; ob.title=n?n+' new order'+(n===1?'':'s')+' in the last 15 min · tap to see':'new orders, last 15 min'; } const m=document.getElementById('mOrdN'); if(m){ m.hidden=!n; m.textContent=n||''; } }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&TBLV){ TBLV=false; tblView(); } });
 function lastGap(){ if(DAY!==bizToday()) return ''; const L=recs().filter(r=>r.kind!=='staff'&&r.status!=='void'&&r.status!=='cancelled');
   const nw=L.filter(r=>r.createdAt).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0], pd=L.filter(r=>r.status==='settled'&&r.settledAt).sort((a,b)=>String(b.settledAt).localeCompare(String(a.settledAt)))[0];
@@ -6110,11 +6113,14 @@ const LDP={};   /* v672: day logs being fetched right now. Several cards start t
 function loadDay(d){ if(CACHE[d]!==undefined) return Promise.resolve(CACHE[d]); if(LDP[d]) return LDP[d]; const pr=loadDay0(d); LDP[d]=pr; const done=()=>{ if(LDP[d]===pr) delete LDP[d]; }; pr.then(done,done); return pr; }
 async function loadDay0(d){ if(CACHE[d]!==undefined) return CACHE[d];
   let doc=null;
-  const iu=(INDEX[d]&&INDEX[d].updatedAt)||'', old=x=>!!(iu&&x&&x.updatedAt&&iu>x.updatedAt);   /* v577: a copy older than the shop PC's last write of that day (a day re-sent later) is not used */
+  const iu=(INDEX[d]&&INDEX[d].updatedAt)||'', old=x=>!!(iu&&x&&(x._iu!=null?iu>x._iu:x.updatedAt&&iu>x.updatedAt));   /* v577: a copy older than the shop PC's last write of that day (a day re-sent later) is not used */
+  /* v686: the shop PC stamps the day index a little AFTER the day log in the same run (98 of 163 days), so "index newer than the copy"
+     was always true and those days were downloaded again on every open, on every phone. A saved copy now remembers the index stamp it
+     was fetched under (_iu) and is stale only when the shop PC wrote that day again after that. */
   if(d!==bizToday()){ const c=await IDB.get('day:'+d); if(c&&c.day===d&&c.records&&!old(c)){ doc=c; SRC[d]='cache'; } }
   if(!doc&&d!==bizToday()){ doc=await fetchJson(d+'.json'); if(doc&&doc.day===d&&doc.records&&!old(doc)) SRC[d]='file'; else doc=null; }
   if(!doc){ try{ const s=await FB.fs.getDoc(FB.fs.doc(FB.db,'vm_daylog',d)); doc=s.exists()?s.data():null; SRC[d]='firebase'; }catch(e){ doc=null; } }
-  if(doc&&SRC[d]!=='cache'&&finished(d,doc)) IDB.set('day:'+d,doc);
+  if(doc&&SRC[d]!=='cache'&&finished(d,doc)) IDB.set('day:'+d,Object.assign({},doc,{_iu:iu}));
   CACHE[d]=prep(doc); try{ ohCheck(d,CACHE[d]); }catch(e){} return CACHE[d]; }
 /* v577: a day log sent again later (7 Dec was re-synced on 17 Dec with 12 more bills) kept its old order-time summary in
    settings/ohours, so INDEX said ₹60,403 while the bills said ₹68,159 (the month so far was ₹7,756 short on every
@@ -6633,7 +6639,7 @@ function payCard(){
   const tok=localStorage.getItem('hayat-phones-own'); if(!tok||DAY!==bizToday()||!SHP.pay||!SHP.pay.length) return '';
   const M=payMatch(), tot=M.reduce((n,x)=>n+x.p.amt,0), ok=M.filter(x=>x.bill).length;
   const srcTag=s=>s==='both'?'<span class="tag">✉+📱</span>':s==='app'?'<span class="tag">📱 app</span>':'<span class="tag">✉ SMS</span>';
-  const rows=M.slice(0,10).map(x=>{ const p=x.p; const who=p.party||p.from||p.vpa||''; return `<div class="row"><div class="t">${hm(new Date(p.at).toISOString())}</div><div class="m"><b>${rs(p.amt)}</b> ${srcTag(p.src)} ${who?'· from '+esc(who):''}${p.via?' · '+esc(p.via):''}
+  const rows=M.slice(0,10).map(x=>{ const p=x.p; const who=p.party||p.from||p.vpa||''; return `<div class="row"><div class="t">${new Date(p.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</div><div class="m"><b>${rs(p.amt)}</b> ${srcTag(p.src)} ${who?'· from '+esc(who):''}${p.via?' · '+esc(p.via):''}
      <div class="sub">${esc((p.body||'').slice(0,72))}</div></div>
      <div class="r">${x.bill?`<span class="ok">✓ bill${x.bill.kot?' #'+esc(x.bill.kot):''}</span><br><small>${hm(x.bill.settledAt)}${x.dt>120e3?' · '+Math.round(x.dt/60e3)+'m apart':''}</small>`:`<span class="warn">no bill of ${rs(p.amt)} near this</span>`}</div></div>`; }).join('');
   return `<div class="card" data-ck="payCard"><h2>💳 Payments received <span class="n">${M.length} today · ${rs(tot)}</span></h2>
@@ -7296,7 +7302,8 @@ const dc=(v,inv)=>v==null?'':`<b class="${Math.abs(v)<1?'':(inv?v>0:v<0)?'dn':'u
 /* ===== v463 — Balance sheet (cashier book 30 Oct–15 Dec + VMENU till 16 Dec on) ===== */
 let CASHHIST=null, CASHHIST_BUSY=false, TILLHIST=null, BALR='month';
 async function loadCashHist(){ if(CASHHIST||CASHHIST_BUSY||!FB) return; CASHHIST_BUSY=true;
-  try{ const s=await FB.fs.getDocs(FB.fs.collection(FB.db,'cashbook_hist')); CASHHIST={}; s.docs.forEach(d=>{ const x=d.data(); if(x&&x.day) CASHHIST[x.day]=x; }); }
+  try{ const c=await IDB.get('cashhist'); if(c&&c.d&&Date.now()-c.at<864e5) CASHHIST=c.d;   /* v686: the paper-book history hardly changes - one read a day per phone, not one per open */
+    else { const s=await FB.fs.getDocs(FB.fs.collection(FB.db,'cashbook_hist')); CASHHIST={}; s.docs.forEach(d=>{ const x=d.data(); if(x&&x.day) CASHHIST[x.day]=x; }); IDB.set('cashhist',{d:CASHHIST,at:Date.now()}); } }
   catch(e){ CASHHIST={}; }
   try{ const t=await FB.fs.getDoc(FB.fs.doc(FB.db,'vm_meta','tillhist')); TILLHIST=t.exists()?t.data():{d:{}}; }catch(e){ TILLHIST={d:{}}; }
   CASHHIST_BUSY=false; renderNow&&renderNow(); }
@@ -9861,7 +9868,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   { const cut=cutTs(); if(cut!=null&&MODE==='day'&&cut<NOW) NOW=cut; }
   const m=$('main');
   if(!DOC&&MODE==='day'&&DOCWAIT){ m.innerHTML=`<div class="card wide"><h2>Loading today's sales…</h2><p class="note">Today's bills come first; the rest of the page follows. · app ${BOARD}</p>${DOCSLOW?`<p class="note"><b>Still waiting for the database.</b> Weak signal or the phone is offline. <button class="chip on" id="docRetry">↻ Try again</button></p>`:''}</div>`; { const b=$('docRetry'); if(b) b.onclick=()=>watchDay(); } document.body.classList.remove('period'); dock(); return; }
-  const NODOC_OK=['kitchen','around','busyh','patterns','drivers','ai','dish','traffic','trend','cal','comp','gbiz','price','growth','dgrp'];   /* v321: analysis pages work before today's first bill */
+  const NODOC_OK=['kitchen','around','busyh','patterns','drivers','ai','dish','traffic','trend','cal','comp','gbiz','price','growth','dgrp','buy','cash','lab','cust','pre'];   /* v686: Money (Spends, Cash & bank) opens before the first bill - that is when yesterday's close is checked */   /* v321: analysis pages work before today's first bill */
   if(!DOC&&MODE==='day'&&!NODOC_OK.includes(TAB)){ m.innerHTML=DAY===bizToday()?dayStart():'<div class="note">No day log for '+esc(DAY)+' yet. Is the shop PC running <b>Hayat Day Log</b>?</div>'; document.body.classList.remove('period'); dock(); wireDayStart(); fAfter(); return; }
   const live=DAY===bizToday();
   document.body.classList.toggle('period',MODE==='period');
@@ -10369,10 +10376,10 @@ function spFinder(){ const L=spfRange(), st=rgReady(L); const A=[]; L.forEach(d=
     ${MODE==='day'?'':`<div class="chips">${[['m0','This month'],['m1','Last month'],['28','28 days'],['90','90 days'],['all','All']].map(([k,l])=>`<button type="button" class="chip${SPF.r===k?' on':''}" data-spr="${k}">${l}</button>`).join('')}</div>`}
     <input id="spq" type="search" autocomplete="off" placeholder="Search: milk, fish, chicken, BSR, Wakala…" value="${esc(SPF.q||'')}">
     <div class="spk3"><span>Materials <b>${rs(mat)}</b><small>${sales?Math.round(100*mat/sales)+'% of sales':''}</small></span><span>All spends <b>${rs(tot)}</b><small>${sales?Math.round(100*tot/sales)+'% of sales':''}</small></span><span>Sales <b>${rs(sales)}</b><small>${nd} days</small></span></div>
-    <div class="spcats">${CS.map(([c,o])=>`<button type="button" class="spcat${SPF.c===c?' on':''}" data-spc="${esc(c)}"><span>${esc(c)}${FOODC.has(c)?'':' <small class="z">not food</small>'}</span><i style="width:${(100*o.v/mx).toFixed(1)}%"></i><b>${rs(o.v)}</b><small>${rs(o.v/nd)}/day · ${sales?(100*o.v/sales).toFixed(1)+'%':''}</small></button>`).join('')}</div>
+    <div class="spcats">${CS.map(([c,o])=>`<button type="button" class="spcat${SPF.c===c?' on':''}" data-spf="${esc(c)}"><span>${esc(c)}${FOODC.has(c)?'':' <small class="z">not food</small>'}</span><i style="width:${(100*o.v/mx).toFixed(1)}%"></i><b>${rs(o.v)}</b><small>${rs(o.v/nd)}/day · ${sales?(100*o.v/sales).toFixed(1)+'%':''}</small></button>`).join('')}</div>
     ${WK.length>1?`<h3 style="margin:10px 0 2px">${esc(SPF.c||'Materials')}${q?' · “'+esc(SPF.q)+'”':''} by week</h3>${svgBars([{c:'#eb6834',p:WK.map(w=>wk[w]),n:'₹'}],WK.map(dshort),{f:kfmt,h:130})}`:''}
     ${list}
-    <div class="spact"><button type="button" class="chip" data-gemq="1" ${GEMA.busy?'disabled':''}>${GEMA.busy?'⏳ Asking Gemini…':'✨ Ask Gemini: are these prices good?'}</button>${SPF.c||q?'<button type="button" class="chip" data-spc="">Show all</button>':''}</div>${GEMA.text?`<div class="gema">${esc(GEMA.text).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}<p class="note">From Gemini, an outside AI: check prices before acting.</p></div>`:GEMA.err?`<p class="note">${esc(GEMA.err)}</p>`:''}
+    <div class="spact"><button type="button" class="chip" data-gemq="1" ${GEMA.busy?'disabled':''}>${GEMA.busy?'⏳ Asking Gemini…':'✨ Ask Gemini: are these prices good?'}</button>${SPF.c||q?'<button type="button" class="chip" data-spf="">Show all</button>':''}</div>${GEMA.text?`<div class="gema">${esc(GEMA.text).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}<p class="note">From Gemini, an outside AI: check prices before acting.</p></div>`:GEMA.err?`<p class="note">${esc(GEMA.err)}</p>`:''}
     <p class="note">VMENU spend lines carry only rupees (no kg), so “per time” is the average purchase. Vendor lines (BSR, Wakala, traders) mix many items. The Gemini button copies a short question with these numbers and opens Gemini (free, your own Google account).${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
 function gemQ(){ const L=spfRange(); const C={}; L.forEach(d=>(spDayLines(d)||[]).forEach(x=>{ const k=x.c+': '+tcase(String(x.what).trim()); C[k]=(C[k]||0)+x.amount; }));
   const top=Object.entries(C).sort((a,b)=>b[1]-a[1]).slice(0,25).map(([k,v])=>k+' ₹'+Math.round(v)).join('\n');
@@ -10492,13 +10499,13 @@ function waShare(d){ const t=daySummary(d); if(navigator.share){ navigator.share
 let DGH=lsJ('hayat-dgh',{n:14,m:'v'});
 /* v577: dgHeat (a second Categories heatmap, coloured vs the group's own average) removed - Insights › Categories keeps dgPage's grid */
 /* ---- wiring ---- */
-document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-wl],[data-wly],[data-dfan],[data-ptop],[data-spr],[data-spc],[data-gemq],[data-rsk],[data-svs],[data-cbcard],[data-cbsave],[data-cbday],[data-wa],[data-dgh],[data-dghm],[data-cmppin]'); if(!t) return; const D=t.dataset; e.preventDefault();
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-wl],[data-wly],[data-dfan],[data-ptop],[data-spr],[data-spf],[data-gemq],[data-rsk],[data-svs],[data-cbcard],[data-cbsave],[data-cbday],[data-wa],[data-dgh],[data-dghm],[data-cmppin]'); if(!t) return; const D=t.dataset; e.preventDefault();
   if(D.wl!=null) wlToggle(D.wl);
   else if(D.wly){ WLY=D.wly; lsS('hayat-wly',WLY); }
   else if(D.dfan!=null){ const k=D.dfan; if(isTerm(k)){ DFQ=k.slice(1); } else { DL.lv='dish'; DL.sel=[k].concat(DL.sel.filter(x=>x!==k)).slice(0,6); ITAB='lab'; proSave(); } window.scrollTo(0,0); }
   else if(D.ptop){ PTOP=D.ptop; lsS('hayat-ptop',PTOP); }
   else if(D.spr){ SPF.r=D.spr; lsS('hayat-spf',SPF); }
-  else if(D.spc!=null){ SPF.c=SPF.c===D.spc?'':D.spc; if(D.spc==='') SPF.q=''; lsS('hayat-spf',SPF); }
+  else if(D.spf!=null){ SPF.c=SPF.c===D.spf?'':D.spf; if(D.spf==='') SPF.q=''; lsS('hayat-spf',SPF); }
   else if(D.gemq){ const q=gemQ(); if(GEMA.busy) return; GEMA={busy:true,text:'',err:''}; render();
     /* same Worker as Insights → Ask Gemini (key kept there as GEMINI_KEY); if it is not set up, copy the question and open Gemini instead */
     fetch(((typeof AIQ!=='undefined'&&AIQ.cfg||{}).url)||AI_URL0,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:q,data:{}})})
