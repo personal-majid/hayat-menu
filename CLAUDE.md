@@ -2729,3 +2729,11 @@ Majid, 17 Dec (the APK three of the six).
 - MODS += ['ramadan','🌙','Ramadan day (no past Ramadan yet: your guess)',-20] — a nudge, off unless the owner ticks it.
 - fcApplies chip: "School break / Exam days / Ramadan: learned from its n days so far ±x%" (or "learns from its own days after the 3rd").
 - Test hooks: window.LAB_SPANS_T, window.__FC.span(o).
+
+## v692 — 🎉 Catering & party desk (roadmap #1) on More › Pre-orders & catering
+- Before: a catering order showed only once billed (Pre-orders history) or if someone typed an expected amount for a day. Now the whole pipeline: enquiry → quoted → confirmed (advance + UPI ref) → done, or lost with the reason (price / date / menu / no reply / other).
+- Firestore catering/{id} {v, at, upd, by, st enq|quoted|conf|done|lost, why, d (event date), tm, g (guests), kind (wedding / party / office / iftar / family / other), area, who (name as saved in WhatsApp — NO phone numbers: the rules are open; Save refuses 7+ digit runs in who / note), lines [{n dish (UPPER, as billed), q plates}], quote, adv, ref, note}. Listener where d ≥ today − 120.
+- A CONFIRMED order writes vm_prebook/{d}.e.cat_<id> {amt (quote, else menu value), time, note, at}; lost / un-confirmed / date moved removes it — so the forecast (preFor, catering weighted by size, v487) and the pre-booking sheet count it with no extra typing.
+- catCard (top of the Pre-orders page): coming up (confirmed), open enquiries (red after 48 h without an update), this month won ₹ (~₹ a guest), won % of decided enquiries in 90 days + the main reason lost; rows open the sheet. catSheet: status chips, who, date / time, guests, area, kind, dish lines (datalist of this month's dishes by plates sold), menu value at this month's billed prices (month snapshot v/q) and ₹ a guest, quote (empty = menu value), advance, ref, note. catKitchen: dishes × plates + raw material estimate (csUse, takeaway weights) → Share to WhatsApp / Copy.
+- Coming up lists confirmed catering in the next 4 weeks ("no advance yet" when none); Needs you: an enquiry / quote with no update for 2+ days, and a confirmed order today / tomorrow with no advance.
+- More › Pages label "📦 Pre-orders & catering" (dock short name Catering).

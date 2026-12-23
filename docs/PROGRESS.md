@@ -23,7 +23,7 @@ Rules for every batch: test at 390 px and 1440 px with the harness on the LOCAL 
 | B7 | 09:12–09:17 | Staff apps: kitchen masters, dark-mode wastage, cashier reads less, captain logging, wording | shipped v689 |
 | B8 | 09:17–09:29 | Card design pass: one green / one red, neutral boxes, dark-mode contrast, dock, one pre-booking question | shipped v690 |
 | B9 | 09:30–10:05 | Roadmap #2 + #7: Ramadan 2027 and the season planner (calendar, forecast, Coming up) — replayed | shipped v691 |
-| B10 | 11:30–13:30 | Roadmap #1: catering & party desk v1 (enquiries → quote → advance → kitchen sheet → won/lost) | |
+| B10 | 09:40–10:10 | Roadmap #1: catering & party desk v1 (enquiries → quote → advance → kitchen sheet → won/lost) | shipped v692 |
 | B11 | 13:30–15:30 | Roadmap #3 + #11: honest review loop + menu-site funnel counts | |
 | B12 | 15:30–18:00 | Owner: keep listening to today while a past day is open, typing guard, Live trim by use, close-of-day brief | |
 | B13 | 18:00–21:00 | Algorithms: replay everything touched on ALL days; anything still open from the inventories | |
@@ -119,5 +119,14 @@ Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
   ~3 months ahead, each with a staff / stock hint.
 - 2027 Kerala holidays added from the state notification (cross-checked with PIB).
 
+### B10 — shipped v692 (23 Dec)
+- **🎉 Catering & party desk** at the top of More › Pre-orders & catering: every enquiry from the first call → quote → advance (with the
+  UPI reference) → confirmed → done, or lost with the reason. Shows coming-up orders, enquiries waiting 2+ days, what was won this month,
+  ₹ per guest, and how many enquiries are won (and why the rest are lost) once there is history.
+- A confirmed order is added to that day's expected pre-bookings, so the forecast counts it without typing it twice.
+- 🍳 Kitchen sheet per order: dishes × plates and the raw material they need (chicken, rice, oil…), shareable to WhatsApp.
+- Coming up shows confirmed catering; Needs you flags an unanswered enquiry and a confirmed order tomorrow with no advance.
+- No customer phone numbers are stored (the database is open); the contact stays in the WhatsApp chat.
+
 ## Next
-B10: catering & party desk v1 (roadmap #1).
+B11: honest review loop + menu-site funnel counts (roadmap #3, #11).

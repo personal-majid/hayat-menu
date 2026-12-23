@@ -674,6 +674,16 @@ body:has(.sheetwrap) #alerts .alclr{display:none}
 .abh{width:100%;height:auto;display:block} .abh .g{stroke:var(--line);stroke-width:1} .abh .t{font-size:11px;fill:var(--muted)} .abh .d{fill:none;stroke:var(--muted);stroke-width:1;opacity:.6} .abh .m{fill:none;stroke:var(--ink);stroke-width:2.4} .abh .w{fill:var(--k-dine,#2a8f86)} .abh .n{fill:#c0882c;stroke:var(--card);stroke-width:2}
 .fcmini b.ok{color:#1e7a3c} .fcmini b.dn{color:#b3261e} .fcmini b.up{color:#1e7a3c} .fcmini .fcmq{margin-left:auto;font-weight:700} .grid>.wide{min-width:0}
 .grid>.outwrap{grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
+.catc .catnew{margin:10px 0 4px}.cath{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
+.catr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"a c" "b c";gap:2px 10px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:6px 0;cursor:pointer;min-height:48px}
+.catr .cd1{grid-area:a;font-size:12.5px;color:var(--muted)}.catr .cd2{grid-area:b;font-size:13.5px}.catr .cd3{grid-area:c;text-align:right;display:flex;flex-direction:column;justify-content:center}.catr .cd3 small{font-size:11.5px;color:var(--muted)}.catr.late{border-color:var(--k-dn)}
+.catold summary{cursor:pointer;font-size:13px;color:var(--muted);margin-top:10px;min-height:36px}
+.catsh label{display:block;font-size:13px;margin:8px 0;color:var(--muted)}.catsh label small{font-weight:400}.catsh input,.catsh textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-top:4px;min-height:42px}
+.catsh .c2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.catst,.ckind,.cwhy{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.catst button,.ckind button,.cwhy button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 12px;min-height:38px;cursor:pointer}
+.catst button.on,.ckind button.on,.cwhy button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.cwhy small{width:100%;color:var(--muted)}
+.catl{display:grid;grid-template-columns:1fr 84px 40px;gap:6px;margin:6px 0}.catl input{margin:0}.clx{border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer;min-height:40px}
+.cbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.btnp{font:inherit;font-weight:700;border:0;border-radius:12px;background:var(--ink);color:var(--card);padding:0 16px;min-height:44px;cursor:pointer}
+.catpre{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:55vh;overflow:auto}
 .cupsea{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.cuph{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:2px 0 6px}
 .cupi.sea .seah{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.35}.cupi.sea a{font-size:13px;font-weight:600}.rpl{margin:6px 0 12px 18px;padding:0;line-height:1.5;font-size:14px}.rpl li{margin:3px 0}
 .connl{display:flex;align-items:center;gap:5px;width:100%;margin:2px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);font:inherit;font-size:13px;color:var(--ink);text-align:left;cursor:pointer;min-height:40px}
@@ -1191,7 +1201,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v691';
+const BOARD='v692';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1465,6 +1475,7 @@ function alertRows(){
   });
   try{ const t=bizToday(), M=spMissData(t.slice(0,8)+'01',t); if(M.none.length) out.push({bad:M.none.length>=3,b:`Spends not entered for ${M.none.length} day${M.none.length>1?'s':''} this month`,s:M.none.map(r=>+r.d.slice(8)).join(', ')+' · Spends tab has a message for the cashier',a:0,ago:null}); }catch(e){}
   try{ needsMore().forEach(a=>out.push(Object.assign({a:0},a,{ago:null}))); }catch(e){}   /* v685 */
+  try{ catLoad(); catNeeds().forEach(a=>out.push(Object.assign({a:0},a))); }catch(e){}   /* v692 */
   return out.sort((a,b)=>(b.ago||0)-(a.ago||0)); }
 function alertList(){ return DAY===bizToday()?alertRows():[]; }
 function alerts(){
@@ -1697,6 +1708,7 @@ function comingUp(){ const t=bizToday(), end=addDays(t,28), L=calList().filter(e
   Object.values(EVENTS||{}).forEach(e=>{ if(e&&e.d>=t&&e.d<=end) items.push({d:e.d,t:dl(e.d),n:((LAB_KINDS.find(k=>k[0]===e.kind)||[0,e.kind])[1])+(e.note?': '+e.note:''),f:null}); });
   if(inWed(t)||inWed(end)){ const sn=[0,1,2,3,4,5,6].map(i=>addDays(t,i)).find(d=>new Date(d+'T12:00:00').getDay()===0&&inWed(d)); if(sn) items.push({d:sn,t:dl(sn)+' and every Sunday',n:'💍 Wedding season Sundays: lunch runs lower (already in the forecast through the last Sundays; tap 💍 nudge for a big local wedding)',f:null}); }
   FIXTURES.forEach(([d,n])=>{ if(d>=t&&d<=end) items.push({d,t:dl(d),n:n+' · not in the forecast',f:null}); });
+  try{ catLoad(); catSoon(t,end).forEach(x=>items.push(x)); }catch(e){}   /* v692 */
   { let pay=0,dip=0; for(let i=0;i<=28;i++){ const d=addDays(t,i), n=+d.slice(8);
       if(!pay&&(n===29||(n===1&&i>0))){ pay=1; items.push({d,t:dl(d)+' →',n:'Salary days (29th–4th): evenings and CO up',f:{mean:0.15,n:0,g:1}}); }
       if(!dip&&n===22){ dip=1; items.push({d,t:dl(d)+' – '+dl(addDays(d,6)),n:'4th week of the month: the slowest week',f:{mean:-0.10,n:0,g:1}}); }
@@ -5860,9 +5872,103 @@ function preFc(H){ const td=bizToday(), F=H.filter(x=>x.d<td), days=Object.keys(
   const bt=[]; for(let k=0;k<8;k++){ const pr=lam(k+1), a=addDays(td,-7*(k+1)); if(pr==null||a<first) break; bt.push({pr,act:F.filter(x=>wkOf(x.d)===k).length}); }
   const mae=bt.length?bt.reduce((n,x)=>n+Math.abs(x.pr-x.act),0)/bt.length:null;
   return {L,share,avg:Math.round(avg),lo:q(0.25),hi:q(0.75),next,wk:{n:L,ev:Math.round(L*avg),p:1-Math.exp(-L)},bt,mae,n:F.length,first}; }
+/* ===== v692 CATERING & PARTY DESK (roadmap #1) =====
+   Majid: catering 20-500 guests is a growth area. Before this, a catering order only appeared once it was billed (Pre-orders history)
+   or if someone typed an expected amount for a day. The desk keeps the whole pipeline: enquiry -> quoted -> confirmed (advance + UPI
+   ref) -> done, or lost with the reason. Firestore catering/{id} {v,at,upd,by,st,d,tm,g,kind,area,who,lines:[{n,q}],quote,adv,ref,why,note}.
+   No phone numbers (the rules are open): the contact stays in the WhatsApp chat, "who" is the name as saved there.
+   A CONFIRMED order is written into vm_prebook/{d}.e.cat_<id> {amt,time,note,at}, so the forecast and the pre-booking sheet count it;
+   lost / back to enquiry removes it. Kitchen sheet = dishes x plates and the raw material they need (csUse, takeaway weights). */
+const CAT={docs:{},on:false,err:''}, CAT_ST=[['enq','Enquiry'],['quoted','Quoted'],['conf','Confirmed'],['done','Done'],['lost','Lost']],
+  CAT_KIND=[['wedding','Wedding'],['party','Party / birthday'],['office','Office / group'],['iftar','Iftar / religious'],['family','Family function'],['other','Other']],
+  CAT_WHY=[['price','Price'],['date','Date not possible'],['menu','Menu'],['noreply','No reply'],['other','Other']];
+function catLoad(){ if(CAT.on||!FB||!FB.fs) return; CAT.on=true; const fs=FB.fs;
+  try{ fs.onSnapshot(fs.query(fs.collection(FB.db,'catering'),fs.where('d','>=',addDays(bizToday(),-120))),q=>{ const n={}; q.docs.forEach(d=>{ n[d.id]=Object.assign({id:d.id},d.data()); }); CAT.docs=n; CAT.err=''; render(); },e=>{ CAT.err=String(e.code||e.message||e); render(); }); }catch(e){ CAT.err=String(e.message||e); } }
+const catPrices=()=>{ const t=bizToday(), S=mspGet(t.slice(0,7))||mspGet(addDays(t.slice(0,8)+'01',-1).slice(0,7)); const P={}; if(S&&S.items) Object.entries(S.items).forEach(([n,x])=>{ if(x&&x.q>0&&x.v>0) P[String(n).toUpperCase()]={p:Math.round(x.v/x.q),q:x.q}; }); return P; };
+const catMenu=c=>(c.lines||[]).reduce((a,l)=>{ const p=(catPrices()[String(l.n||'').toUpperCase()]||{}).p||0; return a+p*(+l.q||0); },0);
+const catVal=c=>+c.quote||catMenu(c);
+const catDl=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}):'—';
+function catCard(){ catLoad(); const td=bizToday(), L=Object.values(CAT.docs), m0=td.slice(0,8)+'01';
+  const up=L.filter(c=>c.st==='conf'&&c.d>=td).sort((a,b)=>a.d<b.d?-1:1), open=L.filter(c=>c.st==='enq'||c.st==='quoted').sort((a,b)=>(a.d||'')<(b.d||'')?-1:1);
+  const recent=L.filter(c=>(c.st==='done'||c.st==='lost'||(c.st==='conf'&&c.d<td))).sort((a,b)=>a.d<b.d?1:-1).slice(0,8);
+  const R=L.filter(c=>c.at&&c.at>=Date.now()-90*864e5), won=R.filter(c=>c.st==='conf'||c.st==='done'), lost=R.filter(c=>c.st==='lost'), dec=won.length+lost.length;
+  const why={}; lost.forEach(c=>{ why[c.why||'other']=(why[c.why||'other']||0)+1; }); const topWhy=Object.entries(why).sort((a,b)=>b[1]-a[1])[0];
+  const mo=L.filter(c=>c.d>=m0&&c.d<=addDays(m0,40)&&(c.st==='conf'||c.st==='done')&&c.d.slice(0,7)===td.slice(0,7)), moV=mo.reduce((a,c)=>a+catVal(c),0);
+  const pg=won.filter(c=>+c.g>0), perG=pg.length?pg.reduce((a,c)=>a+catVal(c)/(+c.g),0)/pg.length:0;
+  const age=c=>Math.round((Date.now()-(c.upd||c.at||Date.now()))/36e5);
+  const row=c=>{ const k=(CAT_KIND.find(x=>x[0]===c.kind)||[0,''])[1], st=(CAT_ST.find(x=>x[0]===c.st)||[0,c.st])[1], late=(c.st==='enq'||c.st==='quoted')&&age(c)>=48;
+    return `<button type="button" class="catr${late?' late':''}" data-catopen="${esc(c.id)}"><span class="cd1">${esc(catDl(c.d))}${c.tm?' · '+esc(c.tm):''}</span><span class="cd2"><b>${esc(c.who||'—')}</b> · ${+c.g||'?'} guests${k?' · '+esc(k):''}${c.area?' · '+esc(c.area):''}</span><span class="cd3"><b>${catVal(c)?rs(catVal(c)):'—'}</b><small>${esc(st)}${c.st==='conf'?(+c.adv?' · advance '+rs(+c.adv):' · <span class="dn">no advance</span>'):''}${late?' · <span class="dn">'+age(c)+' h without a reply</span>':''}</small></span></button>`; };
+  return `<div class="card wide catc" data-ck="catCard"><h2>🎉 Catering & party desk <span class="n">enquiry → quote → advance → confirmed → done · confirmed orders count in the forecast</span></h2>
+    ${CAT.err?`<p class="note">⚠ ${esc(CAT.err)}</p>`:''}
+    <div class="kpis balk"><div class="k"><small>Coming up (confirmed)</small><b>${up.length}</b><small>${up.length?rs(up.reduce((a,c)=>a+catVal(c),0)):'none'}</small></div>
+      <div class="k"><small>Open enquiries</small><b>${open.length}</b><small>${open.filter(c=>age(c)>=48).length?'<span class="dn">'+open.filter(c=>age(c)>=48).length+' waiting 2+ days</span>':'answered'}</small></div>
+      <div class="k"><small>This month won</small><b>${mo.length?rs(moV):'—'}</b><small>${mo.length} order${mo.length===1?'':'s'}${perG?' · ~'+rs(Math.round(perG))+' a guest':''}</small></div>
+      <div class="k"><small>Won, last 90 days</small><b>${dec?Math.round(100*won.length/dec)+'%':'—'}</b><small>${dec?won.length+' of '+dec+' decided':'no decided enquiries yet'}${topWhy?' · lost mostly on '+esc((CAT_WHY.find(x=>x[0]===topWhy[0])||[0,topWhy[0]])[1]).toLowerCase():''}</small></div></div>
+    <button type="button" class="btnp catnew" data-catopen="">＋ New enquiry</button>
+    ${up.length?`<div class="cath">Confirmed, coming up</div>${up.map(row).join('')}`:''}
+    ${open.length?`<div class="cath">Enquiries and quotes</div>${open.map(row).join('')}`:''}
+    ${recent.length?`<details class="catold"><summary>Recent (done, lost, past)</summary>${recent.map(row).join('')}</details>`:''}
+    ${!L.length?'<p class="note">Type every catering or party enquiry here, even the ones that do not book: after a few weeks the desk shows how many you win, what a guest is worth and why the others were lost.</p>':''}</div>`; }
+function catSheet(id){ document.querySelectorAll('.sheetwrap.cats').forEach(x=>x.remove()); const c=Object.assign({st:'enq',lines:[],g:'',kind:'',d:''},id?CAT.docs[id]||{}:{}), P=catPrices();
+  const names=Object.entries(P).sort((a,b)=>b[1].q-a[1].q).slice(0,200).map(([n])=>n);
+  const box=document.createElement('div'); box.className='sheetwrap cats';
+  const lineRow=l=>`<div class="catl"><input list="catDishes" class="cln" value="${esc(l.n||'')}" placeholder="Dish (e.g. ALFAHAM MANDI FULL)"><input type="number" inputmode="numeric" class="clq" min="0" value="${esc(l.q||'')}" placeholder="plates"><button type="button" class="clx" title="remove">✕</button></div>`;
+  box.innerHTML=`<div class="sheet catsh"><h2>${id?'Catering order':'New catering enquiry'} <button class="x" id="drillX">✕</button></h2>
+    <datalist id="catDishes">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="catst">${CAT_ST.map(([k,l])=>`<button type="button" data-cst="${k}" class="${c.st===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="cwhy" ${c.st==='lost'?'':'hidden'}><small>Why lost?</small>${CAT_WHY.map(([k,l])=>`<button type="button" data-cwhy="${k}" class="${c.why===k?'on':''}">${l}</button>`).join('')}</div>
+    <label>Who <small>(the name as saved in WhatsApp — no phone numbers here)</small><input id="cWho" value="${esc(c.who||'')}" maxlength="60"></label>
+    <div class="c2"><label>Date of the event<input type="date" id="cD" value="${esc(c.d||'')}"></label><label>Time<input type="time" id="cT" value="${esc(c.tm||'')}"></label></div>
+    <div class="c2"><label>Guests<input type="number" inputmode="numeric" id="cG" min="1" value="${esc(c.g||'')}"></label><label>Area / place<input id="cA" value="${esc(c.area||'')}" maxlength="60"></label></div>
+    <div class="ckind">${CAT_KIND.map(([k,l])=>`<button type="button" data-ckind="${k}" class="${c.kind===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="cath">Menu</div><div id="cLines">${(c.lines.length?c.lines:[{}]).map(lineRow).join('')}</div><button type="button" class="chip" id="cAdd">＋ dish</button>
+    <p class="note" id="cMenu"></p>
+    <div class="c2"><label>Quote ₹ <small>(empty = menu prices)</small><input type="number" inputmode="numeric" id="cQ" value="${esc(c.quote||'')}"></label><label>Advance ₹<input type="number" inputmode="numeric" id="cAdv" value="${esc(c.adv||'')}"></label></div>
+    <label>UPI / payment ref of the advance<input id="cRef" value="${esc(c.ref||'')}" maxlength="40"></label>
+    <label>Note<textarea id="cN" rows="2" maxlength="400">${esc(c.note||'')}</textarea></label>
+    <div class="cbtns"><button type="button" class="btnp" id="cSave">Save</button>${id?`<button type="button" class="chip" id="cKit">🍳 Kitchen sheet</button>`:''}</div>
+    <p class="note" id="cMsg"></p></div>`;
+  document.body.appendChild(box); box.onclick=e=>{ if(e.target===box) box.remove(); }; $('drillX').onclick=()=>box.remove();
+  let st=c.st, why=c.why||'', kind=c.kind||'';
+  const lines=()=>[...box.querySelectorAll('.catl')].map(r=>({n:r.querySelector('.cln').value.trim().toUpperCase(),q:+r.querySelector('.clq').value||0})).filter(l=>l.n&&l.q>0);
+  const menu=()=>{ const L=lines(), v=catMenu({lines:L}), g=+$('cG').value||0, PP=catPrices(), miss=L.filter(l=>!PP[l.n]).length; const dl=$('catDishes'); if(dl&&!dl.children.length){ dl.innerHTML=Object.entries(PP).sort((a,b)=>b[1].q-a[1].q).slice(0,200).map(([n])=>`<option value="${esc(n)}">`).join(''); }   /* prices may still have been loading when the sheet opened */ $('cMenu').innerHTML=L.length?`At this month's billed prices the menu is about <b>${rs(v)}</b>${g?` · ~${rs(Math.round(v/g))} a guest`:''}${miss?` · ${miss} dish${miss>1?'es':''} with no price yet (type the quote)`:''}`:'Add the dishes to see the menu value.'; };
+  box.querySelector('#cLines').addEventListener('input',menu); $('cG').oninput=menu; menu();
+  box.querySelector('#cLines').addEventListener('click',e=>{ const x=e.target.closest('.clx'); if(x){ x.closest('.catl').remove(); menu(); } });
+  $('cAdd').onclick=()=>{ box.querySelector('#cLines').insertAdjacentHTML('beforeend',lineRow({})); };
+  box.querySelectorAll('[data-cst]').forEach(b=>b.onclick=()=>{ st=b.dataset.cst; box.querySelectorAll('[data-cst]').forEach(x=>x.classList.toggle('on',x===b)); box.querySelector('.cwhy').hidden=st!=='lost'; });
+  box.querySelectorAll('[data-cwhy]').forEach(b=>b.onclick=()=>{ why=b.dataset.cwhy; box.querySelectorAll('[data-cwhy]').forEach(x=>x.classList.toggle('on',x===b)); });
+  box.querySelectorAll('[data-ckind]').forEach(b=>b.onclick=()=>{ kind=b.dataset.ckind; box.querySelectorAll('[data-ckind]').forEach(x=>x.classList.toggle('on',x===b)); });
+  if($('cKit')) $('cKit').onclick=()=>catKitchen(id);
+  $('cSave').onclick=async()=>{ const o={v:1,st,why:st==='lost'?why:'',kind,who:$('cWho').value.trim(),d:$('cD').value,tm:$('cT').value,g:+$('cG').value||0,area:$('cA').value.trim(),lines:lines(),quote:+$('cQ').value||0,adv:+$('cAdv').value||0,ref:$('cRef').value.trim(),note:$('cN').value.trim(),upd:Date.now(),by:(FB&&FB.name)||''};
+    if(!o.d){ $('cMsg').textContent='Pick the date of the event.'; return; } if(!(o.g>0)){ $('cMsg').textContent='How many guests?'; return; }
+    if(/\d{7,}/.test(o.who+' '+o.note+' '+o.ref.replace(/\D/g,'').slice(0,0))){ $('cMsg').textContent='Please leave phone numbers out (they stay in WhatsApp).'; return; }
+    const nid=id||('c'+Date.now().toString(36)); if(!id) o.at=Date.now(); $('cSave').disabled=true; $('cMsg').textContent='Saving…';
+    try{ await catSave(nid,o,id?CAT.docs[id]:null); CAT.docs[nid]=Object.assign({id:nid},CAT.docs[nid]||{},o); box.remove(); renderNow(); }catch(err){ $('cSave').disabled=false; $('cMsg').textContent='Could not save: '+(err.code||err.message||err); } }; }
+async function catSave(id,o,old){ const fs=FB.fs; await fs.setDoc(fs.doc(FB.db,'catering',id),o,{merge:true});
+  const k='cat_'+id, amt=+o.quote||catMenu(o), on=o.st==='conf'&&amt>0;
+  if(old&&old.d&&old.d!==o.d) try{ await fs.setDoc(fs.doc(FB.db,'vm_prebook',old.d),{e:{[k]:fs.deleteField()}},{merge:true}); }catch(e){}
+  if(on) await fs.setDoc(fs.doc(FB.db,'vm_prebook',o.d),{e:{[k]:{amt:Math.round(amt),time:o.tm||'',note:'Catering · '+(o.g||'?')+' guests'+(o.kind?' · '+o.kind:''),at:Date.now()}}},{merge:true});
+  else if(old&&old.st==='conf') await fs.setDoc(fs.doc(FB.db,'vm_prebook',o.d),{e:{[k]:fs.deleteField()}},{merge:true}); }
+function catKitchen(id){ const c=CAT.docs[id]; if(!c) return; document.querySelectorAll('.sheetwrap.catk').forEach(x=>x.remove());
+  const T={ch:['Chicken','kg'],rice:['Rice (raw)','kg'],beef:['Beef','kg'],kf:['King fish','pcs'],fish:['Fish','kg'],flour:['Maida / atta','kg'],oil:['Oil','L'],egg:['Eggs','pcs'],paneer:['Paneer','kg']}, U={};
+  (c.lines||[]).forEach(l=>{ let o=null; try{ o=csUse(l.n,+l.q||0,false); }catch(e){} if(o) Object.entries(o).forEach(([k,v])=>{ if(v>0) U[k]=(U[k]||0)+v; }); });
+  const r1=v=>v>=10?Math.round(v):Math.round(v*10)/10, mat=Object.entries(U).filter(([k])=>T[k]).map(([k,v])=>`${T[k][0]}: ${r1(v)} ${T[k][1]}`);
+  const txt=`🎉 Catering · ${catDl(c.d)}${c.tm?' '+c.tm:''}\n${c.g} guests${c.kind?' · '+((CAT_KIND.find(x=>x[0]===c.kind)||[0,c.kind])[1]):''}${c.area?' · '+c.area:''}\n\nMenu:\n${(c.lines||[]).map(l=>`• ${l.q} × ${l.n}`).join('\n')||'—'}\n\nRaw material (estimate):\n${mat.map(x=>'• '+x).join('\n')||'—'}${c.note?'\n\nNote: '+c.note:''}`;
+  const box=document.createElement('div'); box.className='sheetwrap catk';
+  box.innerHTML=`<div class="sheet"><h2>🍳 Kitchen sheet <button class="x" id="drillX">✕</button></h2><pre class="catpre">${esc(txt)}</pre><p class="note">Raw material = plates × the app's amounts per plate (takeaway weights; your own dish costs and weights in Dishes › Groups & costs are used when set). Check before ordering.</p><div class="cbtns"><button type="button" class="btnp" id="ckShare">Share to WhatsApp</button><button type="button" class="chip" id="ckCopy">Copy</button></div></div>`;
+  document.body.appendChild(box); box.onclick=e=>{ if(e.target===box) box.remove(); }; $('drillX').onclick=()=>box.remove();
+  $('ckCopy').onclick=()=>{ try{ navigator.clipboard.writeText(txt); $('ckCopy').textContent='Copied ✓'; }catch(e){} };
+  $('ckShare').onclick=()=>{ if(navigator.share) navigator.share({text:txt}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); }; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-catopen]'); if(b){ e.preventDefault(); catSheet(b.dataset.catopen||null); } });
+/* coming-up and needs-you lines from the desk */
+function catSoon(t,end){ return Object.values(CAT.docs).filter(c=>c.st==='conf'&&c.d>=t&&c.d<=end).map(c=>({d:c.d,t:catDl(c.d)+(c.tm?' · '+c.tm:''),n:`🎉 Catering: ${c.g} guests${c.who?' · '+c.who:''} · ${rs(catVal(c))}${+c.adv?'':' · no advance yet'} (counted in the forecast)`,f:null})); }
+function catNeeds(){ const t=bizToday(), out=[]; Object.values(CAT.docs).forEach(c=>{ const h=Math.round((Date.now()-(c.upd||c.at||Date.now()))/36e5);
+    if((c.st==='enq'||c.st==='quoted')&&h>=48&&(!c.d||c.d>=t)) out.push({bad:h>=96,b:`Catering ${c.st==='enq'?'enquiry':'quote'}${c.who?' · '+c.who:''} · no update for ${Math.round(h/24)} days`,s:`${catDl(c.d)} · ${c.g} guests · Pre-orders › desk`,ago:null});
+    if(c.st==='conf'&&(c.d===t||c.d===addDays(t,1))&&!(+c.adv)) out.push({bad:true,b:`Catering ${c.d===t?'today':'tomorrow'}${c.who?' · '+c.who:''} · no advance taken`,s:`${c.g} guests · ${rs(catVal(c))} · kitchen sheet on the desk`,ago:null}); });
+  return out; }
 function prePage(){ const H=preHist(), td=bizToday(), card=(h,sub,body)=>`<div class="card wide" data-ck="prePage"><h2>${h}${sub?` <span class="n">${sub}</span>`:''}</h2>${body}</div>`;
   const dm=d=>(+d.slice(8))+' '+new Date(d+'T12:00:00').toLocaleString('en',{month:'short'}), WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], hr=h=>h==null?'':hlabel(h)+':00';
-  if(!Object.keys(OHS).length) return `<div class="grid">${card('📦 Pre-orders & catering','','<p class="note">⏳ Loading the history…</p>')}</div>`;
+  if(!Object.keys(OHS).length) return `<div class="grid">${SAFE(catCard,'catCard')()}${card('📦 Pre-orders & catering','','<p class="note">⏳ Loading the history…</p>')}</div>`;
   const win=n=>{ const from=addDays(td,-n), L=H.filter(x=>x.d>=from), v=L.reduce((a,x)=>a+x.amt,0), sales=Object.keys(INDEX).filter(d=>d>=from&&d<=td).reduce((a,d)=>a+nrev(d),0); return {n:L.length,v,share:sales?100*v/sales:0}; };
   const A=win(30), B=win(90), all=H.reduce((a,x)=>a+x.amt,0), big=H.slice().sort((a,b)=>b.amt-a.amt)[0], F=preFc(H), tdL=H.filter(x=>x.d===td);
   const top=card('📦 Pre-orders & catering',H.length?H.length+' since '+dm(H[H.length-1].d):'',`<div class="kpis balk">
@@ -5880,7 +5986,7 @@ function prePage(){ const H=preHist(), td=bizToday(), card=(h,sub,body)=>`<div c
   const mo={}; H.forEach(x=>{ const m=x.d.slice(0,7), o=mo[m]=mo[m]||{n:0,v:0}; o.n++; o.v+=x.amt; });
   const mon=Object.keys(mo).length?card('🗓 Month by month','',`<div class="tw"><table class="nostack"><thead><tr><th>Month</th><th class="r">Orders</th><th class="r">Worth</th><th class="r">Of sales</th></tr></thead><tbody>${Object.keys(mo).sort().reverse().map(m=>{ const sales=Object.keys(INDEX).filter(d=>d.startsWith(m)).reduce((a,d)=>a+nrev(d),0); return `<tr><td><b>${new Date(m+'-15T12:00:00').toLocaleString('en',{month:'short',year:'numeric'})}</b></td><td class="r">${mo[m].n}</td><td class="r">${rs(mo[m].v)}</td><td class="r">${sales?(100*mo[m].v/sales).toFixed(1)+'%':'—'}</td></tr>`; }).join('')}</tbody></table></div>`):'';
   const list=card('🧾 Every pre-order',H.length+' · tap one to open that day\'s bills',H.length?`<div class="tw"><table class="nostack"><tbody>${H.map(x=>`<tr class="rowlink" data-preday="${x.d}"><td style="white-space:normal"><b>${x.d===td?'Today':WD[new Date(x.d+'T12:00:00').getDay()]+' '+dm(x.d)}</b> <small class="n">${hr(x.h)}${x.kot?' · KOT '+esc(x.kot):''}${x.kind?' · '+esc(x.kind):''}</small>${x.items?`<small class="spx">${esc(x.items)}</small>`:''}</td><td class="r"><b>${rs(x.amt)}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">None found yet.</p>');
-  return `<div class="grid">${top}${fc}${pat}${mon}${list}</div>`; }
+  return `<div class="grid">${SAFE(catCard,'catCard')()}${top}${fc}${pat}${mon}${list}</div>`; }
 document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-preday]'); if(!a) return; const d=a.dataset.preday; BF.kind='pre'; TAB='bills'; MODE='day'; window.scrollTo(0,0); if(d===DAY) render(); else setDay(d); });
 /* v664 CUSTOMERS (Majid, 22 Dec: "we will group customers from UPI or phones, whatever we have, from now on"; "win-back regular
    callers… worth a look shall be part of our app, we need superior algorithms"). One list, two keys:
@@ -9550,8 +9656,8 @@ function dock(){
   const prim=SIM_?(PER_?[['@live','Today','live'],['overview','Sales','sales'],['money','Money','money'],['items','Dishes','items']]:[['floor','Today','live'],['days','Days','over'],['buy','Money','money'],['items','Dishes','items']])
     :PER_?[['@live','Live','live'],['overview','Sales','sales'],['items','Dishes','items'],['money','Money','money']]:[['floor','Live','live'],['sales','Sales','sales'],['items','Dishes','items'],['around','Around','around'],['buy','Money','money']];   /* v596: by use (owner_ux 6-20 Dec): Sales, Dishes, Around, Money, Live */
   /* More › Pages: [key, label, short label on the More tab while that page is open, d = a day page / p = a week-month page] */
-  const pages=PER_?[['patterns','Insights','Insights','d'],['around','Around us','Around','d'],['people','People','People','p'],['voids','Cancellations','Cancels','p'],['cust','👥 Customers','Customers','d'],['pre','📦 Pre-orders','Pre-orders','d']]
-    :[['patterns','Insights','Insights','d'],['bills','Bills','Bills','d'],['voids','Cancellations','Cancels','d'],['cust','👥 Customers','Customers','d'],['pre','📦 Pre-orders','Pre-orders','d']];   /* v601: the kitchen app inside the owner app */
+  const pages=PER_?[['patterns','Insights','Insights','d'],['around','Around us','Around','d'],['people','People','People','p'],['voids','Cancellations','Cancels','p'],['cust','👥 Customers','Customers','d'],['pre','📦 Pre-orders & catering','Catering','d']]
+    :[['patterns','Insights','Insights','d'],['bills','Bills','Bills','d'],['voids','Cancellations','Cancels','d'],['cust','👥 Customers','Customers','d'],['pre','📦 Pre-orders & catering','Catering','d']];   /* v601: the kitchen app inside the owner app */
   const cur=PER_?(PTAB==='cash'?'money':PTAB):(TGRP[TAB]||TAB), attr=PER_?'data-ptab':'data-tab', inSec=SIM_?null:pages.find(t=>t[0]===cur&&(t[3]==='p')===PER_);
   const live=MODE==='day'&&DAY===bizToday();
   const phoneBtn=SIM_?'':`<a class="dtab" href="phones.html" target="_blank" rel="noopener" title="shop phones: missed calls, call-backs, WhatsApp, SMS">${svg('phone')}<span>Phones</span></a>`;
