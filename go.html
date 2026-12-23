@@ -5,7 +5,7 @@
 <style>body{font:16px system-ui,sans-serif;background:#f5f0e4;color:#1b1a17;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center}a{color:#12805d}</style>
 </head><body><p>Opening Hayat Fish and Mandi…<br><a id="go" href="#">Tap here if nothing happens</a></p>
 <script>
-/* v513: counted share links. go.html?to=maps|wa|menu|review&from=insta|fb|wa|qr|...
+/* v513: counted share links. go.html?to=maps|wa|menu|review|ta&from=insta|fb|wa|qr|...
    Counts one tap in Firestore golinks/{YYYY-MM} d.{day}.{from}_{to} (business day, 05:00 IST), then sends the person on.
    Nothing about the person is stored - only the count. */
 (function(){
@@ -13,7 +13,8 @@
   var TO={maps:'https://www.google.com/maps/search/?api=1&query=Hayat+Fish+and+Mandi&query_place_id='+PID,
     wa:'https://wa.me/918296786116',
     menu:'./',
-    review:'https://search.google.com/local/writereview?placeid='+PID};
+    review:'https://search.google.com/local/writereview?placeid='+PID,
+    ta:'https://www.tripadvisor.in/UserReviewEdit-g15359769-d34885098-Hayat_Fish_and_Mandi-Perinthalmanna_Malappuram_District_Kerala.html'};
   var q=new URLSearchParams(location.search), to=(q.get('to')||'maps').toLowerCase(), from=(q.get('from')||'other').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)||'other';
   if(!TO[to]) to='maps';
   var url=TO[to]; document.getElementById('go').href=url;

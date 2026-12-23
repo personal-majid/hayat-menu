@@ -2660,3 +2660,8 @@ Majid, 17 Dec (the APK three of the six).
 - Majid, 23 Dec: Nijam sent yesterday, John on leave, the others will be onboarded soon; "they are all novice, no complex stuff, only easy things" → masters' screens get NOTHING new (the v679 range on the Request line was taken off again; masters see "bills say ≈X" only).
 - cfg masters[id].leave {from, by, at} (from '' = back). Supervisor › Setup › Team: one button per master "🌴 On leave" / "✓ Back from leave". started(m) = has saved anything in the app (WhatsApp imports don't count). activeMs() = started and not on leave: used for the Requests / Closing stock rings (home + owner), the who-sent board ("n of N masters using the app" + "🌴 on leave since …" / "not started in the app yet" rows) and reminders (lateList / nudgeText).
 - John (fish) set on leave from 22 Dec in kchat_cfg/main (only masters.fish.leave written).
+
+## v682 (23 Dec) review page + table card (Majid: "soft copy on our website")
+- review.html: "How was your meal?" + Write a review on Google / Tripadvisor (go.html?from=web) + the table card (assets/review: .png A6 300 dpi, .webp, A4 PDF with 4 cards). Card codes = go.html?from=table&to=review|ta, so scans are counted in golinks (table_review, table_ta). go.html gained to=ta (Tripadvisor write-a-review page). Never offer anything for a review, never ask only happy guests.
+- Menu landing: "Ate with us? Write a review" strip (.pcrev) under Instagram. links.json Tripadvisor opens the review form.
+- Tripadvisor d34885098 is claimed (23 Dec, shop Gmail); 2 free window stickers ordered, within six weeks.

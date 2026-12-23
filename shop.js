@@ -2673,6 +2673,10 @@ function viewLanding(main){
             '<span>Follow us on Instagram <b>@' + esc(C().instagram) + '</b></span><span class="pcgo">\u203A</span></a>'
         : '') +
 
+      /* v682: ask guests for a review (review.html = the table card's soft copy + both links) */
+      '<a class="pcig pcrev" href="review.html"><i aria-hidden="true">\u2B50</i>' +
+        '<span>Ate with us? <b>Write a review</b></span><span class="pcgo">\u203A</span></a>' +
+
       (live
         ? '<a class="landlive" href="#/o/' + esc(live.id) + '">' +
             '<div><b>' + esc(STEP[live.status] ? STEP[live.status].t : "On its way") + '</b>' +
