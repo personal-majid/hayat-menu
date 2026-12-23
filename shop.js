@@ -2633,12 +2633,41 @@ function funCount(step){
     var cf = C().firebase || {}; if(!cf.projectId || !cf.apiKey) return;
     var t = new Date(Date.now() + 0.5 * 3600e3), day = t.toISOString().slice(0, 10), mo = day.slice(0, 7);
     var P = "projects/" + cf.projectId + "/databases/(default)/documents";
+    /* v697: a visit also says new or back (first visit on this phone / browser) and where it came from */
+    var keys = ["fun_" + step];
+    if(step === "visit"){ var seen = false; try{ seen = !!localStorage.getItem("hayat_seen"); localStorage.setItem("hayat_seen", day); }catch(e){} keys.push(seen ? "fun_back" : "fun_new"); keys.push("fun_src_" + funSrc()); }
     var body = { writes: [{ transform: { document: P + "/golinks/" + mo,
-      fieldTransforms: [{ fieldPath: "d.`" + day + "`.fun_" + step, increment: { integerValue: "1" } }] } }] };
+      fieldTransforms: keys.map(function(k){ return { fieldPath: "d.`" + day + "`." + k, increment: { integerValue: "1" } }; }) } }] };
     fetch("https://firestore.googleapis.com/v1/" + P + ":commit?key=" + cf.apiKey,
       { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(function(){});
   }catch(e){}
 }
+/* v697: where a visit came from: ?from= / utm_source first (QR cards, our own links), else the page that sent it */
+function funSrc(){
+  try{
+    var q = new URLSearchParams(location.search), f = String(q.get("from") || q.get("utm_source") || "").toLowerCase(), r = String(document.referrer || "").toLowerCase();
+    if(/table|qr/.test(f)) return "qr";
+    if(/insta|^ig/.test(f) || /instagram\./.test(r)) return "insta";
+    if(/^fb|facebook/.test(f) || /facebook\.|fb\.com|fb\.me/.test(r)) return "fb";
+    if(/^wa|whatsapp/.test(f) || /whatsapp|wa\.me|l\.wl\.co/.test(r)) return "wa";
+    if(/google/.test(f) || /google\./.test(r)) return "google";
+    if(/bing\.|duckduckgo|yahoo/.test(r)) return "search";
+    if(f) return "link";
+    if(r && r.indexOf(location.host) < 0) return "other";
+    return "direct";
+  }catch(e){ return "direct"; }
+}
+/* v697: what a visitor taps besides ordering: WhatsApp chat, call, directions, Instagram, review (once per visit each) */
+document.addEventListener("click", function(e){
+  var a = e.target && e.target.closest && e.target.closest("a[href]"); if(!a || a.id === "waoGo") return;
+  var h = a.getAttribute("href") || "", k = "";
+  if(/^tel:/.test(h)) k = "call";
+  else if(/wa\.me|whatsapp/.test(h)) k = "wa";
+  else if(/maps\.google|google\.[a-z.]+\/maps|maps\/search|goo\.gl\/maps|maps\.app/.test(h)) k = "map";
+  else if(/instagram\.com/.test(h)) k = "insta";
+  else if(/writereview|review\.html|tripadvisor|to=review|to=ta/.test(h)) k = "review";
+  if(k) funCount("tap_" + k);
+}, true);
 /* the laptop menu opens sections by address (#/c/<id>) and has its own home: count those too */
 window.addEventListener("hashchange", function(){ if(/^#\/c\//.test(location.hash || "")) funCount("section"); });
 window.addEventListener("load", function(){ var h = location.hash || ""; if(!h || h === "#/" || /^#\/c\//.test(h)) funCount("visit"); });

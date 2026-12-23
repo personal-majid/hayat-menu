@@ -694,7 +694,7 @@ function bankInfo(body) {
   const acct = (t.match(/a\/c\s*(?:no\.?\s*)?[x*]*(\d{4})\b/i) || [])[1] || ''; if (!acct) return null;
   const bm = t.match(/(?<!avg\s)\bbal(?:ance)?\s*[-:]?\s*(?:rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/i);
   const to = ((t.match(/\bto\s+(.+?)\.\s*ref/i) || [])[1] || '').trim(), from = ((t.match(/\bfrom\s+(?!your\b)(.+?)\s+on\s+\d/i) || [])[1] || '').trim();
-  const via = /\bupi\b/i.test(t) ? 'UPI' : /\bneft\b/i.test(t) ? 'NEFT' : /\bimps\b/i.test(t) ? 'IMPS' : /\brtgs\b/i.test(t) ? 'RTGS' : /charge|maintenance/i.test(t) ? 'charge' : /\batm\b|withdraw/i.test(t) ? 'ATM' : '';
+  const via = /\bupi\b/i.test(t) ? 'UPI' : /\bneft\b/i.test(t) ? 'NEFT' : /\bimps\b/i.test(t) ? 'IMPS' : /\brtgs\b/i.test(t) ? 'RTGS' : /charge|maintenance/i.test(t) ? 'charge' : /cash deposit|\bcdm\b/i.test(t) ? 'CDM' : /\batm\b|withdraw/i.test(t) ? 'ATM' : '';
   const MO = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
   const dm = t.match(/\bon\s+(\d{1,2})([A-Za-z]{3})(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);   // the bank's own time (IST) - SMS can arrive out of order
   let bt = 0; if (dm && MO[dm[2].toUpperCase()] != null && dm[4] != null) { const y = +dm[3] < 100 ? 2000 + +dm[3] : +dm[3]; bt = Date.UTC(y, MO[dm[2].toUpperCase()], +dm[1], +dm[4], +dm[5], +(dm[6] || 0)) - 5.5 * 3600e3; }

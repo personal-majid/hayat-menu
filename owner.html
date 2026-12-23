@@ -867,6 +867,8 @@ table.balt{width:100%;border-collapse:collapse;font-size:13px}table.balt th,tabl
 .bkd{margin:2px 4px 6px;font-weight:400;font-size:12.5px}.bkdr{display:grid;grid-template-columns:58px 74px minmax(0,1fr);gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);align-items:start;line-height:1.35}.bkdr>span:first-child{color:var(--muted);white-space:nowrap}.bkdr>b{text-align:right;white-space:nowrap}.bkdr small{color:var(--muted)}.bkdet .bksum{font-weight:400;font-size:12.5px}
 [data-ck="moneyNowCard"]{--cx:var(--c-spend)}.mnow{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.mnow>b{font-size:18px}.mnow .mnv{font-size:20px;font-weight:800;white-space:nowrap}.mnow small{color:var(--muted);font-size:12px}.mnsub{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.45}
 /* v601 vendors · bills and payments (vndCard) + the one line on Cash & bank (vndStrip) */
+.fntoday{font-size:14px;margin:2px 0 8px}.fnday{display:flex;align-items:flex-end;gap:3px;height:84px;margin:4px 0 2px}.fnb{flex:1;position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.fnb i{display:block;width:100%;min-height:2px;background:var(--s1,#2a9d8f);opacity:.55;border-radius:3px 3px 0 0}.fnb b{position:absolute;top:-2px;font-size:11px;color:#1E7A3C}.fnb span{font-size:10px;color:var(--muted);margin-top:2px}.fnkey{margin-top:2px}.fnrow{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:8px 0 0;align-items:baseline}.fnrow>b{min-width:58px}.fnrow small{color:var(--muted)}
+[data-ck="audCard"]{--cx:var(--c-spend)}.audsum{margin:2px 0 8px;font-size:14px}.audl{display:flex;flex-direction:column;gap:6px}.audr{display:grid;grid-template-columns:22px 58px 1fr;gap:6px;align-items:start;padding:8px 9px;border-radius:10px;background:var(--bg);font-size:13.5px;line-height:1.45}.audr.w3{background:color-mix(in srgb,#c0392b 9%,var(--card));border-left:3px solid #c0392b}.audr.w2{border-left:3px solid #b06a00}.audr[data-drill]{cursor:pointer}.audi{font-size:15px}.audtt{color:var(--muted);font-size:12px;white-space:nowrap;padding-top:1px}.audwho{color:#8e24aa;font-weight:600}:root[data-theme="dark"] .audwho{color:#d58ae6}.audf{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.audf>summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}.audp{margin:10px 0 14px}.audph{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.audpv{color:var(--muted);font-size:13px}.audmo{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:4px 0}.audsplit{display:flex;flex-direction:column;gap:2px;font-size:13px;margin:4px 0 6px}.audt{width:100%;border-collapse:collapse;font-size:13px}.audt td,.audt th{padding:6px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}.audt .r{text-align:right;white-space:nowrap}.audt small{color:var(--muted)}.audv.left{color:#c0392b}.audv.swap{color:#b06a00}.audhot{background:color-mix(in srgb,#c0392b 6%,var(--card))}.audh3{font-size:14px;margin:12px 0 4px}.audform{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.audform input,.audform select{flex:1 1 140px;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit}.audform button{min-height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--ink,#1b4332);color:#fff;font:inherit;font-weight:600}
 [data-ck="vndCard"],[data-ck="vndStrip"]{--cx:var(--c-spend)}.vamb{color:#b06a00;font-weight:600}:root[data-theme="dark"] .vamb{color:#f0a640}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .vamb{color:#f0a640}}
 .vndsum{font-size:13.5px;line-height:1.45;margin:6px 2px 8px}.vndl{border-top:1px solid var(--line)}.vndg{break-inside:avoid}@media (min-width:1000px){.vndl{columns:2;column-gap:28px}}.vndr{padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}.vndr:hover,.vndr.on{background:var(--bg)}.vndr.more{background:color-mix(in srgb,var(--line) 25%,transparent)}
 .vnd1{display:flex;gap:8px;align-items:baseline}.vnd1>b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}.vnd1>span{white-space:nowrap;font-size:13px;font-weight:700}.vnd1>.vndx{color:var(--muted);font-weight:400;width:12px;text-align:right}
@@ -1202,7 +1204,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v696';
+const BOARD='v697';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1342,7 +1344,7 @@ function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(
 function simpleMain(live){
   if(TAB==='days') return daysSimple();
   if(TAB==='items') return `<div class="pghead"><b>Dishes</b><span>${esc(rpName(DAY))}</span></div><div class="grid">${topDishes(15)}</div>`;
-  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(spDayCard,'spDayCard')(DAY)+SAFE(spendFcCard,'spendFcCard')(DAY)+SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
+  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(spDayCard,'spDayCard')(DAY)+SAFE(spendFcCard,'spendFcCard')(DAY)+SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(audCard,'audCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
   return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; TPICK=true; loadPeriod(p[1],p[2],p[0]); });
@@ -4188,13 +4190,25 @@ function gbRevCard(){ const url='https://search.google.com/local/writereview?pla
     <p class="note">The app cannot read reviews by itself yet: that needs Google's Business Profile access, which Google approves per business.</p></div>`; }
 /* v693 MENU-SITE FUNNEL (roadmap #11): golinks d.{day}.fun_visit / fun_section / fun_add / fun_cart + cart_waorder, counted once per
    browser tab per step by shop.js funCount (counts only, no personal data). */
-function funnelCard(){ goLoad(); const t=bizToday(), from=addDays(t,-13), S={visit:0,section:0,add:0,cart:0,wa:0}; let first='';
-  Object.entries(GOL.d||{}).forEach(([d,x])=>{ if(d<from) return; if(x.fun_visit&&(!first||d<first)) first=d; S.visit+=x.fun_visit||0; S.section+=x.fun_section||0; S.add+=x.fun_add||0; S.cart+=x.fun_cart||0; S.wa+=x.cart_waorder||0; });
+function funnelCard(){ goLoad(); const t=bizToday(), from=addDays(t,-13), S={visit:0,section:0,add:0,cart:0,wa:0}, NB={n:0,b:0}, SRC={}, TAP={}, days=[]; let first='';
+  for(let d=from; d<=t; d=addDays(d,1)) days.push(d);
+  Object.entries(GOL.d||{}).forEach(([d,x])=>{ if(x.fun_visit&&(!first||d<first)) first=d; if(d<from||d>t) return; S.visit+=x.fun_visit||0; S.section+=x.fun_section||0; S.add+=x.fun_add||0; S.cart+=x.fun_cart||0; S.wa+=x.cart_waorder||0; NB.n+=x.fun_new||0; NB.b+=x.fun_back||0;
+    for(const k in x){ if(k.startsWith('fun_src_')) SRC[k.slice(8)]=(SRC[k.slice(8)]||0)+x[k]; else if(k.startsWith('fun_tap_')) TAP[k.slice(8)]=(TAP[k.slice(8)]||0)+x[k]; } });
   const L=[['visit','Opened the menu site'],['section','Opened a section'],['add','Added a dish'],['cart','Opened the cart'],['wa','Tapped "Order on WhatsApp"']], mx=Math.max(1,S.visit,S.section,S.add,S.cart,S.wa);
-  return `<div class="card" data-ck="funnelCard"><h2>🛒 Menu site · from visit to order <span class="n">last 14 days${first?' (counting since '+esc(rpName(first))+')':''}</span></h2>
-    ${S.visit||S.wa?L.map(([k,l])=>`<div class="mrow"><span>${l}</span><div class="b" style="width:${(100*S[k]/mx).toFixed(1)}%"></div><span class="v">${S[k]}${S.visit&&k!=='visit'?` <small>${Math.round(100*S[k]/S.visit)}%</small>`:''}</span></div>`).join('')
+  /* v697: visits day by day with WhatsApp order taps, new vs back, where they came from, what else they tapped */
+  const V=days.map(d=>{ const x=(GOL.d||{})[d]||{}; return {d,v:x.fun_visit||0,w:x.cart_waorder||0}; }), vm=Math.max(1,...V.map(x=>x.v)), td=V[V.length-1];
+  const bars=`<div class="fnday">${V.map(x=>`<div class="fnb" title="${esc(rpName(x.d))}: ${x.v} visits, ${x.w} WhatsApp orders"><i style="height:${(100*x.v/vm).toFixed(0)}%"></i>${x.w?`<b>${x.w}</b>`:''}<span>${+x.d.slice(8)}</span></div>`).join('')}</div>`;
+  const SRCN={google:'Google',insta:'Instagram',fb:'Facebook',wa:'WhatsApp',qr:'Table QR card',search:'Bing / other search',link:'Our own links',other:'Other websites',direct:'Typed, saved or the app'}, TAPN={wa:'WhatsApp chat',call:'Call',map:'Directions',insta:'Instagram',review:'Write a review'};
+  const list=(O,N)=>{ const E=Object.entries(O).sort((a,b)=>b[1]-a[1]), tot=E.reduce((n,e)=>n+e[1],0); return E.map(([k,v])=>`<span>${esc(N[k]||k)} <b>${v}</b>${tot?` <small>${Math.round(100*v/tot)}%</small>`:''}</span>`).join(''); };
+  const nb=NB.n+NB.b;
+  return `<div class="card" data-ck="funnelCard"><h2>🛒 Menu site · visits and orders <span class="n">last 14 days${first?' (counting since '+esc(rpName(first))+')':''}</span></h2>
+    ${S.visit||S.wa?`<div class="fntoday">Today <b>${td.v}</b> visit${td.v===1?'':'s'} · <b>${td.w}</b> WhatsApp order${td.w===1?'':'s'} · 14 days <b>${S.visit}</b> visits · <b>${S.wa}</b> orders</div>${bars}<p class="note fnkey">Bar = visits that day · number on top = "Order on WhatsApp" taps.</p>
+      ${L.map(([k,l])=>`<div class="mrow"><span>${l}</span><div class="b" style="width:${(100*S[k]/mx).toFixed(1)}%"></div><span class="v">${S[k]}${S.visit&&k!=='visit'?` <small>${Math.round(100*S[k]/S.visit)}%</small>`:''}</span></div>`).join('')}
+      ${nb?`<div class="fnrow"><b>Who</b><span>New <b>${NB.n}</b> <small>${Math.round(100*NB.n/nb)}%</small></span><span>Came back <b>${NB.b}</b> <small>${Math.round(100*NB.b/nb)}%</small></span></div>`:''}
+      ${Object.keys(SRC).length?`<div class="fnrow"><b>From</b>${list(SRC,SRCN)}</div>`:''}
+      ${Object.keys(TAP).length?`<div class="fnrow"><b>Tapped</b>${list(TAP,TAPN)}</div>`:''}`
       :'<p class="note">Counting starts with today\'s version of the menu site: each visit, opened section, added dish, opened cart and WhatsApp order tap is counted once per visit (numbers only, nobody is identified).</p>'}
-    <p class="note">Where people stop tells what to fix: few open a section = the first screen; few add = photos, names or prices; few order after opening the cart = the checkout.</p></div>`; }
+    <p class="note">"Order on WhatsApp" opens WhatsApp with the order written; the customer still has to press Send, so real orders can be a little fewer. New / came back = first visit on that phone or not. Where people stop tells what to fix: few open a section = the first screen; few add = photos, names or prices; few order after opening the cart = the checkout.</p></div>`; }
 function gbTodoCard(week){ const T=GBZ.todo||{}, mon=gbMon(), done=week?((T.wk||{})[mon]||{}):(T.done||{}), L=week?GB_WEEK:GB_ONCE, n=L.filter(x=>done[x[0]]).length;
   return `<div class="card"><h2>${week?'📅 This week':'🧱 Set up once'} <span class="n">${n} of ${L.length} done${week?' · week of '+esc(mon):''}</span></h2>
     ${L.map(x=>`<button class="gbt${done[x[0]]?' on':''}" data-gbt="${x[0]}" data-gbw="${week?1:0}"><i>${done[x[0]]?'✓':''}</i><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></button>`).join('')}
@@ -7833,7 +7847,7 @@ function bnkRecon(d,yG){
   const mn=(c,b)=>(c.t-b.t)/60000, bn=b=>'bill '+(b.r.billNo||('KOT '+(b.r.kot||'?'))), bw=b=>[b.r.section,b.r.table].filter(Boolean).join(' ');
   const put=(kind,v,t,txt,rows,tag,ex)=>{ lines.push(Object.assign({kind,v,t,txt},ex||{})); (rows||[]).forEach(x=>lab.set(x,tag)); };
   const near=(i,lim)=>{ const c=C[i]; let bi=-1,bd=1e9; Bc.forEach((b,j)=>{ if(uB.has(j)) return; const m=Math.abs(mn(c,b)), df=Math.abs(c.a-b.a); if(m>lim||df<1||df>Math.max(50,b.a*0.1)) return; if(df<bd){ bd=df; bi=j; } }); return bi; };
-  C.forEach((c,i)=>{ if(!bnkSettle(c.r)&&!/NEFT|IMPS|RTGS/.test(c.r.via||'')) return; uC.add(i); const card=bnkSettle(c.r);
+  C.forEach((c,i)=>{ if(c.r.via==='CDM'){ uC.add(i); put('cdm',c.a,c.t,'Cash put into the bank at the deposit machine — money moved from the drawer (or someone\'s pocket) into the bank, not a bill',[c.r],'<span class="sub">cash deposit (machine)</span>',{c:c.a}); return; } if(!bnkSettle(c.r)&&!/NEFT|IMPS|RTGS/.test(c.r.via||'')) return; uC.add(i); const card=bnkSettle(c.r);
     put(card?'settle':'xfer',c.a,c.t,card?'Card money from BharatPe (card bills of the day before, less its fee)':'Bank transfer'+(c.r.from?' from '+c.r.from:'')+' — not a bill',[c.r],card?'<span class="up">card money (BharatPe)</span>':'<span class="sub">bank transfer</span>'); });
   C.forEach((c,i)=>{ if(uC.has(i)) return; let bi=-1,bd=1e15; Bc.forEach((b,j)=>{ if(uB.has(j)||Math.abs(b.a-c.a)>1) return; const m=mn(c,b); if(m<-120||m>90) return; if(Math.abs(m)<bd){ bd=Math.abs(m); bi=j; } }); if(bi>=0){ uC.add(i); uB.add(bi); } });
   C.forEach((c,i)=>{ if(uC.has(i)) return; const F=Bc.map((b,j)=>j).filter(j=>!uB.has(j)&&Math.abs(mn(c,Bc[j]))<=15); for(const x of F) for(const z of F){ if(x<z&&!uC.has(i)&&Math.abs(Bc[x].a+Bc[z].a-c.a)<=1){ uC.add(i); uB.add(x); uB.add(z); lab.set(c.r,`<span class="up">✓ one GPay for ${esc(bn(Bc[x]))} + ${esc(bn(Bc[z]).replace('bill ',''))}</span>`); } } });
@@ -7854,7 +7868,7 @@ function bnkRecon(d,yG){
   const due=new Date(addDays(d,late?2:1)+'T12:00:00+05:30').getTime();   /* by noon on that morning the card money is normally in */
   return {lines,lab,wait,waitSum,land,landDue:Date.now()>due,cashg:lines.filter(x=>x.kind==='cashg').reduce((n,x)=>n+x.v,0),sum:lines.reduce((n,x)=>n+x.v,0)}; }
 function bnkWhy(X,bd,live){ if(!X) return ''; const L=X.lines.filter(x=>Math.abs(x.v)>=1); if(!L.length&&Math.abs(bd)<1) return '';
-  const ord={nobill:0,cashg:1,diff:2,nocredit:3,settle:4,xfer:5,open:6,gap:7}, res=bd-X.sum;
+  const ord={nobill:0,cashg:1,diff:2,nocredit:3,settle:4,xfer:5,cdm:5,open:6,gap:7}, res=bd-X.sum;
   const R=[...L].sort((a,b)=>(ord[a.kind]-ord[b.kind])||((a.t||0)-(b.t||0))).map(x=>`<div class="bkw${x.kind==='nobill'?' bkx':''}"><span>${x.t?bnkT(x.t):''}</span><b class="${x.v>0?'up':'dn'}">${x.v>0?'+':'−'}${rs(Math.abs(x.v))}</b><span>${esc(x.txt)}</span></div>`).join('');
   const nW=X.wait.length, theB=nW>1?`the ${nW} card bills above (${rs(X.waitSum)})`:`the card bill above (${rs(X.waitSum)})`;
   const cardNote=!nW?'':X.land.length?`Card money from BharatPe after this day: ${X.land.map(r=>rs(+r.amt)+' on '+esc(rpName(bnkDay(bnkTOf(r))))+' '+bnkT(bnkTOf(r))).join(', ')}. It pays each day's card swipes the next morning, about 1–3 % less; whatever it does not cover was paid another way.`
@@ -9782,7 +9796,7 @@ let MOREG={}; try{ MOREG=JSON.parse(localStorage.getItem('hayat-more')||'{}')||{
 /* v577 (Majid, 20 Dec: "Sales: keep 8 cards and then tap away"): the Sales tab is the top box + 7 cards in his order (Sales by hour,
    Running total, What to notice, Biggest bills, Trending, Cash & GPay, Payment gaps - owner-ux.js FIX keeps it), then ONE fold,
    shut until he opens it (remembered per device, hayat-more 'sales3'). Nothing is gone: every other Sales card is inside. */
-function salesMore(){ return moreG('sales3','More sales cards · tap to open','sales trend · every day · spends · cash book · dish groups · the day in one picture · discounts · breakdowns',()=>{ const L=[SAFE(stCard,'stCard')(),SAFE(hourMap,'hourMap')(),SAFE(trendCard,'trendCard')(),SAFE(svsCard,'svsCard')(),SAFE(cbCard,'cbCard')(false),SAFE(dgMini,'dgMini')(),SAFE(sumCard,'sumCard')(),discounts(),SAFE(dayMatrix,'dayMatrix')(),breakdown(),closures(),waiters(),upsell(),tables(),kpis('more')].filter(h=>h&&String(h).trim()); return L.join(''); },1); }   /* v687: built only when open */
+function salesMore(){ return moreG('sales3','More sales cards · tap to open','menu site visits · sales trend · every day · spends · cash book · dish groups · the day in one picture · discounts · breakdowns',()=>{ const L=[SAFE(funnelCard,'funnelCard')(),SAFE(stCard,'stCard')(),SAFE(hourMap,'hourMap')(),SAFE(trendCard,'trendCard')(),SAFE(svsCard,'svsCard')(),SAFE(cbCard,'cbCard')(false),SAFE(dgMini,'dgMini')(),SAFE(sumCard,'sumCard')(),discounts(),SAFE(dayMatrix,'dayMatrix')(),breakdown(),closures(),waiters(),upsell(),tables(),kpis('more')].filter(h=>h&&String(h).trim()); return L.join(''); },1); }   /* v687: built only when open */
 function moreG(key,title,what,html,shut){ const open=shut?MOREG[key]===true:MOREG[key]!==false, lazy=typeof html==='function';
   /* v687: a fold given a FUNCTION builds its cards only when open. Shut folds used to build every card inside (and start their
      day-log downloads) on every redraw - the single biggest cost on Sales, Live and week/month. */
@@ -10102,7 +10116,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='busyh'?(window.AR&&AR.hist?SAFE(AR.hist,'arHist')():''):
      TAB==='comp'?`<div class="grid">${SAFE(compPage,'compPage')()}</div>`:
      TAB==='gbiz'?`<div class="grid">${SAFE(gbPage,'gbPage')()}</div>`:
-     TAB==='cash'?`${SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${SAFE(vndStrip,'vndStrip')()}${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(gapsCard,'gapsCard')()}${SAFE(bankCard,'bankCard')()}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${payments()}</div>`:itemsPage())+
+     TAB==='cash'?`${SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${SAFE(vndStrip,'vndStrip')()}${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(gapsCard,'gapsCard')()}${SAFE(audCard,'audCard')()}${SAFE(bankCard,'bankCard')()}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${payments()}</div>`:itemsPage())+
     (DOC?`<div class="note">Day log ${esc(DOC.updatedAt||'')} · ${DOC.count||0} records · shop PC sends changes every minute · app ${BOARD}</div>`:`<div class="note">No bills today yet · board ${BOARD}</div>`);
   document.documentElement.style.setProperty('--toph',(document.querySelector('.top')||{offsetHeight:52}).offsetHeight+'px');
   { const to=$('tmOpen'); if(to) to.onclick=e=>{ e.preventDefault(); TMR.open=!TMR.open; tmSave(); render(); }; const tdo=$('tdOpen'); if(tdo) tdo.onclick=e=>{ e.preventDefault(); TMR.topen=!TMR.topen; tmSave(); render(); }; $$('[data-tmf]').forEach(b=>b.onclick=()=>{ TMR.f=b.dataset.tmf; tmSave(); render(); }); $$('[data-tmn]').forEach(b=>b.onclick=()=>{ TMR.n=+b.dataset.tmn; tmSave(); render(); }); }
@@ -11196,6 +11210,151 @@ function ijWire(){
   document.querySelectorAll('[data-dfq]').forEach(i=>{ i.oninput=()=>{ IJ.q=i.value; clearTimeout(IJ.t); IJ.t=setTimeout(()=>{ render(); const n=document.querySelector('[data-dfq]'); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },350); }; });
 }
 window.ijWire=ijWire;
+/* ===== v684 DAY AUDIT · SUSPICIOUS MONEY (Majid 23 Dec: "afiya is his wife, place all this finding on website, our algorithm should be
+   super smart to catch these up and know suspicious activities"). Owner only, worked out in this browser; nothing is written to the open
+   database. Who a bank payer / payee is (staff, staff family, vendor, customer, owner) is kept on the phones server (/owner/tags, private).
+   Per day: (1) late quick cash bill = one of the day's last bills, made 20+ min after the bill before it or after closing, paid in cash
+   within 2 min - the kind of bill that brings the drawer to the right number (22 Dec: 4 × Alfaham Mandi Full ₹2,900 at 00:38, paid in 13 s);
+   (2) an order removed without a bill whose amount came by GPay; (3) GPay with no bill; (4) money out to / in from staff and their family,
+   against VMENU spends and the day's own count; (5) the day's short / over (yesterday's count + sales − spent, the paper-book rule).
+   History: every payment to tagged people since the bank texts start, payees no spend explains, and a 30-day scan. ===== */
+const AUD={tags:null,tAt:0,tBusy:false,rows:null,at:0,busy:false,err:'',scan:null,scanBusy:false,scanN:0,op:{h:0,s:0,t:0},form:{n:'',rel:'family',note:''},msg:''};
+const AUD_REL={staff:'Staff',family:'Staff family',vendor:'Vendor',customer:'Customer',owner:'Owner'};
+const audTok=()=>localStorage.getItem('hayat-phones-own');
+async function audTags(force){ const tok=audTok(); if(!tok||AUD.tBusy) return; if(!force&&AUD.tags&&Date.now()-AUD.tAt<30*60e3) return; if(!force&&!AUD.tags&&Date.now()-AUD.tAt<60e3) return; AUD.tBusy=true;
+  try{ const j=await fetch(SHP_API+'/owner/tags',{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); if(j.error) throw new Error(j.error); AUD.tags=j.tags||{}; }catch(e){ AUD.err=String(e.message||e); }
+  AUD.tAt=Date.now(); AUD.tBusy=false; render(); }
+async function audHist(force){ const tok=audTok(); if(!tok||AUD.busy) return; if(!force&&Date.now()-AUD.at<(AUD.rows?30*60e3:60e3)) return; AUD.busy=true; render();
+  try{ const j=await fetch(SHP_API+'/owner/bank?from='+Date.parse('2026-07-01T00:00:00+05:30'),{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); if(j.error) throw new Error(j.error); AUD.rows=j.rows||[]; AUD.err=''; }
+  catch(e){ AUD.err=String(e.message||e); }
+  AUD.at=Date.now(); AUD.busy=false; render(); }
+const audNm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function audWho(name){ const n=audNm(name); if(n.length<4||!AUD.tags) return null;
+  for(const k in AUD.tags){ const t=audNm(k); if(n===t||(n.length>=8&&t.startsWith(n))||(t.length>=8&&n.startsWith(t))) return Object.assign({name:k},AUD.tags[k]); } return null; }
+const audStaff=w=>!!w&&(w.rel==='staff'||w.rel==='family');
+const audWhoTxt=w=>w?`<b class="audwho">${esc(AUD_REL[w.rel]||w.rel)}${w.note?' · '+esc(w.note):''}</b>`:'';
+const audTs=s=>s?Date.parse(String(s).replace(' ','T')+'+05:30'):null;   /* day-log times are India time, whatever the phone's clock zone */
+const audBm=s=>{ const h=+String(s).slice(11,13), m=+String(s).slice(14,16); return (h*60+m-BH0*60+1440)%1440; };
+const audItems=r=>(r.items||[]).map(i=>(i.q||1)+'× '+String(i.n||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())).join(', ');
+/* VMENU spend lines of a day: the day log when it is here, else the month summary */
+function audSp(d){ const doc=d===DAY&&MODE==='day'?DOC:CACHE[d]; if(doc) return spRows(doc).map(l=>({d,n:String(l.what||'').trim()||'spend',a:Math.round(+l.amount||0)})).filter(x=>x.a>0);
+  const S=mspGet(d.slice(0,7)), L=S&&S.spend&&S.spend.byDay&&S.spend.byDay[d]; return L?L.map(l=>({d,n:l.n,a:Math.round(+l.v||0)})).filter(x=>x.a>0):null; }
+function audSpMatch(d,a,used){ for(const x of [d,addDays(d,1),addDays(d,-1)]){ const L=audSp(x)||[]; const i=L.findIndex(l=>Math.abs(l.a-a)<=1&&!(used&&used.has(x+'|'+l.n+'|'+l.a))); if(i>=0){ if(used) used.add(x+'|'+L[i].n+'|'+L[i].a); return L[i]; } } return null; }
+/* the day's count against yesterday's count + sales − spent (same chain as the balance sheet) */
+function audChain(){ const td=bizToday(), k=td+'|'+(CASHHIST?Object.keys(CASHHIST).length:0)+'|'+(TILLHIST?1:0)+'|'+Object.keys(INDEX).length; if(AUD.ch&&AUD.ck===k) return AUD.ch; if(!CASHHIST) setTimeout(loadCashHist,0);
+  const m={}; try{ balChain('2026-07-01',td).forEach(r=>{ m[r.d]=r; }); }catch(e){} AUD.ch=m; AUD.ck=k; return m; }
+/* money out to staff / family not explained by a spend: did the day still balance? */
+function audVerdict(d,U){ const r=audChain()[d]; if(!r||r.diff==null) return {k:'na',t:'no closing count for that day'};
+  const df=r.diff, tol=Math.max(300,U*0.15);
+  if(Math.abs(df)>tol&&U>=500&&Math.abs(df+U)<=tol) return {k:'left',t:`the day closed ${rs(-df)} short — the money left the shop`};
+  if(Math.abs(df)<=tol) return {k:'swap',t:`the day still balanced (${df>=0?'+':'−'}${rs(Math.abs(df))}), so the drawer held this much more cash than the bills say: own cash put in, or cash from sales that were never billed`};
+  return {k:'off',t:`the day closed ${df<0?'short':'over'} ${rs(Math.abs(df))}`}; }
+function audDay(d,doc,R){ if(!doc||!doc.records) return null; const out=[], all=Object.values(doc.records);
+  const C=all.filter(r=>r.createdAt&&r.kind!=='staff'&&r.status!=='gone').sort((a,b)=>a.createdAt<b.createdAt?-1:1), cm=closeMin(d);
+  /* 1 late quick cash bill */
+  C.forEach((r,i)=>{ if(r.status!=='settled'||!r.settledAt) return; const pay=(audTs(r.settledAt)-audTs(r.createdAt))/1000, cash=Math.round(+r.cash||0); if(!(pay>=0&&pay<=120)||cash<500) return;
+    if(C.length-1-i>2) return; const p=C[i-1], gap=p?(audTs(r.createdAt)-audTs(p.createdAt))/60000:999, after=audBm(r.createdAt)>cm; if(!(after||gap>=20)) return;
+    const disc=Math.round((r.items||[]).reduce((n,x)=>n+(+x.a||0),0)-(+r.total||0));
+    out.push({k:'late',w:3,a:cash,t:audTs(r.createdAt),key:r.key,txt:`Bill ${r.billNo||'KOT '+r.kot} · ${rs(r.total)} (${esc(audItems(r))}) made ${hm(r.createdAt)} and paid in cash ${Math.round(pay)} s later, ${after?'after closing, ':''}${gap>=60?'more than '+Math.floor(gap/60)+' h':Math.round(gap)+' min'} after the bill before it${disc>0?', '+rs(disc)+' off':''}${r.cashier?' · by '+esc(String(r.cashier).toLowerCase()):''}. A bill like this can bring the drawer to the right number.`}); });
+  /* 2 removed without a bill, but paid by GPay · 3 GPay with no bill */
+  const cr=(R||[]).filter(x=>x.dir==='in'&&bnkDay(bnkTOf(x))===d), usedC=new Set(), gone=[];
+  all.filter(r=>r.status==='gone'&&r.createdAt).forEach(r=>{ const a=Math.round((r.items||[]).reduce((n,i)=>n+(+i.a||0),0)); if(a<50) return; const t0=audTs(r.createdAt);
+    const j=cr.findIndex((c,k)=>!usedC.has(k)&&Math.abs(+c.amt-a)<=1&&bnkTOf(c)>=t0-10*60e3&&bnkTOf(c)<=t0+3*3600e3);
+    if(j>=0){ usedC.add(j); const c=cr[j]; out.push({k:'gonepaid',w:3,a,t:t0,key:r.key,txt:`Order KOT ${r.kot} · ${rs(a)} (${esc(audItems(r))}) was removed with no bill, but ${rs(a)} came by GPay at ${bnkT(bnkTOf(c))}${c.payer?' from '+esc(c.payer):''}. It was paid, then taken off.`}); }
+    else gone.push({r,a}); });
+  let X=null; try{ X=R&&R.length?bnkRecon(d,null):null; }catch(e){}
+  let nb=X?X.lines.filter(l=>l.kind==='nobill'&&!cr.some((c,k)=>usedC.has(k)&&Math.abs(bnkTOf(c)-l.t)<1000)):[];
+  /* a big card bill paid in parts at different times (catering advance + balance): 2–3 of these GPays add up to it */
+  const parts=[]; (X?X.wait:[]).filter(b=>b.a>=1000).forEach(b=>{ const I=nb.map((l,i)=>i), hit=(ids)=>{ ids.forEach(i=>parts.push(nb[i])); nb=nb.filter((l,i)=>!ids.includes(i)); };
+    for(const x of I) for(const z of I){ if(x<z&&Math.abs(nb[x].c+nb[z].c-b.a)<=1){ hit([x,z]); return; } }
+    for(const x of I) for(const y of I) for(const z of I){ if(x<y&&y<z&&Math.abs(nb[x].c+nb[y].c+nb[z].c-b.a)<=1){ hit([x,y,z]); return; } } });
+  nb=nb.sort((a,b)=>b.c-a.c);
+  if(gone.length){ const s=gone.reduce((n,g)=>n+g.a,0); if(s>=300) out.push({k:'gone',w:1,a:s,t:audTs(gone[0].r.createdAt),txt:`${gone.length} order${gone.length>1?'s':''} removed with no bill · ${rs(s)}: ${gone.slice(0,5).map(g=>'KOT '+g.r.kot+' '+rs(g.a)+' '+hm(g.r.createdAt)).join(', ')}${gone.length>5?' …':''}. Usually moved or merged into another bill; no money for them came by GPay.`}); }
+  /* 4 money to / from staff and their family */
+  const D=(R||[]).filter(x=>bnkDay(bnkTOf(x))===d), used=new Set(); let U=0; const so=[];
+  D.forEach(x=>{ if(x.dir==='out'){ const w=audWho(x.to); if(!audStaff(w)) return; const sp=audSpMatch(d,Math.round(+x.amt),used); if(!sp) U+=+x.amt;
+      const pass=(R||[]).find(c=>c.dir==='in'&&Math.abs(+c.amt-(+x.amt))<=1&&Math.abs(bnkTOf(c)-bnkTOf(x))<=90*60e3); so.push({x,w,sp,pass}); }
+    else if(x.dir==='in'){ const w=audWho(x.payer||x.from); if(!audStaff(w)) return; out.push({k:'staffin',w:2,a:+x.amt,t:bnkTOf(x),txt:`${rs(+x.amt)} came by GPay from ${esc(x.payer||x.from)} ${audWhoTxt(w)} at ${bnkT(bnkTOf(x))}.`}); } });
+  if(so.length){ const V=U>0?audVerdict(d,U):null;
+    out.push({k:'staffout',w:U>0?3:1,a:so.reduce((n,s)=>n+(+s.x.amt),0),t:bnkTOf(so[0].x),txt:`Paid by GPay to staff family / staff: ${so.map(s=>`${rs(+s.x.amt)} to ${esc(s.x.to)} ${audWhoTxt(s.w)} at ${bnkT(bnkTOf(s.x))}${s.sp?` = VMENU spend ${esc(s.sp.n)}`:' · no VMENU spend of that amount'}${s.pass?` · the same ${rs(+s.x.amt)} came into the account ${s.pass.via==='CDM'?'as CASH at the bank deposit machine':'by GPay'} at ${bnkT(bnkTOf(s.pass))}, ${Math.round(Math.abs(bnkTOf(s.x)-bnkTOf(s.pass))/60000)} min ${bnkTOf(s.pass)<=bnkTOf(s.x)?'before':'after'}`:''}`).join('; ')}${V?'. '+V.t.charAt(0).toUpperCase()+V.t.slice(1):''}.`}); }
+  nb=nb.filter(l=>!so.some(s=>s.pass&&Math.abs(bnkTOf(s.pass)-l.t)<1000));
+  if(nb.length){ const s=nb.reduce((n,l)=>n+l.c,0); out.push({k:'nobill',w:s>=500?2:1,a:s,t:nb[0].t,txt:`${nb.length} GPay payment${nb.length>1?'s':''} with no bill · ${rs(s)}: ${nb.slice(0,6).map(l=>`${rs(l.c)} at ${bnkT(l.t)}${l.payer?' from '+esc(l.payer)+(audWho(l.payer)?' '+audWhoTxt(audWho(l.payer)):''):''}`).join(', ')}${nb.length>6?' …':''}. Money came in that no bill asked for${nb.some(l=>l.c>=1000&&l.c%500===0)?'; a big round amount is often an advance or a transfer':''}.`}); }
+  const dep=X?X.lines.filter(l=>l.kind==='cdm'&&!so.some(s=>s.pass&&Math.abs(bnkTOf(s.pass)-l.t)<1000)):[];
+  if(dep.length) out.push({k:'cdm',w:1,a:dep.reduce((n,l)=>n+l.c,0),t:dep[0].t,txt:`Cash put into the bank at the deposit machine: ${dep.map(l=>rs(l.c)+' at '+bnkT(l.t)).join(', ')}.`});
+
+  /* 5 the day's own count */
+  const ch=audChain()[d]; if(ch&&ch.diff!=null&&Math.abs(ch.diff)>=1000) out.push({k:'count',w:2,a:Math.abs(ch.diff),t:null,txt:`The day closed ${ch.diff<0?'short':'over'} ${rs(Math.abs(ch.diff))} (yesterday's count + sales − spent vs the count at closing).`});
+  const late=out.find(o=>o.k==='late'); if(late&&ch&&ch.diff!=null) late.txt+=` Without it the day would be ${ch.diff+late.a>=0?'over':'short'} ${rs(Math.abs(ch.diff+late.a))}.`;
+  out.sort((a,b)=>b.w-a.w||(b.a-a.a));
+  return {d,out,score:out.reduce((n,o)=>n+(o.w>=2?1:0),0),late:out.filter(o=>o.k==='late').reduce((n,o)=>n+o.a,0),gonepaid:out.filter(o=>o.k==='gonepaid').reduce((n,o)=>n+o.a,0),nobill:nb.reduce((n,l)=>n+l.c,0),staff:so.reduce((n,s)=>n+(+s.x.amt),0),staffU:U,diff:ch&&ch.diff!=null?ch.diff:null};
+}
+const AUD_IC={late:'⏱',gonepaid:'↩',nobill:'❓',gone:'✕',staffin:'👤',staffout:'👤',count:'🧮',cdm:'🏧'};
+async function audScan(){ if(AUD.scanBusy) return; AUD.scanBusy=true; AUD.scanN=0; render(); const td=bizToday(), res=[];
+  for(let i=1;i<=30;i++){ const d=addDays(td,-i); try{ if(CACHE[d]===undefined) await loadDay(d); const x=audDay(d,CACHE[d],BNK.rows); if(x) res.push(x); }catch(e){} AUD.scanN=i; if(i%5===0) render(); }
+  AUD.scan=res; AUD.scanBusy=false; render(); }
+/* every payment to / from tagged staff and family since the bank texts start; payees no VMENU spend explains */
+function audHistHtml(){ if(!AUD.rows) return `<p class="note">${AUD.busy?'⏳ Reading every bank text since July…':AUD.err?'⚠ '+esc(AUD.err):'Open to read every bank text since July.'}</p>`;
+  const R=AUD.rows, P={}, used=new Set();
+  R.forEach(x=>{ const out=x.dir==='out', nm=out?x.to:(x.payer||x.from), w=audWho(nm); if(!audStaff(w)) return; const k=w.name, o=P[k]=P[k]||{w,out:0,inn:0,n:0,ni:0,mo:{},L:[],sp:0};
+    const d=bnkDay(bnkTOf(x)), a=Math.round(+x.amt);
+    if(out){ o.out+=a; o.n++; const m=d.slice(0,7); o.mo[m]=(o.mo[m]||0)+a; const sp=audSpMatch(d,a,used); if(sp) o.sp+=a; const pass=R.find(c=>c.dir==='in'&&Math.abs(+c.amt-a)<=1&&Math.abs(bnkTOf(c)-bnkTOf(x))<=90*60e3); o.L.push({d,t:bnkTOf(x),a,sp,pass}); } else { o.inn+=a; o.ni++; } });
+  const people=Object.values(P).sort((a,b)=>b.out-a.out);
+  const rows=people.map(o=>{ const byD={}; o.L.filter(l=>!l.sp).forEach(l=>{ (byD[l.d]=byD[l.d]||{d:l.d,a:0,L:[]}); byD[l.d].a+=l.a; byD[l.d].L.push(l); });
+    const days=Object.values(byD).sort((a,b)=>b.d.localeCompare(a.d)).map(x=>Object.assign(x,{v:audVerdict(x.d,x.a)}));
+    const cnt=k=>days.filter(x=>x.v.k===k).reduce((n,x)=>n+x.a,0);
+    return `<div class="audp"><div class="audph"><b>${esc(o.w.name)}</b> ${audWhoTxt(o.w)}<span class="audpv">${rs(o.out)} paid · ${o.n} times${o.inn?` · ${rs(o.inn)} back`:''}</span></div>
+      <div class="audmo">${Object.entries(o.mo).sort().map(([m,v])=>`<span>${new Date(m+'-15T12:00:00').toLocaleString('en',{month:'short'})} <b>${rs(v)}</b></span>`).join('')}</div>
+      <div class="audsplit"><span>${rs(o.sp)} match a VMENU spend of the same amount</span><span class="dn">${rs(o.out-o.sp)} match no spend</span>${cnt('swap')?`<span class="vamb">${rs(cnt('swap'))} on days that still balanced (cash went into the drawer for it)</span>`:''}${cnt('left')?`<span class="dn">${rs(cnt('left'))} on days that closed short by about that much</span>`:''}</div>
+      <table class="audt"><tr><th>Day</th><th class="r">No spend for</th><th>That day</th></tr>${days.slice(0,25).map(x=>`<tr><td><a href="#" data-audday="${x.d}">${esc(rpName(x.d))}</a><br><small>${x.L.map(l=>bnkT(l.t)).join(', ')}</small></td><td class="r"><b>${rs(x.a)}</b></td><td class="audv ${x.v.k}">${x.L.filter(l=>l.pass).map(l=>`<b>${rs(l.a)} came in ${l.pass.via==='CDM'?'as cash at the bank deposit machine':'by GPay'} ${Math.round(Math.abs(l.t-bnkTOf(l.pass))/60000)} min ${bnkTOf(l.pass)<=l.t?'before':'after'}.</b> `).join('')}${esc(x.v.t.charAt(0).toUpperCase()+x.v.t.slice(1))}</td></tr>`).join('')}</table>${days.length>25?`<p class="note">+ ${days.length-25} more days</p>`:''}</div>`; }).join('');
+  /* payees with the most money no VMENU spend explains (people get tagged from here) */
+  const Q={}; const u2=new Set();
+  R.forEach(x=>{ if(x.dir!=='out'||x.via==='charge'||!x.to) return; const nm=audNm(x.to); if(!nm||audWho(x.to)) return; const d=bnkDay(bnkTOf(x)), a=Math.round(+x.amt); const sp=audSpMatch(d,a,u2);
+    const o=Q[nm]=Q[nm]||{n:x.to,a:0,c:0,u:0,uc:0}; o.a+=a; o.c++; if(!sp){ o.u+=a; o.uc++; } });
+  const spW=new Set(), COMMON=/^(MOHAMMED|MUHAMMED|MOHAMMAD|MUHAMMAD|MOHAMED|ABDUL|SHAIKH|SHEIKH|SRI|SREE|SHRI|MR|MRS|THE|AND|STORE|STORES|TRADERS|TRADING|AGENCY|AGENCIES|ENTERPRISES)$/;
+  const mons=new Set(R.map(x=>bnkDay(bnkTOf(x)).slice(0,7))); mons.forEach(m=>{ const S=mspGet(m); Object.keys((S&&S.spend&&S.spend.byItem)||{}).forEach(n=>audNm(n).split(' ').forEach(w=>{ if(w.length>=4&&!COMMON.test(w)) spW.add(w); })); });
+  const AL=(VAL&&VAL.doc)||{}, alias=new Set(Object.keys(AL).map(audNm));
+  const vendorish=o=>alias.has(audNm(o.n))||audNm(o.n).split(' ').some(w=>w.length>=4&&!COMMON.test(w)&&spW.has(w))||(o.c-o.uc)/o.c>=0.4;
+  const top=Object.values(Q).filter(o=>o.uc>=2&&o.u>=2000&&!vendorish(o)).sort((a,b)=>b.u-a.u).slice(0,10);
+  const first=R.length?bnkDay(bnkTOf(R[0])):'';
+  return `${people.length?rows:'<p class="note">No one tagged as staff or staff family yet. Tag a payee below.</p>'}
+    <h3 class="audh3">People paid where no VMENU spend explains it · since ${esc(rpName(first))}</h3>
+    <table class="audt"><tr><th>Paid to</th><th class="r">Paid</th><th class="r">No spend for</th><th></th></tr>${top.map(o=>`<tr><td>${esc(o.n)}</td><td class="r">${rs(o.a)}<br><small>${o.c}×</small></td><td class="r"><b>${rs(o.u)}</b><br><small>${o.uc}×</small></td><td><button type="button" class="chip" data-audtag="${esc(o.n)}">Tag</button></td></tr>`).join('')}</table>
+    <p class="note">Suppliers are left out (their name is in a VMENU spend line, or most of their payments match one). Someone paid on account may still show. Tag who each one is.</p>`; }
+function audTagsHtml(){ const T=AUD.tags||{}, ks=Object.keys(T).sort((a,b)=>(T[a].rel||'').localeCompare(T[b].rel||'')||a.localeCompare(b));
+  const f=AUD.form, payees=[...new Set([...(AUD.rows||BNK.rows||[])].reverse().map(x=>x.dir==='out'?x.to:(x.payer||x.from)).filter(Boolean))].slice(0,300);
+  return `<table class="audt">${ks.map(k=>`<tr><td><b>${esc(k)}</b></td><td>${esc(AUD_REL[T[k].rel]||T[k].rel)}${T[k].note?' · '+esc(T[k].note):''}</td><td><button type="button" class="chip" data-auddel="${esc(k)}">Remove</button></td></tr>`).join('')||'<tr><td class="n">Nobody tagged yet.</td></tr>'}</table>
+    <div class="audform"><input data-audf="n" list="audpl" placeholder="Name as the bank writes it" value="${esc(f.n)}"><datalist id="audpl">${payees.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+      <select data-audf="rel">${Object.entries(AUD_REL).map(([k,v])=>`<option value="${k}"${f.rel===k?' selected':''}>${v}</option>`).join('')}</select>
+      <input data-audf="note" placeholder="Note (e.g. cashier's wife)" value="${esc(f.note)}"><button type="button" data-audsave>Save</button></div>
+    ${AUD.msg?`<p class="note">${esc(AUD.msg)}</p>`:''}<p class="note">Kept on the phones server with the bank texts, not in the shared database.</p>`; }
+function audCard(){ if(MODE!=='day') return ''; const tok=audTok(); if(tok){ audTags(); if(!BNK.rows) setTimeout(()=>bnkLoad(),0); if(AUD.op.h) audHist(); } else setTimeout(shpAuto,0);
+  const doc=DAY===bizToday()||MODE==='day'?(DOC||CACHE[DAY]):CACHE[DAY]; const A=audDay(DAY,doc,tok?BNK.rows:null);
+  const live=DAY===bizToday(), L=A?A.out:[], n=A?A.score:0;
+  const list=L.length?L.map(o=>`<div class="audr w${o.w}"${o.key?` data-drill="${esc(o.key)}"`:''}><span class="audi">${AUD_IC[o.k]||'•'}</span><span class="audtt">${o.t?bnkT(o.t):''}</span><span>${o.txt}</span></div>`).join(''):`<p class="note">${doc?'Nothing unusual found for this day.':'⏳ Loading the day…'}</p>`;
+  const scan=AUD.scan?`<div class="scroll"><table class="audt"><tr><th>Day</th><th class="r">Late cash bill</th><th class="r">Removed, paid</th><th class="r">GPay no bill</th><th class="r">To staff family</th><th class="r">Count</th></tr>${AUD.scan.filter(x=>x.out.length).map(x=>`<tr class="${x.score?'audhot':''}"><td><a href="#" data-audday="${x.d}">${esc(rpName(x.d))}</a></td><td class="r">${x.late?rs(x.late):''}</td><td class="r">${x.gonepaid?rs(x.gonepaid):''}</td><td class="r">${x.nobill?rs(x.nobill):''}</td><td class="r">${x.staff?rs(x.staff)+(x.staffU?'<br><small class="dn">'+rs(x.staffU)+' no spend</small>':''):''}</td><td class="r">${x.diff==null?'':`<span class="${x.diff<-999?'dn':x.diff>999?'up':''}">${x.diff>=0?'+':'−'}${rs(Math.abs(x.diff))}</span>`}</td></tr>`).join('')}</table></div>
+      <p class="note">${AUD.scan.length} days checked · ${AUD.scan.filter(x=>x.late).length} late cash bills · ${AUD.scan.filter(x=>x.gonepaid).length} days with a removed order paid by GPay · GPay with no bill ${rs(AUD.scan.reduce((n,x)=>n+x.nobill,0))} · to staff family ${rs(AUD.scan.reduce((n,x)=>n+x.staff,0))}.</p>`
+    :`<button type="button" class="chip" data-audscan>${AUD.scanBusy?'⏳ Checking day '+AUD.scanN+' of 30…':'🔎 Check the last 30 days'}</button>`;
+  return `<div class="card wide audc" data-ck="audCard"><h2>🕵 Day audit · ${esc(rpName(DAY))}${live?' so far':''}</h2>
+    <div class="audsum">${n?`<b class="dn">${n} thing${n>1?'s':''} worth a look</b>`:'<b class="up">Nothing worth a look</b>'}${!tok?' · <span class="n">bank part needs <a href="phones.html">📞 Phones</a> signed in on this browser</span>':''}</div>
+    <div class="audl">${list}</div>
+    <details class="audf" data-audop="h"${AUD.op.h?' open':''}><summary>👥 Money to staff and their family · every bank text</summary>${tok?audHistHtml():'<p class="note">Needs 📞 Phones signed in on this browser.</p>'}</details>
+    <details class="audf" data-audop="s"${AUD.op.s?' open':''}><summary>📅 Last 30 days, day by day</summary>${scan}</details>
+    <details class="audf" data-audop="t"${AUD.op.t?' open':''}><summary>🏷 Who is who · ${Object.keys(AUD.tags||{}).length} tagged</summary>${tok?audTagsHtml():'<p class="note">Needs 📞 Phones signed in on this browser.</p>'}</details>
+    <p class="note">Facts from the bills, the bank texts and the day's count; worth a look is not proof. Tap a bill line to open it.</p></div>`; }
+async function audSave(n,rel,note){ const tok=audTok(); if(!tok||!n) return; AUD.msg='Saving…'; render();
+  try{ const j=await fetch(SHP_API+'/owner/tags',{method:'POST',headers:{authorization:'Bearer '+tok,'content-type':'application/json'},body:JSON.stringify({name:n,rel,note})}).then(r=>r.json()); if(j.error) throw new Error(j.error); AUD.tags=j.tags||{}; AUD.msg=rel?'Saved.':'Removed.'; if(rel) AUD.form={n:'',rel:'family',note:''}; }
+  catch(e){ AUD.msg='⚠ '+(e.message||e); } AUD.tAt=Date.now(); renderNow(); }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-audscan],[data-audtag],[data-audsave],[data-auddel],[data-audday]'); if(!t) return; e.preventDefault();
+  if(t.dataset.audscan!=null) audScan();
+  else if(t.dataset.audtag!=null){ AUD.form.n=t.dataset.audtag; AUD.op.t=1; renderNow(); const i=document.querySelector('[data-audf="rel"]'); if(i) i.scrollIntoView({block:'center'}); }
+  else if(t.dataset.audsave!=null) audSave(AUD.form.n.trim(),AUD.form.rel,AUD.form.note.trim());
+  else if(t.dataset.auddel!=null){ if(t.dataset.sure){ audSave(t.dataset.auddel,'',''); } else { t.dataset.sure='1'; t.textContent='Tap again to remove'; } }
+  else if(t.dataset.audday){ MODE='day'; TAB='cash'; setDay(t.dataset.audday); renderNow(); window.scrollTo(0,0); } });
+document.addEventListener('toggle',e=>{ const t=e.target; if(t&&t.matches&&t.matches('details[data-audop]')){ const k=t.dataset.audop, was=AUD.op[k]; AUD.op[k]=t.open?1:0; if(k==='h'&&t.open&&!was) audHist(); } },true);
+document.addEventListener('input',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.audf) AUD.form[t.dataset.audf]=t.value; },true);
+document.addEventListener('change',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.audf) AUD.form[t.dataset.audf]=t.value; },true);
+window.__OWNA={AUD,BNK,audDay,audTags,audHist,bnkLoad,renderNow,go:d=>{ MODE='day'; TAB='cash'; setDay(d); renderNow(); }};   /* test hook */
+
 let unsub=null;
 /* ALERTS (in the app): a banner + sound for every NEW bill and every VOID / edit, live day only.
    The first snapshot of the day is the baseline (no flood on open). Off/on with the 🔔 in the top bar. */
