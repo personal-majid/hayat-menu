@@ -21,7 +21,7 @@ Rules for every batch: test at 390 px and 1440 px with the harness on the LOCAL 
 | B5b | 23 Dec 10:45–11:30 | Owner: shut folds build nothing; forecast log + kitchen prep plan saved off the page drawing; card order fixes; wording fixes | shipped v687 |
 | B6 | 23 Dec 11:30–12:30 | Public menu site: guests read only the menu + their own orders (privacy + reads), review prompt never gated by stars, hours text, tap targets | shipped v688 |
 | B7 | 23 Dec 12:30–13:30 | Staff apps: kitchen masters never see supervisor marks, wastage sheet in dark mode, cashier page reads less, captain logging slower, wording | shipped v689 |
-| B8 | 23 Dec 18:00–21:00 | Owner card design system (number → verdict → chart → details), calm colours, one "Compare with" | |
+| B8 | 23 Dec 13:30–15:00 | Owner card design pass: calm colours, dark mode, dock, one pre-booking question | shipped v690 |
 | B9 | 23 Dec 21:00 – 24 Dec 01:00 | Roadmap items that fit now: Ramadan 2027 + season planner in the calendar/forecast, catering enquiries, honest review loop; replay anything touched | |
 | B10 | 24 Dec 01:00–05:00 | Config-driven notes for other restaurants, docs complete, final summary | |
 
@@ -94,5 +94,16 @@ Plan re-checks: 11:16, 16:16, 21:16, 02:16 IST (with the scheduled check-in).
   on every bill all evening. Header says "Day close"; buttons 40 px.
 - Captain app: usage log written every 60 s (was 15 s) with an on/off switch in Setup; wording fixes.
 
+### B8 — shipped v690 (23 Dec)
+- Measured every card first: the frames were already one design (same background, border, corners, padding, title style). What was
+  inconsistent was inside: five shades of red and three of green for "down / up", a yellow-tinted Biggest bills box, and dark-mode text
+  that could not be read. Now one green and one red everywhere, neutral inner boxes; the chart palette and channel colours were already
+  validated and stay.
+- A contrast scan of every text in dark mode found two invisible items ("🖼 Share picture" buttons and the dish-forecast summary) — fixed.
+- The same big bill was asked about twice under Sales by hour ("is it a pre-booking?") — now once.
+- Bottom bar labels fit on a 375 px phone; week/month tabs in the same order as the day.
+- Decided NOT to do: repainting the charts (palette validated in light and dark earlier) and removing the extra "Compare with"
+  dropdowns on the charts (they all change the same one setting, and Sales by hour is the most-tapped card).
+
 ## Next
-B8: owner card design (one look for every card: number → verdict → chart → details), calm colours, one "Compare with".
+B9: roadmap items that fit now (Ramadan 2027 and the season planner, catering enquiries, honest review loop); replay anything touched.

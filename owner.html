@@ -1031,6 +1031,16 @@ details.moreg>.grid,details.moreg>.kpis{padding:10px 10px 12px}
  #dock .drow{justify-content:space-around;padding-left:8px;padding-right:8px}
  #dock .dtab{flex:1 1 0;min-width:0}
  #dock .dtab span{font-size:10.5px}
+/* v690 card system: one green and one red for up / down in every card (five reds and three greens were in use) and the
+   biggest-bills box neutral like every other inner box. Channel colours (Dine / CO / Delivery) and the validated chart palette stay. */
+#main .up:not(.trt):not(.arv),#main .pc.up{color:var(--k-up)}
+#main .dn:not(.trt):not(.arv),#main .pc.dn,#main .tpoff,#main .bsh,#main .trsub.dn{color:var(--k-dn)}   /* chips (.trt, .arv) keep their own light / dark pairs */
+.bigbi span,.bigbi small{color:var(--muted)}
+.r3pic .pri{background:var(--ink);color:var(--card)}   /* was white text on --ink: invisible in dark mode */
+.dfsum{background:color-mix(in srgb,var(--k-fc) 9%,var(--card));color:var(--ink)} .dfsum .up{color:var(--k-up)} .dfsum .dn{color:var(--k-dn)}   /* fell back to a light fixed colour in dark mode */
+.bigb{border-color:var(--line);background:var(--soft)} .bigbi{background:var(--card);border-color:var(--line)} .bigbm{color:var(--muted)} .bigbi.lg{border-color:var(--k-counter);background:color-mix(in srgb,var(--k-counter) 10%,var(--card))}   /* pre-booking tile: was a fixed light lavender, unreadable in dark mode */
+:root[data-theme="dark"] .bigb{background:var(--soft);border-color:var(--line)}
+@media (max-width:430px){ #dockTabs .dtab{padding:5px 1px} #dockTabs .dtab span{font-size:10px;letter-spacing:-.2px;text-overflow:clip} }   /* v690: 7 cells on a phone - labels were cut to "Arou…" */
  .sdrow{grid-template-columns:repeat(2,minmax(0,1fr))}
  .sdrow .sdbox:last-child{grid-column:1/-1}
  .sdbars{height:150px;gap:3px}
@@ -1179,7 +1189,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v689';
+const BOARD='v690';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -2939,9 +2949,9 @@ function lgButton(r){ const on=isLarge(r); return `<button class="lgbtn${on?' on
 function lgWire(root,find){ $$('[data-lg]',root).forEach(b=>b.onclick=e=>{ e.stopPropagation(); const r=find(b.dataset.lgk); if(r) lgSet(r,b.dataset.lgv==='1'); }); }
 const lgFind=k=>(RANGE.doc&&RANGE.doc.records&&RANGE.doc.records[k])||(PER.doc&&PER.doc.records&&PER.doc.records[k])||((DOC&&DOC.records)||{})[k]||(LGREV.doc&&LGREV.doc.records[k]);
 /* the strip under the hour chart: big bills of this day, decide once */
-function lgStrip(){ if(MODE!=='day'||!DOC) return ''; const S=lgSuggest(recs()); const marked=recs().filter(isLarge);
+function lgStrip(){ if(MODE!=='day'||!DOC) return ''; const marked=recs().filter(isLarge), S=lgSuggest(recs()).filter(r=>!isLarge(r)&&!LARGE[lgId(r)]);   /* v690: a bill already taken as a pre-booking was asked about a second time */
   if(!S.length&&!marked.length) return '';
-  return `<div class="lgstrip">${marked.map(r=>`<div class="lgrow on"><span>⚑ <b>${rs(sum(r))}</b> · ${esc(r.kind)} · ${hm(r.settledAt||r.createdAt)} · KOT ${esc(r.kot)}</span><small>${LARGE[lgId(r)]?'pre-booking / large order':'pre-booking · over ₹4,000'} · not in forecast or averages</small><button data-lgk="${esc(r.key)}" data-lg="${esc(lgId(r))}" data-lgv="0">Not a pre-booking</button></div>`).join('')}
+  return `<div class="lgstrip">${marked.map(r=>`<div class="lgrow on"><span>⚑ <b>${rs(sum(r))}</b> · ${esc(r.kind)} · ${hm(r.settledAt||r.createdAt)} · KOT ${esc(r.kot)}</span><small>${LARGE[lgId(r)]?'marked as a pre-booking':'taken as a pre-booking (over ₹5,000, a main dish ×8 or more)'} · stays in sales, left out of "vs usual", the forecast counts it partly</small><button data-lgk="${esc(r.key)}" data-lg="${esc(lgId(r))}" data-lgv="0">Not a pre-booking</button></div>`).join('')}
     ${S.slice(0,3).map(r=>`<div class="lgrow"><span>⚑ <b>${rs(sum(r))}</b> · ${esc(r.kind)} · ${hm(r.settledAt||r.createdAt)} · KOT ${esc(r.kot)}</span><small>${Math.round(sum(r)/Math.max(1,lgTypical(recs())))}× a normal bill — large order?</small><button data-lgk="${esc(r.key)}" data-lg="${esc(lgId(r))}" data-lgv="1">Yes, large</button><button class="no" data-lgno="${esc(r.key)}">No</button></div>`).join('')}</div>`; }
 /* past days: find bills over Rs 4,000 once per day and store them in settings/large_orders (s = days already checked) */
 let LGSCAN={}, PRESCAN={busy:false,done:0,todo:0};
@@ -9500,7 +9510,7 @@ function dock(){
      Cancellations and Replay live in More › Pages; other apps and settings in their own groups. */
   const SIM_=VIEW==='simple', PER_=MODE==='period';
   const prim=SIM_?(PER_?[['@live','Today','live'],['overview','Sales','sales'],['money','Money','money'],['items','Dishes','items']]:[['floor','Today','live'],['days','Days','over'],['buy','Money','money'],['items','Dishes','items']])
-    :PER_?[['@live','Live','live'],['overview','Sales','sales'],['money','Money','money'],['items','Dishes','items']]:[['floor','Live','live'],['sales','Sales','sales'],['items','Dishes','items'],['around','Around','around'],['buy','Money','money']];   /* v596: by use (owner_ux 6-20 Dec): Sales, Dishes, Around, Money, Live */
+    :PER_?[['@live','Live','live'],['overview','Sales','sales'],['items','Dishes','items'],['money','Money','money']]:[['floor','Live','live'],['sales','Sales','sales'],['items','Dishes','items'],['around','Around','around'],['buy','Money','money']];   /* v596: by use (owner_ux 6-20 Dec): Sales, Dishes, Around, Money, Live */
   /* More › Pages: [key, label, short label on the More tab while that page is open, d = a day page / p = a week-month page] */
   const pages=PER_?[['patterns','Insights','Insights','d'],['around','Around us','Around','d'],['people','People','People','p'],['voids','Cancellations','Cancels','p'],['cust','👥 Customers','Customers','d'],['pre','📦 Pre-orders','Pre-orders','d']]
     :[['patterns','Insights','Insights','d'],['bills','Bills','Bills','d'],['voids','Cancellations','Cancels','d'],['cust','👥 Customers','Customers','d'],['pre','📦 Pre-orders','Pre-orders','d']];   /* v601: the kitchen app inside the owner app */
