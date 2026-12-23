@@ -452,6 +452,14 @@ export default {
           } catch (e) {}
           return json(req, { acct, rows: bankChain(rows) });
         }
+        if (p === '/owner/tags') {   // v684: who a bank payer / payee is (staff, staff family, vendor, customer, owner) - kept here, not in the open database
+          const T = await kvGet(db, 'paytags', {});
+          if (req.method === 'POST') { const nm = s(b.name, 40).toUpperCase().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim(); if (!nm) return json(req, { error: 'name' }, 400);
+            const rel = ['staff', 'family', 'vendor', 'customer', 'owner'].includes(b.rel) ? b.rel : '';
+            if (!rel) delete T[nm]; else T[nm] = { rel, note: s(b.note, 80), by: s(own.name, 40), at: Date.now() };
+            await kvSet(db, 'paytags', T); }
+          return json(req, { tags: T });
+        }
         if (p === '/owner/unsaved') {   // v457 → v519: customer mobiles, with WHICH phone saw each one and which phones already have it saved
           const days = Math.max(1, Math.min(180, i(url.searchParams.get('days')) || 90)), from = Date.now() - days * 864e5, all = url.searchParams.get('all') === '1';
           const devs = {}; (await db.prepare('SELECT id,name,role FROM devices WHERE COALESCE(del,0)=0').all()).results.forEach(d => devs[d.id] = d);
