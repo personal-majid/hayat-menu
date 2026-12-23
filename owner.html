@@ -1206,7 +1206,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v699';
+const BOARD='v700';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1486,8 +1486,9 @@ function needsLine(){ if(DAY!==bizToday()) return ''; let n=0, top=''; try{ cons
   return `<button type="button" class="nline${n||cb.some(x=>x.st==='bad')?' bad':''}" data-tab="floor" data-ck="needsLine"><span>⚠ ${n?`<b>${n} need${n===1?'s':''} you</b> · ${esc(top)}`:''}${n&&cb.length?' · ':''}${cb.length?'🔌 '+cb.map(x=>esc(x.l)).join(', '):''}</span><em>Live ›</em></button>`; }
 /* v686: ONE rule set for every "Needs you" (Live card, Sales line, simple view, counts). alertList() was a second, shorter copy
    without kitchen-late and not-dispatched rows. ago = minutes (number) or null; agoTxt for display. */
+let DLV_DISP=false;
 function alertRows(){
-  const R=recs(), out=[];
+  const R=recs(), out=[]; DLV_DISP=R.some(r=>r.kind==='delivery'&&(r.dispatchAt||r.rider));
   R.filter(r=>(r.status==='open'||r.status==='due')&&r.kind!=='staff').forEach(r=>{
     const age=mins(r.createdAt, tsNow()), sinceDue=r.dueAt?mins(r.dueAt,tsNow()):null;
     /* a delivery bill is settled when the rider is back - or at the end of the day; never an alert */
@@ -1496,8 +1497,11 @@ function alertRows(){
     else if(r.kind==='dine'&&age>75) out.push({bad:age>110,b:`${r.table} · seated a long time`,s:`${r.waiter||''} · ${r.kotCount} KOT · ${rs(sum(r))}`,a:sum(r),ago:age});
     else if(r.kind==='counter'&&age>15) out.push({bad:age>30,b:`Token ${r.token||r.kot} · waiting at counter`,s:(r.remarks?'“'+r.remarks+'” · ':'')+(r.items||[]).map(i=>i.q+'× '+i.n).join(', ').slice(0,60),a:sum(r),ago:age});
     /* a delivery takes longer by nature: cooking + the road + the rider coming back before it can be settled */
-    else if(r.kind==='delivery'&&age>90) out.push({bad:age>150,b:`Delivery ${r.customer&&r.customer.name||('KOT '+r.kot)} · still open`,s:(r.rider?'rider '+r.rider:'no rider')+(r.dispatchAt?' · left '+hm(r.dispatchAt):' · not dispatched')+' · '+rs(sum(r)),a:sum(r),ago:age});
-    else if(r.kind==='delivery'&&!r.viaNote&&!r.dispatchAt&&age>35) out.push({bad:age>60,b:`Delivery ${r.customer&&r.customer.name||('KOT '+r.kot)} · not dispatched`,s:(r.rider?'rider '+r.rider:'no rider')+' · '+rs(sum(r)),a:sum(r),ago:age});
+    /* v699: VMENU writes the word "null" as the customer name and never records a rider or a dispatch time (0 of 54 deliveries,
+       20–23 Dec), so "no rider · not dispatched" was on every delivery. Now: KOT, what it is, the amount, and the real question
+       (payment not entered yet). The not-dispatched alert only runs on a day that has dispatch data at all. */
+    else if(r.kind==='delivery'&&age>90) out.push({bad:age>150,b:`Delivery ${nz(r.customer&&r.customer.name)?r.customer.name:'KOT '+r.kot} · ${r.status==='due'?'bill printed, ':''}payment not entered`,s:`${rs(sum(r))} · ${(r.items||[]).slice(0,3).map(i=>(i.q>1?i.q+'× ':'')+String(i.n||'').toLowerCase()).join(', ')}${(r.items||[]).length>3?' …':''}${r.rider?' · rider '+r.rider:''}${r.dispatchAt?' · left '+hm(r.dispatchAt):''} · made ${hm(r.createdAt)} · rider back? enter the payment`,ago:age});
+    else if(DLV_DISP&&r.kind==='delivery'&&!r.viaNote&&!r.dispatchAt&&age>35) out.push({bad:age>60,b:`Delivery ${nz(r.customer&&r.customer.name)?r.customer.name:'KOT '+r.kot} · not dispatched`,s:(r.rider?'rider '+r.rider:'no rider')+' · '+rs(sum(r)),ago:age});
     const lateLines=(r.items||[]).filter(i=>lineState(i,r)==='late'); if(lateLines.length){ const worst=Math.max(...lateLines.map(i=>(i.kotAt?mins(i.kotAt,tsNow()):0)-prepMin(i))); out.push({bad:worst>10,b:`${r.table||'Token '+(r.token||r.kot)} · kitchen running late`,s:lateLines.map(i=>i.q+'× '+i.n).join(', ').slice(0,60),a:sum(r),ago:worst,over:1}); }
   });
   try{ const t=bizToday(), M=spMissData(t.slice(0,8)+'01',t); if(M.none.length) out.push({bad:M.none.length>=3,b:`Spends not entered for ${M.none.length} day${M.none.length>1?'s':''} this month`,s:M.none.map(r=>+r.d.slice(8)).join(', ')+' · Spends tab has a message for the cashier',a:0,ago:null}); }catch(e){}
