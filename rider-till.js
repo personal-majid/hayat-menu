@@ -28,6 +28,9 @@
   var SHOP = (CFG.shop && CFG.shop.lat) ? { lat: +CFG.shop.lat, lng: +CFG.shop.lng } : { lat: 11.0065785, lng: 76.1270507 };
   var DELIV_WORDS = /^(d\.?m+\w*|hd|h\.d|deliver\w*|home ?del\w*|zomato|swiggy)\b/i;   /* same rule as the owner app */
   var ROUGH = 300;   /* metres: beyond this a spot cannot name a customer's place (iPhone with Precise Location off gives km) */
+  /* v721 (Majid, 24 Dec: "keep it open now, name it Raheem as user directly"): no login. A new phone starts as this rider; another rider
+     gets rider.html?name=Salim, or taps the name at the top. */
+  var RIDER = "Raheem", WANT = (Q.get("name") || "").replace(/[<>]/g, "").trim().slice(0, 30);
   var POLL = 30000, SETTLED_KEEP = 150 * 60e3;   /* a paid delivery stays in "To deliver" 2.5 h, then moves to "earlier" */
   var root = document.getElementById("till");
   var LS = window.localStorage;
@@ -146,7 +149,7 @@
   async function loadMine(){
     if(!S.tok) return;
     var j = await api("/rider/today?day=" + S.day);
-    if(j._s === 401){ S.tok = ""; save("hayat-rider-tok", ""); return; }
+    if(j._s === 401){ S.tok = ""; save("hayat-rider-tok", ""); setTimeout(autoStart, 0); return; }
     if(j._s === 403){ S.err = j.why || "This phone was switched off by the office."; return; }
     S.canOut = !!j.out;   /* an older server has no "out" state: then every order keeps the Delivered button, as before */
     if(j.me){ S.me = j.me.id; S.name = j.me.name; save("hayat-rider-name", S.name); save("hayat-rider-id", S.me); }
@@ -307,12 +310,22 @@
     else toast(j.error || "Could not undo - check the internet");
     overlay(); paint();
   }
-  async function join(){
-    var nm = (document.getElementById("rtName") || {}).value || "";
+  async function autoStart(){
+    if(S.tok){
+      if((WANT.length > 1 && WANT !== S.name) || /^\d+$/.test(S.name)){   /* a ?name= link, or a test name of digits only */
+        var want = WANT.length > 1 ? WANT : RIDER, r = await api("/rider/name", { name: want }).catch(function(){ return {}; });
+        if(r.ok){ S.name = want; save("hayat-rider-name", want); softPaint(); } }
+      return;
+    }
+    if(S.auto || navigator.webdriver && !LOCAL || /bot|crawl|spider|preview/i.test(navigator.userAgent)) return;   /* a search robot must not become a rider */
+    S.auto = 1; paint(); await join(WANT.length > 1 ? WANT : S.name && !/^\d+$/.test(S.name) ? S.name : RIDER); S.auto = 0; if(!S.tok) paint();
+  }
+  async function join(auto){
+    var nm = typeof auto === "string" ? auto : (document.getElementById("rtName") || {}).value || "";
     nm = nm.trim(); if(nm.length < 2){ toast("Type your name"); return; }
     var b = document.getElementById("rtGo"); if(b){ b.disabled = true; b.textContent = "Starting\u2026"; }
     /* this tap is the moment the phone may ask for location, so ask now - not at the customer's door */
-    try{ navigator.geolocation && navigator.geolocation.getCurrentPosition(function(){}, function(){}, { enableHighAccuracy: true, timeout: 8000 }); }catch(e){}
+    if(!auto) try{ navigator.geolocation && navigator.geolocation.getCurrentPosition(function(){}, function(){}, { enableHighAccuracy: true, timeout: 8000 }); }catch(e){}
     var j = await api("/rider/join", { name: nm }).catch(function(){ return {}; });
     if(!j.tok){ toast(j.error || "No internet - try again"); if(b){ b.disabled = false; b.textContent = "Start"; } return; }
     S.tok = j.tok; S.me = j.id; S.name = j.name;
@@ -412,10 +425,11 @@
   function paint(){
     if(!root) return;
     if(S.err && S.err !== "net" && !S.tok){ S.err = ""; }
+    if(!S.tok && S.auto){ root.innerHTML = '<div class="rtbar"><b>🛵 Hayat \u00b7 Deliveries</b></div><p class="rtempty">Opening today\u2019s deliveries\u2026</p>'; return; }
     if(!S.tok){
       root.innerHTML = '<div class="rtbar"><b>🛵 Hayat \u00b7 Deliveries</b></div>' +
         '<div class="rtjoin"><h1>Rider</h1><p>Type your name once. After that this phone shows every delivery order from the till.</p>' +
-        '<input class="rtin big" id="rtName" autocomplete="name" placeholder="Your name" value="' + esc(S.name) + '">' +
+        '<input class="rtin big" id="rtName" autocomplete="name" placeholder="Your name" value="' + esc(S.name || WANT || RIDER) + '">' +
         '<button class="rtdone" id="rtGo" data-rt="join">Start</button>' +
         '<p class="rtsmall">The app will ask for your location. Allow it: the spot is saved when you tap Delivered at the customer\u2019s door.</p></div>' +
         '<a class="rtweb" href="rider.html?web=1#/drive">Website orders \u203a</a>';
@@ -489,4 +503,6 @@
   window.RIDER_TILL = { S: S, flush: flush, qGet: qGet, refresh: refresh, paint: paint, isDelivery: isDelivery, tms: tms };
   paint();
   if(S.tok){ flush(); refresh(); }
+  autoStart();
+  window.addEventListener("online", function(){ if(!S.tok) autoStart(); });
 })();

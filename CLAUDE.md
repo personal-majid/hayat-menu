@@ -2898,3 +2898,8 @@ Majid, 17 Dec (the APK three of the six).
 - Number: before or after Delivered ("＋ add number" / "change" in Delivered today); the spot stays.
 - phones Worker: deliv_log (append-only: every tap with rider, number, spot, tap time), b.t = tap time, late outbox taps accepted up to 7 days back, a repeated 'done' keeps the saved spot. The page works with the older server too (then the time saved is the arrival time and taps older than yesterday are refused into hayat-rider-bad).
 - Tests (scratchpad rw/t2.js): 16 checks on the new server, 14 on the previously deployed one (no signal + app closed + reopened, killed after the tap, blocked, rough, at the shop, number changes, undo); own.js owner map; smoke ALL GREEN. NOT tested: a real phone on the road.
+
+## v721 — rider app opens straight in as Raheem (no login)
+- Majid, 24 Dec: "keep it open now, name it Raheem as user directly, later we shall have another rider". rider-till.js RIDER = "Raheem": a phone with no rider token joins by itself; ?name=Salim starts (or renames) a phone as someone else; tapping the name at the top renames. A digits-only test name becomes Raheem. The name screen only shows when joining fails (no internet), with the name filled in.
+- Robots do not join (webdriver, bot user agents), rider.html is noindex. Open on purpose: anyone with the link sees today's delivery orders and the numbers riders typed today / yesterday; the owner can switch a rider phone off (Where we deliver › Rider phones).
+- iPhone: a home-screen app has its own storage, so it starts again as Raheem; a second rider taps the name once there.
