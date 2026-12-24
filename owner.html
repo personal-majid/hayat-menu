@@ -1226,7 +1226,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v725';
+const BOARD='v726';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -6020,17 +6020,25 @@ function billPayBlock(r){
    number in the comment on 28 of 18,600 invoices). */
 const ph10=v=>{ const t=String(v==null?'':v).replace(/(\d)[\s\-]+(?=\d)/g,'$1'), m=t.match(/(?:^|\D)(?:\+?91|0)?([6-9]\d{9})(?!\d)/); return m?m[1]:''; };
 function billPhone(r){ const c=r&&r.customer; return ph10(c&&c.phone&&String(c.phone).toLowerCase()!=='null'?c.phone:'')||ph10(r&&r.remarks); }
+/* v726 (Majid, 24 Dec: "show the suspected customer number even in historical orders"): who called the shop phones or wrote on WhatsApp in the
+   45 min before a delivery bill, any day (phones Worker /owner/suggest, private), or the number the rider saved on it. Measured on 22 bills
+   whose number the cashier typed: right one first in 14, in the top 3 in 19 - so it is always called "likely". An older server answers 404: nothing shown. */
+const SUGN={};
+function sugGet(r){ return SUGN[DAY+'|'+r.key]; }
+async function sugLoad(r){ const tok=localStorage.getItem('hayat-phones-own'), k=DAY+'|'+r.key, t=r.createdAt?T(r.createdAt).getTime():0; if(!tok||!t||r.kind!=='delivery'||billPhone(r)||(SUGN[k]&&Date.now()-SUGN[k].at<120000)) return false;
+  try{ const x=await fetch(SHP_API+'/owner/suggest?day='+DAY+'&m='+encodeURIComponent(r.key+':'+t),{headers:{authorization:'Bearer '+tok}}); if(!x.ok) return false; const j=await x.json(); SUGN[k]={at:Date.now(),L:(j.sug||{})[r.key]||[],saved:(j.saved||{})[r.key]||null,t}; return true; }catch(e){ return false; } }
+function sugLine(G,skip){ const L=G.L.filter(x=>x.n!==skip).slice(0,3); if(!L.length) return ''; return `📞 <b>${skip?'Also possible':'Likely customer'}:</b> `+L.map(x=>{ const m=Math.round((G.t-x.at)/60e3); return `<span style="white-space:nowrap"><a href="tel:+91${x.n}"><b>${x.n}</b></a> <small class="n">${x.name?esc(x.name)+' · ':''}${x.src==='call'?'called':x.src==='wacall'?'WhatsApp call':'WhatsApp message'} ${m>0?m+' min before':'with the order'}${x.del?' · delivered before':''}</small></span>`; }).join('<br>'); }
 function custBlock(r){
   const box=(t,sm)=>`<div class="ncchk"><b>👤 Customer</b>${sm?` <small class="n">${sm}</small>`:''}<p class="note">${t}</p></div>`;
   const nm=r.customer&&r.customer.name&&String(r.customer.name).toLowerCase()!=='null'?String(r.customer.name).trim():'';
   const tok=localStorage.getItem('hayat-phones-own'), dm=ms=>new Date(ms+5.5*3600e3).toISOString().slice(5,10).split('-').reverse().join('/');
-  const typed=billPhone(r), guess=!typed&&tok?callGuess(r):null; let p=typed||(guess?guess.p:''); const L=[], how=[];
+  const SG=sugGet(r), rid=SG&&SG.saved, typed=billPhone(r)||(rid?rid.num:''), guess=!typed&&tok?callGuess(r):null; let p=typed||(guess?guess.p:''); const L=[], how=[];
   let m=null; try{ const A=BNK.rows?payAlloc(DAY):null; m=A&&A.by[r.key]; }catch(e){}
   const ks=m&&m.kind!=='none'?[...new Set(m.parts.map(x=>x.k).filter(Boolean))].slice(0,4):[], LK=custLinks(), payers=m&&m.kind!=='none'?ks.length+(m.parts.some(x=>!x.k)?1:0):0, shared=payers>1;
   if(ks.length===1&&!shared&&m.kind!=='part'&&!nmCommon(ks[0])){ if(typed) custLinkSet(ks[0],typed,true,DAY); else if(guess) custLinkSet(ks[0],guess.p,false,DAY); }   /* one sender + one number on the same bill = one customer */
   if(!p&&ks.length===1&&!shared&&LK[ks[0]]){ p=LK[ks[0]].p; how.push(LK[ks[0]].s?'number from an earlier bill of this sender':'number likely (an earlier phone order)'); }
   if(p){ const cl=(SHP.callers||{})[p], past=[]; Object.keys(CACHE).forEach(d=>{ const doc=CACHE[d]; if(!doc||!doc.records) return; Object.values(doc.records).forEach(x=>{ if(x.status==='void'||x.status==='cancelled'||(d===DAY&&x.key===r.key)) return; if(billPhone(x)===p) past.push({d,x}); }); }); past.sort((a,b)=>a.d<b.d?1:-1);
-    if(typed) how.push('number on the bill'); else if(guess) how.push('guess: the call just before this order');
+    if(typed) how.push(rid&&!billPhone(r)?'number saved by '+esc(rid.rider||'the rider'):'number on the bill'); else if(guess) how.push('guess: the call just before this order');
     L.push(`${nm?'<b>'+esc(nm)+'</b> · ':''}${guess&&guess.name?'<b>'+esc(guess.name)+'</b> · ':''}<a href="tel:+91${p}"><b>${p}</b></a> · <a href="https://wa.me/91${p}" target="_blank" rel="noopener">WhatsApp</a>${guess?` · called ${bnkT(guess.at)}`:''}`);
     if(cl) L.push(`↻ <b>Repeat caller:</b> ${cl.c} calls in 14 days · first ${dm(cl.first)} · last ${dm(cl.last)}`);
     if(past.length) L.push(`↻ <b>${past.length} earlier bill${past.length>1?'s':''}</b> with this number · ${rs(past.reduce((n,o)=>n+sum(o.x),0))} · ${past.slice(0,4).map(o=>esc(rpName(o.d))+' '+rs(sum(o.x))).join(' · ')}`);
@@ -6038,6 +6046,7 @@ function custBlock(r){
   if(shared) L.push(`<b>👥 Shared bill · ${payers} people paid</b>${m.parts.some(x=>!x.k)?' <small class="n">(one with no name on the bank text)</small>':''}`);
   ks.forEach(k=>{ const H=senderHist(k); if(!H) return; how.push(shared?'UPI senders':'UPI sender'); const others=H.n-m.parts.filter(x=>x.k===k).length, part=Math.round(m.parts.filter(x=>x.k===k).reduce((n,x)=>n+x.amt,0));
     L.push(`<a href="#" data-cust="${esc(k)}" title="open this customer"><b>${esc(H.name)}</b> ›</a>${shared?' · paid <b>'+rs(part)+'</b> of this bill':''} · ${others>0?`↻ <b>repeat payer:</b> ${H.n} payments on ${H.days} day${H.days>1?'s':''} · ${rs(H.total)} · since ${dm(H.first)}`:'first payment from this name'}${H.busy?' · <span class="dn">3+ payments in one day: staff passing on customers\' money?</span>':''}${H.common&&others>0?' · <span class="n">common name, may be more than one person</span>':''}`); });
+  if(SG&&!typed){ const sl=sugLine(SG,p); if(sl){ L.push(sl); if(!p) how.push('likely, from the calls and WhatsApp just before'); } }
   if(!L.length) return box(nm?'<b>'+esc(nm)+'</b> · no number or UPI sender.':'Not known · no number on the bill and no UPI sender.');
   return box(L.join('<br>'),[...new Set(how)].join(' + '));
 }
@@ -6403,6 +6412,7 @@ function drill(key){
   if(!(RANGE.doc&&RANGE.doc.records[key])) setTimeout(()=>{ const h=document.getElementById('drillChk'); if(!h||box.dataset.k!==key) return; let x=''; try{ x=ncCheck(r)+billHourFc(r); }catch(e){} h.innerHTML=x||''; },30);
   box.onclick=e=>{ if(e.target===box) box.remove(); }; box.ondblclick=()=>box.remove(); $('drillX').onclick=()=>box.remove(); lgWire(box,lgFind);
   if(localStorage.getItem('hayat-phones-own')&&!BNK.rows) Promise.resolve(bnkLoad()).then(()=>{ const sd=document.getElementById('drill'), h=sd&&sd.querySelector('#drillPay'); if(h&&sd.dataset.k===key){ try{ h.innerHTML=billPayBlock(r); }catch(e){} } });   /* v654: the payment block fills in once the bank texts are read */
+  sugLoad(r).then(ok=>{ if(!ok) return; const sd=document.getElementById('drill'), b=sd&&sd.dataset.k===key&&sd.querySelector('#drillCust'); if(b) try{ b.innerHTML=custBlock(r); }catch(e){} });
   if(localStorage.getItem('hayat-phones-own')&&!SHP.devs&&DAY===bizToday()) Promise.resolve(shpLoad()).then(()=>{ const sd=document.getElementById('drill'); if(!sd||sd.dataset.k!==key) return; try{ const a=sd.querySelector('#drillPay'), b=sd.querySelector('#drillCust'); if(a) a.innerHTML=billPayBlock(r); if(b) b.innerHTML=custBlock(r); }catch(e){} });
   { const h=box.querySelector('.sheet h2'); const b=document.createElement('button'); b.className='sh'; b.textContent='📤'; b.title='share on WhatsApp'; b.onclick=e=>{ e.stopPropagation(); const sh=box.querySelector('.sheet'); shareText([ '*'+txt(h).replace('✕','').replace('📤','').trim()+'*', txt(sh.querySelector('.sub')||{innerText:''}), cardText(sh) ].filter(Boolean).join('\n'),''); }; h.insertBefore(b,h.querySelector('.x')); }
   fitTables();

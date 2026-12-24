@@ -160,7 +160,9 @@
         if(ks.length){ var paths = []; ks.forEach(function(k){ DETAIL.forEach(function(f){ paths.push("records." + k + "." + f); }); }); var dd = await getMasked(day, paths), all = (dd && dd.records) || {}; ks.forEach(function(k){ if(all[k]) bills[k] = all[k]; }); }
       }
       var j = await api("/rider/today?day=" + day).catch(function(){ return {}; }), m = {}; (j.rows || []).forEach(function(r){ m[r.k] = r; });
-      S.past[day] = { bills: bills, mine: m };
+      S.past[day] = { bills: bills, mine: m, sug: {} };
+      var pk = Object.keys(bills).filter(function(k){ return !(m[k] && m[k].num) && tms(bills[k].createdAt); }).slice(0, 40);
+      if(pk.length && !(S.noSug > Date.now())) api("/rider/suggest?m=" + pk.map(function(k){ return k + ":" + tms(bills[k].createdAt); }).join(",")).then(function(q){ if(q.sug){ S.past[day].sug = q.sug; if(S.view === day) paint(); } }).catch(function(){});
     }catch(e){ S.past[day] = { err: 1 }; }
     if(S.view === day) paint();
   }
@@ -443,7 +445,14 @@
     var ks = Object.keys(P.bills).sort(function(a, b){ return tms(P.bills[b].createdAt) - tms(P.bills[a].createdAt); }), L = ks.map(function(k){ return P.bills[k]; });
     if(!ks.length) return '<p class="rtempty">No deliveries on this day.</p>';
     return moneyBox(L) + '<h2 class="rth3">Deliveries <span>' + ks.length + '</span></h2>' + ks.map(function(k){ var b = P.bills[k], r = P.mine[k];
-      return '<div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(tms(b.createdAt)) + '<br><small>' + esc(billItems(b)) + (r && r.st === "done" ? "<br>✅ " + esc(r.rider || "") + " " + hm(r.dat) : "") + '</small></div><div class="rtdb"><b>' + rs(amount(b)) + '</b><small>' + how(b) + '</small></div></div>'; }).join("");
+      return '<div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(tms(b.createdAt)) + '<br><small>' + esc(billItems(b)) + (r && r.st === "done" ? "<br>✅ " + esc(r.rider || "") + " " + hm(r.dat) : "") + '</small>' + pastNum(k, b, r, P) + '</div><div class="rtdb"><b>' + rs(amount(b)) + '</b><small>' + how(b) + '</small></div></div>'; }).join("");
+  }
+  /* v726 (Majid: "show the suspected customer number even in historical orders"): the saved number, else who called or wrote just before */
+  function pastNum(k, b, r, P){
+    if(r && r.num) return '<a class="rtpn ok" href="tel:+91' + r.num + '">📞 ' + r.num.slice(0, 5) + " " + r.num.slice(5) + '</a>';
+    var L = (P.sug && P.sug[k]) || []; if(!L.length) return "";
+    return '<div class="rtpl">Likely customer' + (L.length > 1 ? " (one of these)" : "") + '</div>' + L.slice(0, 2).map(function(x){ var m = Math.round((tms(b.createdAt) - x.at) / 60e3);
+      return '<a class="rtpn" href="tel:+91' + x.n + '">' + (x.src === "call" ? "📞 " : "💬 ") + x.n.slice(0, 5) + " " + x.n.slice(5) + '</a><small>' + (x.name ? esc(x.name) + " \u00b7 " : "") + (m > 0 ? m + " min before" : "with the order") + '</small>'; }).join("<br>");
   }
   function billItems(b){ return (b.items || []).filter(function(i){ return i && i.n; }).map(function(i){ return title(i.n) + (i.q > 1 ? " \u00d7" + i.q : ""); }).join(", ").slice(0, 160); }
   function numBlock(k, row){

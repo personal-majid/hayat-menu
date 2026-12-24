@@ -2927,3 +2927,9 @@ Majid, 17 Dec (the APK three of the six).
 - Page: "Who ordered? Tap the number" under an empty number box; one tap saves it (the repeat-customer button then follows). 4+ typed digits search. Works with the older server too (404 → no suggestions, asked again after 5 min).
 - Order: newest first in every list. PREP = 15 min from the order: "🍳 Getting ready · by 7:08 pm", then "⏰ Late by N min" until taken, paid or delivered.
 - Tests (scratchpad rw/t6.js 15 checks + t5, t2b, own2.js owner switch, smoke ALL GREEN).
+
+## v726 — likely customer number on earlier orders (rider app and the owner's bill)
+- Majid, 24 Dec: "show the suspected customer number even in historical orders". Worker numSuggest() is shared by /rider/suggest (approved rider phones, up to 61 days back, one day per request) and /owner/suggest?day&m (any day; also returns the number a rider saved).
+- Rider › earlier day: the saved number, else "Likely customer (one of these)" with up to 2 numbers and minutes before the order (tap = call). Only on a phone approved with "Show callers' numbers".
+- Owner bill (custBlock, delivery bills without a number): "Likely customer: … called 3 min before", or "number saved by Raheem". Needs the phones sign-in on that browser.
+- Reach: Cashier 1's call log goes back to 28 Sep, Cashier 2's to 29 Aug, WhatsApp notices to 15 Dec 2026. Older bills show nothing.
