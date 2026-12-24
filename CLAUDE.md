@@ -2936,3 +2936,6 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v727 — rider: "Paid" only, no Malayalam
 - Majid, 25 Dec: "Remove that Malayalam text, and paid is enough, why already paid". Paid orders say "✅ Paid · ₹X"; the fold is "Paid, not marked delivered". The v723 / v724 Malayalam lines are gone from the rider screen (the review message sent to customers keeps its Malayalam).
+
+## v728 — rider: unpaid no longer says "collect the money" flatly
+- Majid, 25 Dec: "Most of them are prepaid, why do you say…". Checked 45 days (511 dm deliveries, bank credits matched on the exact amount): 247 cash, 237 GPay / card, 27 split. Of 240 GPay parts found in the bank texts 23 came before the order or in its first 10 min, 34 in 10–20 min, 183 later (median 35 min after the order = at the door); in 47 the cashier entered it more than 15 min after the money came. So a pending order can already be paid: "⏳ Payment pending · If the customer has not paid by GPay, collect about ₹X. The exact amount is on the paper bill."

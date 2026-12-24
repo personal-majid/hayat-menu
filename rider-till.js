@@ -427,7 +427,7 @@
      till's final bill is often lower (24 Dec: KOT 38 1,560 -> 1,500), so the rider is told to take what the paper bill says. */
   function payLine(b){
     var m = money(b);
-    if(m.due || String(b.status || "") !== "settled") return '<div class="rtpay due"><b>⏳ Payment pending</b><small>💵 Collect the money \u00b7 amount on the paper bill \u00b7 about ' + rs(m.due) + '</small></div>';
+    if(m.due || String(b.status || "") !== "settled") return '<div class="rtpay due"><b>⏳ Payment pending</b><small>If the customer has not paid by GPay, collect about ' + rs(m.due) + '. The exact amount is on the paper bill.</small></div>';
     return '<div class="rtpay ok"><b>✅ Paid \u00b7 ' + rs(amount(b)) + '</b></div>';
   }
   function how(b){ var m = money(b), a = []; if(m.due) return '<span class="rtpend">⏳ Payment pending</span>'; if(m.cash) a.push("💵 cash" + (m.card || m.credit ? " " + rs(m.cash) : "")); if(m.card) a.push("📱 GPay / card" + (m.cash || m.credit ? " " + rs(m.card) : "")); if(m.credit) a.push("credit " + rs(m.credit)); return a.join(" + "); }
