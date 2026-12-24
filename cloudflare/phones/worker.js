@@ -50,6 +50,9 @@ const SCHEMA = [
   // the customer's number the rider typed, and where the rider stood when he tapped Delivered. Private: never in the open Firestore.
   `CREATE TABLE IF NOT EXISTS deliv(day TEXT, k TEXT, kot INTEGER, tok INTEGER, amt INTEGER, items TEXT, made INTEGER, kind TEXT, num TEXT, cname TEXT, rider TEXT, rid TEXT, st TEXT, lat REAL, lng REAL, acc INTEGER, dat INTEGER, upd INTEGER, PRIMARY KEY(day,k))`,
   `CREATE INDEX IF NOT EXISTS deliv_num ON deliv(num)`,
+  // v720: every rider tap, never overwritten (deliv keeps only the latest state): taken, delivered, spot, number, undo
+  `CREATE TABLE IF NOT EXISTS deliv_log(at INTEGER, day TEXT, k TEXT, act TEXT, rid TEXT, rider TEXT, num TEXT, lat REAL, lng REAL, acc INTEGER, t INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS deliv_log_day ON deliv_log(day,k)`,
   `CREATE TABLE IF NOT EXISTS riders(tok TEXT PRIMARY KEY, id TEXT, name TEXT, at INTEGER, seen INTEGER, off INTEGER DEFAULT 0, ua TEXT)`,
 ];
 /* v524: chat (RCS) messages never reach the phone's SMS store, so no app can read them there - but the messaging
@@ -304,12 +307,13 @@ export default {
         if (p === '/rider/lookup') {   // only for a number the rider already typed: how often we delivered there, and the last spot
           const num = n10(url.searchParams.get('num')); if (num.length !== 10) return json(req, { n: 0, loc: null });
           const c = await db.prepare("SELECT COUNT(*) n FROM deliv WHERE num=? AND st='done'").bind(num).first();
-          const loc = await db.prepare('SELECT lat,lng,acc,dat,cname FROM deliv WHERE num=? AND lat IS NOT NULL ORDER BY dat DESC LIMIT 1').bind(num).first();
+          const loc = await db.prepare('SELECT lat,lng,acc,dat,cname FROM deliv WHERE num=? AND lat IS NOT NULL AND COALESCE(acc,0)<=300 ORDER BY dat DESC LIMIT 1').bind(num).first();
           return json(req, { n: c ? c.n : 0, loc: loc || null });
         }
         if (p === '/rider/save' && req.method === 'POST') {
           const day = s(b.day, 10), k = s(b.k, 8), act = s(b.act, 8);
-          if (day !== today && day !== yday) return json(req, { error: 'That day is closed now.' }, 400);
+          const late = !!b.q && /^\d{4}-\d\d-\d\d$/.test(day) && day < today && day >= istDay(now - 7 * 864e5);   // v720: a tap kept on a phone without signal may arrive days later
+          if (day !== today && day !== yday && !late) return json(req, { error: 'That day is closed now.' }, 400);
           if (!/^k\d{1,6}$/.test(k)) return json(req, { error: 'Unknown order.' }, 400);
           const ex = await db.prepare('SELECT * FROM deliv WHERE day=? AND k=?').bind(day, k).first() || {};
           const r = { kot: i(b.kot) || ex.kot || 0, tok: i(b.tok) || ex.tok || 0, amt: i(b.amt) || ex.amt || 0, items: s(b.items, 300) || ex.items || '', made: i(b.made) || ex.made || 0,
@@ -325,9 +329,10 @@ export default {
             r.st = 'out'; r.dat = now; r.rider = rd.name; r.rid = rd.id;
           } else if (act === 'done') {
             if (!setNum()) return json(req, { error: 'Type the 10-digit number.' }, 400);
-            r.st = 'done'; r.dat = now; r.rider = rd.name; r.rid = rd.id;
+            // t = when the rider tapped: a phone without signal sends it later (v720 outbox)
+            const tap = i(b.t); r.st = 'done'; r.dat = tap > now - 8 * 864e5 && tap <= now ? tap : now; r.rider = rd.name; r.rid = rd.id;
             const la = Number(b.lat), ln = Number(b.lng);
-            if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln)) { r.lat = la; r.lng = ln; r.acc = i(b.acc); } else { r.lat = null; r.lng = null; r.acc = null; }
+            if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln)) { r.lat = la; r.lng = ln; r.acc = i(b.acc); } else if (ex.st !== 'done') { r.lat = null; r.lng = null; r.acc = null; }   // sent twice: keep the spot already saved
           } else if (act === 'loc') {   // the spot came after the tap (GPS was slow)
             if (r.st !== 'done' || r.rid !== rd.id) return json(req, { error: 'Mark it delivered first.' }, 400);
             const la = Number(b.lat), ln = Number(b.lng);
@@ -338,8 +343,10 @@ export default {
             if (r.rid !== rd.id || (r.st === 'done' && now - (r.dat || 0) > 60 * 60e3)) return json(req, { error: 'Only the rider who marked it can undo it, within an hour.' }, 403);
             r.st = ''; r.dat = null; r.lat = null; r.lng = null; r.acc = null;
           } else return json(req, { error: 'Unknown action.' }, 400);
-          await db.prepare('INSERT OR REPLACE INTO deliv(day,k,kot,tok,amt,items,made,kind,num,cname,rider,rid,st,lat,lng,acc,dat,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-            .bind(day, k, r.kot, r.tok, r.amt, r.items, r.made, r.kind, r.num, r.cname, r.rider, r.rid, r.st, r.lat, r.lng, r.acc, r.dat, now).run();
+          const fin = x => x != null && Number.isFinite(Number(x)) ? Number(x) : null;
+          await db.batch([db.prepare('INSERT OR REPLACE INTO deliv(day,k,kot,tok,amt,items,made,kind,num,cname,rider,rid,st,lat,lng,acc,dat,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+            .bind(day, k, r.kot, r.tok, r.amt, r.items, r.made, r.kind, r.num, r.cname, r.rider, r.rid, r.st, r.lat, r.lng, r.acc, r.dat, now),
+            db.prepare('INSERT INTO deliv_log(at,day,k,act,rid,rider,num,lat,lng,acc,t) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(now, day, k, act, rd.id, rd.name, r.num, fin(b.lat), fin(b.lng), fin(b.acc), fin(b.t))]);
           return json(req, { ok: true, row: { k, kot: r.kot, num: r.num, cname: r.cname, rider: r.rider, rid: r.rid, st: r.st, loc: r.lat != null ? 1 : 0, acc: r.acc, dat: r.dat, upd: now } });
         }
         return json(req, { error: 'not found' }, 404);

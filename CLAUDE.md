@@ -2889,3 +2889,12 @@ Majid, 17 Dec (the APK three of the six).
 - The till gives NO ready or dispatch signal (foodReady 0, dispatchAt null, kitchen screens unused since Oct), so "out" comes only from the rider's tap; foodReady is shown if it is ever filled.
 - Server: act 'out' and `out:1` in /rider/today. The page shows "I'm taking it" only when the server sends out:1, so it works with the older server too. Owner map counts st 'done' only.
 - Tests (scratchpad rw/t.js, local wrangler dev, tonight's 11 delivery bills, two rider phones 390 + 360, real touch events): 17 checks with the new server, and the old server's behaviour. Touch: use Input.dispatchTouchEvent; Input.synthesizeScrollGesture never moves the page here. NOT tested: a real iPhone.
+
+## v720 — rider: nothing marked delivered is ever lost · spot ready at the tap · number any time
+- Majid, 24 Dec: "Ensure everything is saved when marked delivered, capture the location to db"; "if he can update the phone number will be awesome".
+- Outbox (rider-till.js, localStorage hayat-rider-q): number / done / loc are written on the phone first, sent in order (15 s retry, on 'online', on open), removed only on the server's ok. Refused ones go to hayat-rider-bad (last 50), never dropped. overlay() shows waiting ones as done with "⏳ kept on this phone". "I'm taking it" and undo still need signal.
+- Delivered saves at once; the spot comes from a GPS watch that runs only while the screen is on and orders are waiting (≤12 s old, ±40 m), else 15 s + 30 s more after the tap (act 'loc'). Before, nothing was saved until the GPS answered.
+- Warnings on top: location blocked (iPhone / Android steps) and rough location (worse than ±300 m = iPhone Precise Location off). Within 60 m of the shop no spot is saved. Rough spots are stored but left off the owner map (card says how many) and off /rider/lookup.
+- Number: before or after Delivered ("＋ add number" / "change" in Delivered today); the spot stays.
+- phones Worker: deliv_log (append-only: every tap with rider, number, spot, tap time), b.t = tap time, late outbox taps accepted up to 7 days back, a repeated 'done' keeps the saved spot. The page works with the older server too (then the time saved is the arrival time and taps older than yesterday are refused into hayat-rider-bad).
+- Tests (scratchpad rw/t2.js): 16 checks on the new server, 14 on the previously deployed one (no signal + app closed + reopened, killed after the tap, blocked, rough, at the shop, number changes, undo); own.js owner map; smoke ALL GREEN. NOT tested: a real phone on the road.

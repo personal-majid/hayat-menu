@@ -1226,7 +1226,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v719';
+const BOARD='v720';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -12796,7 +12796,7 @@ async function load(force){
   DLV.busy = false; render();
 }
 function calc(){
-  const rows = DLV.rows || [], done = rows.filter(r => r.st === 'done'), pts = done.filter(r => r.lat != null);
+  const rows = DLV.rows || [], done = rows.filter(r => r.st === 'done'), pts = done.filter(r => r.lat != null && (+r.acc || 0) <= 300), rough = done.filter(r => r.lat != null && (+r.acc || 0) > 300).length;   // v720: a spot worse than ±300 m (iPhone Precise Location off) would put a customer in the wrong place
   const byNum = {}; done.forEach(r => { if (r.num) (byNum[r.num] = byNum[r.num] || []).push(r); });
   const nums = Object.keys(byNum), rep = nums.filter(n => byNum[n].length > 1);
   pts.forEach(r => { r._p = [r.lat, r.lng]; r._k = km(HY, r._p); });
@@ -12806,7 +12806,7 @@ function calc(){
   const pockets = Object.values(cell).filter(c => c.L.length >= 2).map(c => { const la = c.L.reduce((x, r) => x + r.lat, 0) / c.L.length, ln = c.L.reduce((x, r) => x + r.lng, 0) / c.L.length; return { p: [la, ln], n: c.L.length, v: c.v, cu: c.nums.size }; })
     .sort((a, b) => b.n - a.n || b.v - a.v).slice(0, 6);
   const rd = {}; done.forEach(r => { const k = r.rider || '?', o = rd[k] = rd[k] || { n: 0, sp: 0, m: [] }; o.n++; if (r.lat != null) o.sp++; const m = mins(r); if (m != null) o.m.push(m); });
-  return { rows, done, pts, byNum, nums, rep, B, pockets, rd, med: medi(pts.map(r => r._k)), mt: medi(done.map(mins).filter(x => x != null)) };
+  return { rows, done, pts, rough, byNum, nums, rep, B, pockets, rd, med: medi(pts.map(r => r._k)), mt: medi(done.map(mins).filter(x => x != null)) };
 }
 function riderLink(){ return location.href.split(/[?#]/)[0].replace(/[^\/]*$/, '') + 'rider.html'; }
 AR.dlvCard = function(){
@@ -12833,7 +12833,7 @@ AR.dlvCard = function(){
   return `<div class="card wide" data-ck="dlvCard"><h2>🛵 Where we deliver <span class="n">${DLV.span === '1' ? (DAY === bizToday() ? 'today' : rpName(DAY)) : rpName(R.from) + ' – ' + (R.to === bizToday() ? 'today' : rpName(R.to))}</span></h2>
     <div class="chips">${chips}</div>${cov}${tiles}
     ${C.pts.length ? '<div id="dlvMap" class="dlvmap"></div><div class="arleg"><span><i style="background:#0f766e"></i>ordered again</span><span><i style="background:#c9a227"></i>once</span><span>rings 1 · 3 · 5 km · ★ Hayat · tap a dot</span></div>' : ''}
-    ${empty}${pockets}${bands}${again}${riders}${linkBox()}${DLV.busy ? '<p class="note">Updating…</p>' : ''}</div>`;
+    ${C.rough ? `<p class="note">⚠ ${C.rough} deliver${C.rough > 1 ? 'ies have' : 'y has'} only a rough spot (worse than ±300 m), left off the map. That rider's phone needs Precise Location switched on.</p>` : ''}${empty}${pockets}${bands}${again}${riders}${linkBox()}${DLV.busy ? '<p class="note">Updating…</p>' : ''}</div>`;
 };
 function linkBox(){ const u = riderLink(); return `<details class="dlvph"><summary>📲 Rider app link</summary><p class="note">Send this to each rider. They type their name once; after that the phone shows every delivery order from the till.</p>
   <div class="dlvlk"><code>${esc(u)}</code><button type="button" class="chip" data-dlvcopy="1">${DLV.copied && Date.now() - DLV.copied < 4000 ? 'Copied ✓' : 'Copy'}</button><a class="chip" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Hayat rider app – open, type your name, then mark each delivery: ' + u)}">WhatsApp</a></div></details>`; }

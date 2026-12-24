@@ -27,6 +27,7 @@
   var DOCROOT = "projects/" + (FB.projectId || "h-menu") + "/databases/(default)/documents";
   var SHOP = (CFG.shop && CFG.shop.lat) ? { lat: +CFG.shop.lat, lng: +CFG.shop.lng } : { lat: 11.0065785, lng: 76.1270507 };
   var DELIV_WORDS = /^(d\.?m+\w*|hd|h\.d|deliver\w*|home ?del\w*|zomato|swiggy)\b/i;   /* same rule as the owner app */
+  var ROUGH = 300;   /* metres: beyond this a spot cannot name a customer's place (iPhone with Precise Location off gives km) */
   var POLL = 30000, SETTLED_KEEP = 150 * 60e3;   /* a paid delivery stays in "To deliver" 2.5 h, then moves to "earlier" */
   var root = document.getElementById("till");
   var LS = window.localStorage;
@@ -149,7 +150,7 @@
     if(j._s === 403){ S.err = j.why || "This phone was switched off by the office."; return; }
     S.canOut = !!j.out;   /* an older server has no "out" state: then every order keeps the Delivered button, as before */
     if(j.me){ S.me = j.me.id; S.name = j.me.name; save("hayat-rider-name", S.name); save("hayat-rider-id", S.me); }
-    var m = {}; (j.rows || []).forEach(function(r){ m[r.k] = r; }); S.mine = m;
+    var m = {}; (j.rows || []).forEach(function(r){ m[r.k] = r; }); S.mine = m; overlay();
     /* bills the rider touched but which fell out of the list (yesterday's are not loaded) */
     var miss = Object.keys(m).filter(function(k){ return !S.bills[k]; });
     if(miss.length && S.upd){
@@ -171,7 +172,7 @@
     clearTimeout(timer);
     if(document.visibilityState === "visible") timer = setTimeout(refresh, POLL);
   }
-  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible" && S.tok) refresh(); else clearTimeout(timer); });
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible" && S.tok){ flush(); refresh(); } else { clearTimeout(timer); warmOn(false); } });
 
   /* ---------- a beep for a new order (only after the first tap: phones block sound before) ---------- */
   var AC = null;
@@ -199,6 +200,26 @@
     });
   }
 
+  /* v720: while the screen is on and orders are waiting the GPS runs, so the spot is known the moment Delivered is tapped (before, the
+     rider had to stand there up to 12 s, and leaving the app lost it). Stops when the screen is off or the list is empty. */
+  var WARM = { id: null, f: null, at: 0 };
+  function warmOn(want){
+    if(!navigator.geolocation) return;
+    if(!want){ if(WARM.id != null){ navigator.geolocation.clearWatch(WARM.id); WARM.id = null; } return; }
+    if(WARM.id != null) return;
+    try{ WARM.id = navigator.geolocation.watchPosition(function(p){ var was = S.geo; S.geo = p.coords.accuracy > ROUGH ? "rough" : "ok"; WARM.f = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }; WARM.at = Date.now(); if(was !== S.geo) softPaint(); },
+      function(e){ if(e && e.code === 1){ WARM.id = null; if(S.geo !== "blocked"){ S.geo = "blocked"; softPaint(); } } }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 60000 }); }catch(e){}
+  }
+  function warmFix(){ return WARM.f && Date.now() - WARM.at < 12000 && WARM.f.acc <= 40 ? WARM.f : null; }
+  function geoWarn(){
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if(S.geo === "blocked") return '<div class="rtwarn"><b>📍 Location is blocked. Customers\u2019 spots are not being saved.</b><br>' + (ios
+      ? "iPhone Settings \u203a Privacy &amp; Security \u203a Location Services \u203a Safari Websites \u203a While Using, with Precise Location on. Then close and open this app."
+      : "Tap the lock or \u22ee next to the address \u203a Permissions \u203a Location \u203a Allow. Then open this app again.") + '</div>';
+    if(S.geo === "rough") return '<div class="rtwarn"><b>📍 Only a rough location so far.</b> ' + (ios ? "If this stays, turn on Precise Location: iPhone Settings \u203a Privacy &amp; Security \u203a Location Services \u203a Safari Websites." : "If this stays, allow Precise location for this app in the phone\u2019s settings.") + '</div>';
+    return "";
+  }
+
   /* ---------- actions ---------- */
   function billInfo(k){
     var b = S.bills[k] || {}, it = (b.items || []).filter(function(i){ return i && i.n; });
@@ -206,15 +227,39 @@
       items: it.map(function(i){ return title(i.n) + (i.q > 1 ? " \u00d7" + i.q : ""); }).join(", ").slice(0, 280),
       kind: isDelivery(S.kinds[k] || b) ? "delivery" : (b.kind || "counter") };
   }
-  async function savePhone(k){
-    var raw = S.edit[k] || "", n = n10(raw);
+  /* ---------- the outbox (v720: "ensure everything is saved when marked delivered") ----------
+     Every number, Delivered and spot is written on this phone FIRST (localStorage hayat-rider-q), then sent in order and removed
+     only when the server says it has it. No signal at a door, a closed app or a dead battery loses nothing: it goes out on the next open. */
+  function qGet(){ try{ return JSON.parse(LS.getItem("hayat-rider-q") || "[]") || []; }catch(e){ return []; } }
+  function qSet(a){ try{ if(a.length) LS.setItem("hayat-rider-q", JSON.stringify(a)); else LS.removeItem("hayat-rider-q"); return true; }catch(e){ return false; } }
+  function push(body){ var a = qGet(); body.q = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if(!body.t) body.t = Date.now(); a.push(body); var ok = qSet(a); overlay(); flush(); return ok; }
+  function overlay(){   /* what is still waiting on this phone counts as done on this phone */
+    qGet().forEach(function(e){ if(e.day !== S.day) return;
+      var r = S.mine[e.k] = Object.assign({ k: e.k, kot: e.kot, num: "", st: "" }, S.mine[e.k]); r.q = 1;
+      if(e.num) r.num = e.num;
+      if(e.act === "done"){ r.st = "done"; r.dat = e.t; r.rider = S.name; r.rid = S.me; }
+      if(e.lat != null){ r.loc = 1; r.acc = e.acc; } });
+  }
+  var flushing = null, qTimer = 0;
+  function flush(){ if(!flushing) flushing = flush0().catch(function(){}).then(function(){ flushing = null; clearTimeout(qTimer); if(qGet().length && S.tok) qTimer = setTimeout(flush, 15000); softPaint(); }); return flushing; }
+  async function flush0(){
+    var a; while((a = qGet()).length && S.tok){
+      var e = a[0], j = await api("/rider/save", e).catch(function(){ return { _s: 0 }; });
+      if(!j.ok && (!j._s || j._s >= 500 || j._s === 401 || j._s === 403 || j._s === 429)) return;   /* no net / server busy / signed out: keep it */
+      if(!j.ok){ try{ var bad = JSON.parse(LS.getItem("hayat-rider-bad") || "[]"); bad.push(Object.assign({ why: j.error || "" }, e)); LS.setItem("hayat-rider-bad", JSON.stringify(bad.slice(-50))); }catch(x){} }   /* refused, but never thrown away */
+      if(!j.ok) toast("KOT " + (e.kot || e.k.slice(1)) + ": " + (j.error || "not saved"));
+      qSet(qGet().filter(function(x){ return x.q !== e.q; }));
+      if(j.ok && e.day === S.day && j.row){ S.mine[e.k] = j.row; overlay(); }
+    }
+  }
+  window.addEventListener("online", function(){ flush(); });
+
+  function savePhone(k){
+    var n = n10(S.edit[k] || "");
     if(n.length !== 10){ toast("Type the 10-digit number"); return; }
-    S.busy[k] = "num"; paint();
-    var j = await api("/rider/save", Object.assign({ day: S.day, k: k, act: "phone", num: n }, billInfo(k))).catch(function(){ return { _s: 0 }; });
-    delete S.busy[k];
-    if(j.ok){ S.mine[k] = j.row; delete S.edit[k]; delete S.open[k]; lookup(n); toast("Number saved"); }
-    else toast(j.error || "Could not save - check the internet and try again");
-    paint();
+    delete S.edit[k]; delete S.open[k];
+    push(Object.assign({ day: S.day, k: k, act: "phone", num: n }, billInfo(k)));
+    lookup(n); toast("Number saved"); paint();
   }
   async function lookup(n){
     if(!n || S.look[n]) return;
@@ -223,33 +268,22 @@
     S.look[n] = { n: j.n || 0, loc: j.loc || null }; softPaint();
   }
   async function delivered(k){
-    if(S.busy[k]) return;
+    if(S.fixing[k]) return;
     var typed = n10(S.edit[k] || "");
     if(typed && typed.length !== 10){ toast("The number needs 10 digits"); return; }
-    S.busy[k] = "gps"; paint();
-    var f = await fix(12000, 25);
-    var near = f.lat != null && km(SHOP, f) < 0.06;
-    var body = Object.assign({ day: S.day, k: k, act: "done" }, billInfo(k));
-    if(typed.length === 10) body.num = typed;
-    if(f.lat != null && !near){ body.lat = f.lat; body.lng = f.lng; body.acc = f.acc; }
-    S.busy[k] = "save"; paint();
-    var j = await api("/rider/save", body).catch(function(){ return { _s: 0 }; });
-    delete S.busy[k];
-    if(!j.ok){ toast(j.error || "Not saved - check the internet and tap again"); paint(); return; }
-    S.mine[k] = j.row; delete S.edit[k]; delete S.open[k];
-    if(near) toast("Delivered \u00b7 you are at the shop, so the spot was not saved");
-    else if(f.err === "blocked") toast("Delivered \u00b7 location is blocked for this app");
-    else if(f.lat == null){ toast("Delivered \u00b7 still finding your location\u2026"); later(k); }
-    else toast("Delivered \u2713 spot saved (\u00b1" + f.acc + " m)");
-    paint();
-  }
-  async function later(k){   /* GPS was slow: keep trying 30 s more, then add the spot */
-    S.fixing[k] = 1; paint();
-    var f = await fix(30000, 40); delete S.fixing[k];
-    if(f.lat != null && km(SHOP, f) >= 0.06){
-      var j = await api("/rider/save", { day: S.day, k: k, act: "loc", lat: f.lat, lng: f.lng, acc: f.acc }).catch(function(){ return {}; });
-      if(j.ok){ S.mine[k] = j.row; toast("Spot saved (\u00b1" + f.acc + " m)"); }
-    }
+    var day = S.day, f = warmFix(), near = !!f && km(SHOP, f) < 0.06;
+    var body = Object.assign({ day: day, k: k, act: "done" }, billInfo(k));
+    if(typed) body.num = typed;
+    if(f && !near){ body.lat = f.lat; body.lng = f.lng; body.acc = f.acc; }
+    delete S.edit[k]; delete S.open[k];
+    var kept = push(body);   /* saved now; a slow GPS only adds the spot afterwards */
+    if(!kept) toast("This phone is out of space - keep the app open until it says sent");
+    if(f){ toast(near ? "Delivered \u00b7 you are at the shop, so the spot was not saved" : "Delivered \u2713 spot saved (\u00b1" + f.acc + " m)"); paint(); return; }
+    S.fixing[k] = 1; paint(); toast("Delivered \u2713 finding the spot\u2026 keep the app open");
+    f = await fix(15000, 25); if(f.lat == null && f.err !== "blocked") f = await fix(30000, 60);
+    delete S.fixing[k];
+    if(f.lat != null && km(SHOP, f) >= 0.06){ push({ day: day, k: k, act: "loc", lat: f.lat, lng: f.lng, acc: f.acc }); toast("Spot saved (\u00b1" + f.acc + " m)"); }
+    else toast(f.lat != null ? "You are at the shop, so the spot was not saved" : f.err === "blocked" ? "Delivered, but location is blocked: no spot saved" : "Delivered, but no location was found");
     paint();
   }
   async function take(k){   /* the parcel is with this rider: it moves to "Out for delivery" on every rider phone */
@@ -265,9 +299,13 @@
     paint();
   }
   async function undo(k){
+    var a = qGet(), inQ = a.some(function(e){ return e.k === k && e.day === S.day && e.act === "done"; });
+    if(inQ && !flushing){ qSet(a.filter(function(e){ return !(e.k === k && e.day === S.day && e.act !== "phone"); })); }
     var j = await api("/rider/save", { day: S.day, k: k, act: "undo" }).catch(function(){ return {}; });
-    if(j.ok){ S.mine[k] = j.row; toast("Back in the list"); } else toast(j.error || "Could not undo");
-    paint();
+    if(j.ok){ S.mine[k] = j.row; toast("Back in the list"); }
+    else if(inQ){ if(S.mine[k]){ S.mine[k].st = ""; S.mine[k].loc = 0; S.mine[k].dat = null; } toast("Back in the list"); }
+    else toast(j.error || "Could not undo - check the internet");
+    overlay(); paint();
   }
   async function join(){
     var nm = (document.getElementById("rtName") || {}).value || "";
@@ -327,10 +365,10 @@
     var items = it.slice(0, 6).map(function(i){ return esc(title(i.n)) + (i.q > 1 ? " <b>\u00d7" + i.q + "</b>" : ""); }).join(" \u00b7 ") + (it.length > 6 ? " \u00b7 +" + (it.length - 6) + " more" : "");
     var dl = isDelivery(S.kinds[k] || b), out = !!(row && row.st === "out"), me = out && row.rid === S.me, isPaid = finished(b);
     var dis = busy ? " disabled" : "", at = ' data-k="' + k + '"' + dis + '>';
-    var doneTxt = busy === "gps" ? "📍 Getting your location\u2026" : busy === "save" ? "Saving\u2026" : "✅ Delivered";
+    var doneTxt = "✅ Delivered";
     var chip = out ? '<span class="rtst out">🛵 ' + (me ? "With you" : "With " + esc(row.rider || "another rider")) + (row.dat ? " \u00b7 since " + hm(row.dat) : "") + '</span>'
       : +b.foodReady ? '<span class="rtst ready">✅ Food ready</span>' : isPaid ? "" : '<span class="rtst">🍳 Getting ready</span>';
-    var btns = me || (!out && (isPaid || !S.canOut || busy === "gps" || busy === "save")) ? '<button class="rtdone" data-rt="done"' + at + doneTxt + '</button>' +
+    var btns = me || (!out && (isPaid || !S.canOut)) ? '<button class="rtdone" data-rt="done"' + at + doneTxt + '</button>' +
           (me ? '<button class="rtlink rtalt" data-rt="undo"' + at + 'not with me, put it back</button>' : "")
       : out ? '<button class="rtlink rtalt" data-rt="take"' + at + (busy === "take" ? "Saving\u2026" : "I have this one now") + '</button>'
       : '<button class="rttake" data-rt="take"' + at + (busy === "take" ? "Saving\u2026" : "🛵 I\u2019m taking it") + '</button>' +
@@ -347,12 +385,13 @@
   function doneRow(k){
     var b = S.bills[k] || {}, r = S.mine[k] || {}, mine = r.rid === S.me;
     var canUndo = mine && Date.now() - (r.dat || 0) < 55 * 60e3;
-    return '<div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(r.kot || b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(r.dat) + ' \u00b7 ' + esc(r.rider || "") +
+    var num = '<button class="rtlink" data-rt="edit" data-k="' + k + '">' + (r.num ? "change" : "\uff0b add number") + '</button>';
+    return '<div class="rtdwrap"><div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(r.kot || b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(r.dat) + ' \u00b7 ' + esc(r.rider || "") +
         (amount(b) ? ' \u00b7 ' + rs(amount(b)) : "") + '<br><small>' +
         (S.fixing[k] ? "📍 finding the spot\u2026" : r.loc ? "📍 spot saved" + (r.acc ? " (\u00b1" + r.acc + " m)" : "") : "no spot saved") +
-        (r.num ? " \u00b7 " + r.num.slice(0, 5) + " " + r.num.slice(5) : " \u00b7 no number") + '</small></div>' +
+        (r.num ? '<br><span style="white-space:nowrap">📞 ' + r.num.slice(0, 5) + " " + r.num.slice(5) + '</span>' : " \u00b7 no number") + " " + (S.open[k] ? "" : num) + (r.q ? "<br>⏳ kept on this phone, sending when the internet is back" : "") + '</small></div>' +
       '<div class="rtdb">' + (r.num ? '<a class="rtbtn" target="_blank" rel="noopener" href="' + esc(reviewLink(r.num)) + '">📲 Ask for a review</a>' : "") +
-        (canUndo ? '<button class="rtlink" data-rt="undo" data-k="' + k + '">undo</button>' : "") + '</div></div>';
+        (canUndo ? '<button class="rtlink" data-rt="undo" data-k="' + k + '">undo</button>' : "") + '</div></div>' + (S.open[k] ? numBlock(k, r) : "") + '</div>';
   }
   function installCard(){
     var inst = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
@@ -411,13 +450,14 @@
       '<div class="rtsum"><div><b>' + wait.length + '</b><small>getting ready</small></div><div><b>' + (S.canOut ? out.length : paidL.length) + '</b><small>' + (S.canOut ? "out for delivery" : "paid, not marked") + '</small></div><div><b>' + done.length + '</b><small>delivered' + (mineDone ? " \u00b7 " + mineDone + " by you" : "") + '</small></div></div>' +
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : S.first ? "Loading today\u2019s orders\u2026" : "") +
         ' <button class="rtlink" data-rt="refresh">\u21bb refresh</button></div>' +
-      stale() +
+      geoWarn() + stale() +
       (todo.length || out.length ? sec("🛵 Out for delivery", out) + sec("🍳 Getting ready", wait) + sec("💰 Paid in the till, not marked", paidL) : (S.first ? "" : '<p class="rtempty">No delivery order waiting. New ones show here a minute after the till prints them.</p>')) +
       (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Earlier today, paid but not marked (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") +
       '<button class="rtlink rtall" data-rt="all">' + (S.showAll ? "Show delivery orders only" : "Not in the list? Show all parcel bills of the last 4 hours") + '</button>' +
       (done.length ? '<h2 class="rth2">Delivered today</h2>' + done.map(doneRow).join("") : "") +
       '<a class="rtweb" href="rider.html?web=1#/drive">Website orders \u203a</a>';
     root.innerHTML = html;
+    warmOn(document.visibilityState === "visible" && todo.length + out.length > 0);
     if(keep){ var e = root.querySelector('[data-rtin="' + keep + '"]'); if(e){ e.focus(); try{ e.setSelectionRange(caret, caret); }catch(x){} } }
   }
 
@@ -446,7 +486,7 @@
   });
   window.addEventListener("hayat-offer", paint);
 
-  window.RIDER_TILL = { S: S, refresh: refresh, paint: paint, isDelivery: isDelivery, tms: tms };
+  window.RIDER_TILL = { S: S, flush: flush, qGet: qGet, refresh: refresh, paint: paint, isDelivery: isDelivery, tms: tms };
   paint();
-  if(S.tok) refresh();
+  if(S.tok){ flush(); refresh(); }
 })();
