@@ -2880,3 +2880,12 @@ Majid, 17 Dec (the APK three of the six).
 - Dish book groups: plates in Full plates; its check box says "counted in Full plates: 2 Half or 4 Qtr = 1 Full".
 - feFmt(v): quarters as ¼ ½ ¾ (53¾ Full, not 53.8).
 - Tests (session scratchpad wdev/t-fe.cjs + t-dish.cjs, 22 Dec, 390 + 1440): Alfaham Mandi once, 53 Full = 42 + 15/2 + 14/4, ₹730 a Full, Analyse and dish book draw, no card / page errors, no sideways scroll. Owner smoke --wide ALL GREEN.
+
+## v719 — rider till screen: scrolls, right amounts, Getting ready / Out for delivery
+- Majid, 24 Dec: "Rider app scroll doesn't work and also in delivery and possibly delivery to get ready is not shown".
+- Scroll: app.css locks body (height 100%, overflow hidden; the menu's <main> scrolls inside). rider.html has no such <main>, so the page never moved. rider.html now sets html,body{height:auto;overflow:visible}. Any new page that loads app.css needs the same.
+- "Collect ₹0": an unpaid bill has total null in the day log; amount(b) adds up its lines (as owner sum(r)); also sent as amt to the server.
+- Lists: 🛵 Out for delivery (a rider tapped "I'm taking it": deliv.st 'out', dat = when; own first; others see "With <name>" and "I have this one now"; "not with me, put it back" = act undo) · 🍳 Getting ready (unpaid, nobody took it) · 💰 Paid in the till, not marked (paid more than 15 min after ordering; paid sooner = prepaid by GPay, stays in Getting ready). "already delivered" marks without taking first. Done rows cannot be taken (409).
+- The till gives NO ready or dispatch signal (foodReady 0, dispatchAt null, kitchen screens unused since Oct), so "out" comes only from the rider's tap; foodReady is shown if it is ever filled.
+- Server: act 'out' and `out:1` in /rider/today. The page shows "I'm taking it" only when the server sends out:1, so it works with the older server too. Owner map counts st 'done' only.
+- Tests (scratchpad rw/t.js, local wrangler dev, tonight's 11 delivery bills, two rider phones 390 + 360, real touch events): 17 checks with the new server, and the old server's behaviour. Touch: use Input.dispatchTouchEvent; Input.synthesizeScrollGesture never moves the page here. NOT tested: a real iPhone.

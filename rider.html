@@ -44,6 +44,9 @@ window.addEventListener("beforeinstallprompt", function(e){
   html,body{margin:0;padding:0;background:var(--bg);color:var(--cream);
     font-family:"Manrope","Segoe UI",-apple-system,Roboto,sans-serif;
     -webkit-text-size-adjust:100%}
+  /* v719: app.css locks html/body (height 100%, overflow hidden) for the menu, where <main> scrolls inside. Here the page
+     itself scrolls: without this the rider saw only the first order or two and nothing moved. */
+  html,body{height:auto;overflow:visible}
   body{min-height:100dvh}
   #main{max-width:620px;margin:0 auto;padding:0 16px 28px}
 
@@ -106,6 +109,15 @@ window.addEventListener("beforeinstallprompt", function(e){
   .rtdone:disabled{opacity:.75}
   .rtempty{color:var(--muted);text-align:center;padding:26px 8px;font-size:15px;line-height:1.5}
   .rtwarn{background:rgba(179,70,43,.10);border:1px solid rgba(179,70,43,.3);color:#8E3520;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 10px}
+  .rth3{display:flex;align-items:baseline;gap:8px;font-size:17px;font-weight:800;margin:18px 0 8px}
+  .rth3 span{color:var(--muted);font-size:14px;font-weight:700}
+  .rtcard.out{border-left:5px solid #2F7D3A}
+  .rtcard.wait{border-left:5px solid #C58A1E}
+  .rtst{display:inline-block;font-size:14px;font-weight:800;border-radius:10px;padding:5px 10px;margin:0 6px 10px 0;background:rgba(197,138,30,.14);color:#7A5410}
+  .rtst.out,.rtst.ready{background:rgba(47,125,58,.14);color:#2A6432}
+  .rttake{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:#2B6CB0;color:#fff;font:inherit;font-size:18px;font-weight:800;cursor:pointer}
+  .rttake:disabled{opacity:.75}
+  .rtalt{display:block;margin:6px auto 0}
   .rtold{margin:4px 0 10px}
   .rtold summary{cursor:pointer;font-weight:700;color:var(--muted);padding:10px 2px;min-height:40px}
   .rtall{display:block;margin:4px auto 14px}

@@ -93,9 +93,13 @@
   }
   function isDelivery(x){ if(!x) return false; if(x.kind === "delivery") return true;
     return x.kind !== "dine" && DELIV_WORDS.test(String(x.remarks || "").trim()); }
+  /* an unpaid bill has no total in the day log yet: add up its lines (the owner app does the same) - it used to say "Collect \u20b90" */
+  function amount(b){ if(b && b.total != null) return +b.total || 0; return ((b && b.items) || []).reduce(function(n, i){ return n + (i && +i.a || 0); }, 0); }
+  /* paid within 15 min of ordering = paid ahead by GPay, the parcel has not left yet; paid later = the rider came back with the money */
+  function finished(b){ return String(b && b.status || "") === "settled" && tms(b.settledAt) - tms(b.createdAt) > 15 * 60e3; }
   function gone(x){ return /void|cancel|gone|removed/i.test(String(x && x.status || "")); }
 
-  var DETAIL = ["kot", "token", "total", "status", "createdAt", "dueAt", "settledAt", "items", "payMode", "cash", "card", "credit", "remarks", "kind", "section", "ver"];
+  var DETAIL = ["kot", "token", "total", "status", "createdAt", "dueAt", "settledAt", "items", "foodReady", "payMode", "cash", "card", "credit", "remarks", "kind", "section", "ver"];
   function scanPaths(upTo){
     var p = ["updatedAt", "count"];
     for(var n = 1; n <= upTo; n++) p.push("records.k" + n + ".kind", "records.k" + n + ".remarks", "records.k" + n + ".status", "records.k" + n + ".ver", "records.k" + n + ".createdAt");
@@ -143,6 +147,7 @@
     var j = await api("/rider/today?day=" + S.day);
     if(j._s === 401){ S.tok = ""; save("hayat-rider-tok", ""); return; }
     if(j._s === 403){ S.err = j.why || "This phone was switched off by the office."; return; }
+    S.canOut = !!j.out;   /* an older server has no "out" state: then every order keeps the Delivered button, as before */
     if(j.me){ S.me = j.me.id; S.name = j.me.name; save("hayat-rider-name", S.name); save("hayat-rider-id", S.me); }
     var m = {}; (j.rows || []).forEach(function(r){ m[r.k] = r; }); S.mine = m;
     /* bills the rider touched but which fell out of the list (yesterday's are not loaded) */
@@ -197,7 +202,7 @@
   /* ---------- actions ---------- */
   function billInfo(k){
     var b = S.bills[k] || {}, it = (b.items || []).filter(function(i){ return i && i.n; });
-    return { kot: b.kot || +k.slice(1), tok: b.token || 0, amt: Math.round(b.total || 0), made: tms(b.createdAt),
+    return { kot: b.kot || +k.slice(1), tok: b.token || 0, amt: Math.round(amount(b)), made: tms(b.createdAt),
       items: it.map(function(i){ return title(i.n) + (i.q > 1 ? " \u00d7" + i.q : ""); }).join(", ").slice(0, 280),
       kind: isDelivery(S.kinds[k] || b) ? "delivery" : (b.kind || "counter") };
   }
@@ -247,9 +252,21 @@
     }
     paint();
   }
+  async function take(k){   /* the parcel is with this rider: it moves to "Out for delivery" on every rider phone */
+    if(S.busy[k]) return;
+    var typed = n10(S.edit[k] || "");
+    if(typed && typed.length !== 10){ toast("The number needs 10 digits"); return; }
+    S.busy[k] = "take"; paint();
+    var body = Object.assign({ day: S.day, k: k, act: "out" }, billInfo(k)); if(typed) body.num = typed;
+    var j = await api("/rider/save", body).catch(function(){ return { _s: 0 }; });
+    delete S.busy[k];
+    if(j.ok){ S.mine[k] = j.row; delete S.edit[k]; delete S.open[k]; toast("Out for delivery \u00b7 tap Delivered at the door"); }
+    else { toast(j.error || "Not saved - check the internet and tap again"); if(j._s === 409) refresh(); }
+    paint();
+  }
   async function undo(k){
     var j = await api("/rider/save", { day: S.day, k: k, act: "undo" }).catch(function(){ return {}; });
-    if(j.ok){ S.mine[k] = j.row; toast("Back in To deliver"); } else toast(j.error || "Could not undo");
+    if(j.ok){ S.mine[k] = j.row; toast("Back in the list"); } else toast(j.error || "Could not undo");
     paint();
   }
   async function join(){
@@ -282,7 +299,7 @@
     return "https://wa.me/91" + n + "?text=" + encodeURIComponent(txt);
   }
   function payLine(b, done){
-    var st = String(b.status || ""), amt = Math.round(b.total || 0);
+    var st = String(b.status || ""), amt = Math.round(amount(b));
     if(st === "settled"){
       var m = String(b.payMode || "").toLowerCase(), card = +b.card || 0, cash = +b.cash || 0, cr = +b.credit || 0;
       var how = cr > 0 && !cash && !card ? "credit" : card > 0 && cash > 0 ? "cash + GPay" : card > 0 || /card|upi|gpay|online/.test(m) ? "GPay / card" : "cash";
@@ -308,23 +325,30 @@
     var b = S.bills[k] || {}, row = S.mine[k], made = tms(b.createdAt), busy = S.busy[k];
     var it = (b.items || []).filter(function(i){ return i && i.n; });
     var items = it.slice(0, 6).map(function(i){ return esc(title(i.n)) + (i.q > 1 ? " <b>\u00d7" + i.q + "</b>" : ""); }).join(" \u00b7 ") + (it.length > 6 ? " \u00b7 +" + (it.length - 6) + " more" : "");
-    var dl = isDelivery(S.kinds[k] || b);
-    return '<div class="rtcard" data-key="' + k + '">' +
+    var dl = isDelivery(S.kinds[k] || b), out = !!(row && row.st === "out"), me = out && row.rid === S.me, isPaid = finished(b);
+    var dis = busy ? " disabled" : "", at = ' data-k="' + k + '"' + dis + '>';
+    var doneTxt = busy === "gps" ? "📍 Getting your location\u2026" : busy === "save" ? "Saving\u2026" : "✅ Delivered";
+    var chip = out ? '<span class="rtst out">🛵 ' + (me ? "With you" : "With " + esc(row.rider || "another rider")) + (row.dat ? " \u00b7 since " + hm(row.dat) : "") + '</span>'
+      : +b.foodReady ? '<span class="rtst ready">✅ Food ready</span>' : isPaid ? "" : '<span class="rtst">🍳 Getting ready</span>';
+    var btns = me || (!out && (isPaid || !S.canOut || busy === "gps" || busy === "save")) ? '<button class="rtdone" data-rt="done"' + at + doneTxt + '</button>' +
+          (me ? '<button class="rtlink rtalt" data-rt="undo"' + at + 'not with me, put it back</button>' : "")
+      : out ? '<button class="rtlink rtalt" data-rt="take"' + at + (busy === "take" ? "Saving\u2026" : "I have this one now") + '</button>'
+      : '<button class="rttake" data-rt="take"' + at + (busy === "take" ? "Saving\u2026" : "🛵 I\u2019m taking it") + '</button>' +
+          '<button class="rtlink rtalt" data-rt="done"' + at + 'already delivered</button>';
+    return '<div class="rtcard' + (out ? " out" : isPaid ? "" : " wait") + '" data-key="' + k + '">' +
       '<div class="rthead"><b class="rtkot">KOT ' + esc(b.kot || k.slice(1)) + '</b>' + (b.token ? '<span class="rttok">#' + esc(b.token) + '</span>' : "") +
         (dl ? "" : '<span class="rttag">' + esc(b.remarks || "parcel") + '</span>') +
         '<span class="rttime">' + hm(made) + ' \u00b7 ' + ago(made) + '</span></div>' +
       '<div class="rtitems">' + (items || "\u2014") + '</div>' +
-      payLine(b, false) +
-      numBlock(k, row) +
-      '<button class="rtdone" data-rt="done" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' +
-        (busy === "gps" ? "📍 Getting your location\u2026" : busy === "save" ? "Saving\u2026" : "✅ Delivered") + '</button>' +
+      chip + payLine(b, false) +
+      numBlock(k, row) + btns +
     '</div>';
   }
   function doneRow(k){
     var b = S.bills[k] || {}, r = S.mine[k] || {}, mine = r.rid === S.me;
     var canUndo = mine && Date.now() - (r.dat || 0) < 55 * 60e3;
     return '<div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(r.kot || b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(r.dat) + ' \u00b7 ' + esc(r.rider || "") +
-        (b.total ? ' \u00b7 ' + rs(b.total) : "") + '<br><small>' +
+        (amount(b) ? ' \u00b7 ' + rs(amount(b)) : "") + '<br><small>' +
         (S.fixing[k] ? "📍 finding the spot\u2026" : r.loc ? "📍 spot saved" + (r.acc ? " (\u00b1" + r.acc + " m)" : "") : "no spot saved") +
         (r.num ? " \u00b7 " + r.num.slice(0, 5) + " " + r.num.slice(5) : " \u00b7 no number") + '</small></div>' +
       '<div class="rtdb">' + (r.num ? '<a class="rtbtn" target="_blank" rel="noopener" href="' + esc(reviewLink(r.num)) + '">📲 Ask for a review</a>' : "") +
@@ -362,27 +386,33 @@
     var caret = keep ? document.activeElement.selectionStart : 0;
     var keys = Object.keys(S.bills).filter(function(k){ return S.bills[k] && !gone(S.bills[k]); });
     keys.sort(function(a, b){ return tms(S.bills[a].createdAt) - tms(S.bills[b].createdAt); });
-    var todo = [], old = [], done = [];
+    var todo = [], old = [], done = [], out = [];
     keys.forEach(function(k){
       var r = S.mine[k];
       if(r && r.st === "done") return done.push(k);
+      if(r && r.st === "out") return out.push(k);
       var b = S.bills[k], st = String(b.status || "");
       if(!isDelivery(S.kinds[k] || b) && !(r && (r.num || r.st))){ if(S.showAll) todo.push(k); return; }
       if(st === "settled" && Date.now() - tms(b.settledAt) > SETTLED_KEEP) old.push(k); else todo.push(k);
     });
-    /* not paid in the till yet first (the parcel is still out), oldest first; bills paid already come after */
-    var paid = function(k){ return String(S.bills[k].status || "") === "settled" ? 1 : 0; };
-    todo.sort(function(a, b){ return paid(a) - paid(b) || tms(S.bills[a].createdAt) - tms(S.bills[b].createdAt); });
+    /* v719 three lists (Majid, 24 Dec: "in delivery and to get ready is not shown"): out = a rider tapped "I'm taking it" (mine first);
+       getting ready = not paid, nobody took it; paid = paid in the till but no rider marked it. The till never says when the food is
+       ready (foodReady stays 0) nor when a parcel left, so "out" comes only from the rider's tap. */
+    var paid = function(k){ return finished(S.bills[k]); };
+    var wait = todo.filter(function(k){ return !paid(k); }), paidL = todo.filter(paid);
+    var mineK = function(k){ return S.mine[k].rid === S.me ? 0 : 1; };
+    out.sort(function(a, b){ return mineK(a) - mineK(b) || (S.mine[a].dat || 0) - (S.mine[b].dat || 0); });
+    var sec = function(h, L){ return L.length ? '<h2 class="rth3">' + h + ' <span>' + L.length + '</span></h2>' + L.map(card).join("") : ""; };
     done.sort(function(a, b){ return (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
     var mineDone = done.filter(function(k){ return S.mine[k].rid === S.me; }).length;
     var html = '<div class="rtbar"><b>🛵 Hayat \u00b7 Deliveries</b><button class="rtlink" data-rt="rename">' + esc(S.name || "me") + ' \u270e</button></div>' +
       installCard() +
       (S.err && S.err !== "net" ? '<div class="rtwarn">' + esc(S.err) + '</div>' : "") +
-      '<div class="rtsum"><div><b>' + todo.length + '</b><small>to deliver</small></div><div><b>' + done.length + '</b><small>delivered today</small></div><div><b>' + mineDone + '</b><small>by you</small></div></div>' +
+      '<div class="rtsum"><div><b>' + wait.length + '</b><small>getting ready</small></div><div><b>' + (S.canOut ? out.length : paidL.length) + '</b><small>' + (S.canOut ? "out for delivery" : "paid, not marked") + '</small></div><div><b>' + done.length + '</b><small>delivered' + (mineDone ? " \u00b7 " + mineDone + " by you" : "") + '</small></div></div>' +
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : S.first ? "Loading today\u2019s orders\u2026" : "") +
         ' <button class="rtlink" data-rt="refresh">\u21bb refresh</button></div>' +
       stale() +
-      (todo.length ? todo.map(card).join("") : (S.first ? "" : '<p class="rtempty">No delivery order waiting. New ones show here a minute after the till prints them.</p>')) +
+      (todo.length || out.length ? sec("🛵 Out for delivery", out) + sec("🍳 Getting ready", wait) + sec("💰 Paid in the till, not marked", paidL) : (S.first ? "" : '<p class="rtempty">No delivery order waiting. New ones show here a minute after the till prints them.</p>')) +
       (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Earlier today, paid but not marked (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") +
       '<button class="rtlink rtall" data-rt="all">' + (S.showAll ? "Show delivery orders only" : "Not in the list? Show all parcel bills of the last 4 hours") + '</button>' +
       (done.length ? '<h2 class="rth2">Delivered today</h2>' + done.map(doneRow).join("") : "") +
@@ -400,6 +430,7 @@
     else if(a === "num") savePhone(k);
     else if(a === "edit"){ S.open[k] = 1; S.edit[k] = (S.mine[k] && S.mine[k].num) || ""; paint(); var i = root.querySelector('[data-rtin="' + k + '"]'); if(i) i.focus(); }
     else if(a === "done") delivered(k);
+    else if(a === "take") take(k);
     else if(a === "undo") undo(k);
     else if(a === "refresh"){ S.at = 0; paint(); refresh(); }
     else if(a === "all"){ S.showAll = !S.showAll; paint(); refresh(); }

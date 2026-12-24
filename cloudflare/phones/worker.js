@@ -299,7 +299,7 @@ export default {
           const day = s(url.searchParams.get('day'), 10);
           if (day !== today && day !== yday) return json(req, { rows: [], me: { id: rd.id, name: rd.name } });
           const rows = (await db.prepare('SELECT k,kot,num,cname,rider,rid,st,(lat IS NOT NULL) loc,acc,dat,upd FROM deliv WHERE day=?').bind(day).all()).results;
-          return json(req, { rows, me: { id: rd.id, name: rd.name } });
+          return json(req, { rows, me: { id: rd.id, name: rd.name }, out: 1 });   // v719: out = this server knows act 'out'; the page shows "I'm taking it" only then
         }
         if (p === '/rider/lookup') {   // only for a number the rider already typed: how often we delivered there, and the last spot
           const num = n10(url.searchParams.get('num')); if (num.length !== 10) return json(req, { n: 0, loc: null });
@@ -319,6 +319,10 @@ export default {
           if (act === 'phone') {
             if (!setNum()) return json(req, { error: 'Type the 10-digit number.' }, 400);
             if (!r.rid) { r.rider = rd.name; r.rid = rd.id; }
+          } else if (act === 'out') {   // v719: the rider has the parcel and is on the way (st 'out', dat = when he took it); a second rider may take it over
+            if (r.st === 'done') return json(req, { error: 'Already marked delivered' + (r.rider ? ' by ' + r.rider : '') + '.' }, 409);
+            if (!setNum()) return json(req, { error: 'Type the 10-digit number.' }, 400);
+            r.st = 'out'; r.dat = now; r.rider = rd.name; r.rid = rd.id;
           } else if (act === 'done') {
             if (!setNum()) return json(req, { error: 'Type the 10-digit number.' }, 400);
             r.st = 'done'; r.dat = now; r.rider = rd.name; r.rid = rd.id;
@@ -330,8 +334,8 @@ export default {
             if (!(Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln))) return json(req, { error: 'No location.' }, 400);
             r.lat = la; r.lng = ln; r.acc = i(b.acc);
           } else if (act === 'undo') {
-            if (r.st !== 'done') return json(req, { ok: true, row: r });
-            if (r.rid !== rd.id || now - (r.dat || 0) > 60 * 60e3) return json(req, { error: 'Only the rider who marked it can undo it, within an hour.' }, 403);
+            if (r.st !== 'done' && r.st !== 'out') return json(req, { ok: true, row: r });
+            if (r.rid !== rd.id || (r.st === 'done' && now - (r.dat || 0) > 60 * 60e3)) return json(req, { error: 'Only the rider who marked it can undo it, within an hour.' }, 403);
             r.st = ''; r.dat = null; r.lat = null; r.lng = null; r.acc = null;
           } else return json(req, { error: 'Unknown action.' }, 400);
           await db.prepare('INSERT OR REPLACE INTO deliv(day,k,kot,tok,amt,items,made,kind,num,cname,rider,rid,st,lat,lng,acc,dat,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
