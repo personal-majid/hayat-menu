@@ -2933,3 +2933,6 @@ Majid, 17 Dec (the APK three of the six).
 - Rider › earlier day: the saved number, else "Likely customer (one of these)" with up to 2 numbers and minutes before the order (tap = call). Only on a phone approved with "Show callers' numbers".
 - Owner bill (custBlock, delivery bills without a number): "Likely customer: … called 3 min before", or "number saved by Raheem". Needs the phones sign-in on that browser.
 - Reach: Cashier 1's call log goes back to 28 Sep, Cashier 2's to 29 Aug, WhatsApp notices to 15 Dec 2026. Older bills show nothing.
+
+## v727 — rider: "Paid" only, no Malayalam
+- Majid, 25 Dec: "Remove that Malayalam text, and paid is enough, why already paid". Paid orders say "✅ Paid · ₹X"; the fold is "Paid, not marked delivered". The v723 / v724 Malayalam lines are gone from the rider screen (the review message sent to customers keeps its Malayalam).

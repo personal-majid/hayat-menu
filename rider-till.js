@@ -427,8 +427,8 @@
      till's final bill is often lower (24 Dec: KOT 38 1,560 -> 1,500), so the rider is told to take what the paper bill says. */
   function payLine(b){
     var m = money(b);
-    if(m.due || String(b.status || "") !== "settled") return '<div class="rtpay due"><b>⏳ Payment pending</b><small>💵 Collect the money \u00b7 amount on the paper bill \u00b7 about ' + rs(m.due) + '</small><small lang="ml">പണം വാങ്ങണം</small></div>';
-    return '<div class="rtpay ok"><b>✅ Already paid</b><small>Do not collect money \u00b7 ' + rs(amount(b)) + '</small><small lang="ml">പണം വാങ്ങേണ്ട</small></div>';
+    if(m.due || String(b.status || "") !== "settled") return '<div class="rtpay due"><b>⏳ Payment pending</b><small>💵 Collect the money \u00b7 amount on the paper bill \u00b7 about ' + rs(m.due) + '</small></div>';
+    return '<div class="rtpay ok"><b>✅ Paid \u00b7 ' + rs(amount(b)) + '</b></div>';
   }
   function how(b){ var m = money(b), a = []; if(m.due) return '<span class="rtpend">⏳ Payment pending</span>'; if(m.cash) a.push("💵 cash" + (m.card || m.credit ? " " + rs(m.cash) : "")); if(m.card) a.push("📱 GPay / card" + (m.cash || m.credit ? " " + rs(m.card) : "")); if(m.credit) a.push("credit " + rs(m.credit)); return a.join(" + "); }
   function moneyBox(L){
@@ -567,8 +567,8 @@
         ' <button class="rtlink" data-rt="refresh">\u21bb refresh</button></div>' +
       (todo.length || out.length ? sec("🛵 Out for delivery", out) + sec("🛵 To deliver", todo) : (S.first ? "" : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>')) +
       '<button class="rtlink rtall" data-rt="kot">Order not here? Type the KOT number</button>' +
-      (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Already paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") +
-      (pend.length ? '<h2 class="rth3">⏳ Delivered, payment pending <span>' + pend.length + '</span></h2><div class="rtpay due"><b>💰 Give to the cashier: about ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small><small lang="ml">പണം കാഷ്യറെ ഏൽപ്പിക്കണം</small></div>' + pend.map(doneRow).join("") : "") +
+      (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") +
+      (pend.length ? '<h2 class="rth3">⏳ Delivered, payment pending <span>' + pend.length + '</span></h2><div class="rtpay due"><b>💰 Give to the cashier: about ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small></div>' + pend.map(doneRow).join("") : "") +
       (doneP.length ? '<h2 class="rth2">Delivered today</h2>' + doneP.map(doneRow).join("") : "") +
       '<a class="rtweb" href="rider.html?web=1#/drive">Website orders \u203a</a>';
     root.innerHTML = html;
