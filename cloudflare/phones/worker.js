@@ -178,16 +178,18 @@ export default {
         if (ipr.until > now) return json(req, { error: 'Too many wrong tries. This device is blocked for a while — try again later.' }, 429);
         const miss = async (msg, status) => { const n = (ipr.n || 0) + 1, until = n >= 10 ? now + 36e5 : 0; await kvSet(db, ik, { n, until }); return json(req, { error: until ? 'Too many wrong tries. Blocked for one hour.' : msg }, until ? 429 : status); };
         if (!env.PHONELOG_PIN) return json(req, { error: 'The phone-log PIN is not set up yet. Set it on Cloudflare first.' }, 503);
-        const b = await req.json().catch(() => ({})), crew = s(b.crew, 40), code = s(b.code, 12), pin = s(b.pin, 8);
-        if (!crew || !/^\d{3,8}$/.test(code)) return json(req, { error: 'Pick your name and type your code.' }, 400);
+        /* v736 (Majid, 25 Dec: "just pin is enough right"): the PIN alone opens it. The office code added nothing: it is readable in the open
+           database. In its place a day-wide guard: every try from anywhere is counted first (one atomic write, so parallel guesses
+           count too); 40 wrong in a day stops new sign-ins until the next day. Signed-in browsers and one-time codes keep working. */
+        const b = await req.json().catch(() => ({})), pin = s(b.pin, 8);
         if (!pin) return json(req, { error: 'Type the 4-digit PIN.' }, 400);   // v706: no PIN sent (old auto sign-in) is not a wrong try
+        const dk = 'pinday:' + istDay(now), bump = d => db.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=CAST(CAST(v AS INTEGER)+? AS TEXT) RETURNING v").bind(dk, String(Math.max(0, d)), d).first();
+        if (Number((await bump(1) || {}).v) > 40) return json(req, { error: 'Too many wrong tries today. Use a one-time code from a browser where Phones is open, or try tomorrow.' }, 429);
         if (!/^\d{4}$/.test(pin) || pin !== String(env.PHONELOG_PIN)) return miss('Wrong PIN.', 403);
-        const c = await crewDoc(crew);
-        if (!c || c.off || c.role !== 'office' || String(c.code || '') !== code) return miss(c && c.role !== 'office' ? 'Only office staff can open the phone logs.' : 'Wrong name or code.', 403);
-        await kvSet(db, ik, { n: 0, until: 0 });
-        const tok = 'o_' + rnd(24);
-        await db.prepare('INSERT INTO owners(tok,name,at) VALUES(?,?,?)').bind(tok, s(c.name || crew, 40) + ' (sign-in)', Date.now()).run();
-        return json(req, { tok, name: c.name || crew });
+        await bump(-1); await kvSet(db, ik, { n: 0, until: 0 });
+        const tok = 'o_' + rnd(24), who = s(b.name, 40) || 'Owner';
+        await db.prepare('INSERT INTO owners(tok,name,at) VALUES(?,?,?)').bind(tok, who + ' (PIN)', now).run();
+        return json(req, { tok, name: who });
       }
 
       // ---------- pairing (no token yet) ----------
