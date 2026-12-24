@@ -2944,3 +2944,8 @@ Majid, 17 Dec (the APK three of the six).
 - Majid, 25 Dec: "The prepaid order is already on VMENU so we just mark it paid". Settled in VMENU = "✅ Paid"; anything else = "⏳ Payment pending · about ₹X · the exact amount is on the paper bill" (the GPay sentence of v728 is gone).
 - Known gap in practice: of 23 deliveries whose GPay came before or within 10 min of the order (45 days), 11 were entered within 15 min, 12 later (up to 168 min). Until it is entered the rider sees pending: the cashier should enter prepaid orders before the parcel leaves.
 - finished() = paid and more than 60 min after the order (was: paid > 15 min after ordering, or > 90 min old), so a prepaid order entered late is not hidden before it is delivered.
+
+## v730 — who ordered, in the owner app, any day, no newer server needed
+- Majid, 25 Dec: "In previous orders I don't see predicted phone numbers anywhere … most of the orders can be tracked to incoming calls". v726 asked the phones Worker (/owner/suggest), which is not deployed; the owner app now works it out itself from /owner/data (sugDay / sugGet / sugTag): calls ≥ 8 s in or out and WhatsApp contacts, 45 min before to 3 min after a delivery bill, nearest first, saved contact +15.
+- Shown on every delivery in Bills (phone card and table: "📞 likely 98460 88888 · called 4 min before · +2 more") and in the bill's Customer box (up to 3). Needs the 📞 Phones sign-in on that browser. A number the cashier typed or the rider saved wins.
+- Tried and dropped: matching a whole day at once, one caller = one order (right number first in 11–12 of 22 known orders, nearest-call 14; top 3 19). The rider app still needs the Worker deploy.
