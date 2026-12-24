@@ -6285,7 +6285,7 @@ function paintPrintAdmin(main){
       '</div>' +
       (mode === "agent"
         ? '<p class="agentline ' + (st.ok ? "ok" : "bad") + '"><span class="pdot2 ' + (st.ok ? "ok" : "bad") + '"></span>' + esc(st.t) +
-          (st.ok ? '' : ' · <a href="local-service/README-PRINT.txt" target="_blank">how to start it</a>') + '</p>'
+          '</p>'
         : '') +
 
       '<h3 class="mini">Printers</h3>' +
@@ -6935,7 +6935,7 @@ function paintMenuAdmin(main){
         '<a class="pill" href="#/admin/print" title="Kitchen and bill printers">\uD83D\uDDA8 Printing</a></div>' +
       '<p class="cqhint">One menu is served at a time - on the phone, the tablet and the phone-order screen. ' +
         'To change many prices at once: download the live menu, change it in Excel, upload it back and choose Update the live menu ' +
-        '(<a href="menu-imports/TEMPLATE.csv" download>template</a> \u00b7 <a href="menu-imports/README.txt" target="_blank">how it works</a>).</p>' +
+        '(<a href="menu-imports/TEMPLATE.csv" download>template</a>).</p>' +
       '<div class="lines">' +
         menuRow("", "Built-in menu", count(builtinMenu()) + " dishes \u00b7 menu-data.js, with photos", !active, false) +
         menus.map(function(m){
