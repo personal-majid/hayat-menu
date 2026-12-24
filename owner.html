@@ -1226,7 +1226,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v717';
+const BOARD='v718';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -3962,30 +3962,38 @@ const CATS=[['King Fish Mandi',/KING ?FISH.*MANDH?I|MANDH?I.*KING ?FISH/],['Mand
   ['Tea, coffee & desserts',/\bTEA\b|COFFEE|ICE ?CREAM|PUDDING|KUNAFA|SWEET|CAKE|HALWA|PAYASAM|BURFI|BARFI/]];
 function catOf(n){ const u=String(n||'').toUpperCase(), k=drKind(u); for(const c of CATS){ if(c[2]&&k===c[2]) return c[0]; if(c[1]&&c[1].test(u)) return c[0]; } return 'Others'; }
 let CATOPEN={};
-function catCard(rows,tot){ if(!rows.length||!tot) return ''; const G={}; rows.forEach(r=>{ const c=dgFam(String(r.n).toUpperCase()),   /* v426: the same groups as Insights · Dish groups (was a second, different list) */ g=G[c]=G[c]||{c,v:0,q:0,L:[]}; g.v+=r.v; g.q+=r.q||0; g.L.push(r); });
-  const L=Object.values(G).sort((a,b)=>b.v-a.v), mx=Math.max(...L.map(g=>g.v)), pc=v=>Math.round(1000*v/tot)/10;
-  return `<div class="card wide catc"><h2>Dishes by group <span class="n">${L.length} groups · tap one to see its items</span></h2>${dgvSw()}${L.map(g=>`<details class="catg"${CATOPEN[g.c]?' open':''} data-cat="${esc(g.c)}"><summary><span class="cn">${esc(g.c)}</span><span class="tpb"><i style="width:${(100*g.v/mx).toFixed(1)}%"></i></span><span class="cv"><b>${rs(g.v)}</b><small>${pc(g.v)}% · ${Math.round(g.q)} sold</small></span></summary>
-    <div class="catl">${g.L.sort((a,b)=>b.v-a.v).map(r=>`<div><span>${esc(r.n)}</span><small>${Math.round(r.q*10)/10} sold</small><b>${rs(r.v)}</b></div>`).join('')}</div></details>`).join('')}</div>`; }
+function catCard(rows,tot){ if(!rows.length||!tot) return ''; const G={};
+  /* v717 (Majid, 24 Dec: "Alfaham Mandi Full / Half / Qtr all showing separately - 4 Qtr make 1 Full, same with Half"): inside a group
+     every size of a dish is ONE line, counted in Full plates (Half ½, Qtr ¼), with the sizes sold under it. */
+  rows.forEach(r=>{ const u=String(r.n).toUpperCase().replace(/\s+/g,' ').trim(), c=dgFam(u),   /* v426: the same groups as Insights · Dish groups */ g=G[c]=G[c]||{c,v:0,fe:0,D:{}};
+    const z=sizeOf(u), merged=r.sz&&Object.keys(r.sz).length, fam=merged?u:z.fam, d=g.D[fam]=g.D[fam]||{n:merged?r.n:tcase(z.fam),fe:0,v:0,sz:{},sized:false};
+    const fe=r.fe!=null?r.fe:(r.q||0)*(z.s||1); d.fe+=fe; d.v+=r.v; g.fe+=fe; g.v+=r.v;
+    if(merged){ Object.entries(r.sz).forEach(([l,q])=>{ if(l!=='—') d.sz[l]=(d.sz[l]||0)+q; }); if(r.sized) d.sized=true; } else if(z.s){ d.sz[z.lab]=(d.sz[z.lab]||0)+(r.q||0); d.sized=true; } });
+  const L=Object.values(G).sort((a,b)=>b.v-a.v), mx=Math.max(...L.map(g=>g.v)), pc=v=>Math.round(1000*v/tot)/10, r1=v=>Math.round(v*10)/10, ORD={Full:0,Half:1,Qtr:2};
+  const szs=d=>{ const e=Object.entries(d.sz).filter(([l])=>ORD[l]!=null).sort((a,b)=>ORD[a[0]]-ORD[b[0]]); return e.length>1||(e.length===1&&e[0][0]!=='Full')?` <small>${e.map(([l,q])=>l+' '+r1(q)).join(' · ')}</small>`:''; };
+  return `<div class="card wide catc"><h2>Dishes by group <span class="n">${L.length} groups · tap one to see its dishes</span></h2>${dgvSw()}${L.map(g=>`<details class="catg"${CATOPEN[g.c]?' open':''} data-cat="${esc(g.c)}"><summary><span class="cn">${esc(g.c)}</span><span class="tpb"><i style="width:${(100*g.v/mx).toFixed(1)}%"></i></span><span class="cv"><b>${rs(g.v)}</b><small>${pc(g.v)}% · ${Math.round(g.fe)} plates</small></span></summary>
+    <div class="catl">${Object.values(g.D).sort((a,b)=>b.v-a.v).map(d=>`<div><span>${esc(d.n)}${szs(d)}</span><small>${d.sized?feFmt(d.fe)+' Full':r1(d.fe)+' sold'}</small><b>${rs(d.v)}</b></div>`).join('')}</div></details>`).join('')}
+    <p class="note">Dishes sold in sizes count in Full plates: 2 Half or 4 Qtr = 1 Full.</p></div>`; }
 function topItems(rows,tot){ if(!rows.length||!tot) return '';
   /* v577: the "Dish by dish" table under it showed the same rows again - Top dishes now has the search and "show all" */
   const QR=Q?rows.filter(r=>(r.n+' '+(r.cat||'')+' '+dgFam(String(r.n).toUpperCase())+' '+(r.sz?Object.keys(r.sz).join(' '):'')).toLowerCase().includes(Q)):null, ALL=TOPN>=rows.length;
   const N=QR?QR.length:Math.min(TOPN,rows.length), top=QR||rows.slice(0,N), rest=QR?[]:rows.slice(N), restV=rest.reduce((n,r)=>n+r.v,0);
   const a=rows.slice(0,5).reduce((n,r)=>n+r.v,0), b=top.slice(5).reduce((n,r)=>n+r.v,0), pc=v=>Math.round(1000*v/tot)/10;
   const seg=[['t5','Top 5',a,'1'],['tn',N>5?'Next '+(N-5):'',b,'2'],['ot','Others · '+rest.length+' items',restV,'3']].filter(x=>x[2]>0);
-  const L=top.map(r=>[r.n,r.v,r.q,'',r.ch||null,r]).concat(restV?[['Others ('+rest.length+' items)',restV,rest.reduce((n,r)=>n+r.q,0),'o',null]]:[]), mx=Math.max(...L.map(x=>x[1]));
+  const L=top.map(r=>[r.n,r.v,r.sized?r.fe:r.q,'',r.ch||null,r]).concat(restV?[['Others ('+rest.length+' items)',restV,rest.reduce((n,r)=>n+r.q,0),'o',null]]:[]), mx=Math.max(...L.map(x=>x[1]));
   const TPC=[['dine','Dine','var(--k-dine)'],['counter','CO','var(--k-counter)'],['delivery','Deliv','var(--k-delivery)']], r1=v=>Math.round(v*10)/10;
   const bar=x=>{ const w=(100*x[1]/mx); if(!x[4]) return `<i style="width:${w.toFixed(1)}%"></i>`; return `<span class="tpst" style="width:${w.toFixed(1)}%">${TPC.map(([c,,col])=>{ const y=x[4][c]; return y&&y[1]>0?`<i style="width:${(100*y[1]/x[1]).toFixed(1)}%;background:${col}" title="${c} ${r1(y[0])} plates · ${rs(y[1])}"></i>`:''; }).join('')}</span>`; };
-  const chq=x=>x[4]?`<small class="tpchq">${TPC.map(([c,l,col])=>{ const y=x[4][c]; return y&&y[0]>0?`<span style="color:${col}">${l} ${r1(y[0])}</span>`:''; }).filter(Boolean).join(' · ')}</small>`:'';
+  const chq=x=>x[4]?`<small class="tpchq">${TPC.map(([c,l,col])=>{ const y=x[4][c]; return y&&y[0]>0?`<span style="color:${col}">${l} ${x[5]&&x[5].sized?feFmt(y[0]):r1(y[0])}</span>`:''; }).filter(Boolean).join(' · ')}</small>`:'';
   return `<div class="card wide topit"><h2>Top dishes <span class="n">share of ${rs(tot)} · <select class="tpsel" data-topsel>${[10,15,20,25,30].map(n=>`<option value="${n}"${TOPN===n?' selected':''}>Top ${n}</option>`).join('')}<option value="999"${TOPN>30?' selected':''}>All ${rows.length}</option></select></span></h2>
     ${(()=>{ /* v426 (Majid): the donut had no room for names - now one share strip + the 80% line; the rows below carry every name */
       let c=0, n80=0; for(const r of rows){ c+=r.v; n80++; if(c>=0.8*tot) break; } const t10=rows.slice(0,10).reduce((n,r)=>n+r.v,0);
       return `<div class="tppar"><div class="tpstrip">${rows.slice(0,10).map((r,i)=>`<i class="p${i%5+1}" style="width:${(100*r.v/tot).toFixed(2)}%" title="${esc(r.n)} · ${pc(r.v)}%"></i>`).join('')}<i class="po" style="width:${(100*Math.max(0,tot-t10)/tot).toFixed(2)}%" title="everything else"></i></div>
         <div class="tpsum"><span><b>Top 5</b> ${pc(a)}%</span><span><b>Top 10</b> ${pc(t10)}%</span><span><b>${n80} of ${rows.length}</b> ${TPM?'dishes':'items'} make 80% of sales</span></div>
         <div class="chips tpmt"><button type="button" class="chip${TPM?' on':''}" data-tpm="1">Sizes merged</button><button type="button" class="chip${TPM?'':' on'}" data-tpm="0">Each size</button><small>King fish 450 / 550, Full / Half / Qtr ${TPM?'count as one dish':'shown apart'}</small></div></div>`; })()}
-<input class="search" id="q" placeholder="Search dish or group…" value="${esc(Q)}">${QR&&!QR.length?'<p class="note">No dish matches.</p>':''}<div class="tprows">${L.map((x,i)=>`<div class="tpr${x[3]?' tpo':' rowlink'}"${x[3]?'':` data-trend="${esc(sizeOf(String(x[0]).trim().toUpperCase().replace(/\s+/g,' ')).fam)}"`} title="${esc(x[0])} · ${rs(x[1])} · ${x[2]} sold · ${pc(x[1])}%"><span class="tpn2">${x[3]?'':i+1}</span><span class="tpl">${esc(x[0])}${x[5]&&x[5].sz&&Object.keys(x[5].sz).length>1?`<small class="tpszm">${Object.entries(x[5].sz).sort((p,q)=>q[1]-p[1]).map(([l,q])=>esc(l)+' '+Math.round(q)).join(' · ')}</small>`:''}${chq(x)}</span><span class="tpb">${bar(x)}</span><span class="tpq"><b>${Math.round(x[2]*10)/10}</b> plates${x[2]>0&&!x[3]?`<small>₹${Math.round(x[1]/x[2])} each</small>${x[5]&&x[5].ph>x[5].pl?`<small class="tpvar" title="priced by the size of the piece">₹${x[5].pl}–${x[5].ph} by size</small>`:''}${x[5]&&x[5].off>=Math.max(20,0.02*x[5].lv)?`<small class="tpoff" title="list ₹${Math.round(x[5].lv/x[2])} · ₹${Math.round(x[5].off)} discount on ${x[5].offq} plates">list ₹${Math.round(x[5].lv/x[2])} · −₹${Math.round(x[5].off)}</small>`:''}`:''}</span><span class="tpv">${kfmt(x[1])}</span><span class="tpp">${pc(x[1])}%</span></div>`).join('')}</div>
+<input class="search" id="q" placeholder="Search dish or group…" value="${esc(Q)}">${QR&&!QR.length?'<p class="note">No dish matches.</p>':''}<div class="tprows">${L.map((x,i)=>`<div class="tpr${x[3]?' tpo':' rowlink'}"${x[3]?'':` data-trend="${esc(sizeOf(String(x[0]).trim().toUpperCase().replace(/\s+/g,' ')).fam)}"`} title="${esc(x[0])} · ${rs(x[1])} · ${x[2]} sold · ${pc(x[1])}%"><span class="tpn2">${x[3]?'':i+1}</span><span class="tpl">${esc(x[0])}${x[5]&&x[5].sz&&Object.keys(x[5].sz).length>1?`<small class="tpszm">${Object.entries(x[5].sz).sort((p,q)=>q[1]-p[1]).map(([l,q])=>esc(l)+' '+Math.round(q)).join(' · ')}</small>`:''}${chq(x)}</span><span class="tpb">${bar(x)}</span><span class="tpq"><b>${x[5]&&x[5].sized?feFmt(x[2]):Math.round(x[2]*10)/10}</b> ${x[5]&&x[5].sized?'Full':'plates'}${x[2]>0&&!x[3]?`<small>₹${Math.round(x[1]/x[2])} ${x[5]&&x[5].sized?'a Full':'each'}</small>${x[5]&&x[5].ph>x[5].pl?`<small class="tpvar" title="priced by the size of the piece">₹${x[5].pl}–${x[5].ph} by size</small>`:''}${x[5]&&x[5].off>=Math.max(20,0.02*x[5].lv)?`<small class="tpoff" title="list ₹${Math.round(x[5].lv/x[2])} · ₹${Math.round(x[5].off)} discount on ${x[5].offq} plates">list ₹${Math.round(x[5].lv/x[2])} · −₹${Math.round(x[5].off)}</small>`:''}`:''}</span><span class="tpv">${kfmt(x[1])}</span><span class="tpp">${pc(x[1])}%</span></div>`).join('')}</div>
     ${QR?`<p class="note">${QR.length} of ${rows.length} dishes match “${esc(Q)}”.</p>`:rows.length>10?`<button type="button" class="chip tpall" data-topn="${ALL?10:999}">${ALL?'Show the top 10 only':'Show all '+rows.length+' dishes ›'}</button>`:''}
     <div class="ptkey">${TPC.map(([c,l,col])=>`<span><i class="trdot" style="background:${col}"></i>${l==='Deliv'?'Delivery':l==='CO'?'CO · counter':'Dine-in'}</span>`).join('')}</div>
-    <p class="note">Bars are split by where the plates went (money). Plates = quantity on the bills (a Half and a Full each count as one plate); ₹ each = money ÷ plates, before any bill discount.</p></div>`; }
+    <p class="note">Bars are split by where the plates went (money). ${TPM?'Dishes sold in sizes count in Full plates: 2 Half or 4 Qtr = 1 Full (the sizes sold are under the name); ₹ a Full = money ÷ Full plates. Other dishes: plates = quantity on the bills.':'Plates = quantity on the bills (a Half and a Full each count as one plate).'} ₹ is before any bill discount.</p></div>`; }
 function items(g){
   g=g||itemsOf(DOC&&DOC.records);
   let rows=Object.values(g); if(TPM) rows=mergeItemRows(rows); rows.sort((a,b)=>b.v-a.v);
@@ -3995,6 +4003,7 @@ function items(g){
 /* v717 (Majid, 24 Dec: "I wanna see how many king fish we are selling"): king fish dishes of the shown day / period, plates and
    pieces (csUse: his own answers, v453 - 4 pieces a Full mandi, ½ / ¼ for Half / Qtr, 1 a fry plate, 1 a meals), from the
    un-merged rows so sizes count right. "Usual" = the last 7 finished days already loaded on this phone (nothing extra fetched). */
+const feFmt=v=>{ v=+v||0; let w=Math.floor(v+1e-9), f=Math.round((v-w)*4); if(f===4){ w++; f=0; } const g=['','¼','½','¾'][f]; return (w||!g?String(w):'')+g; };   /* v717: Full plates as 53¾, not 53.8 */
 const KF_RE=/KING ?FISH|NEYMEEN|SEER/;
 function kfRows(L){ const o={p:0,q:0,v:0,D:{}}; L.forEach(r=>{ const u=String(r.n||'').toUpperCase(); if(!KF_RE.test(u)) return; const q=+r.q||0, p=(csUse(u,q,true).kf)||0, z=sizeOf(u), k=z.fam||u, d=o.D[k]=o.D[k]||{n:k,q:0,p:0,v:0,sz:{}};
   o.p+=p; o.q+=q; o.v+=+r.v||0; d.q+=q; d.p+=p; d.v+=+r.v||0; const sl=sizeLab(u)||''; if(sl) d.sz[sl]=(d.sz[sl]||0)+q; }); return o; }
@@ -10358,9 +10367,12 @@ function dlDay(d){ const live=d===bizToday(); if(!live&&DLC[d]) return DLC[d]; c
 const z4=()=>({DL:[0,0],DD:[0,0],CO:[0,0],DE:[0,0]});
 function dlAgg(L,lv,o){ o=o||{}; const K={}, tot={v:0,q:0,b:0,seg:{DL:0,DD:0,CO:0,DE:0},sb:{DL:0,DD:0,CO:0,DE:0}}; let nd=0;
   L.forEach(d=>{ const x=dlDay(d); if(!x) return; nd++; x.B.forEach(b=>{ if(o.noLg&&b.lg) return; tot.v+=b.v; tot.b++; tot.seg[b.seg]+=b.v; tot.sb[b.seg]++; const seen={};
-    b.it.forEach(([n,q,a,p])=>{ const k=dk(n,lv), r=K[k]=K[k]||{k,q:0,v:0,b:0,fe:0,seg:z4(),dq:{},dv:{},h:Array(24).fill(0),sz:{},raw:{},cost:0,cq:0,cg:0}; tot.q+=q;
+    b.it.forEach(([n,q0,a,p])=>{ const k=dk(n,lv), r=K[k]=K[k]||{k,q:0,v:0,b:0,fe:0,seg:z4(),dq:{},dv:{},h:Array(24).fill(0),sz:{},raw:{},cost:0,cq:0,cg:0};
+      /* v717 (Majid: "4 Qtr make 1 Full, same with Half"): when sizes are merged (every level but "Each size") plates count in Full plates.
+         Menu profit (o.cost) keeps real plate counts so its price and cost per plate stay on the same plate. */
+      const z=sizeOf(String(n).toUpperCase().trim()), q=lv!=='raw'&&!o.cost&&z.s?q0*z.s:q0; tot.q+=q;
       r.q+=q; r.v+=a; r.seg[b.seg][0]+=q; r.seg[b.seg][1]+=a; r.dq[d]=(r.dq[d]||0)+q; r.dv[d]=(r.dv[d]||0)+a; if(b.mn!=null) r.h[Math.floor(b.mn/60)%24]+=q;
-      r.raw[n]=(r.raw[n]||0)+q; const sl=sizeLab(n,p); if(sl){ const s=r.sz[sl]=r.sz[sl]||[0,0]; s[0]+=q; s[1]+=a; } const z=sizeOf(String(n).toUpperCase().trim()); r.fe+=q*(z.s||1);
+      r.raw[n]=(r.raw[n]||0)+q0; const sl=sizeLab(n,p); if(sl){ const s=r.sz[sl]=r.sz[sl]||[0,0]; s[0]+=q0; s[1]+=a; } r.fe+=q0*(z.s||1);
       if(o.cost){ const dn=b.seg==='DL'||b.seg==='DD'?1:0, pc=plateCost(n,dn); if(pc.c>0){ const nk=String(n).trim().toUpperCase().replace(/\s+/g,' '), bad=costBad(nk,pc.c,q>0?a/q:0); if(pc.adj) (r.adj=r.adj||{})[nk]=pc.adj; if(bad){ r.bq=(r.bq||0)+q; if(!(r.bad=r.bad||{})[nk]) r.bad[nk]=bad+' · '+costBuild(nk,dn); } else { r.cost+=pc.c*q; r.cq+=q; r.cv=(r.cv||0)+a; if(!pc.fixed&&!pc.own) r.cg+=q; } } }   /* v577: one cost model; check-cost plates stay out */
       if(!seen[k]){ seen[k]=1; r.b++; } }); }); });
   const R=Object.values(K).sort((a,b)=>b.v-a.v); R.forEach(r=>{ r.nd=Object.keys(r.dq).length; r.name=dkName(r.k,lv); }); return {K,R,tot,nd}; }
@@ -10421,7 +10433,7 @@ function labPage(){ const L=rgDays(), st=rgReady(L); const A=dlAgg(L,DL.lv), R=A
    </div>
    <div class="card wide"><h2>Every ${DL.lv==='type'||DL.lv==='ing'?'group':'dish'} <span class="n">top 5 = ${tot.v?Math.round(100*top5/tot.v):0}% of sales · tap a heading to sort</span></h2>
     <input class="search" id="dlq" placeholder="Look up a dish… (e.g. king fish, alfaham, mandi)" value="${esc(DL.q)}">${allT}
-    <p class="note">Plates = quantity on the bills (a Half and a Full each count as one). Trend = the second half of these days against the first half, per day. Merges come from <a href="#" data-itab="merge">Groups & costs</a>.</p></div></div>`; }
+    <p class="note">Plates count in Full plates when sizes are merged: 2 Half or 4 Qtr = 1 Full (pick “Each size / price” to see them apart). Trend = the second half of these days against the first half, per day. Merges come from <a href="#" data-itab="merge">Groups & costs</a>.</p></div></div>`; }
 
 /* ================= By channel ================= */
 function chPage(){ const L=rgDays(), st=rgReady(L), lv=DL.lv==='raw'?'dish':DL.lv, A=dlAgg(L,lv), R=A.R, tot=A.tot, nd=A.nd||1; if(!R.length) return rgBar(L,st)+`<div class="card wide"><p class="note">${st.need?'Loading the days…':'No sales in these days.'}</p></div>`;
@@ -10575,8 +10587,9 @@ function itemsPage(){ if(!ITABS.some(t=>t[0]===ITAB)) ITAB='day';
   if(body==null) body=`<div class="grid">${SAFE(watchCard,'watchCard')()}${SAFE(varCard,'varCard')()}${SAFE(dfCard,'dfCard')()}${SAFE(steadyCard,'steadyCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(periodTop,'periodTop')()}${items()}${fcostCard(itemsOf(recs()))}${juiceCard(itemsOf(recs()),dayLines(DOC))}</div>`;
   return dfBar()+nav+body; }
 /* the Day page's rows merged by dish (sizes and prices joined) */
-function mergeItemRows(rows){ const M={}; rows.forEach(r=>{ const k=dk(r.n,'dish'), o=M[k]=M[k]||{n:dkName(k,'dish'),k,cat:r.cat,q:0,v:0,lv:0,off:0,offq:0,bills:0,ch:{},sz:{},nm:0}; o.q+=r.q||0; o.v+=r.v; o.lv+=r.lv||0; o.off+=r.off||0; o.offq+=r.offq||0; o.bills+=r.bills||0; o.nm++;
-  Object.entries(r.ch||{}).forEach(([c,x])=>{ const y=o.ch[c]=o.ch[c]||[0,0]; y[0]+=x[0]; y[1]+=x[1]; }); const sl=sizeLab(r.n)||'—'; o.sz[sl]=(o.sz[sl]||0)+(r.q||0); }); return Object.values(M); }
+function mergeItemRows(rows){ const M={}; rows.forEach(r=>{ const k=dk(r.n,'dish'), o=M[k]=M[k]||{n:dkName(k,'dish'),k,cat:r.cat,q:0,v:0,lv:0,off:0,offq:0,bills:0,ch:{},sz:{},nm:0,fe:0,sized:false}; o.q+=r.q||0; o.v+=r.v; o.lv+=r.lv||0; o.off+=r.off||0; o.offq+=r.offq||0; o.bills+=r.bills||0; o.nm++;
+  const z=sizeOf(String(r.n).toUpperCase().replace(/\s+/g,' ').trim()), f=z.s||1; if(z.s) o.sized=true; o.fe+=(r.q||0)*f;   /* v717: Full plates (Half = 1/2, Qtr = 1/4) */
+  Object.entries(r.ch||{}).forEach(([c,x])=>{ const y=o.ch[c]=o.ch[c]||[0,0]; y[0]+=x[0]*f; y[1]+=x[1]; }); const sl=sizeLab(r.n)||'—'; o.sz[sl]=(o.sz[sl]||0)+(r.q||0); }); return Object.values(M); }
 const bigBillsCard=()=>{ const h=bigBills(); return h?`<div class="card wide bbcard">${h}<button type="button" class="linkbtn" data-golab="big">Big bills over days, dishes and patterns ›</button></div>`:''; };
 
 /* ---- sales: every yardstick by now, one tap picks the one all charts use ---- */
@@ -11005,11 +11018,11 @@ async function dbSave(patch,msg){ const N={at:1,map:Object.assign({},DBK.map,pat
 function toastR3(t){ const d=document.createElement('div'); d.className='r3toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
 
 /* all items in the chosen days, with their group and category */
-function dbRows(L){ const R={}; L.forEach(d=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>b.it.forEach(([n,q,a])=>{ const u=String(n).toUpperCase().replace(/\s+/g,' ').trim(), o=R[u]=R[u]||{k:u,q:0,v:0,d:{},f:d}; o.q+=q; o.v+=a; o.d[d]=1; if(d<o.f) o.f=d; })); });
+function dbRows(L){ const R={}; L.forEach(d=>{ const x=dlDay(d); if(!x) return; x.B.forEach(b=>b.it.forEach(([n,q,a])=>{ const u=String(n).toUpperCase().replace(/\s+/g,' ').trim(), o=R[u]=R[u]||{k:u,q:0,v:0,d:{},f:d,fe:0}; o.q+=q; o.fe+=q*(sizeOf(u).s||1); o.v+=a; o.d[d]=1; if(d<o.f) o.f=d; })); });
   return Object.values(R).map(r=>Object.assign(r,{g:dbGroup(r.k),c:dbCat(r.k),n:Object.keys(r.d).length,auto:!DBK.map[r.k]})); }
 let DBQ='', DBC='', DBOPEN={};
 function dbPage(L,st){ const R=dbRows(L); if(!R.length) return `<div class="card wide"><h2>Dish groups & categories</h2><p class="note">${st.need?'Loading the bills…':'No bills in these days.'}</p></div>`;
-  const G={}; R.forEach(r=>{ const o=G[r.g]=G[r.g]||{g:r.g,c:DBK.cat[r.g]||dbRuleCat(r.g),own:!!DBK.cat[r.g],it:[],v:0,q:0}; o.it.push(r); o.v+=r.v; o.q+=r.q; });
+  const G={}; R.forEach(r=>{ const o=G[r.g]=G[r.g]||{g:r.g,c:DBK.cat[r.g]||dbRuleCat(r.g),own:!!DBK.cat[r.g],it:[],v:0,q:0}; o.it.push(r); o.v+=r.v; o.q+=r.fe; });   /* v717: plates in Full plates (Half ½, Qtr ¼) */
   const C={}; Object.values(G).forEach(g=>{ const o=C[g.c]=C[g.c]||{c:g.c,g:[],v:0}; o.g.push(g); o.v+=g.v; }); const CL=Object.values(C).sort((a,b)=>b.v-a.v), tot=R.reduce((a,r)=>a+r.v,0)||1;
   const q=DBQ.trim(), tq=q?termRe('~'+q):null, qm=r=>!tq||tq.test(r.k)||tq.test(r.g), last14=L.slice(-14)[0]||'';
   /* v717 (Majid, 24 Dec: "what is this 48 new items, who added, why?"): "new" used to mean "first seen inside the days picked", so with a
@@ -11027,7 +11040,7 @@ function dbPage(L,st){ const R=dbRows(L); if(!R.length) return `<div class="card
   const sect=CL.filter(c=>!DBC||c.c===DBC).map(c=>{ const rows=c.g.sort((a,b)=>b.v-a.v).map(grow).join(''); return rows?`<div class="dbc"><h3>${esc(c.c)} <span class="n">${kfmt(c.v/nd)}/day · ${Math.round(100*c.v/tot)}% of dish sales · ${c.g.length} groups</span></h3>${rows}</div>`:''; }).join('');
   const nwrow=r=>`<div class="dbi"><span><b>${esc(tcase(r.k))}</b> → ${esc(tcase(r.g))} <small>(${esc(r.c)})</small>${isNew(r)?' <i class="new" title="first sold in the last 14 days, not in the 2 months before">new on the till</i>':''}</span><em>${kfmt(r.v)}</em><button type="button" class="chip on" data-dbok="${esc(r.k)}">OK</button><button type="button" class="chip" data-dbmove="${esc(r.k)}">Move</button></div>`;
   const nwl=nw.length?`<details class="dbnew${fresh.length?'':' calm'}"${fresh.length||DBOPEN.__nw?' open':''} data-dbnwd="1"><summary><h3>${fresh.length?'🆕 '+fresh.length+' dish'+(fresh.length>1?'es':'')+' new on the till · check where the app put '+(fresh.length>1?'them':'it'):'🧩 Check the app’s sorting · '+nw.length+' till items'} ▾</h3></summary>
-    <p class="note">Nobody added these. They are the till’s own item names. The app puts each one into a dish (all sizes together: Alfaham Mandi Full / Half / Qtr → Alfaham Mandi) and a category (Mandi, Fish & seafood…), so nothing is counted twice. <b>OK</b> = right, <b>Move</b> = put it in another dish or category. Needed once per item; nothing changes in the till.${known?'':' (Checking which items are really new…)'}</p>
+    <p class="note">Nobody added these. They are the till’s own item names. The app puts each one into a dish (all sizes together: Alfaham Mandi Full / Half / Qtr → Alfaham Mandi, counted in Full plates: 2 Half or 4 Qtr = 1 Full) and a category (Mandi, Fish & seafood…), so nothing is counted twice. <b>OK</b> = right, <b>Move</b> = put it in another dish or category. Needed once per item; nothing changes in the till.${known?'':' (Checking which items are really new…)'}</p>
     ${nw.slice(0,DBOPEN.__nwall?nw.length:8).map(nwrow).join('')}
     ${nw.length>8&&!DBOPEN.__nwall?`<button type="button" class="chip" data-dbnwall="1">Show all ${nw.length}</button>`:''}
     <div class="dbga"><button type="button" class="chip on" data-dbokall="1">These look right · OK all ${nw.length}</button></div></details>`:'';
