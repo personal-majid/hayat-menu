@@ -2837,3 +2837,5 @@ Majid, 17 Dec (the APK three of the six).
 - Plate costs now (harness, real settings): King Fish Mandi Full ₹472 dine / ₹521 delivery, Half ₹236 / ₹261, Qtr ₹118 / ₹130, King Fish Meals ₹125 (king fish at the market ₹800/kg — change it in Menu profit → prices if bought dearer). Billed 21–23 Dec: Qtr ₹500–650, Half ₹1,000–1,300, Full ₹1,600–2,600 → food cost ~18–33%. Broast keeps Majid's own ₹90 / ₹180 (4 / 8 pcs) plate costs; billed ₹150–160 / ₹300–310.
 
 - v710 (24 Dec, Majid): kitchen Received opens on what was asked (last night + today, not ticked; tick = it came, fills the amount still due), not-yet-received rows soft amber with "not received yet", already-received shows came. Office only: "📊 Items · last 7 days" on owner page + supervisor Stock tab: asked / came (less) / used (count + came − next count, nights with both counts) / wasted / in stock (date) / lasts ≈ days / keeps N days (shelf life; per-category estimate marked est., set in Setup → Items "keeps (days)", CFG.items[k].sl) / ⚠ may spoil when stock outlasts shelf life. Demo-tested.
+
+- v711 (24 Dec): Received hint says asked items are on top, tick what came (EN/HI/ML).
