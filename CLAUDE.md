@@ -2939,3 +2939,8 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v728 — rider: unpaid no longer says "collect the money" flatly
 - Majid, 25 Dec: "Most of them are prepaid, why do you say…". Checked 45 days (511 dm deliveries, bank credits matched on the exact amount): 247 cash, 237 GPay / card, 27 split. Of 240 GPay parts found in the bank texts 23 came before the order or in its first 10 min, 34 in 10–20 min, 183 later (median 35 min after the order = at the door); in 47 the cashier entered it more than 15 min after the money came. So a pending order can already be paid: "⏳ Payment pending · If the customer has not paid by GPay, collect about ₹X. The exact amount is on the paper bill."
+
+## v729 — rider: VMENU decides paid or pending, plain wording
+- Majid, 25 Dec: "The prepaid order is already on VMENU so we just mark it paid". Settled in VMENU = "✅ Paid"; anything else = "⏳ Payment pending · about ₹X · the exact amount is on the paper bill" (the GPay sentence of v728 is gone).
+- Known gap in practice: of 23 deliveries whose GPay came before or within 10 min of the order (45 days), 11 were entered within 15 min, 12 later (up to 168 min). Until it is entered the rider sees pending: the cashier should enter prepaid orders before the parcel leaves.
+- finished() = paid and more than 60 min after the order (was: paid > 15 min after ordering, or > 90 min old), so a prepaid order entered late is not hidden before it is delivered.

@@ -99,8 +99,8 @@
     return x.kind !== "dine" && DELIV_WORDS.test(String(x.remarks || "").trim()); }
   /* an unpaid bill has no total in the day log yet: add up its lines (the owner app does the same) - it used to say "Collect \u20b90" */
   function amount(b){ if(b && b.total != null) return +b.total || 0; return ((b && b.items) || []).reduce(function(n, i){ return n + (i && +i.a || 0); }, 0); }
-  /* paid within 15 min of ordering = paid ahead by GPay, the parcel has not left yet; paid later = the rider came back with the money */
-  function finished(b){ return String(b && b.status || "") === "settled" && (tms(b.settledAt) - tms(b.createdAt) > 15 * 60e3 || Date.now() - tms(b.createdAt) > 90 * 60e3); }
+  /* a paid order stays on the list for an hour after it was made: prepaid ones are often entered in VMENU only 15-60 min later, before the rider has left */
+  function finished(b){ return String(b && b.status || "") === "settled" && Date.now() - tms(b.createdAt) > 60 * 60e3; }
   /* how a bill was paid: cash / GPay-card / credit rupees (a split bill has both) */
   function money(b){ var o = { cash: 0, card: 0, credit: 0, due: 0 }; if(String(b && b.status || "") !== "settled"){ o.due = amount(b); return o; }
     o.cash = +b.cash || 0; o.card = +b.card || 0; o.credit = +b.credit || 0;
@@ -427,7 +427,7 @@
      till's final bill is often lower (24 Dec: KOT 38 1,560 -> 1,500), so the rider is told to take what the paper bill says. */
   function payLine(b){
     var m = money(b);
-    if(m.due || String(b.status || "") !== "settled") return '<div class="rtpay due"><b>⏳ Payment pending</b><small>If the customer has not paid by GPay, collect about ' + rs(m.due) + '. The exact amount is on the paper bill.</small></div>';
+    if(m.due || String(b.status || "") !== "settled") return '<div class="rtpay due"><b>⏳ Payment pending</b><small>About ' + rs(m.due) + ' \u00b7 the exact amount is on the paper bill</small></div>';
     return '<div class="rtpay ok"><b>✅ Paid \u00b7 ' + rs(amount(b)) + '</b></div>';
   }
   function how(b){ var m = money(b), a = []; if(m.due) return '<span class="rtpend">⏳ Payment pending</span>'; if(m.cash) a.push("💵 cash" + (m.card || m.credit ? " " + rs(m.cash) : "")); if(m.card) a.push("📱 GPay / card" + (m.cash || m.credit ? " " + rs(m.card) : "")); if(m.credit) a.push("credit " + rs(m.credit)); return a.join(" + "); }
@@ -549,8 +549,8 @@
       if(!isDelivery(S.kinds[k] || b) && !(r && (r.num || r.st))){ if(S.extra[k]) todo.push(k); return; }
       if(finished(b) && !S.extra[k]) old.push(k); else todo.push(k);
     });
-    /* two lists the rider acts on: out = he tapped "I'm taking it"; to deliver = everything not finished. A bill paid more than 15 min
-       after the order (or older than 90 min and paid) = he is back with the money: it goes to one closed fold. */
+    /* two lists the rider acts on: out = he tapped "I'm taking it"; to deliver = everything not finished (unpaid, or paid and under an hour old).
+       Paid, over an hour old and not marked goes to one closed fold. */
     var mineK = function(k){ return S.mine[k].rid === S.me ? 0 : 1; };
     out.sort(function(a, b){ return mineK(a) - mineK(b) || (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
     var sec = function(h, L){ return L.length ? '<h2 class="rth3">' + h + ' <span>' + L.length + '</span></h2>' + L.map(card).join("") : ""; };
