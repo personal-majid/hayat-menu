@@ -22,14 +22,20 @@
   const nowH=+new Date(Date.now()+5.5*3600e3).toISOString().slice(11,13), x=dayDoc(t,nowH<5?23:nowH); x.doc.draftTotal=2350; x.doc.drafts={d1:{key:'d1',at:t+' 19:05:00',supplier:'BARATH TRADERS',by:'Cashier',lines:2,total:2350,items:[{n:'SOFTDRINKS',q:1,total:2150},{n:'PETROL',q:1,total:200}]}};
   S['vm_daylog/'+t]=x.doc; idx[t]={rev:x.rev,bills:x.n,paidOut:x.out,inCash:x.cash,inCard:x.card,updatedAt:x.doc.updatedAt};
   S['vm_meta/days']={days:idx}; S['vm_meta/health']={at:new Date().toISOString(),ok:true};
+  /* v716: Google numbers (typed) + menu site counts, so the graph has something to show */
+  { const pad2=x=>pad(x), M={}, mo0=t.slice(0,7); for(let i=5;i>=0;i--){ const q=new Date(+mo0.slice(0,4),+mo0.slice(5)-1-i,15), mo=q.getFullYear()+'-'+pad2(q.getMonth()+1), end=new Date(q.getFullYear(),q.getMonth()+1,0).getDate(), k=1+(5-i)*0.07;
+      const row=(f)=>({shown:Math.round(5200*k*f),calls:Math.round(140*k*f),wa:Math.round(38*k*f),dir:Math.round(410*k*f),web:Math.round(95*k*f)});
+      if(i){ M[mo]={[mo+'-'+pad2(end)]:Object.assign(row(1),{srch:Math.round(2100*k)})}; } else { const y=+biz(-1).slice(8); if(biz(-1).slice(0,7)===mo){ M[mo]={}; for(let d=7;d<y;d+=7) M[mo][mo+'-'+pad2(d)]=row(d/end); M[mo][mo+'-'+pad2(y)]=row(y/end); } } }
+    S['settings/gbiz_perf']={m:M}; for(let i=0;i<60;i++){ const d=biz(-i), p='golinks/'+d.slice(0,7); (S[p]=S[p]||{d:{}}).d[d]={fun_visit:30+(i*7)%19,fun_src_google:9+(i*5)%8,fun_tap_wa:3+i%4,fun_tap_call:2+i%3,fun_tap_map:1+i%2,catering_wa:i%2}; } }
   const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
+  const deep=(a,b)=>{ for(const k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object') deep(a[k],b[k]); else a[k]=b[k]; } return a; };   /* merge like Firestore: inside maps too */
   const snapDoc=(p)=>({id:p.split('/').pop(),exists:()=>S[p]!=null,data:()=>clone(S[p])||undefined,get:k=>S[p]?S[p][k]:undefined});
   const snapCol=c=>{ const docs=Object.keys(S).filter(k=>k.startsWith(c+'/')&&k.split('/').length===c.split('/').length+1).map(k=>({id:k.split('/').pop(),exists:()=>true,data:()=>clone(S[k])})); return {docs,size:docs.length,empty:!docs.length,forEach:f=>docs.forEach(f)}; };
   const L=[], fire=p=>L.forEach(f=>{ if(p&&f.p&&!(f.p===p||p.startsWith(f.p+'/'))) return; try{ f(); }catch(e){} });   /* only listeners of the written path */
   const fs={ doc:(db,...a)=>{ const p=a.join('/'); return {path:p,id:p.split('/').pop()}; }, collection:(db,...a)=>({col:a.join('/')}), query:c=>c, where:()=>null, orderBy:()=>null, limit:()=>null, documentId:()=>'__name__', deleteField:()=>({__del:1}),
     getDoc:r=>Promise.resolve(snapDoc(r.path)), getDocs:c=>Promise.resolve(snapCol(c.col)),
     onSnapshot:(r,cb)=>{ const run=()=>cb(r.col?snapCol(r.col):snapDoc(r.path)); run.p=r.col||r.path; L.push(run); setTimeout(run,30); return ()=>{}; },
-    setDoc:(r,o,opt)=>{ const was=JSON.stringify(S[r.path]); S[r.path]=opt&&opt.merge?Object.assign(S[r.path]||{},clone(o)):clone(o); if(JSON.stringify(S[r.path])!==was) setTimeout(()=>fire(r.path),10); return Promise.resolve(); },
+    setDoc:(r,o,opt)=>{ const was=JSON.stringify(S[r.path]); S[r.path]=opt&&opt.merge?deep(S[r.path]||{},clone(o)):clone(o); if(JSON.stringify(S[r.path])!==was) setTimeout(()=>fire(r.path),10); return Promise.resolve(); },
     updateDoc:(r,o)=>{ const was=JSON.stringify(S[r.path]); S[r.path]=Object.assign(S[r.path]||{},clone(o)); if(JSON.stringify(S[r.path])!==was) setTimeout(()=>fire(r.path),10); return Promise.resolve(); }, deleteDoc:r=>{ delete S[r.path]; return Promise.resolve(); }, addDoc:()=>Promise.resolve({id:'x'+Date.now()}),
     runTransaction:(db,f)=>Promise.resolve(f({get:r=>fs.getDoc(r),set:()=>{},update:()=>{},delete:()=>{}})).catch(()=>null),
     writeBatch:()=>({set(){},update(){},delete(){},commit:()=>Promise.resolve()}), serverTimestamp:()=>new Date().toISOString(), arrayUnion:(...v)=>v, arrayRemove:(...v)=>v, increment:n=>n };

@@ -2846,6 +2846,16 @@ Majid, 17 Dec (the APK three of the six).
 
 - v714 (24 Dec): kitchen entry rows use flex-wrap (iPhone Safari had squeezed the open row: chips/kind/weight beside the name); quantity chips = smart first (Asked due / 📈 sales / ⭐ usual) + up to 5 total round numbers; ⌨ Type button; tapping the number on an open row types.
 
+## v716 (24 Dec) Google numbers graph in the owner app (Majid: "Build the graph", channel hayat-online-registration)
+- Around › Google, first card: gpCard / gpWire (owner.html, block "v716 GOOGLE NUMBERS"). One number at a time on one weekly line, numbered marks for what we changed, before / after average (up to 28 days each side, stops at the next change; needs 7 days each side), table fold.
+- Typed numbers: settings/gbiz_perf {m:{"YYYY-MM":{"last day covered":{shown,srch,calls,wa,dir,web,at}}}}. Every entry counts from the 1st of its month, so a later entry minus the earlier one = the days between. Six month chips, so past months can be typed once as the "before".
+- Automatic numbers from golinks: vis = fun_src_google, tap = fun_tap_wa/call/map + cart_waorder + {catering,pmna,mlp,tirurkad,kootti}_{wa,maps}. Daily points for the first 3 weeks (counting began 23 Dec), weekly after. gpOld() reads golinks months older than goLoad's two.
+- Changes: GP_CH0 in code + settings/gbiz_perf ch {id:{d,t}} added on the card, {off:true} hides one. Changes less than a week apart share one mark. When a release changes the website or the Google profile, add a line to GP_CH0.
+- pages.js (new): catering + area pages count one visit per tab with its source and Call taps, same golinks keys as shop.js funCount. Counts only.
+- owner-sample.js: sample Google numbers, and setDoc merge now merges inside maps like Firestore. owner.html?sample#around shows the card on made-up numbers.
+- lang.js: two Malayalam delivery lines still spoke of several numbers; now one.
+- Next: automatic Google numbers (Business Profile Performance API) once Google approves Majid's access request; write them into the same gbiz_perf shape so the graph stays.
+
 ## v715 (24 Dec) one phone number · catering page · 4 area pages (Majid: "Start website work", channel hayat-online-registration)
 - config.js: delivery = one line "Call or WhatsApp" +918296786116; catering.number = +918296786116. Gone: +917907133238 (was Delivery Line 1 + catering/bulk) and the two +910000000000 placeholders that showed as "00000 00000" on the menu home. lang.js EN deliveryBlurb / deliverySheet no longer say "any line". build.py run.
 - New static pages (plain HTML, no app, no prices; Google reads them without running the menu): catering.html, perinthalmanna.html, malappuram.html, tirurkad.html, koottilangadi-mankada.html + pages.css (links.html colours, house fonts, bottom bar WhatsApp + Call). WhatsApp button = go.html?to=wa&from=catering|pmna|mlp|tirurkad|kootti, so taps are counted in golinks ({from}_wa). Each page: canonical, og tags, JSON-LD (@graph Restaurant @id …/hayat-menu/#restaurant + WebPage + BreadcrumbList; catering adds makesOffer Catering / Party venue).
