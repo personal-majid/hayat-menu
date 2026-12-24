@@ -2915,3 +2915,6 @@ Majid, 17 Dec (the APK three of the six).
 - finished(): paid more than 15 min after the order, or paid and older than 90 min → closed fold "Already paid, not marked delivered". "Food getting ready" only in the first 20 min of a new order (a guess from the age, the till has no signal).
 - Money: Cash / GPay-card / Not paid yet over all dm deliveries of the day (money(b); split bills count in both; credit shown apart). Checked against the till 24, 23, 22 Dec.
 - ‹ day › : up to 60 days back, look only (loadPast, same masked reads). Worker /rider/today for an earlier day gives who delivered and when, never numbers or spots (needs the pending deploy; without it earlier days show bills and payments only).
+
+## v724 — rider: "Payment pending" on every unpaid order
+- Majid, 24 Dec: "Unpaid orders be marked so payment pending shows". Unpaid = "⏳ Payment pending" on the card, in earlier days, on the money tile (red, with the count), and a separate list "Delivered, payment pending" above "Delivered today" (red edge). Majid: "even if he collects money he has to deposit it to the cashier and he updates VMENU" - so collecting changes nothing here: the list starts with "💰 Give to the cashier: about ₹X" and an order clears only when the cashier settles the bill in VMENU (day log, about a minute).

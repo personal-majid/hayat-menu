@@ -398,14 +398,14 @@
      till's final bill is often lower (24 Dec: KOT 38 1,560 -> 1,500), so the rider is told to take what the paper bill says. */
   function payLine(b){
     var m = money(b);
-    if(m.due || String(b.status || "") !== "settled") return '<div class="rtpay due"><b>💵 Collect money</b><small>Amount on the paper bill \u00b7 about ' + rs(m.due) + '</small><small lang="ml">പണം വാങ്ങണം</small></div>';
+    if(m.due || String(b.status || "") !== "settled") return '<div class="rtpay due"><b>⏳ Payment pending</b><small>💵 Collect the money \u00b7 amount on the paper bill \u00b7 about ' + rs(m.due) + '</small><small lang="ml">പണം വാങ്ങണം</small></div>';
     return '<div class="rtpay ok"><b>✅ Already paid</b><small>Do not collect money \u00b7 ' + rs(amount(b)) + '</small><small lang="ml">പണം വാങ്ങേണ്ട</small></div>';
   }
-  function how(b){ var m = money(b), a = []; if(m.due) return "⏳ not paid yet"; if(m.cash) a.push("💵 cash" + (m.card || m.credit ? " " + rs(m.cash) : "")); if(m.card) a.push("📱 GPay / card" + (m.cash || m.credit ? " " + rs(m.card) : "")); if(m.credit) a.push("credit " + rs(m.credit)); return a.join(" + "); }
+  function how(b){ var m = money(b), a = []; if(m.due) return '<span class="rtpend">⏳ Payment pending</span>'; if(m.cash) a.push("💵 cash" + (m.card || m.credit ? " " + rs(m.cash) : "")); if(m.card) a.push("📱 GPay / card" + (m.cash || m.credit ? " " + rs(m.card) : "")); if(m.credit) a.push("credit " + rs(m.credit)); return a.join(" + "); }
   function moneyBox(L){
     var t = { cash: 0, card: 0, credit: 0, due: 0 }, n = { cash: 0, card: 0, credit: 0, due: 0 }; L.forEach(function(b){ var m = money(b); for(var x in m) if(m[x]){ t[x] += m[x]; n[x]++; } });
-    var tile = function(x, l){ return '<div><b>' + rs(t[x]) + '</b><small>' + l + '</small></div>'; };
-    return '<div class="rtsum">' + tile("cash", "💵 Cash") + tile("card", "📱 GPay / card") + tile("due", "⏳ Not paid yet") + '</div>' + (t.credit ? '<div class="rtupd">Credit (pay later): ' + rs(t.credit) + '</div>' : "");
+    var tile = function(x, l, c){ return '<div' + (c ? ' class="' + c + '"' : "") + '><b>' + rs(t[x]) + '</b><small>' + l + '</small></div>'; };
+    return '<div class="rtsum">' + tile("cash", "💵 Cash") + tile("card", "📱 GPay / card") + tile("due", "⏳ Payment pending" + (n.due ? " (" + n.due + ")" : ""), t.due ? "pend" : "") + '</div>' + (t.credit ? '<div class="rtupd">Credit (pay later): ' + rs(t.credit) + '</div>' : "");
   }
   function dayBar(){
     var t = bizDay(), d = S.view || t;
@@ -458,7 +458,7 @@
     var b = S.bills[k] || {}, r = S.mine[k] || {}, mine = r.rid === S.me;
     var canUndo = mine && Date.now() - (r.dat || 0) < 55 * 60e3;
     var num = '<button class="rtlink" data-rt="edit" data-k="' + k + '">' + (r.num ? "change" : "\uff0b add number") + '</button>';
-    return '<div class="rtdwrap"><div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(r.kot || b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(r.dat) + ' \u00b7 ' + esc(r.rider || "") +
+    return '<div class="rtdwrap' + (money(b).due ? " pend" : "") + '"><div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(r.kot || b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(r.dat) + ' \u00b7 ' + esc(r.rider || "") +
         (amount(b) ? '<br><small>' + rs(amount(b)) + ' \u00b7 ' + how(b) + '</small>' : "") + '<br><small>' +
         (S.fixing[k] ? "📍 finding the spot\u2026" : r.loc ? "📍 spot saved" + (r.acc ? " (\u00b1" + r.acc + " m)" : "") : "no spot saved") +
         (r.num ? '<br><span style="white-space:nowrap">📞 ' + r.num.slice(0, 5) + " " + r.num.slice(5) + '</span>' : " \u00b7 no number") + " " + (S.open[k] ? "" : num) + (r.q ? "<br>⏳ kept on this phone, sending when the internet is back" : "") + '</small></div>' +
@@ -513,6 +513,7 @@
     out.sort(function(a, b){ return mineK(a) - mineK(b) || (S.mine[a].dat || 0) - (S.mine[b].dat || 0); });
     var sec = function(h, L){ return L.length ? '<h2 class="rth3">' + h + ' <span>' + L.length + '</span></h2>' + L.map(card).join("") : ""; };
     done.sort(function(a, b){ return (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
+    var isDue = function(k){ return money(S.bills[k]).due > 0; }, pend = done.filter(isDue), doneP = done.filter(function(k){ return !isDue(k); });
     var all = keys.filter(function(k){ return isDelivery(S.kinds[k] || S.bills[k]) || (S.mine[k] && S.mine[k].st) || S.extra[k]; }).map(function(k){ return S.bills[k]; });
     var html = '<div class="rtbar"><b>🛵 Hayat \u00b7 Deliveries</b><button class="rtlink" data-rt="rename">' + esc(S.name || "me") + ' \u270e</button></div>' +
       installCard() +
@@ -525,7 +526,8 @@
       (todo.length || out.length ? sec("🛵 Out for delivery", out) + sec("🛵 To deliver", todo) : (S.first ? "" : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>')) +
       '<button class="rtlink rtall" data-rt="kot">Order not here? Type the KOT number</button>' +
       (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Already paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") +
-      (done.length ? '<h2 class="rth2">Delivered today</h2>' + done.map(doneRow).join("") : "") +
+      (pend.length ? '<h2 class="rth3">⏳ Delivered, payment pending <span>' + pend.length + '</span></h2><div class="rtpay due"><b>💰 Give to the cashier: about ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small><small lang="ml">പണം കാഷ്യറെ ഏൽപ്പിക്കണം</small></div>' + pend.map(doneRow).join("") : "") +
+      (doneP.length ? '<h2 class="rth2">Delivered today</h2>' + doneP.map(doneRow).join("") : "") +
       '<a class="rtweb" href="rider.html?web=1#/drive">Website orders \u203a</a>';
     root.innerHTML = html;
     warmOn(document.visibilityState === "visible" && todo.length + out.length > 0);
