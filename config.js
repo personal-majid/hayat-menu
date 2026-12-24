@@ -177,9 +177,7 @@ window.CONFIG = {
      Three lines shown on the Home Delivery panel.
      Change the labels to whatever suits — area names work well. */
   delivery: [
-    { label: "Delivery Line 1", number: "+917907133238" },
-    { label: "Delivery Line 2", number: "+910000000000" },   // <-- CHANGE
-    { label: "Delivery Line 3", number: "+910000000000" }    // <-- CHANGE
+    { label: "Call or WhatsApp", number: "+918296786116" }   /* v715: one number everywhere (Majid, 24 Dec) - same as Google, posters and links.html */
   ],
 
   /* ---- 3. CATERING & LARGE ORDERS -------------------------- */
@@ -191,7 +189,7 @@ window.CONFIG = {
     points: ["Birthday parties, cake table set up","College batch reunions and farewells",
              "Office team lunches and celebrations","Friends catching up, no occasion needed",
              "We organise it — you just turn up"],
-    number: "+917907133238"                                   // <-- CHANGE if different
+    number: "+918296786116"                                   /* v715: the one shop number */
   },
 
   /* ---- 4. LOCATION & REVIEWS ------------------------------- */

@@ -30,6 +30,8 @@
  "sameAs":["https://www.instagram.com/hayat_fish_n_mandi/","https://www.facebook.com/profile.php?id=61597744053150","https://x.com/hayatfishnmandi","https://www.youtube.com/@Hayatfishandmandi","https://www.threads.com/@hayat_fish_n_mandi","https://mappls.com/pjuqsu","https://www.tripadvisor.in/Restaurant_Review-g15359769-d34885098-Reviews-Hayat_Fish_and_Mandi-Perinthalmanna_Malappuram_District_Kerala.html"],
  "keywords":"mandi, mandhi, mandhi spot, mandhi shop, kuzhimandi, alfaham mandi, King Fish Mandi, broast, Mangalapuram fish fry, seafood restaurant Perinthalmanna, mandi shop Perinthalmanna, mandi Malappuram, restaurant Makkaraparamba, birthday party, party hall, mandi catering, large mandi orders"}
 </script>
+<!-- v715: one address for this page whatever is after the ? (tablet, web order links) -->
+<link rel="canonical" href="https://personal-majid.github.io/hayat-menu/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-icon.png">
 <meta property="og:type" content="restaurant">
@@ -666,9 +668,9 @@ ui: {
     homeDelivery:"Home Delivery", catering:"Catering", largeOrders:"Large Orders",
     rateUs:"Rate Us", directions:"Get directions", close:"Close",
     cateringBlurb:"", hoursText:"", 
-    deliveryBlurb:"Hot food to your door across Makkaraparamba and nearby villages. Call any line below.",
+    deliveryBlurb:"Hot food to your door across Makkaraparamba and nearby villages. Call or WhatsApp the number below.",
     largeBlurb:"Bulk mandi platters, alfaham trays and biryani for functions and offices. Give us the headcount and the date, we do the rest.",
-    deliverySheet:"Hot food delivered across Makkaraparamba and the surrounding villages. Call whichever line answers first.",
+    deliverySheet:"Hot food delivered across Makkaraparamba and the surrounding villages. Call or WhatsApp us.",
     cateringDesk:"Catering desk", bulkOrders:"Bulk orders", cateringBulk:"Catering & bulk orders",
     igSeeAll:"See every dish on Instagram", igSeeAllSub:"Photos, reels and today’s specials",
     igMore:"More of this dish on Instagram", igMoreSub:"Reels, close-ups and daily specials",
@@ -1022,9 +1024,7 @@ window.CONFIG = {
      Three lines shown on the Home Delivery panel.
      Change the labels to whatever suits — area names work well. */
   delivery: [
-    { label: "Delivery Line 1", number: "+917907133238" },
-    { label: "Delivery Line 2", number: "+910000000000" },   // <-- CHANGE
-    { label: "Delivery Line 3", number: "+910000000000" }    // <-- CHANGE
+    { label: "Call or WhatsApp", number: "+918296786116" }   /* v715: one number everywhere (Majid, 24 Dec) - same as Google, posters and links.html */
   ],
 
   /* ---- 3. CATERING & LARGE ORDERS -------------------------- */
@@ -1036,7 +1036,7 @@ window.CONFIG = {
     points: ["Birthday parties, cake table set up","College batch reunions and farewells",
              "Office team lunches and celebrations","Friends catching up, no occasion needed",
              "We organise it — you just turn up"],
-    number: "+917907133238"                                   // <-- CHANGE if different
+    number: "+918296786116"                                   /* v715: the one shop number */
   },
 
   /* ---- 4. LOCATION & REVIEWS ------------------------------- */
@@ -2121,6 +2121,8 @@ function viewHome(){
      <span class="il">·</span><span class="il">${esc(T("hoursText")||C.hoursText||"")}</span>
      <a href="${C.mapsLink}" target="_blank" rel="noopener">${T("directions")} &rarr;</a></div>
 
+   ${KIOSK?"":`<nav class="nearlinks" aria-label="More from Hayat"><a href="catering.html">Parties and catering</a><a href="perinthalmanna.html">From Perinthalmanna</a><a href="malappuram.html">From Malappuram</a><a href="tirurkad.html">From Tirurkad</a><a href="koottilangadi-mankada.html">Koottilangadi and Mankada</a></nav>`}
+
    ${igBar(T("igSeeAll"),T("igSeeAllSub"))}
    <p class="thanks">${T("thanks")}</p>`;
   mountReels(main);
@@ -2865,6 +2867,7 @@ function sheetCatering(){
     <ul>${(C.catering.points||[]).map(p=>`<li>${esc(p)}</li>`).join("")}</ul>
     <div class="nums"><a href="${telHref(C.catering.number)}">
       <span>${T("cateringBulk")}</span><b>${esc(telShow(C.catering.number))}</b></a></div>
+    ${KIOSK?"":`<p class="sheetmore"><a href="catering.html">More on parties and catering &rsaquo;</a></p>`}
     <button class="close" data-close>${T("close")}</button></div></div>`;
 }
 function lightbox(src,cap,isVideo){
