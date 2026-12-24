@@ -84,7 +84,12 @@ window.addEventListener("beforeinstallprompt", function(e){
   .rtlink{background:none;border:0;color:var(--gold2);font:inherit;font-weight:700;font-size:14px;padding:8px 4px;min-height:40px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
   .rtsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 6px}
   .rtsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
-  .rtsum b{display:block;font-size:24px;line-height:1.1}
+  .rtsum b{display:block;font-size:19px;line-height:1.2;white-space:nowrap}
+  .rtday{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+  .rtday b{font-size:20px}
+  .rtday button{width:54px;height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:28px;line-height:1;cursor:pointer}
+  .rtday button:disabled{opacity:.25}
+  .rtback{width:100%;margin:18px 0 0}
   .rtsum small{font-size:12px;color:var(--muted)}
   .rtupd{font-size:13px;color:var(--muted);margin:2px 0 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .rtcard{background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:14px;margin:0 0 12px;box-shadow:var(--shadow)}
@@ -94,7 +99,9 @@ window.addEventListener("beforeinstallprompt", function(e){
   .rttag{font-size:12px;background:var(--soft2);border-radius:999px;padding:2px 8px;font-weight:700;text-transform:lowercase}
   .rttime{margin-left:auto;font-size:13px;color:var(--muted)}
   .rtitems{font-size:15px;line-height:1.5;margin:0 0 8px}
-  .rtpay{display:inline-block;font-size:15px;font-weight:800;border-radius:10px;padding:6px 10px;margin:0 0 10px}
+  .rtpay{border-radius:12px;padding:10px 12px;margin:0 0 10px}
+  .rtpay b{display:block;font-size:19px}
+  .rtpay small{display:block;font-size:14px;font-weight:600;line-height:1.45}
   .rtpay.due{background:rgba(179,70,43,.10);color:#8E3520}
   .rtpay.ok{background:rgba(79,122,44,.12);color:#3D6122}
   .rtnum{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
@@ -130,6 +137,7 @@ window.addEventListener("beforeinstallprompt", function(e){
   .rtdl .rtlink{font-size:13px;padding:6px 4px}
   .rtdwrap .rtnum{margin:10px 0}
   .rtdl small{color:var(--muted);font-size:13px}
+  .rtdb small{font-size:13px;color:var(--muted);text-align:right}
   .rtdb{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto}
   .rtdb .rtbtn{min-height:42px;font-size:14px}
   .rtinst{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card);border:1px dashed var(--line2);border-radius:12px;padding:10px 12px;margin:0 0 10px}

@@ -2907,3 +2907,11 @@ Majid, 17 Dec (the APK three of the six).
 ## v722 — rider: repeat customer's place as one big button
 - Majid, 24 Dec: "If it's a repeat customer then we should show the rider the location". The 10th digit of a number asks /rider/lookup at once (before Save); a number delivered before shows "🧭 Go to this customer's place" (Google Maps driving, last good spot ≤ ±300 m) with times, km from the shop and ±m; delivered before without a spot says so. Only the hint redraws while typing (keyboard stays). A failed lookup is asked again, not remembered as "never".
 - Known risk: the rider link is open (v721), so anyone with it could type a number and get that customer's last spot. A PIN closes it (offered).
+
+## v723 — rider screen made plain: collect / already paid · cash and GPay totals · earlier days
+- Majid, 24 Dec (screenshot of co bills saying "Getting ready · paid in the till" 3 h later): "What is paid in till? Avoid confusing the delivery rider, he is naive. Cash and card payment for today be shown, he can also browse previous days."
+- Each order says one of two things: "💵 Collect money · amount on the paper bill, about ₹X · പണം വാങ്ങണം" or "✅ Already paid · do not collect money · പണം വാങ്ങേണ്ട". ABOUT on purpose: an unpaid bill has only menu prices in the day log and the final bill is often lower (24 Dec: KOT 38 1,560 → 1,500, KOT 48 1,480 → 1,440).
+- "Show all parcel bills" is gone (it filled the list with co = customer collects at the counter). Instead "Order not here? Type the KOT number" adds one bill (S.extra, localStorage hayat-rider-extra, today only).
+- finished(): paid more than 15 min after the order, or paid and older than 90 min → closed fold "Already paid, not marked delivered". "Food getting ready" only in the first 20 min of a new order (a guess from the age, the till has no signal).
+- Money: Cash / GPay-card / Not paid yet over all dm deliveries of the day (money(b); split bills count in both; credit shown apart). Checked against the till 24, 23, 22 Dec.
+- ‹ day › : up to 60 days back, look only (loadPast, same masked reads). Worker /rider/today for an earlier day gives who delivered and when, never numbers or spots (needs the pending deploy; without it earlier days show bills and payments only).

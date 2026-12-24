@@ -300,7 +300,10 @@ export default {
         }
         if (p === '/rider/today') {
           const day = s(url.searchParams.get('day'), 10);
-          if (day !== today && day !== yday) return json(req, { rows: [], me: { id: rd.id, name: rd.name } });
+          if (day !== today && day !== yday) {   // v723: an earlier day in the rider app: who delivered what and when, never the customers' numbers or spots
+            const old = /^\d{4}-\d\d-\d\d$/.test(day) && day < today && day >= istDay(now - 61 * 864e5) ? (await db.prepare("SELECT k,kot,rider,rid,st,dat FROM deliv WHERE day=? AND st='done'").bind(day).all()).results : [];
+            return json(req, { rows: old, me: { id: rd.id, name: rd.name }, out: 1 });
+          }
           const rows = (await db.prepare('SELECT k,kot,num,cname,rider,rid,st,(lat IS NOT NULL) loc,acc,dat,upd FROM deliv WHERE day=?').bind(day).all()).results;
           return json(req, { rows, me: { id: rd.id, name: rd.name }, out: 1 });   // v719: out = this server knows act 'out'; the page shows "I'm taking it" only then
         }
