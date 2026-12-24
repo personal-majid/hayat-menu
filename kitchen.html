@@ -410,7 +410,7 @@ function dishUse(n){ const u=String(n||'').toUpperCase().replace(/\s+/g,' ').tri
   if(mandi){ add('mandi','mandi-rice',(/^TAKEAWAY:/.test(u)?MANDI_KG_TAKE():MANDI_KG())*(f||1));
     if(!alf&&!rice){ if(beef) add('mandi','beef',.3*(f||1)); else if(!fish&&!/VEG|PANEER|EGG/.test(u)) add('mandi','chicken-birds',f==null?.25:f); } }
   if(fish){ if(/KING ?FISH/.test(u)) add('fish','king-fish-pcs',mandi?4*(f||1):1); else if(/AILA|AYALA/.test(u)) add('fish','aila-pcs',1); else if(/PRAWN/.test(u)) add('fish','prawn-portion',1); else if(/POMFRET|AVOLI/.test(u)) add('fish','avoli',1); else if(/MANDAL/.test(u)) add('fish','mandal',1); }
-  if(fried&&!alf&&!mandi){ if(/WINGS/.test(u)) add('fried','wings',.25*(f||1)); else add('fried','chicken',1.1*(f==null?.5:f)); }
+  if(fried&&!alf&&!mandi){ if(/WINGS/.test(u)) add('fried','wings',.25*(f||1)); else{ const bp=/BROAST/.test(u)&&u.match(/(\d+)\s*PC/); add('fried','chicken',bp?1.1*(+bp[1]/16):1.1*(f==null?.5:f)); } }   /* v708: broast ½ bird per 8 pieces (Majid 24 Dec) */
   if(!alf&&!shw&&!mandi&&!fried&&!fish&&!notFood){ if(beef) add('chinese','beef',f!=null?.35*f:.25);   /* Majid 16 Dec: 350 g beef a Full fry / roast / curry */ else if(/CHICKEN|\b65\b|KEBAB|TIKKA|CHILLI CHK|PEPPER CHK/.test(u)&&!/SOUP|EGG|VEG/.test(u)) add('chinese','chicken',f!=null?1.1*f:.25); }
   return out; }
 const DUSE={}; const duse=n=>DUSE[n]||(DUSE[n]=dishUse(n));

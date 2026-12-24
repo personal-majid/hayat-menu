@@ -1219,7 +1219,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v708';
+const BOARD='v709';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -8611,6 +8611,7 @@ function cashSheet(day,want){
 let RCP=null;   /* settings/recipes: {perBird:1.1, items:{NAME:birds}} */
 const CHK=/alfaham|alfam|broast|chicken|shawarma|shawaya|tikka|kebab|\b65\b|wings|nugget|lollipop|kanthari|peri|kuzhi|mandi/i, NOTCHK=/fish|mutton|beef|prawn|crab|squid|pomfret|\begg|veg\b|paneer|mushroom|juice|soda|lime|rice\b(?!.*chicken)/i;
 function chickenGuess(n){ const u=(n||'').toUpperCase(); if(!CHK.test(u)) return 0; if(NOTCHK.test(u)&&!/CHICKEN/.test(u)) return 0; if(/FISH|MUTTON|BEEF|PRAWN|EGG|PANEER/.test(u)) return 0;
+  if(/BROAST/.test(u)){ const bp=u.match(/(\d+)\s*PC/); return bp?+bp[1]/16:.25; }   /* v708 (Majid 24 Dec): broast = half a bird for 8 pieces */
   if(/\bFULL\b/.test(u)||/8 ?PCS|8PC/.test(u)) return 1; if(/\bHALF\b/.test(u)||/4 ?PCS|4PC/.test(u)) return .5; if(/\bQTR\b|QUARTER/.test(u)||/2 ?PCS|2PC/.test(u)) return .25;
   if(/MANDI|KABSA|MAJBOOS/.test(u)) return .25; if(/ALFAHAM|ALFAM|BROAST|SHAWAYA/.test(u)) return .5; return .2; }
 function chickenOf(n){ const u=(n||'').trim().toUpperCase(); if(RCP&&RCP.items&&RCP.items[u]!=null) return +RCP.items[u]; return chickenGuess(u); }
@@ -11017,13 +11018,13 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
    Majid 16 Dec: "full Mandi has 650 grams in dining and around 900 grams in delivery and counter, chickens in mandi alfaham consumes around 1.1 kg,
    Beef Mandi full consumes around 300", "calculate consumption of king fish pieces daily", "beef consumption every day",
    "monthly weekly avg salaries and fixed and variable consumption curve". Weights live in settings/consume; Half = ½ and Qtr = ¼ of Full. */
-/* v577: kfPieceKg .1 → .25 (4 pieces = 1 kg a Full king fish mandi, the old food-cost weight; at 100 g king fish read as 81–91% margin - Majid: "crazy"). An estimate until Majid gives the real weight. */
+/* v708 (Majid 24 Dec): king fish 120 g a piece; king fish mandi a Full = 0.6 kg rice + 50 ml oil dine-in, 0.9 kg rice + 100 ml oil delivery / counter; broast ½ bird per 8 pieces. */
 const CSD={riceDine:.65,riceOther:.9,birdKg:1.1,beefMandi:.3,beefDish:.35,kfMandi:4,kfPlate:1,kfMeals:1,
-  riceBiri:.18,riceMeals:.2,riceFried:.15,kfPieceKg:.25,fishPlate:.25,prawnPlate:.2,flourPorotta:.08,flourChapati:.04,oilFry:.05,oilOther:.015,paneerDish:.2,eggDish:1};
+  riceBiri:.18,riceMeals:.2,riceFried:.15,kfPieceKg:.12,kfRiceDine:.6,kfRiceOther:.9,kfOilDine:.05,kfOilOther:.1,fishPlate:.25,prawnPlate:.2,flourPorotta:.08,flourChapati:.04,oilFry:.05,oilOther:.015,paneerDish:.2,eggDish:1};
 /* [key, label, 1 = Majid's own figure (16 Dec), 0 = my estimate] */
-const CSL=[['riceDine','Mandi rice, kg per Full · dining',1],['riceOther','Mandi rice, kg per Full · delivery & counter',1],['birdKg','Chicken, kg per Full alfaham / mandi / 8 pc broast',1],
+const CSL=[['riceDine','Mandi rice, kg per Full · dining',1],['riceOther','Mandi rice, kg per Full · delivery & counter',1],['birdKg','Chicken, kg per bird (Full alfaham / mandi = 1 bird; broast ½ bird per 8 pcs)',1],
   ['beefMandi','Beef, kg per Full beef mandi',1],['beefDish','Beef, kg per Full beef fry / roast / curry',1],['kfMandi','King fish pieces per Full king fish mandi',1],['kfPlate','King fish pieces per King fish plate',1],['kfMeals','King fish pieces per King fish meals',1],
-  ['kfPieceKg','King fish, kg per piece',0],['riceBiri','Rice, kg per biriyani',0],['riceMeals','Rice, kg per meals',0],['riceFried','Rice, kg per Full fried rice',0],
+  ['kfPieceKg','King fish, kg per piece',1],['kfRiceDine','King fish mandi rice, kg per Full · dining',1],['kfRiceOther','King fish mandi rice, kg per Full · delivery & counter',1],['kfOilDine','King fish mandi oil, L per Full · dining',1],['kfOilOther','King fish mandi oil, L per Full · delivery & counter',1],['riceBiri','Rice, kg per biriyani',0],['riceMeals','Rice, kg per meals',0],['riceFried','Rice, kg per Full fried rice',0],
   ['fishPlate','Other fish, kg per Full fish plate (aila, pomfret…)',0],['prawnPlate','Prawns / squid, kg per Full plate',0],['flourPorotta','Maida, kg per porotta',0],['flourChapati','Atta, kg per chapati',0],
   ['oilFry','Oil, L per Full fried plate (broast, 65, fry)',0],['oilOther','Oil, L per Full other plate',0],['paneerDish','Paneer, kg per Full paneer dish',0],['eggDish','Eggs per egg dish (omelette, egg rice)',0]];
 /* market prices, Kerala, checked 16 Dec 2026 (see CLAUDE.md v453 for sources) */
@@ -11039,7 +11040,8 @@ const SEA_OTHER=/AILA|POMFRET|HAMMOOR|MANDAL|CHEMBALLY|VATTA|MATHI|AYALA|SARDINE
 function csUse(n,q,dine){ const u=String(n||'').toUpperCase().replace(/\s+/g,' ').trim(), z=sizeOf(u), s=z.s||1, o={ch:0,rice:0,beef:0,kf:0,fish:0,flour:0,oil:0,egg:0,paneer:0};
   const b=chickenOf(u); if(b>0) o.ch=b*csw('birdKg')*q;
   const mandi=/MANDI|KABSA|MAJBOOS/.test(u)&&!/\bONLY\b/.test(u), kf=/KING ?FISH|NEYMEEN|SEER/.test(u);
-  if(mandi) o.rice=(dine?csw('riceDine'):csw('riceOther'))*s*q;
+  if(mandi&&kf) o.rice=(dine?csw('kfRiceDine'):csw('kfRiceOther'))*s*q;
+  else if(mandi) o.rice=(dine?csw('riceDine'):csw('riceOther'))*s*q;
   else if(/BIRIYANI|BIRYANI/.test(u)) o.rice=csw('riceBiri')*q;
   else if(/MEALS/.test(u)) o.rice=csw('riceMeals')*q;
   else if(/FRIED RICE|GHEE RICE/.test(u)) o.rice=csw('riceFried')*s*q;
@@ -11049,6 +11051,7 @@ function csUse(n,q,dine){ const u=String(n||'').toUpperCase().replace(/\s+/g,' '
   else if(SEA_OTHER.test(u)&&!/MEALS/.test(u)) o.fish=csw('fishPlate')*s*q;
   if(/POROTTA|PAROTTA|PARATHA/.test(u)) o.flour=csw('flourPorotta')*q; else if(/CHAPATI|CHAPPATHI|CHAPATHI|ROTTI|ROTI/.test(u)) o.flour=csw('flourChapati')*q;
   if(/BROAST|\b65\b|FRY|FRIES|CRISPY|LOLLIPOP|POPS|STRIPS/.test(u)&&!/FRIED RICE/.test(u)) o.oil=csw('oilFry')*s*q; else if(b>0||o.beef||o.kf||o.fish||o.paneer) o.oil=csw('oilOther')*s*q;
+  if(mandi&&kf) o.oil=(dine?csw('kfOilDine'):csw('kfOilOther'))*s*q;
   if(/PANEER/.test(u)) o.paneer=csw('paneerDish')*s*q;
   if(/OMELETTE/.test(u)) o.egg=(/DOUBLE/.test(u)?2:1)*csw('eggDish')*q; else if(/\bEGG\b/.test(u)) o.egg=csw('eggDish')*q;
   return o; }
