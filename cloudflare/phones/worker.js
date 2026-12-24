@@ -301,21 +301,22 @@ export default {
         if (p === '/rider/today') {
           const day = s(url.searchParams.get('day'), 10);
           if (day !== today && day !== yday) {   // v723: an earlier day in the rider app: who delivered what and when; customers' numbers only on a phone the owner approved, never spots
-            const old = /^\d{4}-\d\d-\d\d$/.test(day) && day < today && day >= istDay(now - 61 * 864e5) ? (await db.prepare((await kvGet(db, 'rok:' + rd.id, 0)) ? "SELECT k,kot,num,rider,rid,st,dat FROM deliv WHERE day=?" : "SELECT k,kot,rider,rid,st,dat FROM deliv WHERE day=? AND st='done'").bind(day).all()).results : [];
+            const old = /^\d{4}-\d\d-\d\d$/.test(day) && day < today && day >= istDay(now - 61 * 864e5) ? (await db.prepare((await riderSees(db, rd.id)) ? "SELECT k,kot,num,rider,rid,st,dat FROM deliv WHERE day=?" : "SELECT k,kot,rider,rid,st,dat FROM deliv WHERE day=? AND st='done'").bind(day).all()).results : [];
             return json(req, { rows: old, me: { id: rd.id, name: rd.name }, out: 1 });
           }
           const rows = (await db.prepare('SELECT k,kot,num,cname,rider,rid,st,(lat IS NOT NULL) loc,acc,dat,upd FROM deliv WHERE day=?').bind(day).all()).results;
-          if (day === yday && !(await kvGet(db, 'rok:' + rd.id, 0))) rows.forEach(r => { if (r.rid !== rd.id) r.num = ''; });   // v726: yesterday's numbers only for an approved phone (or the rider who typed them)
+          if (day === yday && !(await riderSees(db, rd.id))) rows.forEach(r => { if (r.rid !== rd.id) r.num = ''; });   // v726: yesterday's numbers only for an approved phone (or the rider who typed them)
           return json(req, { rows, me: { id: rd.id, name: rd.name }, out: 1 });   // v719: out = this server knows act 'out'; the page shows "I'm taking it" only then
         }
         /* v725 (Majid: "suggest him from the previous numbers who had called, some order by WhatsApp call or message"): who called or wrote
            on WhatsApp in the 45 min before each order (17-24 Dec: 106 of 107 deliveries had at least one, mostly 1-3), and a search while
            he types. The rider page has no login, so numbers go ONLY to a rider phone the owner approved (kv rok:<id>, owner app). */
         if (p === '/rider/suggest') {
-          if (!await kvGet(db, 'rok:' + rd.id, 0)) return json(req, { ask: 1 });
+          if (!await riderSees(db, rd.id)) return json(req, { ask: 1 });
           const good = /^[6-9]\d{9}$/, own = await ownNums(db);
           const q = String(url.searchParams.get('q') || '').replace(/\D/g, '').slice(0, 10);
-          if (q.length >= 3) {
+          if (q && q.length < 4) return json(req, { q, list: [] });   // 4+ digits: not a way to page through every caller
+          if (q.length >= 4) {
             const C = (await db.prepare("SELECT num,MAX(name) name,MAX(saved) saved,COUNT(*) c,MAX(at) at FROM calls WHERE at>=? AND num LIKE ? AND type IN ('in','out','missed') GROUP BY num ORDER BY at DESC LIMIT 60").bind(now - 180 * 864e5, '%' + q + '%').all()).results;
             const D = (await db.prepare("SELECT num,COUNT(*) c,MAX(dat) at FROM deliv WHERE num LIKE ? AND st='done' GROUP BY num ORDER BY at DESC LIMIT 20").bind('%' + q + '%').all()).results, G = {};
             for (const c of C) { const n = n10(c.num); if (!good.test(n) || own.has(n) || !n.includes(q)) continue; const g = G[n] = G[n] || { n, calls: 0, at: 0, del: 0, name: '' }; g.calls += c.c; g.at = Math.max(g.at, c.at); if (c.saved && c.name) g.name = c.name; }
@@ -397,7 +398,7 @@ export default {
           const rows = (await db.prepare('SELECT * FROM deliv WHERE day>=? AND day<=? ORDER BY day,made LIMIT 20000').bind(from, to).all()).results;
           const riders = (await db.prepare('SELECT id,name,at,seen,off,ua FROM riders ORDER BY seen DESC LIMIT 200').all()).results;
           const okd = new Set((await db.prepare("SELECT k FROM kv WHERE k LIKE 'rok:%' AND v='1'").all()).results.map(x => x.k.slice(4)));   // v725: phones that may see callers' numbers
-          for (const r of riders) { r.ok = okd.has(r.id) ? 1 : 0; r.ua = /iphone|ipad/i.test(r.ua || '') ? 'iPhone' : /android/i.test(r.ua || '') ? 'Android' : 'computer'; }
+          for (const r of riders) { if (!RIDER_OPEN) r.ok = okd.has(r.id) ? 1 : 0; r.ua = /iphone|ipad/i.test(r.ua || '') ? 'iPhone' : /android/i.test(r.ua || '') ? 'Android' : 'computer'; }
           return json(req, { rows, riders });
         }
         if (p === '/owner/rider' && req.method === 'POST') {   // v708: switch a rider phone off / on
@@ -824,6 +825,11 @@ async function talk(env, req, url, dev, cfg) {
    A missed / cut call 10-60 min old, with no later connected call (out, or in with talk time) to the same last 10 digits
    on ANY shop phone, is reported once per number per business day. */
 const n10 = x => String(x || '').replace(/\D/g, '').slice(-10);
+/* Majid, 25 Dec: "Rider app is prototype, show it directly, we will deal with security later, we will introduce rider login later".
+   true = every phone that opens the rider page sees the likely customers' numbers. Set to false when the rider login comes: then only
+   phones the owner approved (kv rok:<id>, "Show callers' numbers" in the owner app) get them. */
+const RIDER_OPEN = true;
+const riderSees = async (db, id) => RIDER_OPEN || !!(await kvGet(db, 'rok:' + id, 0));
 /* the shop's own SIM numbers: never a customer */
 async function ownNums(db) { const own = new Set(); for (const d of (await db.prepare('SELECT hb,cfg FROM devices').all()).results) { try { const h = JSON.parse(d.hb || '{}'), c = JSON.parse(d.cfg || '{}'); [h.num, ...Object.values(c.simnum || {})].forEach(x => { const n = n10(x); if (n.length === 10) own.add(n); }); } catch (e) {} } return own; }
 /* v725/v726: m = "k38:<order time ms>,…" (orders of one day) -> {k38:[{n, at, src call|wacall|wa, dur, name, del}]}, the likely customer first.

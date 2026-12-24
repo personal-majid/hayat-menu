@@ -2949,3 +2949,7 @@ Majid, 17 Dec (the APK three of the six).
 - Majid, 25 Dec: "In previous orders I don't see predicted phone numbers anywhere … most of the orders can be tracked to incoming calls". v726 asked the phones Worker (/owner/suggest), which is not deployed; the owner app now works it out itself from /owner/data (sugDay / sugGet / sugTag): calls ≥ 8 s in or out and WhatsApp contacts, 45 min before to 3 min after a delivery bill, nearest first, saved contact +15.
 - Shown on every delivery in Bills (phone card and table: "📞 likely 98460 88888 · called 4 min before · +2 more") and in the bill's Customer box (up to 3). Needs the 📞 Phones sign-in on that browser. A number the cashier typed or the rider saved wins.
 - Tried and dropped: matching a whole day at once, one caller = one order (right number first in 11–12 of 22 known orders, nearest-call 14; top 3 19). The rider app still needs the Worker deploy.
+
+## v731 — phones Worker deployed: rider suggestions open to every rider phone (prototype)
+- Majid, 25 Dec: "Rider app is prototype now, show it directly, we will deal with security later, we will introduce rider login later". cloudflare/phones/worker.js RIDER_OPEN = true: likely numbers (today and earlier days) on any phone that opens rider.html; the owner's "Show callers' numbers" switch is hidden while open. When the rider login comes set RIDER_OPEN = false.
+- Open risk, told to Majid: anyone with the rider link sees customers' numbers, the last delivery spot of a number they type, and can search callers with 4+ digits.
