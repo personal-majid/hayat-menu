@@ -94,6 +94,9 @@ select,button.tb{font:inherit;padding:6px 10px;border:1px solid var(--line);bord
 .card h2 .n{margin-left:auto;font-weight:700;color:var(--ink);letter-spacing:0;text-transform:none;font-size:12px}
 .alerts{display:grid;gap:6px}
 .al{display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:2px;align-items:baseline;padding:8px 10px;border-radius:8px;border-left:3px solid var(--warn);background:var(--soft)}.al b{grid-column:1}.al small{grid-column:1/-1;grid-row:2}.al .ago{grid-column:2;grid-row:1}   /* v699: title on its own line, detail under it (long titles were squeezed on phones) */
+.rvnew{padding:7px 10px;border-radius:8px;background:var(--soft);font-size:13px;margin:0 0 6px}.rvnew.bad{border-left:3px solid var(--warn)}
+.rvcats{display:grid;gap:7px}.rvcat{font-size:13px}.rvex{margin:3px 0 0 4px;padding-left:7px;border-left:2px solid var(--line);font-size:12.5px;line-height:1.45}
+.rvlist{display:grid;gap:5px;margin-top:4px}.rvrow{font-size:12.5px;line-height:1.45}.rvst{font-weight:700;margin-right:3px;letter-spacing:-1px;white-space:nowrap}
 .al.bad{border-left-color:var(--bad)} .al b{font-size:13px} .al small{color:var(--muted)} .al .ago{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
 .floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .tbl.click{cursor:pointer} .tbl.click:hover{border-color:var(--line2)}
@@ -1226,7 +1229,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v736';
+const BOARD='v737';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1476,6 +1479,7 @@ function needsMore(){ const out=[]; if(DAY!==bizToday()) return out; const shut=
   try{ const D=GAPS.doc||{}, N=D.notes||{}, y=addDays(bizToday(),-1), I=Object.entries(D.items||{}).filter(([id,x])=>!N[id]&&x.d>=y&&['card','short','nobill','cashg'].includes(x.k)&&x.st!=='waiting'&&Math.abs(x.k==='short'?(x.a||0)-(x.c||0):(x.a||0))>=50);
     if(I.length) out.push({bad:I.length>=4,b:`${I.length} payment gap${I.length>1?'s':''} to match (today and yesterday)`,s:'bank vs bills · Sales › Payment gaps',ago:''}); }catch(e){}
   let sl=null; try{ sl=slowNow(); }catch(e){} if(sl) out.push({bad:sl.t<0.35*sl.u,b:`Last 2 hours slow: ${kfmt(sl.t)} vs usual ${kfmt(sl.u)}`,s:`customer bills made in the last 2 hours vs the same 2 hours on the last ${esc(sl.lab)} · ${Math.round(100*(sl.t-sl.u)/sl.u)}% · in past days a spell like this went on into the next hour about half the time`,ago:''});
+  try{ if(!REV.d) revLoad(); const bad=revBadNew(); if(bad.length) out.push({bad:bad.length>=2,b:`${bad.length} new low Google review${bad.length>1?'s':''}`,s:(bad[0].t?'“'+bad[0].t.slice(0,70)+'” · ':'')+'reply calmly · Around › ⭐ reviews',ago:null}); }catch(e){}   /* v737 */
   return out; }
 /* Sales: one line, tap = Live with the full card */
 /* v694 CLOSE-OF-DAY BRIEF (roadmap #19): after closing, one card with the day in a few lines and tomorrow's plan, shareable as text
@@ -4244,6 +4248,39 @@ function bbSetupCard(){
     <div class="bbh-st ${cls}">${st}</div>${det}${bbVerLine(H)}
     ${ok?`<details class="bbh-more"><summary>Download & steps</summary>${steps}</details>`:steps}</div>`;
 }
+/* ===== v737 Google reviews monitor — Busy Board (3.9+) reads our reviews once a day into reviews/all ===== */
+let REV={d:null,at:0,busy:false};
+const RV_CAT=[
+  ['food','🍽 Food', /tast(e|y|ed|eless)|recipe|\bsalt|salty|spic|\boil\b|oily|greasy|stale|\bcold\b|\braw\b|under ?cook|over ?cook|chlorine|smell|flavou?r|bland|quality|fresh|rotten|burnt|\bhard\b|\bdry\b|watery|portion|quantity|biry?ani|not good|worst|bad food|very bad|poor food|മോശം|ചീത്ത/i],
+  ['service','🧑‍🍳 Service', /service|staff|waiter|server|\bslow\b|wait(ing|ed)?|\brude\b|behav|attitude|response|ignored|wrong order|order.*wrong|\blate\b/i],
+  ['price','💰 Price', /\bprice|pricey|costly|expensive|overpriced|over ?charge|too much|not worth|value for money|വില/i],
+  ['clean','🧼 Clean', /\bclean|dirty|unhygien|hygien|\bfly\b|flies|insect|toilet|washroom|restroom|unclean/i],
+  ['avail','📋 Availability', /not available|unavailable|out of stock|sold out|was not available|were not available/i]];
+function rvCats(t){ const s=(t||'').toLowerCase(); return RV_CAT.filter(c=>c[2].test(s)); }
+function revSeen(){ try{ return new Set(JSON.parse(localStorage.getItem('hayat-rev-seen')||'[]')); }catch(e){ return new Set(); } }
+function revMarkSeen(ids){ try{ const sset=revSeen(); ids.forEach(i=>sset.add(i)); localStorage.setItem('hayat-rev-seen',JSON.stringify([...sset].slice(-500))); }catch(e){} }
+function revList(){ const R=(REV.d&&REV.d.r)||{}; return Object.keys(R).map(id=>Object.assign({id},R[id])).filter(r=>r.s).sort((a,b)=>(b.at||0)-(a.at||0)); }
+function revNew(){ const seen=revSeen(); return revList().filter(r=>!seen.has(r.id)); }
+function revBadNew(){ return revNew().filter(r=>r.s<=3); }
+async function revLoad(){ if(REV.busy||!FB||!FB.fs) return; REV.busy=true; try{ const sn=await FB.fs.getDoc(FB.fs.doc(FB.db,'reviews','all')); REV.d=sn.exists()?sn.data():{}; }catch(e){ REV.d=REV.d||{}; }
+  if(!localStorage.getItem('hayat-rev-base')){ try{ revMarkSeen(revList().map(r=>r.id)); localStorage.setItem('hayat-rev-base','1'); }catch(e){} }   /* first ever load = baseline, no flood of old reviews */
+  REV.at=Date.now(); REV.busy=false; if(['around','gbiz','floor','sales'].includes(TAB)) render(); }
+function reviewsCard(){
+  if(!REV.d||Date.now()-REV.at>10*60e3){ setTimeout(revLoad,0); if(!REV.d) return `<div class="card wide" data-ck="reviewsCard"><h2>⭐ Your Google reviews</h2><p class="note">Loading…</p></div>`; }
+  const H=(BBHL&&BBHL.run)||{}, L=revList(), rating=REV.d.rating, count=REV.d.count, last=H.revAt?('read '+ago(H.revAt)+' ago'):'';
+  if(!L.length) return `<div class="card wide" data-ck="reviewsCard"><h2>⭐ Your Google reviews</h2>
+    <p class="note">${rating?`Google shows <b>${rating}★ · ${count||'?'} reviews</b>. `:''}No reviews read into the app yet. Busy Board (version 3.9+) reads them once a day${H.revErr?' — last try: '+esc(H.revErr):''} — the same way it reads busyness. Reload the plugin if it is older.</p></div>`;
+  const nw=revNew(), bad=revBadNew(), cats={};
+  L.forEach(r=>{ if(r.s<=3) rvCats(r.t).forEach(c=>{ const o=cats[c[0]]=cats[c[0]]||{lab:c[1],n:0,ex:[]}; o.n++; if(o.ex.length<3&&r.t) o.ex.push(r); }); });
+  const catRows=Object.values(cats).sort((a,b)=>b.n-a.n).map(c=>`<div class="rvcat"><b>${c.lab}</b> <span class="dn">${c.n}</span>${c.ex.map(r=>`<div class="rvex"><span class="rvst dn">${'★'.repeat(r.s)}</span> ${esc((r.t||'').slice(0,150))}${(r.t||'').length>150?'…':''} <small class="note">${esc(r.a||'')}${r.d?' · '+esc(r.d):''}</small></div>`).join('')}</div>`).join('');
+  const recent=L.slice(0,6).map(r=>`<div class="rvrow"><span class="rvst ${r.s<=2?'dn':r.s>=4?'up':''}">${'★'.repeat(r.s)}${'☆'.repeat(5-r.s)}</span> ${r.t?esc(r.t.slice(0,150))+(r.t.length>150?'…':''):'<i class="note">(no text)</i>'} <small class="note">${esc(r.a||'')}${r.d?' · '+esc(r.d):''}</small></div>`).join('');
+  return `<div class="card wide" data-ck="reviewsCard"><h2>⭐ Your Google reviews ${rating?`<span class="n">${rating}★ · ${count||L.length} reviews</span>`:''}</h2>
+    ${nw.length?`<div class="rvnew${bad.length?' bad':''}">🆕 ${nw.length} new since you looked${bad.length?` · <b>${bad.length} low — reply to them</b>`:''} <button class="chip" data-rvseen="1">Mark seen</button></div>`:''}
+    ${catRows?`<div class="note" style="margin:2px 0 4px">What low-star reviews complain about:</div><div class="rvcats">${catRows}</div>`:'<p class="note">No clear complaints in the reviews read so far.</p>'}
+    <details class="rvmore"><summary>Recent reviews · ${L.length} read</summary><div class="rvlist">${recent}</div></details>
+    <p class="note">${last?last+' · ':''}Reply to low ones calmly; thank good ones by the dish. <button class="chip" data-gocopy="https://search.google.com/local/writereview?placeid=${HAYAT_PID}">Copy review link</button></p></div>`;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-rvseen]'); if(!b) return; e.preventDefault(); revMarkSeen(revList().map(r=>r.id)); render(); });
 function aroundPage(){ const sec=(b,t)=>`<div class="pghead"><b>${b}</b><span>${t}</span></div>`;
   let W=[]; try{ W=weeksData(60).filter(w=>!w.part); }catch(e){ W=[]; }
   /* v530: the new Around (around.js) first; Busy Board setup folds away once it is working */
@@ -4251,7 +4288,7 @@ function aroundPage(){ const sec=(b,t)=>`<div class="pghead"><b>${b}</b><span>${
   const plc=(()=>{ const L=((COMPS&&COMPS.list)||[]); const n=L.length||(cmpPlaces()||[]).length; return n?(L.length?L.filter(x=>!x.off).length:n)+' on (max '+cmpMax()+')':'choose places'; })();
   const setup=bbOk?moreG('arSetup','Busy Board · status & places','working · '+plc+' · tap to change',SAFE(bbSetupCard,'bbSetupCard')()+SAFE(placesCard,'placesCard')({}),true)
     :`<div class="grid">${SAFE(bbSetupCard,'bbSetupCard')()}</div>${moreG('bbPlaces','Places Busy Board reads',plc+' · tap to choose',SAFE(placesCard,'placesCard')({}),true)}`;
-  return `${window.AR?SAFE(AR.page,'arPage')():''}${window.AR&&AR.dlvCard?`${sec('Deliveries','where our delivery customers are · from the rider app')}<div class="grid">${SAFE(AR.dlvCard,'dlvCard')()}</div>`:''}<button type="button" class="linkbtn bhgo" data-bhgo="1">📈 Busyness history: busiest places, hours and towns, from every reading saved ›</button>${sec('Busy Board','status and places')}${setup}${sec('Google','what people search near us, where Hayat ranks')}<div class="grid">${SAFE(gpCard,'gpCard')()}${SAFE(gbLiveCard,'gbLiveCard')()}${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(gbRevCard,'gbRevCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(funnelCard,'funnelCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(rkShareCard,'rkShareCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${moreG('gbjobs','Google profile jobs · tap to open','this week\'s jobs · set up once · post drafts (posting stays by hand)',()=>`<div class="grid">${SAFE(gbTodoCard,'gbTodoCard')(1)}${SAFE(gbTodoCard,'gbTodoCard')(0)}${SAFE(gbPostCard,'gbPostCard')()}</div>`,1)}${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>`; }
+  return `${window.AR?SAFE(AR.page,'arPage')():''}${window.AR&&AR.dlvCard?`${sec('Deliveries','where our delivery customers are · from the rider app')}<div class="grid">${SAFE(AR.dlvCard,'dlvCard')()}</div>`:''}<button type="button" class="linkbtn bhgo" data-bhgo="1">📈 Busyness history: busiest places, hours and towns, from every reading saved ›</button>${sec('Busy Board','status and places')}${setup}${sec('Google','your reviews, what people search, where Hayat ranks')}<div class="grid">${SAFE(reviewsCard,'reviewsCard')()}${SAFE(gpCard,'gpCard')()}${SAFE(gbLiveCard,'gbLiveCard')()}${SAFE(gbLinksCard,'gbLinksCard')()}${SAFE(gbRevCard,'gbRevCard')()}${SAFE(mentionsCard,'mentionsCard')()}${SAFE(goCard,'goCard')()}${SAFE(funnelCard,'funnelCard')()}${SAFE(sgCard,'sgCard')()}${SAFE(rkCard,'rkCard')()}${SAFE(rkShareCard,'rkShareCard')()}${SAFE(gbRankCard,'gbRankCard')()}</div>${moreG('gbjobs','Google profile jobs · tap to open','this week\'s jobs · set up once · post drafts (posting stays by hand)',()=>`<div class="grid">${SAFE(gbTodoCard,'gbTodoCard')(1)}${SAFE(gbTodoCard,'gbTodoCard')(0)}${SAFE(gbPostCard,'gbPostCard')()}</div>`,1)}${sec('Instagram','reach against sales')}<div class="grid">${instaCard(W)}</div>`; }
 /* v526: at most CMP_MAX places on (settings/competitors.max, 15 or 20; default 20). Busy Board 3.6 enforces the same cap. */
 const cmpMax=()=>{ const m=+(COMPS&&COMPS.max)||20; return Math.max(5,Math.min(40,m)); };
 async function compSave(list,max){ const m=max||cmpMax(); COMPS=Object.assign({},COMPS||{},{list,max:m}); render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','competitors'),{list,max:m,at:new Date().toISOString()},{merge:true}); }catch(e){ alert('Could not save: '+(e.code||e)); } }
@@ -4806,7 +4843,7 @@ function gbLiveCard(){ if(!FB) return '';
     <div class="gblh"><b>Posts</b> <small>${P.length} live</small> <a href="${gbU('/promote/updates')}" target="_blank" rel="noopener">see on Google ›</a></div>
     ${P.map(x=>`<div class="gblpost"><small>${esc(fd(x.d))}${x.sched?' · scheduled':''}${x.btn?' · button: '+esc(x.btn):''}${x.kind?' · '+esc(x.kind):''}</small><p>${esc(x.t)}</p></div>`).join('')}
     <details class="gbl"><summary><b>Menu on Google</b> <small>${nm} dish names · ${Object.keys(M).length} sections · no prices</small></summary>${Object.entries(M).map(([k,l])=>`<p class="gblm"><b>${esc(k)}</b> · ${l.map(esc).join(', ')}</p>`).join('')}<p class="note"><a href="${gbU('/editprofile/foodmenu')}" target="_blank" rel="noopener">edit on Google ›</a> · Google's menu page has no link of its own to share. For forums, copy: <button class="chip" data-gocopy="${GO_BASE}?to=menu&from=forum">🍽 menu link</button> <button class="chip" data-gocopy="${GO_BASE}?to=maps&from=forum">📍 Google Maps link</button> (both counted under Forums)</p></details></div>`; }
-function gbPage(){ return gbLiveCard()+gbLinksCard()+goCard()+sgCard()+rkCard()+gbRankCard()+gbPostCard()+gbContCard()+gbRevCard()+gbTodoCard(1)+gbTodoCard(0)+
+function gbPage(){ return SAFE(reviewsCard,'reviewsCard')()+gbLiveCard()+gbLinksCard()+goCard()+sgCard()+rkCard()+gbRankCard()+gbPostCard()+gbContCard()+gbRevCard()+gbTodoCard(1)+gbTodoCard(0)+
   `<div class="card wide"><h2>📱 Instagram</h2><p class="note">Followers, weekly reach and which posts moved sales are on <a href="#" data-tab="drivers">What moved sales → Instagram</a>${INSTA&&INSTA.account?` · now <b>${esc(INSTA.account.followers)}</b> followers`:INSTA_CFG.url?'':' (not connected yet - the steps are on that page)'}. The weekly reels and stories job is in “This week” above.</p></div>`; }
 /* v401 CONTACTS FROM BILLS + POST DRAFTS (Google & Insta page).
    Contacts: every mobile number on a customer bill of the last 120 finished days + today -> a contacts file (.vcf) the shop
