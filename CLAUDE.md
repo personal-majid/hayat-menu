@@ -2903,3 +2903,7 @@ Majid, 17 Dec (the APK three of the six).
 - Majid, 24 Dec: "keep it open now, name it Raheem as user directly, later we shall have another rider". rider-till.js RIDER = "Raheem": a phone with no rider token joins by itself; ?name=Salim starts (or renames) a phone as someone else; tapping the name at the top renames. A digits-only test name becomes Raheem. The name screen only shows when joining fails (no internet), with the name filled in.
 - Robots do not join (webdriver, bot user agents), rider.html is noindex. Open on purpose: anyone with the link sees today's delivery orders and the numbers riders typed today / yesterday; the owner can switch a rider phone off (Where we deliver › Rider phones).
 - iPhone: a home-screen app has its own storage, so it starts again as Raheem; a second rider taps the name once there.
+
+## v722 — rider: repeat customer's place as one big button
+- Majid, 24 Dec: "If it's a repeat customer then we should show the rider the location". The 10th digit of a number asks /rider/lookup at once (before Save); a number delivered before shows "🧭 Go to this customer's place" (Google Maps driving, last good spot ≤ ±300 m) with times, km from the shop and ±m; delivered before without a spot says so. Only the hint redraws while typing (keyboard stays). A failed lookup is asked again, not remembered as "never".
+- Known risk: the rider link is open (v721), so anyone with it could type a number and get that customer's last spot. A PIN closes it (offered).

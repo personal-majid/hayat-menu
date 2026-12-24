@@ -267,9 +267,20 @@
   async function lookup(n){
     if(!n || S.look[n]) return;
     S.look[n] = { n: 0, loc: null, wait: 1 };
-    var j = await api("/rider/lookup?num=" + n).catch(function(){ return {}; });
-    S.look[n] = { n: j.n || 0, loc: j.loc || null }; softPaint();
+    var j = await api("/rider/lookup?num=" + n).catch(function(){ return { _s: 0 }; });
+    if(j._s !== 200){ delete S.look[n]; S.lookAt = Date.now(); return; }   /* no signal: ask again later, do not remember "never" */
+    S.look[n] = { n: j.n || 0, loc: j.loc && (+j.loc.acc || 0) <= ROUGH ? j.loc : null }; hints(); softPaint();
   }
+  /* v722 (Majid: "if it's a repeat customer we should show the rider the location"): the place we delivered to last time, as one big button */
+  function prevBlock(n, row){
+    var lk = n && S.look[n]; if(!lk || lk.wait || !(lk.n > 0) || (row && row.st === "done")) return "";
+    var times = lk.n + (lk.n === 1 ? " time" : " times") + " before";
+    if(!lk.loc) return '<div class="rtnote">🔁 Repeat customer \u00b7 delivered ' + times + ', but no spot was saved</div>';
+    var d = km(SHOP, lk.loc);
+    return '<a class="rtnav big" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + lk.loc.lat + "," + lk.loc.lng + '"><b>🧭 Go to this customer\u2019s place</b><small>🔁 Repeat customer \u00b7 delivered ' + times + ' \u00b7 ' + (d < 1 ? Math.round(d * 1000) + " m" : d.toFixed(1) + " km") + ' from the shop' + (lk.loc.acc ? " \u00b7 spot \u00b1" + Math.round(lk.loc.acc) + " m" : "") + '</small></a>';
+  }
+  /* while a number is being typed only the hint under the box changes, so the keyboard stays */
+  function hints(){ root.querySelectorAll("[data-rthint]").forEach(function(e){ var k = e.dataset.rthint; e.innerHTML = prevBlock(n10(S.edit[k] || ""), S.mine[k]); }); }
   async function delivered(k){
     if(S.fixing[k]) return;
     var typed = n10(S.edit[k] || "");
@@ -277,6 +288,7 @@
     var day = S.day, f = warmFix(), near = !!f && km(SHOP, f) < 0.06;
     var body = Object.assign({ day: day, k: k, act: "done" }, billInfo(k));
     if(typed) body.num = typed;
+    delete S.look[typed || (S.mine[k] || {}).num];   /* this order becomes his latest spot: ask afresh next time */
     if(f && !near){ body.lat = f.lat; body.lng = f.lng; body.acc = f.acc; }
     delete S.edit[k]; delete S.open[k];
     var kept = push(body);   /* saved now; a slow GPS only adds the spot afterwards */
@@ -361,16 +373,14 @@
   function numBlock(k, row){
     var n = row && row.num, busy = S.busy[k];
     if(n && !S.open[k]){
-      var lk = S.look[n]; if(!lk) lookup(n);
-      var prev = lk && !lk.wait && lk.n > 0 && !(row.st === "done" && lk.n === 1);
+      if(!S.look[n] && Date.now() - (S.lookAt || 0) > 10000) setTimeout(function(){ lookup(n); }, 0);
       return '<div class="rtnum"><a class="rtcall" href="tel:+91' + n + '">📞 ' + n.slice(0, 5) + " " + n.slice(5) + '</a>' +
         '<a class="rtbtn" href="https://wa.me/91' + n + '" target="_blank" rel="noopener">💬 WhatsApp</a>' +
         '<button class="rtlink" data-rt="edit" data-k="' + k + '">change</button></div>' +
-        (prev && lk.loc ? '<a class="rtnav" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + lk.loc.lat + "," + lk.loc.lng + '">🧭 Delivered to this number ' + lk.n + (lk.n === 1 ? " time" : " times") + ' before \u00b7 go to that spot</a>'
-          : prev ? '<div class="rtnote">Delivered to this number ' + lk.n + (lk.n === 1 ? " time" : " times") + ' before</div>' : "");
+        prevBlock(n, row);
     }
     return '<div class="rtnum in"><input class="rtin" inputmode="tel" autocomplete="off" maxlength="16" placeholder="Customer\u2019s number" data-rtin="' + k + '" value="' + esc(S.edit[k] != null ? S.edit[k] : (n || "")) + '">' +
-      '<button class="rtbtn pri" data-rt="num" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + (busy === "num" ? "Saving\u2026" : "Save") + '</button></div>';
+      '<button class="rtbtn pri" data-rt="num" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + (busy === "num" ? "Saving\u2026" : "Save") + '</button></div><div data-rthint="' + k + '">' + prevBlock(n10(S.edit[k] || ""), row) + '</div>';
   }
   function card(k){
     var b = S.bills[k] || {}, row = S.mine[k], made = tms(b.createdAt), busy = S.busy[k];
@@ -492,7 +502,7 @@
     else if(a === "install"){ var o = window.__hayatOffer; if(o){ o.prompt(); window.__hayatOffer = null; paint(); } }
     else if(a === "noinst"){ save("hayat-rider-inst", String(Date.now() + 7 * 864e5)); paint(); }
   });
-  root && root.addEventListener("input", function(e){ var k = e.target.dataset && e.target.dataset.rtin; if(k) S.edit[k] = e.target.value; });
+  root && root.addEventListener("input", function(e){ var k = e.target.dataset && e.target.dataset.rtin; if(!k) return; S.edit[k] = e.target.value; var n = n10(S.edit[k]); if(/^[6-9]\d{9}$/.test(n) && !S.look[n]) lookup(n); hints(); });
   root && root.addEventListener("keydown", function(e){
     if(e.key !== "Enter") return;
     if(e.target.id === "rtName") join();
