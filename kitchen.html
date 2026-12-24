@@ -122,6 +122,8 @@ button:active{transform:scale(.96)}
 .sug{margin:0 16px 10px;background:var(--kbg);color:var(--kc);border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:600;line-height:1.35}
 .its{overflow-y:auto;flex:1;padding:0 12px 10px;overscroll-behavior:contain}
 .it{border-radius:18px;padding:12px;margin:6px 0;display:grid;grid-template-columns:32px 1fr auto;gap:6px 10px;align-items:center;background:var(--surf);border:1px solid var(--line);transition:background .2s,border-color .2s}
+.it.wait:not(.on){background:#fff7e0;border-color:#f3d27a}
+.it .ask{color:#8a6100;font-weight:600}
 .it.on{border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--accbg) 55%,var(--surf))}
 .it .ck{width:30px;height:30px;border-radius:50%;border:2px solid color-mix(in srgb,var(--mut) 60%,transparent);display:grid;place-items:center;font-size:16px;color:#fff;cursor:pointer;transition:all .18s var(--ease)}
 .it.on .ck{background:var(--acc);border-color:var(--acc);transform:scale(1.04)}
@@ -623,6 +625,7 @@ const TX={
  ig_wa2:['Tap ⋯ or ⋮, then “Open in Safari” / “Open in Chrome”. Or copy the link and paste it there.','⋯ या ⋮ दबाएँ, फिर “Open in Safari” / “Open in Chrome”। या लिंक कॉपी करके वहाँ पेस्ट करें।','⋯ അല്ലെങ്കിൽ ⋮ അമർത്തി “Open in Safari” / “Open in Chrome”. അല്ലെങ്കിൽ ലിങ്ക് കോപ്പി ചെയ്ത് അവിടെ ഒട്ടിക്കുക.'],
  ig_copy:['Copy link','लिंक कॉपी करें','ലിങ്ക് കോപ്പി ചെയ്യുക'],
  ig_cont:['Continue in browser for now ›','अभी ब्राउज़र में जारी रखें ›','ഇപ്പോൾ ബ്രൗസറിൽ തുടരുക ›'],
+ r_asked:['Asked','माँगा','ചോദിച്ചത്'], r_came:['came','आया','വന്നു'], r_notyet:['not received yet','अभी नहीं आया','ഇതുവരെ വന്നില്ല'],
  who_other:['Or type your name','या अपना नाम लिखें','അല്ലെങ്കിൽ പേര് എഴുതുക'], who_save:['Save my name','मेरा नाम सेव करें','എന്റെ പേര് സേവ് ചെയ്യുക'], who_type:['Type your name','अपना नाम लिखें','പേര് എഴുതുക'],
  m_share:['Share to WhatsApp again','फिर से WhatsApp पर भेजें','വീണ്ടും WhatsApp-ൽ അയയ്ക്കുക'], m_copy:['Copy text','टेक्स्ट कॉपी करें','ടെക്സ്റ്റ് കോപ്പി ചെയ്യുക'], m_del:['Delete','डिलीट करें','ഡിലീറ്റ് ചെയ്യുക'], m_del2:['Tap again to delete','डिलीट के लिए फिर दबाएं','ഡിലീറ്റ് ചെയ്യാൻ വീണ്ടും അമർത്തുക'],
  m_close:['Close','बंद करें','അടയ്ക്കുക'], m_nodel:['Only the person who saved it, or the office, can delete it.','सिर्फ़ सेव करने वाला या ऑफिस डिलीट कर सकता है।','സേവ് ചെയ്ത ആളിനോ ഓഫീസിനോ മാത്രമേ ഡിലീറ്റ് ചെയ്യാനാകൂ.'],
@@ -1238,6 +1241,29 @@ function kbLearnCard(){ const T=bizDay(), rows=[]; masters().forEach(m=>saleKeys
   return `<div class="card"><div class="cb" style="padding-top:2px">${rows.map(r=>{ const ks=r.f.ks, bias=Math.abs(ks-1)>=.02?(ks<1?'it ran '+Math.round((1/ks-1)*100)+'% high lately → lowered':'it ran '+Math.round((ks-1)*100)+'% low lately → raised'):'no bias lately';
     return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(r.i.n)}</b><small>${esc(r.m.n.split(' ')[0])} · ${r.f.n} days of bills · portion from ${esc(r.src)}${Math.abs(r.f.f-1)>=.03?' ×'+r.f.f.toFixed(2):''} · ${esc(bias)}</small></div><div class="q">${r.f.miss!=null?'±'+Math.round(r.f.miss*100)+'%':'—'}<small>${r.f.enough!=null?'enough '+Math.round(r.f.enough*100)+'%':''}${r.f.left!=null?' · left ≈'+esc(fmtQ(autoQ(r.f.left,r.i.u),r.i.u)):''}${r.f.short!=null?' · short ≈'+esc(fmtQ(autoQ(r.f.short,r.i.u),r.i.u)):''}</small></div></div>`; }).join('')}
     <p class="hint" style="margin:8px 4px 2px">± = typical miss of the day's use on its last 4 weeks, each day guessed only from the days before it. Enough / left / short = what "have ready" would have done on those days. Portion: when two nights of counts (or 10 days of logged deliveries) agree with the bills, the app uses the real portion instead of the guess.</p></div></div>`; }
+/* v710: shelf life in days. Set per item in Setup → Items; until then a category estimate, always marked "est." */
+const SL0={Vegetables:3,Fruit:4,'Dairy & eggs':3,Meat:2,Fish:2,Cooked:1,Grocery:90,Spices:180,'Rice & flour':120,'Oil & ghee':120,Other:30};
+const SLK={onion:14,potato:14,garlic:10,ginger:10,'curry-leaves':4,watermelon:5,pineapple:4,anar:7,milk:2,egg:14,eggs:14,butter:20,'coconut-oil':180};
+function shelfOf(k){ const c=(CFG.items||{})[k]||{}; if(c.sl>0) return {d:+c.sl,est:false}; return {d:SLK[k]||SL0[item(k).c]||30,est:true}; }
+/* v710 (Majid): per item, last 7 kitchen days: asked, came, used, wasted, in stock, how long the stock lasts vs shelf life.
+   Used = last night's count + what came − tonight's count, only on nights with both counts. Office screens only. */
+function itemStats(day){ const D=[]; for(let i=6;i>=0;i--) D.push(dayAdd(day,-i)); const T={};
+  masters().forEach(m=>{ const keys=new Set(['need','recv','close'].flatMap(k=>listOf(m.id,k)));
+    appMsgs().filter(x=>x.m===m.id&&D.includes(x.day)&&['need','recv','close'].includes(x.kind)).forEach(x=>(x.lines||[]).forEach(l=>keys.add(l.k)));
+    keys.forEach(k=>{ let ask=0,got=0,used=0,nu=0,ws=0; const C=closeSer(m.id,k);
+      D.forEach(d=>{ ask+=needOn(m.id,k,d); got+=recvOn(m.id,k,d); ws+=wasteOn(m.id,k,d); const p=dayAdd(d,-1); if(C[d]!=null&&C[p]!=null){ const u=C[p]+recvOn(m.id,k,d)-C[d]; if(u>=0){ used+=u; nu++; } } });
+      const lc=lastClose(m.id,k,day), st=lc&&lc.day>=dayAdd(day,-14)?lc:null; if(!ask&&!got&&!st) return;
+      const o=T[k]||(T[k]={k,ask:0,got:0,used:0,nu:0,ws:0,st:0,hasSt:0,stDay:null,who:[]}); o.ask+=ask; o.got+=got; o.used+=used; o.nu=Math.max(o.nu,nu); o.ws+=ws; if(st){ o.st+=st.q; o.hasSt++; if(!o.stDay||st.day<o.stDay) o.stDay=st.day; } o.who.push(m.emo); }); });
+  return Object.values(T).map(o=>{ const sl=shelfOf(o.k), per=o.nu?o.used/o.nu:null, lasts=per&&o.hasSt?o.st/per:null; return Object.assign(o,{sl,per,lasts,spoil:lasts!=null&&o.st>0&&lasts>sl.d,short:o.ask>0&&o.got<o.ask*.8}); })
+    .sort((a,b)=>(b.spoil-a.spoil)||(b.short-a.short)||item(a.k).n.localeCompare(item(b.k).n)); }
+function statsCard(day){ const L=itemStats(day); if(!L.length) return '<div class="sect">📊 Items · last 7 days</div><div class="card"><div class="cb" style="padding-top:14px">Nothing asked, received or counted in the app in the last 7 days.</div></div>';
+  const q=(v,u)=>esc(fmtQ(r1(v),u));
+  return `<div class="sect">📊 Items · last 7 days</div><div class="card"><div class="cb" style="padding-top:2px">${L.map(o=>{ const i=item(o.k);
+    const line=[`asked ${q(o.ask,i.u)}`,`came ${q(o.got,i.u)}${o.short?' <b style="color:#8a6100">(less)</b>':''}`,o.nu?`used ≈${q(o.used,i.u)} (${o.nu} ${o.nu>1?'nights':'night'})`:'used: needs two counts',o.ws?`wasted ${q(o.ws,i.u)}`:''].filter(Boolean).join(' · ');
+    return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(i.n)}</b> <small>${o.who.join('')}</small><small>${line}</small></div>
+      <div class="q"><small>${o.hasSt?(o.stDay===day?'in stock today':'in stock '+esc(dayName(o.stDay))):'in stock'}</small>${o.hasSt?q(o.st,i.u):'<span style="color:var(--mut)">no count</span>'}
+      <small>${o.lasts!=null?`lasts ≈${Math.round(o.lasts*10)/10} d · `:''}keeps ${o.sl.d} d${o.sl.est?' est.':''}${o.spoil?' <b style="color:#8a6100">⚠ may spoil</b>':''}</small></div></div>`; }).join('')}
+    <p class="hint" style="margin:8px 4px 2px">Asked / came / wasted = what was saved in the app. Used = last count + what came − next count, only on nights with both counts. Lasts = stock ÷ daily use. Keeps = shelf life; "est." is a guess per category, set the real days in Setup → Items.</p></div></div>`; }
 function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters();
   let h=hd('<div class="av" style="background:#b8860b22">👑</div>','Owner',esc(dayTalk(day))+' · predict and verify','<button class="ib ghost" data-menu aria-label="Menu">⋯</button>');
   h+='<div class="sup" style="padding-bottom:40px">';
@@ -1246,7 +1272,7 @@ function ownerView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY, ms=masters(
   h+=`<div class="glance" style="grid-template-columns:1fr 1fr"><div class="gc">${ring(nNeed,nAct,'#00a884')}<b>Requests sent</b><small>for ${esc(dayName(dayAdd(day,1)))}</small></div><div class="gc">${ring(nClose,nAct,'#3b82f6')}<b>Closing stock</b><small>${esc(dayTalk(day))}</small></div><div class="gc">${ab(flags.length)}<b>Stock alerts</b><small>count far from predicted</small></div><div class="gc">${ab(short.length)}<b>Short deliveries</b><small>got less than asked</small></div></div>`;
   h+='<div class="sect">🍗 Used '+(day===bizDay()?'today so far':'on '+esc(dayName(day)))+'</div>'+kbUsedCard(day);
   h+='<div class="sect">🔮 '+esc(dayName(dayAdd(day,1)))+' · what the kitchen will use</div>'+kbTomCard(day);
-  h+=sentBoard(day)+stockNow(day);
+  h+=sentBoard(day)+stockNow(day)+statsCard(day);
   h+='<div class="sect">🧠 How the forecast is learning</div>'+kbLearnCard();
   h+='<div class="sect">📦 Stock: estimate vs count</div>';
   h+=flags.length?`<div class="card"><div class="cb" style="padding-top:2px">${flags.map(f=>meterRow(f.r,f.m.n)).join('')}<div class="btns"><button class="btn wa" data-alert>📣 Share alert on WhatsApp</button></div></div></div>`:`<div class="card"><div class="cb" style="padding-top:14px">${nClose?'✓ Every count is close to the prediction.':'No closing stock sent yet.'}</div></div>`;
@@ -1282,6 +1308,9 @@ function openSheet(m,kind,editId){ const U=usual(m,kind), base=listOf(m,kind); c
   /* v679: the bills give alfaham chicken, but a master may ask for it as "Chicken (birds)": put the suggestion on the line he really uses */
   if(kind==='need') [['alf-chicken','chicken-birds']].forEach(([a,b])=>{ if(rows[a]&&rows[a].sg&&rows[b]&&!rows[b].sg&&U.items[b]&&!U.items[a]){ rows[b]=Object.assign(rows[b],{on:true,q:rows[a].sg.q,sg:rows[a].sg}); rows[a].sg=null; rows[a].on=false; rows[a].q=null; } });
   if(kind==='close') keys.forEach(k=>{ rows[k].on=!!(U.items[k])||base.includes(k); });
+  /* v710 (Majid): Received opens on what was asked (last night's request + today's), not ticked: a tick = it came. Already received today is shown as came. */
+  if(kind==='recv'&&isMaster(m)&&!ED){ const d=bizDay(); new Set(msgs().filter(x=>x.m===m&&x.kind==='need'&&(x.day===d||x.day===dayAdd(d,-1))).flatMap(x=>(x.lines||[]).map(l=>l.k))).forEach(k=>{
+      const ask=needOn(m,k,dayAdd(d,-1))+needOn(m,k,d), got=recvOn(m,k,d); if(ask<=0) return; rows[k]=Object.assign(rows[k]||{on:false,q:null},{ask,got,on:false,q:null}); }); }
   if(ED){ Object.keys(rows).forEach(k=>{ rows[k].on=false; rows[k].q=null; rows[k].auto=false; }); (ED.lines||[]).forEach(l=>{ rows[l.k]=Object.assign(rows[l.k]||{},{on:true,q:+l.q,w:l.w,auto:!!l.auto}); }); }
   if(draft&&draft.day===bizDay()) Object.entries(draft.rows||{}).forEach(([k,v])=>{ rows[k]=Object.assign(rows[k]||{},v); });
   SH={m,kind,rows,U,ed:ED?ED.id:null,open:kind==='close'&&!ED?undefined:null,photos:[],note:draft&&draft.day===bizDay()?draft.note||'':(ED?ED.text||'':''),find:'',adding:false,why:''}; drawSheet(); }
@@ -1306,9 +1335,10 @@ function saveDraft(){ if(!SH||!SH.touched) return; const r={}; Object.entries(SH
 function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCase();
   let keys=Object.keys(rows); if(f){ keys=allItems().map(i=>i.k).filter(k=>item(k).n.toLowerCase().includes(f)||k.includes(f)||iname(k).toLowerCase().includes(f)); keys.forEach(k=>{ if(!rows[k]) rows[k]={on:false,q:null}; }); }
   const base=listOf(m,kind), rank=k=>{ const i=base.indexOf(k); return i<0?0:50*(1-i/base.length); };
-  const score=k=>(rows[k].on?1000:0)+((U.items[k]||{}).share||0)*100+rank(k);
+  const score=k=>(rows[k].ask?(rows[k].got>=rows[k].ask?1500:3000):0)+(rows[k].on?1000:0)+((U.items[k]||{}).share||0)*100+rank(k);
   keys.sort((a,b)=>score(b)-score(a)||item(a).n.localeCompare(item(b).n)); SH.order=keys; if(SH.open===undefined) SH.open=keys.find(k=>rows[k].on&&rows[k].q==null)||null;
   return keys.map(k=>{ const r=rows[k], i=item(k), u=U.items[k]; let sub=[];
+    if(kind==='recv'&&r.ask){ sub.push(`<span class="ask">${esc(t('r_asked'))} ${esc(fmtQ(r.ask,i.u))}</span>`+(r.got>=r.ask?' · ✓ '+esc(t('r_came'))+' '+esc(fmtQ(r.got,i.u)):r.got?' · '+esc(t('r_came'))+' '+esc(fmtQ(r.got,i.u)):(r.on?'':' · ⏳ '+esc(t('r_notyet'))))); }
     if(r.sg) sub.push('📈 '+esc(t('salesSays'))+' ≈'+esc(fmtQ(autoQ(r.sg.fc,i.u),i.u))+(r.sg.fresh?' · '+esc(t('left'))+' ≈'+esc(fmtQ(autoQ(r.sg.left,i.u),i.u)):''));
     if((kind==='need'||kind==='recv')&&CHK.has(k)&&r.on) sub.push('<b>'+esc(ckName(r.ck||ckDefault(m,k)))+'</b>');
     if(u&&kind!=='close') sub.push((u.share>=.5?'⭐ ':'')+t('usual')+' '+fmtQ(u.mode,i.u)+' · '+u.times+'×');
@@ -1323,7 +1353,7 @@ function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCa
       ch+=`${r.edit?`<input id="qe-${esc(k)}" type="number" inputmode="decimal" step="any" placeholder="${esc(i.u)}" value="${r.q==null?'':(i.u==='kg'?r.q:r.q)}" data-qe="${esc(k)}">`:`<button data-edit="${k}">✎</button>`}</div>`;
       if((kind==='need'||kind==='recv')&&CHK.has(k)){ const ck=r.ck||ckDefault(m,k); ch+=`<div class="chips ckind">${CKS.map(c=>`<button data-ck="${esc(k)}|${c}"${ck===c?' class="on"':''}>${c==='frozen'?'🧊':c==='chilled'?'❄':'🐔'} ${esc(ckName(c))}</button>`).join('')}</div>`; }
       if(kind==='recv'&&i.u!=='kg') ch+=`<div class="wt">⚖ weight <input type="number" inputmode="decimal" step="any" placeholder="kg" value="${r.w==null?'':r.w}" data-w="${esc(k)}"> kg (optional)</div>`; }
-    return `<div class="it${r.on?' on':''}"><div class="ck" data-tick="${esc(k)}">${r.on?'✓':''}</div><div class="nm" data-tick="${esc(k)}"><b>${esc(iname(k))}</b>${LANG!=='en'&&ITR[k]?'<small>'+esc(i.n)+'</small>':''}${sub.length?'<small>'+sub.join(' · ')+'</small>':''}</div>${r.on?`<div class="stp"><button data-step="${k}|-1" aria-label="Less">−</button><b class="${r.q==null?'no':''}" data-open="${esc(k)}">${r.q==null?'—':esc(fmtQ(r.q,i.u))}${r.auto?'<em class="au">'+esc(t('auto'))+'</em>':''}</b><button data-step="${k}|1" aria-label="More">+</button></div>`:'<div></div>'}${ch}</div>`; }).join('');
+    return `<div class="it${r.on?' on':''}${kind==='recv'&&r.ask&&!(r.got>=r.ask)?' wait':''}"><div class="ck" data-tick="${esc(k)}">${r.on?'✓':''}</div><div class="nm" data-tick="${esc(k)}"><b>${esc(iname(k))}</b>${LANG!=='en'&&ITR[k]?'<small>'+esc(i.n)+'</small>':''}${sub.length?'<small>'+sub.join(' · ')+'</small>':''}</div>${r.on?`<div class="stp"><button data-step="${k}|-1" aria-label="Less">−</button><b class="${r.q==null?'no':''}" data-open="${esc(k)}">${r.q==null?'—':esc(fmtQ(r.q,i.u))}${r.auto?'<em class="au">'+esc(t('auto'))+'</em>':''}</b><button data-step="${k}|1" aria-label="More">+</button></div>`:'<div></div>'}${ch}</div>`; }).join('');
 }
 function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$('scrim'); if(s) s.remove(); return; }
   const {m,kind}=SH, mm=M(m); const on=Object.entries(SH.rows).filter(([k,r])=>r.on);
@@ -1365,7 +1395,7 @@ function closeSheet(){ if(SH) saveDraft(); SH=null; drawSheet(); draw(); if(!any
 function wireSheet(el){ if(!el._tw&&el.addEventListener){ el._tw=1; const tch=()=>{ if(SH) SH.touched=true; }; el.addEventListener('click',tch,true); el.addEventListener('input',tch,true); }
  
   el.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);
-  el.querySelectorAll('[data-tick]').forEach(b=>b.onclick=()=>{ const k=b.dataset.tick, r=SH.rows[k]; r.on=!r.on; try{ navigator.vibrate&&navigator.vibrate(8); }catch(e){} if(r.on){ SH.open=k; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=u?u.mode:null; } } else if(SH.open===k) SH.open=null; drawSheet(); });
+  el.querySelectorAll('[data-tick]').forEach(b=>b.onclick=()=>{ const k=b.dataset.tick, r=SH.rows[k]; r.on=!r.on; try{ navigator.vibrate&&navigator.vibrate(8); }catch(e){} if(r.on){ SH.open=k; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=r.ask?Math.max(0,r.ask-(r.got||0))||r.ask:(u?u.mode:null); } } else if(SH.open===k) SH.open=null; drawSheet(); });
   el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ const k=b.dataset.open, r=SH.rows[k]; if(!r.on){ r.on=true; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=u?u.mode:null; } } SH.open=SH.open===k?null:k; drawSheet(); });
   el.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{ const [k,c]=b.dataset.ck.split('|'); if(SH.rows[k]) SH.rows[k].ck=c; drawSheet(); });
   el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const [k,q]=b.dataset.q.split('|'); SH.rows[k].q=+q; SH.rows[k].edit=false; SH.rows[k].auto=false; const nx=(SH.order||Object.keys(SH.rows)).find(x=>x!==k&&SH.rows[x].on&&SH.rows[x].q==null); SH.open=nx||null; drawSheet(); });
@@ -1446,7 +1476,7 @@ function supView(){ if(!SUPDAY) SUPDAY=bizDay(); const day=SUPDAY; const setup=[
   h+='<div class="sup">';
   if(setup) h+='<div style="padding:12px 16px 0">'+(window.HUI?HUI.tabs([['vend','🚚 Vendors'],['items','🧾 Items'],['team','👥 Team']],SUPTAB,'data-tab'):'')+'</div>';   /* v627 shared sub-tabs; days = shared bottom bar */
   if(SUPTAB==='list'&&window.HUI){ const no=openItems().length; h+='<div style="padding:12px 16px 0">'+HUI.tabs([['list','Tonight\'s list'],['open','Open items'+(no?' · '+no:'')]],SUBORD,'data-subord')+'</div>'; }
-  h+=SUPTAB==='list'?(SUBORD==='open'?supOpen():supList(day)):SUPTAB==='verify'?supVerify(day):SUPTAB==='stock'?'<div class="sect">🍗 Used '+(day===bizDay()?'today so far':'on '+esc(dayName(day)))+'</div>'+kbUsedCard(day)+'<div class="sect">🔮 '+esc(dayName(dayAdd(day,1)))+' · what the kitchen will use</div>'+kbTomCard(day)+sentBoard(day)+stockNow(day)+supStock(day):SUPTAB==='vend'?supVend():SUPTAB==='items'?supItems():supTeam();
+  h+=SUPTAB==='list'?(SUBORD==='open'?supOpen():supList(day)):SUPTAB==='verify'?supVerify(day):SUPTAB==='stock'?'<div class="sect">🍗 Used '+(day===bizDay()?'today so far':'on '+esc(dayName(day)))+'</div>'+kbUsedCard(day)+'<div class="sect">🔮 '+esc(dayName(dayAdd(day,1)))+' · what the kitchen will use</div>'+kbTomCard(day)+sentBoard(day)+stockNow(day)+statsCard(day)+supStock(day):SUPTAB==='vend'?supVend():SUPTAB==='items'?supItems():supTeam();
   const sf=supFlags(bizDay()), vs=verifyRows(bizDay()).filter(r=>vStat(r).t==='bad').length;
   h+='</div><div class="bnav" style="grid-template-columns:repeat(4,1fr)">'+[['list','🛒','Order',0],['verify','🚚','Verify',vs],['stock','📦','Stock',sf],['vend','⚙️','Setup',0]].map(([k,i,n,b])=>`<button class="${SUPTAB===k||(k==='vend'&&setup)?'on':''}" data-tab="${k}"><i>${i}${b?`<span class="badge red">${b}</span>`:''}</i>${n}</button>`).join('')+'</div>';
   return h; }
@@ -1496,7 +1526,7 @@ function supVend(){ const V=vendors(); const ed=VIEW.ev; let h='';
 function supItems(){ const V=vendors(); const f=(VIEW.if||'').toLowerCase(); let L=allItems().filter(i=>!f||i.n.toLowerCase().includes(f)); L.sort((a,b)=>a.c.localeCompare(b.c)||a.n.localeCompare(b.n));
   let h=`<div class="tools" style="padding:10px"><input class="find" id="ifind" placeholder="🔍 Find item" value="${esc(VIEW.if||'')}"></div>`;
   let pc=''; L.forEach(i=>{ if(i.c!==pc){ pc=i.c; h+=`<div class="sect">${esc(i.c)}</div>`; } const s=stockLink(i.k); const who=masters().filter(m=>['need','recv','close'].some(k=>listOf(m.id,k).includes(i.k))).map(m=>m.emo).join('');
-    h+=`<div class="card" style="margin:4px 10px"><div class="ch" style="cursor:default"><div class="sp"><b>${esc(i.n)}</b><small>${esc(i.u)} · ${who||'no master'}${s?' · Stock app'+(s.r?': ₹'+Math.round(s.r)+'/'+esc(s.u||''):'')+(s.s?' · '+esc(s.s):''):''}</small></div><select data-iv="${esc(i.k)}" style="max-width:140px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">${V.map(v=>`<option value="${esc(v.id)}"${vendorOf(i.k)===v.id?' selected':''}>${esc(v.n)}</option>`).join('')}</select></div></div>`; });
+    h+=`<div class="card" style="margin:4px 10px"><div class="ch" style="cursor:default"><div class="sp"><b>${esc(i.n)}</b><small>${esc(i.u)} · ${who||'no master'}${s?' · Stock app'+(s.r?': ₹'+Math.round(s.r)+'/'+esc(s.u||''):'')+(s.s?' · '+esc(s.s):''):''}</small></div><label style="display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mut);margin-right:6px">keeps (days)${shelfOf(i.k).est?' est.':''}<input data-isl="${esc(i.k)}" type="number" inputmode="numeric" min="0" value="${shelfOf(i.k).d}" style="width:52px;padding:6px;border-radius:8px;border:1px solid var(--line);text-align:center"></label><select data-iv="${esc(i.k)}" style="max-width:140px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">${V.map(v=>`<option value="${esc(v.id)}"${vendorOf(i.k)===v.id?' selected':''}>${esc(v.n)}</option>`).join('')}</select></div></div>`; });
   return h; }
 function supTeam(){ let h=''; const ed=VIEW.em;
   masters().forEach(m=>{ if(ed===m.id){ h+=`<div class="card"><div class="cb" style="padding-top:12px"><div class="form" style="padding:0"><input id="mn" value="${esc(m.n)}" placeholder="Name"><input id="mr" value="${esc(m.role)}" placeholder="Station (e.g. Mandi)"><input id="me" value="${esc(m.emo)}" placeholder="Emoji" maxlength="4"><div class="btns"><button class="btn" data-med="">Cancel</button><button class="btn red" data-moff="${esc(m.id)}">Remove</button><button class="btn pri" data-msave="${esc(m.id)}">Save</button></div></div></div></div>`; return; }
@@ -1570,6 +1600,7 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-voff]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.voff; if(DELARM!==id){ DELARM=id; b.textContent='Tap again to remove'; return; } DELARM=null; await DB.mergeCfg({vendors:{[id]:{off:true}}}).catch(()=>{}); VIEW.ev=null; });
   A.querySelectorAll('[data-vadd]').forEach(b=>b.onclick=async()=>{ const id='v'+Date.now().toString(36); await DB.mergeCfg({vendors:{[id]:{n:'New vendor',cats:[],off:false}}}).catch(()=>{}); VIEW.ev=id; draw(); });
   A.querySelectorAll('[data-vimp]').forEach(b=>b.onclick=async()=>{ const n=b.dataset.vimp; await DB.mergeCfg({vendors:{[slug(n)]:{n,cats:[],src:'stock',off:false}}}).catch(()=>{}); toast('Added '+n+' — set what they supply'); VIEW.ev=slug(n); });
+  A.querySelectorAll('[data-isl]').forEach(s=>s.onchange=()=>{ const v=Math.max(0,Math.round(+s.value||0)); DB.mergeCfg({items:{[s.dataset.isl]:{sl:v}}}).then(()=>toast(item(s.dataset.isl).n+': keeps '+v+' days')).catch(()=>toast('Could not save')); });
   A.querySelectorAll('[data-iv]').forEach(s=>s.onchange=()=>DB.mergeCfg({items:{[s.dataset.iv]:{v:s.value}}}).then(()=>toast(item(s.dataset.iv).n+' → '+s.options[s.selectedIndex].text)).catch(()=>toast('Could not save')));
   const ifd=$('ifind'); if(ifd){ ifd.oninput=()=>{ VIEW.if=ifd.value; const p=ifd.selectionStart; draw(); const n=$('ifind'); n.focus(); n.setSelectionRange(p,p); }; }
   A.querySelectorAll('[data-med]').forEach(b=>b.onclick=()=>{ VIEW.em=b.dataset.med||null; draw(); });
