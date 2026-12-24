@@ -1260,7 +1260,7 @@ function itemStats(day){ const D=[]; for(let i=6;i>=0;i--) D.push(dayAdd(day,-i)
 function statsCard(day){ const L=itemStats(day); if(!L.length) return '<div class="sect">📊 Items · last 7 days</div><div class="card"><div class="cb" style="padding-top:14px">Nothing asked, received or counted in the app in the last 7 days.</div></div>';
   const q=(v,u)=>esc(fmtQ(r1(v),u));
   return `<div class="sect">📊 Items · last 7 days</div><div class="card"><div class="cb" style="padding-top:2px">${L.map(o=>{ const i=item(o.k);
-    const line=[`asked ${q(o.ask,i.u)}`,`came ${q(o.got,i.u)}${o.short?' <b style="color:#8a6100">(less)</b>':''}`,o.nu?`used ≈${q(o.used,i.u)} (${o.nu} ${o.nu>1?'nights':'night'})`:'used: needs two counts',o.ws?`wasted ${q(o.ws,i.u)}`:''].filter(Boolean).join(' · ');
+    const line=[o.ask?`asked ${q(o.ask,i.u)}`:'',o.ask||o.got?`came ${q(o.got,i.u)}${o.short?' <b style="color:#8a6100">(less)</b>':''}`:'',o.nu?`used ≈${q(o.used,i.u)} (${o.nu} ${o.nu>1?'nights':'night'})`:'used: needs two counts',o.ws?`wasted ${q(o.ws,i.u)}`:''].filter(Boolean).join(' · ');
     return `<div class="ln" style="grid-template-columns:1fr auto"><div class="n"><b>${esc(i.n)}</b> <small>${o.who.join('')}</small><small>${line}</small></div>
       <div class="q"><small>${o.hasSt?(o.stDay===day?'in stock today':'in stock '+esc(dayName(o.stDay))):'in stock'}</small>${o.hasSt?q(o.st,i.u):'<span style="color:var(--mut)">no count</span>'}
       <small>${o.lasts!=null?`lasts ≈${Math.round(o.lasts*10)/10} d · `:''}keeps ${o.sl.d} d${o.sl.est?' est.':''}${o.spoil?' <b style="color:#8a6100">⚠ may spoil</b>':''}</small></div></div>`; }).join('')}

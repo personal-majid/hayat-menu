@@ -2839,3 +2839,5 @@ Majid, 17 Dec (the APK three of the six).
 - v710 (24 Dec, Majid): kitchen Received opens on what was asked (last night + today, not ticked; tick = it came, fills the amount still due), not-yet-received rows soft amber with "not received yet", already-received shows came. Office only: "📊 Items · last 7 days" on owner page + supervisor Stock tab: asked / came (less) / used (count + came − next count, nights with both counts) / wasted / in stock (date) / lasts ≈ days / keeps N days (shelf life; per-category estimate marked est., set in Setup → Items "keeps (days)", CFG.items[k].sl) / ⚠ may spoil when stock outlasts shelf life. Demo-tested.
 
 - v711 (24 Dec): Received hint says asked items are on top, tick what came (EN/HI/ML).
+
+- v712 (24 Dec): item stats hide asked/came when both are 0.
