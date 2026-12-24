@@ -121,10 +121,11 @@ button:active{transform:scale(.96)}
 .pill.sm{height:40px;border-radius:20px;padding:0 12px;font-size:13px}
 .sug{margin:0 16px 10px;background:var(--kbg);color:var(--kc);border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:600;line-height:1.35}
 .its{overflow-y:auto;flex:1;padding:0 12px 10px;overscroll-behavior:contain}
-.it{border-radius:18px;padding:12px;margin:6px 0;display:grid;grid-template-columns:32px 1fr auto;gap:6px 10px;align-items:center;background:var(--surf);border:1px solid var(--line);transition:background .2s,border-color .2s}
+.it{border-radius:18px;padding:12px;margin:6px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--surf);border:1px solid var(--line);transition:background .2s,border-color .2s}
 .it.wait:not(.on){background:#fff7e0;border-color:#f3d27a}
 .it .ask{color:#8a6100;font-weight:600}
 .it.on{border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--accbg) 55%,var(--surf))}
+.it>.ck{flex:none}.it>.nm{flex:1 1 0;min-width:120px}.it>.stp,.it>div:empty{flex:none}.it>.chips,.it>.wt{flex:1 1 100%;min-width:100%}
 .it .ck{width:30px;height:30px;border-radius:50%;border:2px solid color-mix(in srgb,var(--mut) 60%,transparent);display:grid;place-items:center;font-size:16px;color:#fff;cursor:pointer;transition:all .18s var(--ease)}
 .it.on .ck{background:var(--acc);border-color:var(--acc);transform:scale(1.04)}
 .it .nm{cursor:pointer;min-width:0}.it .nm b{font-weight:650;font-size:16px}.it .nm small{display:block;color:var(--mut);font-size:12.5px;margin-top:1px}
@@ -626,7 +627,7 @@ const TX={
  ig_wa2:['Tap ⋯ or ⋮, then “Open in Safari” / “Open in Chrome”. Or copy the link and paste it there.','⋯ या ⋮ दबाएँ, फिर “Open in Safari” / “Open in Chrome”। या लिंक कॉपी करके वहाँ पेस्ट करें।','⋯ അല്ലെങ്കിൽ ⋮ അമർത്തി “Open in Safari” / “Open in Chrome”. അല്ലെങ്കിൽ ലിങ്ക് കോപ്പി ചെയ്ത് അവിടെ ഒട്ടിക്കുക.'],
  ig_copy:['Copy link','लिंक कॉपी करें','ലിങ്ക് കോപ്പി ചെയ്യുക'],
  ig_cont:['Continue in browser for now ›','अभी ब्राउज़र में जारी रखें ›','ഇപ്പോൾ ബ്രൗസറിൽ തുടരുക ›'],
- r_all:['✓ All came','✓ सब आ गया','✓ എല്ലാം വന്നു'],
+ typeIt:['Type','लिखें','ടൈപ്പ്'],r_all:['✓ All came','✓ सब आ गया','✓ എല്ലാം വന്നു'],
  r_asked:['Asked','माँगा','ചോദിച്ചത്'], r_came:['came','आया','വന്നു'], r_notyet:['not received yet','अभी नहीं आया','ഇതുവരെ വന്നില്ല'],
  who_other:['Or type your name','या अपना नाम लिखें','അല്ലെങ്കിൽ പേര് എഴുതുക'], who_save:['Save my name','मेरा नाम सेव करें','എന്റെ പേര് സേവ് ചെയ്യുക'], who_type:['Type your name','अपना नाम लिखें','പേര് എഴുതുക'],
  m_share:['Share to WhatsApp again','फिर से WhatsApp पर भेजें','വീണ്ടും WhatsApp-ൽ അയയ്ക്കുക'], m_copy:['Copy text','टेक्स्ट कॉपी करें','ടെക്സ്റ്റ് കോപ്പി ചെയ്യുക'], m_del:['Delete','डिलीट करें','ഡിലീറ്റ് ചെയ്യുക'], m_del2:['Tap again to delete','डिलीट के लिए फिर दबाएं','ഡിലീറ്റ് ചെയ്യാൻ വീണ്ടും അമർത്തുക'],
@@ -1362,8 +1363,14 @@ function sheetRows(){ const {m,kind,rows,U}=SH; const f=SH.find.trim().toLowerCa
     else if(r.on&&SH.open===k){ ch='<div class="chips">';
       if(kind==='close'&&r.e) ch+=`<button class="ex${r.q===r.e.exp?' on':''}" data-q="${k}|${r.e.exp}">≈${esc(chipLbl(r.e.exp,i.u))}</button><button data-q="${k}|0"${r.q===0?' class="on"':''}>0</button>`;
       else if(kind==='close'&&r.lc!=null) ch+=`<button class="ex${r.q===r.lc?' on':''}" data-q="${k}|${r.lc}">${esc(t('lastNight'))} ${esc(chipLbl(r.lc,i.u))}</button><button data-q="${k}|0"${r.q===0?' class="on"':''}>0</button>`;
-      ch+=chips.map(q=>`<button data-q="${k}|${q}"${r.q===q?' class="on"':''}>${esc(chipLbl(q,i.u))}</button>`).join('');
-      ch+=`${r.edit?`<input id="qe-${esc(k)}" type="number" inputmode="decimal" step="any" placeholder="${esc(i.u)}" value="${r.q==null?'':(i.u==='kg'?r.q:r.q)}" data-qe="${esc(k)}">`:`<button data-edit="${k}">✎</button>`}</div>`;
+      /* v714: smart chips first (asked / sales / usual), then a few round numbers, 5 at most */
+      const sm=[]; const add=(q,l)=>{ q=autoQ(q,i.u); if(q>0&&!sm.some(x=>x.q===q)) sm.push({q,l}); };
+      if(kind==='recv'&&r.ask&&r.ask>(r.got||0)) add(r.ask-(r.got||0),t('r_asked'));
+      if(kind==='need'&&r.sg) add(r.sg.q,'📈');
+      if(kind!=='close'&&u) add(u.mode,'⭐');
+      const nums=chips.filter(q=>!sm.some(x=>x.q===q)).slice(0,Math.max(2,5-sm.length));
+      ch+=sm.map(x=>`<button class="ex${r.q===x.q?' on':''}" data-q="${k}|${x.q}">${esc(x.l)} ${esc(chipLbl(x.q,i.u))}</button>`).join('')+nums.map(q=>`<button data-q="${k}|${q}"${r.q===q?' class="on"':''}>${esc(chipLbl(q,i.u))}</button>`).join('');
+      ch+=`${r.edit?`<input id="qe-${esc(k)}" type="number" inputmode="decimal" step="any" placeholder="${esc(i.u)}" value="${r.q==null?'':(i.u==='kg'?r.q:r.q)}" data-qe="${esc(k)}">`:`<button data-edit="${k}">⌨ ${esc(t('typeIt'))}</button>`}</div>`;
       if((kind==='need'||kind==='recv')&&CHK.has(k)){ const ck=r.ck||ckDefault(m,k); ch+=`<div class="chips ckind">${CKS.map(c=>`<button data-ck="${esc(k)}|${c}"${ck===c?' class="on"':''}>${c==='frozen'?'🧊':c==='chilled'?'❄':'🐔'} ${esc(ckName(c))}</button>`).join('')}</div>`; }
       if(kind==='recv'&&i.u!=='kg') ch+=`<div class="wt">⚖ weight <input type="number" inputmode="decimal" step="any" placeholder="kg" value="${r.w==null?'':r.w}" data-w="${esc(k)}"> kg (optional)</div>`; }
     return `<div class="it${r.on?' on':''}${kind==='recv'&&r.ask&&!(r.got>=r.ask)?' wait':''}"><div class="ck" data-tick="${esc(k)}">${r.on?'✓':''}</div><div class="nm" data-tick="${esc(k)}"><b>${esc(iname(k))}</b>${LANG!=='en'&&ITR[k]?'<small>'+esc(i.n)+'</small>':''}${sub.length?'<small>'+sub.join(' · ')+'</small>':''}</div>${r.on?`<div class="stp"><button data-step="${k}|-1" aria-label="Less">−</button><b class="${r.q==null?'no':''}" data-open="${esc(k)}">${r.q==null?'—':esc(fmtQ(r.q,i.u))}${r.auto?'<em class="au">'+esc(t('auto'))+'</em>':''}</b><button data-step="${k}|1" aria-label="More">+</button></div>`:'<div></div>'}${ch}</div>`; }).join('');
@@ -1409,7 +1416,7 @@ function wireSheet(el){ if(!el._tw&&el.addEventListener){ el._tw=1; const tch=()
  
   el.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);
   el.querySelectorAll('[data-tick]').forEach(b=>b.onclick=()=>{ const k=b.dataset.tick, r=SH.rows[k]; r.on=!r.on; try{ navigator.vibrate&&navigator.vibrate(8); }catch(e){} if(r.on){ SH.open=k; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=r.ask?Math.max(0,r.ask-(r.got||0))||r.ask:(u?u.mode:null); } } else if(SH.open===k) SH.open=null; drawSheet(); });
-  el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ const k=b.dataset.open, r=SH.rows[k]; if(!r.on){ r.on=true; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=u?u.mode:null; } } SH.open=SH.open===k?null:k; drawSheet(); });
+  el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ const k=b.dataset.open, r=SH.rows[k]; if(!r.on){ r.on=true; if(r.q==null&&SH.kind!=='close'){ const u=SH.U.items[k]; r.q=u?u.mode:null; } } if(SH.open===k&&r.on){ r.edit=true; drawSheet(); const e=$('qe-'+k); if(e) e.focus(); return; } SH.open=k; drawSheet(); });
   el.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{ const [k,c]=b.dataset.ck.split('|'); if(SH.rows[k]) SH.rows[k].ck=c; drawSheet(); });
   el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const [k,q]=b.dataset.q.split('|'); SH.rows[k].q=+q; SH.rows[k].edit=false; SH.rows[k].auto=false; const nx=(SH.order||Object.keys(SH.rows)).find(x=>x!==k&&SH.rows[x].on&&SH.rows[x].q==null); SH.open=nx||null; drawSheet(); });
   el.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{ const [k,s]=b.dataset.step.split('|'); const r=SH.rows[k], u=item(k).u; const st=u==='kg'&&(r.q||0)<1?.1:(STEP[u]||1); r.q=Math.max(0,r1((r.q||0)+st*s)); r.auto=false; drawSheet(); });

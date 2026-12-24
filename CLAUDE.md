@@ -2843,3 +2843,5 @@ Majid, 17 Dec (the APK three of the six).
 - v712 (24 Dec): item stats hide asked/came when both are 0.
 
 - v713 (24 Dec, Majid "Build it that way"): Received gets one green "✓ All came" pill (EN/HI/ML) when asked items are still due: ticks each with the amount still due, then staff fix only the short ones. Office only: "⏳ Use first · perishables in stock" on owner page + supervisor Stock tab: items keeping 7 days or less with stock on a count from the last 2 days, oldest delivery first, use by = day it came + shelf life (est. marked), "came: not logged" when no receipt. Tests: STEP5 and SALES fail since v709 (time/data, not this change).
+
+- v714 (24 Dec): kitchen entry rows use flex-wrap (iPhone Safari had squeezed the open row: chips/kind/weight beside the name); quantity chips = smart first (Asked due / 📈 sales / ⭐ usual) + up to 5 total round numbers; ⌨ Type button; tapping the number on an open row types.
