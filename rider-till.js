@@ -31,7 +31,7 @@
   /* v721 (Majid, 24 Dec: "keep it open now, name it Raheem as user directly"): no login. A new phone starts as this rider; another rider
      gets rider.html?name=Salim, or taps the name at the top. */
   var RIDER = "Raheem", WANT = (Q.get("name") || "").replace(/[<>]/g, "").trim().slice(0, 30);
-  var POLL = 30000;
+  var POLL = 30000, PREP = 15 * 60e3;
   var root = document.getElementById("till");
   var LS = window.localStorage;
 
@@ -116,7 +116,7 @@
 
   async function loadDay(){
     var day = bizDay();
-    if(day !== S.day){ S.day = day; S.upd = ""; S.kinds = {}; S.bills = {}; S.mine = {}; S.scan = 220; S.first = true; S.extra = {}; try{ var ex = JSON.parse(LS.getItem("hayat-rider-extra") || "{}"); if(ex.day === day) S.extra = ex.k || {}; }catch(e){} }
+    if(day !== S.day){ S.day = day; S.upd = ""; S.kinds = {}; S.bills = {}; S.mine = {}; S.scan = 220; S.first = true; S.extra = {}; S.sug = {}; S.sugAt = {}; S.find = {}; try{ var ex = JSON.parse(LS.getItem("hayat-rider-extra") || "{}"); if(ex.day === day) S.extra = ex.k || {}; }catch(e){} }
     var d = await getMasked(day, scanPaths(S.scan));
     if(!d){ S.count = 0; S.upd = ""; S.kinds = {}; S.bills = {}; return; }
     var rec = d.records || {}, maxK = 0, found = 0;
@@ -204,7 +204,7 @@
       S.at = Date.now();
     }catch(e){ S.err = "net"; }
     running = false; S.first = false;
-    softPaint();
+    softPaint(); suggest();
     clearTimeout(timer);
     if(document.visibilityState === "visible") timer = setTimeout(refresh, POLL);
   }
@@ -312,8 +312,35 @@
     var d = km(SHOP, lk.loc);
     return '<a class="rtnav big" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + lk.loc.lat + "," + lk.loc.lng + '"><b>🧭 Go to this customer\u2019s place</b><small>🔁 Repeat customer \u00b7 delivered ' + times + ' \u00b7 ' + (d < 1 ? Math.round(d * 1000) + " m" : d.toFixed(1) + " km") + ' from the shop' + (lk.loc.acc ? " \u00b7 spot \u00b1" + Math.round(lk.loc.acc) + " m" : "") + '</small></a>';
   }
+  /* v725 (Majid: "suggest him from the numbers who had called; some order by WhatsApp"): the callers just before each order, and a search
+     while he types. The server answers only a phone the owner approved ({ask:1} otherwise: then nothing is shown). One tap saves the number. */
+  S.sug = {}; S.find = {}; S.sugAt = {};
+  async function suggest(){
+    if(!S.tok || S.noSug > Date.now()) return;
+    var ks = Object.keys(S.bills).filter(function(k){ var b = S.bills[k], r = S.mine[k], t = tms(b.createdAt); return t && Date.now() - t < 20 * 3600e3 && !(r && r.num) && (isDelivery(S.kinds[k] || b) || S.extra[k]) && (!S.sugAt[k] || (Date.now() - t < 10 * 60e3 && Date.now() - S.sugAt[k] > 50e3)); }).slice(-30);
+    if(!ks.length) return;
+    var j = await api("/rider/suggest?m=" + ks.map(function(k){ return k + ":" + tms(S.bills[k].createdAt); }).join(",")).catch(function(){ return { _s: 0 }; });
+    if(j._s === 404 || j.ask){ S.noSug = Date.now() + 5 * 60e3; return; }   /* older server, or not approved yet */
+    if(!j.sug) return;
+    ks.forEach(function(k){ S.sugAt[k] = Date.now(); S.sug[k] = j.sug[k] || []; }); hints(); softPaint();
+  }
+  var findT = 0;
+  function find(q){
+    if(q.length < 4 || S.find[q] || S.noSug > Date.now()) return; clearTimeout(findT);
+    findT = setTimeout(async function(){ var j = await api("/rider/suggest?q=" + q).catch(function(){ return {}; }); if(j.list){ S.find[q] = j.list; hints(); } }, 250);
+  }
+  function sugRow(k, x, why){ return '<button class="rtsug" data-rt="pick" data-k="' + k + '" data-n="' + x.n + '"><b>' + x.n.slice(0, 5) + " " + x.n.slice(5) + '</b><small>' + (x.name ? esc(x.name) + " \u00b7 " : "") + why + (x.del ? " \u00b7 🔁 delivered before" : "") + '</small></button>'; }
+  function sugBlock(k, row){
+    var q = String(S.edit[k] || "").replace(/\D/g, ""), t = tms((S.bills[k] || {}).createdAt); if(q.length > 10) q = q.slice(-10);
+    if((row && row.num && !q) || q.length === 10) return "";
+    var near = (S.sug[k] || []).filter(function(x){ return !q || x.n.indexOf(q) >= 0; }), seen = {}, h = "";
+    near.forEach(function(x){ seen[x.n] = 1; var m = Math.round((t - x.at) / 60e3), when = m > 0 ? m + " min before this order" : "with this order";
+      h += sugRow(k, x, (x.src === "call" ? "📞 called " : x.src === "wacall" ? "💬 WhatsApp call " : "💬 WhatsApp message ") + when); });
+    if(q.length >= 4) (S.find[q] || []).filter(function(x){ return !seen[x.n]; }).slice(0, 4).forEach(function(x){ h += sugRow(k, x, x.calls ? "📞 called " + (x.calls > 1 ? x.calls + " times" : "once") : "delivered before"); });
+    return h ? '<div class="rtsugs"><div class="rtsugh">' + (q ? "Is it one of these?" : "Who ordered? Tap the number") + '</div>' + h + '</div>' : "";
+  }
   /* while a number is being typed only the hint under the box changes, so the keyboard stays */
-  function hints(){ root.querySelectorAll("[data-rthint]").forEach(function(e){ var k = e.dataset.rthint; e.innerHTML = prevBlock(n10(S.edit[k] || ""), S.mine[k]); }); }
+  function hints(){ root.querySelectorAll("[data-rthint]").forEach(function(e){ var k = e.dataset.rthint; e.innerHTML = prevBlock(n10(S.edit[k] || ""), S.mine[k]) + sugBlock(k, S.mine[k]); }); }
   async function delivered(k){
     if(S.fixing[k]) return;
     var typed = n10(S.edit[k] || "");
@@ -413,7 +440,7 @@
   }
   function pastPage(){
     var P = S.past[S.view]; if(!P || P.wait) return '<p class="rtempty">Loading\u2026</p>'; if(P.err) return '<p class="rtempty">No internet. Go to another day and come back to try again.</p>';
-    var ks = Object.keys(P.bills).sort(function(a, b){ return tms(P.bills[a].createdAt) - tms(P.bills[b].createdAt); }), L = ks.map(function(k){ return P.bills[k]; });
+    var ks = Object.keys(P.bills).sort(function(a, b){ return tms(P.bills[b].createdAt) - tms(P.bills[a].createdAt); }), L = ks.map(function(k){ return P.bills[k]; });
     if(!ks.length) return '<p class="rtempty">No deliveries on this day.</p>';
     return moneyBox(L) + '<h2 class="rth3">Deliveries <span>' + ks.length + '</span></h2>' + ks.map(function(k){ var b = P.bills[k], r = P.mine[k];
       return '<div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(tms(b.createdAt)) + '<br><small>' + esc(billItems(b)) + (r && r.st === "done" ? "<br>✅ " + esc(r.rider || "") + " " + hm(r.dat) : "") + '</small></div><div class="rtdb"><b>' + rs(amount(b)) + '</b><small>' + how(b) + '</small></div></div>'; }).join("");
@@ -429,7 +456,13 @@
         prevBlock(n, row);
     }
     return '<div class="rtnum in"><input class="rtin" inputmode="tel" autocomplete="off" maxlength="16" placeholder="Customer\u2019s number" data-rtin="' + k + '" value="' + esc(S.edit[k] != null ? S.edit[k] : (n || "")) + '">' +
-      '<button class="rtbtn pri" data-rt="num" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + (busy === "num" ? "Saving\u2026" : "Save") + '</button></div><div data-rthint="' + k + '">' + prevBlock(n10(S.edit[k] || ""), row) + '</div>';
+      '<button class="rtbtn pri" data-rt="num" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + (busy === "num" ? "Saving\u2026" : "Save") + '</button></div><div data-rthint="' + k + '">' + prevBlock(n10(S.edit[k] || ""), row) + sugBlock(k, row) + '</div>';
+  }
+  /* Majid, 24 Dec: preparation takes at most 15 min, anything over is late. Counted from the order; the till does not say when food is ready. */
+  function prepChip(made){
+    var left = PREP - (Date.now() - made), m = Math.max(1, Math.floor(-left / 60e3));
+    if(left > 0) return '<span class="rtst">🍳 Getting ready \u00b7 by ' + hm(made + PREP) + '</span>';
+    return '<span class="rtst late">⏰ Late' + (m < 120 ? " by " + m + " min" : "") + '</span>';
   }
   function card(k){
     var b = S.bills[k] || {}, row = S.mine[k], made = tms(b.createdAt), busy = S.busy[k];
@@ -439,7 +472,7 @@
     var dis = busy ? " disabled" : "", at = ' data-k="' + k + '"' + dis + '>';
     var doneTxt = "✅ Delivered";
     var chip = out ? '<span class="rtst out">🛵 ' + (me ? "With you" : "With " + esc(row.rider || "another rider")) + (row.dat ? " \u00b7 since " + hm(row.dat) : "") + '</span>'
-      : +b.foodReady ? '<span class="rtst ready">✅ Food ready</span>' : !isPaid && Date.now() - made < 20 * 60e3 ? '<span class="rtst">🍳 New order \u00b7 food getting ready</span>' : "";
+      : +b.foodReady ? '<span class="rtst ready">✅ Food ready</span>' : !isPaid && made ? prepChip(made) : "";
     var btns = me || (!out && (isPaid || !S.canOut)) ? '<button class="rtdone" data-rt="done"' + at + doneTxt + '</button>' +
           (me ? '<button class="rtlink rtalt" data-rt="undo"' + at + 'not with me, put it back</button>' : "")
       : out ? '<button class="rtlink rtalt" data-rt="take"' + at + (busy === "take" ? "Saving\u2026" : "I have this one now") + '</button>'
@@ -497,7 +530,7 @@
     var keep = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.rtin;
     var caret = keep ? document.activeElement.selectionStart : 0;
     var keys = Object.keys(S.bills).filter(function(k){ return S.bills[k] && !gone(S.bills[k]); });
-    keys.sort(function(a, b){ return tms(S.bills[a].createdAt) - tms(S.bills[b].createdAt); });
+    keys.sort(function(a, b){ return tms(S.bills[b].createdAt) - tms(S.bills[a].createdAt); });   /* newest order on top (Majid, 24 Dec) */
     var todo = [], old = [], done = [], out = [];
     keys.forEach(function(k){
       var r = S.mine[k];
@@ -510,7 +543,7 @@
     /* two lists the rider acts on: out = he tapped "I'm taking it"; to deliver = everything not finished. A bill paid more than 15 min
        after the order (or older than 90 min and paid) = he is back with the money: it goes to one closed fold. */
     var mineK = function(k){ return S.mine[k].rid === S.me ? 0 : 1; };
-    out.sort(function(a, b){ return mineK(a) - mineK(b) || (S.mine[a].dat || 0) - (S.mine[b].dat || 0); });
+    out.sort(function(a, b){ return mineK(a) - mineK(b) || (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
     var sec = function(h, L){ return L.length ? '<h2 class="rth3">' + h + ' <span>' + L.length + '</span></h2>' + L.map(card).join("") : ""; };
     done.sort(function(a, b){ return (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
     var isDue = function(k){ return money(S.bills[k]).due > 0; }, pend = done.filter(isDue), doneP = done.filter(function(k){ return !isDue(k); });
@@ -543,6 +576,7 @@
     else if(a === "num") savePhone(k);
     else if(a === "edit"){ S.open[k] = 1; S.edit[k] = (S.mine[k] && S.mine[k].num) || ""; paint(); var i = root.querySelector('[data-rtin="' + k + '"]'); if(i) i.focus(); }
     else if(a === "done") delivered(k);
+    else if(a === "pick"){ S.edit[k] = t.dataset.n; if(document.activeElement) document.activeElement.blur(); savePhone(k); }
     else if(a === "take") take(k);
     else if(a === "undo") undo(k);
     else if(a === "refresh"){ S.at = 0; paint(); refresh(); }
@@ -554,7 +588,7 @@
     else if(a === "install"){ var o = window.__hayatOffer; if(o){ o.prompt(); window.__hayatOffer = null; paint(); } }
     else if(a === "noinst"){ save("hayat-rider-inst", String(Date.now() + 7 * 864e5)); paint(); }
   });
-  root && root.addEventListener("input", function(e){ var k = e.target.dataset && e.target.dataset.rtin; if(!k) return; S.edit[k] = e.target.value; var n = n10(S.edit[k]); if(/^[6-9]\d{9}$/.test(n) && !S.look[n]) lookup(n); hints(); });
+  root && root.addEventListener("input", function(e){ var k = e.target.dataset && e.target.dataset.rtin; if(!k) return; S.edit[k] = e.target.value; var n = n10(S.edit[k]); if(/^[6-9]\d{9}$/.test(n) && !S.look[n]) lookup(n); find(String(S.edit[k]).replace(/\D/g, "").slice(0, 10)); hints(); });
   root && root.addEventListener("keydown", function(e){
     if(e.key !== "Enter") return;
     if(e.target.id === "rtName") join();

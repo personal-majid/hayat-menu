@@ -307,6 +307,40 @@ export default {
           const rows = (await db.prepare('SELECT k,kot,num,cname,rider,rid,st,(lat IS NOT NULL) loc,acc,dat,upd FROM deliv WHERE day=?').bind(day).all()).results;
           return json(req, { rows, me: { id: rd.id, name: rd.name }, out: 1 });   // v719: out = this server knows act 'out'; the page shows "I'm taking it" only then
         }
+        /* v725 (Majid: "suggest him from the previous numbers who had called, some order by WhatsApp call or message"): who called or wrote
+           on WhatsApp in the 45 min before each order (17-24 Dec: 106 of 107 deliveries had at least one, mostly 1-3), and a search while
+           he types. The rider page has no login, so numbers go ONLY to a rider phone the owner approved (kv rok:<id>, owner app). */
+        if (p === '/rider/suggest') {
+          if (!await kvGet(db, 'rok:' + rd.id, 0)) return json(req, { ask: 1 });
+          const good = /^[6-9]\d{9}$/, own = new Set();
+          for (const d of (await db.prepare('SELECT hb,cfg FROM devices').all()).results) { try { const h = JSON.parse(d.hb || '{}'), c = JSON.parse(d.cfg || '{}'); [h.num, ...Object.values(c.simnum || {})].forEach(x => { const n = n10(x); if (n.length === 10) own.add(n); }); } catch (e) {} }
+          const q = String(url.searchParams.get('q') || '').replace(/\D/g, '').slice(0, 10);
+          if (q.length >= 3) {
+            const C = (await db.prepare("SELECT num,MAX(name) name,MAX(saved) saved,COUNT(*) c,MAX(at) at FROM calls WHERE at>=? AND num LIKE ? AND type IN ('in','out','missed') GROUP BY num ORDER BY at DESC LIMIT 60").bind(now - 180 * 864e5, '%' + q + '%').all()).results;
+            const D = (await db.prepare("SELECT num,COUNT(*) c,MAX(dat) at FROM deliv WHERE num LIKE ? AND st='done' GROUP BY num ORDER BY at DESC LIMIT 20").bind('%' + q + '%').all()).results, G = {};
+            for (const c of C) { const n = n10(c.num); if (!good.test(n) || own.has(n) || !n.includes(q)) continue; const g = G[n] = G[n] || { n, calls: 0, at: 0, del: 0, name: '' }; g.calls += c.c; g.at = Math.max(g.at, c.at); if (c.saved && c.name) g.name = c.name; }
+            for (const c of D) { if (!good.test(c.num)) continue; const g = G[c.num] = G[c.num] || { n: c.num, calls: 0, at: 0, del: 0, name: '' }; g.del = c.c; g.at = Math.max(g.at, c.at || 0); }
+            return json(req, { q, list: Object.values(G).sort((a, b) => (b.n.startsWith(q) - a.n.startsWith(q)) || (b.del > 0) - (a.del > 0) || b.at - a.at).slice(0, 4) });
+          }
+          const M = String(url.searchParams.get('m') || '').split(',').slice(0, 30).map(x => x.split(':')).filter(x => /^k\d{1,6}$/.test(x[0]) && +x[1] > now - 40 * 3600e3 && +x[1] <= now + 6e5).map(x => [x[0], +x[1]]);
+          if (!M.length) return json(req, { sug: {} });
+          const lo = Math.min(...M.map(x => x[1])) - 45 * 6e4, hi = Math.max(...M.map(x => x[1])) + 3 * 6e4, E = [];
+          for (const c of (await db.prepare("SELECT num,name,saved,type,at,dur FROM calls WHERE at>=? AND at<=? AND type IN ('in','out') AND dur>=8").bind(lo, hi).all()).results) { const n = n10(c.num); if (good.test(n)) E.push({ n, at: c.at, src: 'call', dur: c.dur, name: c.saved ? c.name || '' : '' }); }
+          const wa = (await db.prepare("SELECT title,text,at FROM notes WHERE at>=? AND at<=? AND app LIKE 'com.whatsapp%'").bind(lo, hi).all()).results.filter(w => !/^Hello ,\s+BEWARE/i.test(w.text || ''));
+          if (wa.length) {   // WhatsApp shows the number when it is not saved, else the saved name: the phones' contact lists give its number
+            const tt = w => String(w.title || '').replace(/\s*\(\d+ messages?\)\s*$/i, '').trim(), names = [...new Set(wa.map(tt).filter(t => /[A-Za-z\u0D00-\u0D7F]/.test(t)))].slice(0, 60), by = {};
+            for (const nm of names) { const c = await db.prepare('SELECT num FROM contacts WHERE name=? LIMIT 1').bind(nm).first(); if (c) by[nm] = n10(c.num); }
+            for (const w of wa) { const t = tt(w), n = by[t] || (/[A-Za-z\u0D00-\u0D7F]/.test(t) ? '' : n10(t)); if (good.test(n)) E.push({ n, at: w.at, src: /call/i.test(w.text || '') ? 'wacall' : 'wa', dur: 0, name: by[t] ? t : '' }); }
+          }
+          const used = {}; for (const r of (await db.prepare("SELECT k,num FROM deliv WHERE num<>'' AND upd>=?").bind(now - 40 * 3600e3).all()).results) used[r.num] = r.k;
+          const nums = [...new Set(E.map(e => e.n))].slice(0, 90), rep = {};
+          if (nums.length) for (const r of (await db.prepare(`SELECT num,COUNT(*) c FROM deliv WHERE st='done' AND num IN (${nums.map(() => '?').join(',')}) GROUP BY num`).bind(...nums).all()).results) rep[r.num] = r.c;
+          const sug = {};
+          for (const [k, t] of M) { const G = {};
+            for (const e of E) { const mb = (t - e.at) / 6e4; if (mb < -3 || mb > 45 || own.has(e.n)) continue; const sc = Math.max(mb, 0) + (e.name ? 15 : 0) + (used[e.n] && used[e.n] !== k ? 25 : 0) - (rep[e.n] ? 10 : 0); if (!G[e.n] || sc < G[e.n].sc) G[e.n] = { ...e, sc, del: rep[e.n] || 0 }; }
+            sug[k] = Object.values(G).sort((a, b) => a.sc - b.sc).slice(0, 3).map(({ sc, ...e }) => e); }
+          return json(req, { sug });
+        }
         if (p === '/rider/lookup') {   // only for a number the rider already typed: how often we delivered there, and the last spot
           const num = n10(url.searchParams.get('num')); if (num.length !== 10) return json(req, { n: 0, loc: null });
           const c = await db.prepare("SELECT COUNT(*) n FROM deliv WHERE num=? AND st='done'").bind(num).first();
@@ -373,10 +407,13 @@ export default {
         if (p === '/owner/deliv') {   // v708: every till delivery a rider touched (number, spot), and the rider phones
           const from = s(url.searchParams.get('from'), 10) || '2000-01-01', to = s(url.searchParams.get('to'), 10) || '2999-12-31';
           const rows = (await db.prepare('SELECT * FROM deliv WHERE day>=? AND day<=? ORDER BY day,made LIMIT 20000').bind(from, to).all()).results;
-          const riders = (await db.prepare('SELECT id,name,at,seen,off FROM riders ORDER BY seen DESC LIMIT 200').all()).results;
+          const riders = (await db.prepare('SELECT id,name,at,seen,off,ua FROM riders ORDER BY seen DESC LIMIT 200').all()).results;
+          const okd = new Set((await db.prepare("SELECT k FROM kv WHERE k LIKE 'rok:%' AND v='1'").all()).results.map(x => x.k.slice(4)));   // v725: phones that may see callers' numbers
+          for (const r of riders) { r.ok = okd.has(r.id) ? 1 : 0; r.ua = /iphone|ipad/i.test(r.ua || '') ? 'iPhone' : /android/i.test(r.ua || '') ? 'Android' : 'computer'; }
           return json(req, { rows, riders });
         }
         if (p === '/owner/rider' && req.method === 'POST') {   // v708: switch a rider phone off / on
+          if (b.nums != null) { await kvSet(db, 'rok:' + s(b.id, 20), b.nums ? 1 : 0); return json(req, { ok: true }); }   // v725: may this phone see callers' numbers
           await db.prepare('UPDATE riders SET off=? WHERE id=?').bind(b.off ? 1 : 0, s(b.id, 20)).run(); return json(req, { ok: true });
         }
         if (p === '/owner/removed') {   // phones removed from the list — can be brought back (fixes a delete by mistake)

@@ -2918,3 +2918,12 @@ Majid, 17 Dec (the APK three of the six).
 
 ## v724 — rider: "Payment pending" on every unpaid order
 - Majid, 24 Dec: "Unpaid orders be marked so payment pending shows". Unpaid = "⏳ Payment pending" on the card, in earlier days, on the money tile (red, with the count), and a separate list "Delivered, payment pending" above "Delivered today" (red edge). Majid: "even if he collects money he has to deposit it to the cashier and he updates VMENU" - so collecting changes nothing here: the list starts with "💰 Give to the cashier: about ₹X" and an order clears only when the cashier settles the bill in VMENU (day log, about a minute).
+
+## v725 — rider: who called before the order · newest on top · 15 min to get ready
+- Majid, 24 Dec: "suggest him from the previous numbers who had called… some order from WhatsApp call or msg"; "older orders are shown above newer orders"; "preparation time always max 15 mins, anything else is late". The rider starts on 25 Dec.
+- /rider/suggest (phones Worker): m=k38:<order ms>,… → up to 3 numbers per order from the 45 min before it (answered or dialled calls ≥ 8 s on the shop phones, WhatsApp messages and calls; a saved WhatsApp name gets its number from the phones' contacts; Justdial advert skipped), nearest first, saved contacts +15 min, a number already on another order +25, delivered-before −10. q=<3+ digits> → search over 180 days of calls + delivered numbers. The shop's own SIM numbers are left out.
+- Measured: 17–24 Dec 106 of 107 deliveries had at least one number; on the 22 orders since 28 Sep whose number the cashier typed in the remarks: 14 first, 19 in the top 3, 1 fourth, 2 never in our calls.
+- The rider page has no login, so numbers go only to a phone the owner approved: Where we deliver › Rider phones › "Show callers' numbers" (kv rok:<id>, POST /owner/rider {id,nums:1}). Others get {ask:1} and see nothing. The phone type (iPhone / Android / computer) shows beside each name to tell them apart.
+- Page: "Who ordered? Tap the number" under an empty number box; one tap saves it (the repeat-customer button then follows). 4+ typed digits search. Works with the older server too (404 → no suggestions, asked again after 5 min).
+- Order: newest first in every list. PREP = 15 min from the order: "🍳 Getting ready · by 7:08 pm", then "⏰ Late by N min" until taken, paid or delivered.
+- Tests (scratchpad rw/t6.js 15 checks + t5, t2b, own2.js owner switch, smoke ALL GREEN).
