@@ -1,4 +1,5 @@
 import { matchCalls } from './match.js';
+import { pushHost, vapid, sendPush, tick } from './push.js';
 // hayat-phones — private store for the shop phones (calls, SMS, notifications,
 // table-side talk). Nothing here is readable without a token:
 //   owner token  -> made once by "Make this browser the owner" (only while no owner exists),
@@ -159,6 +160,12 @@ async function wake(env, db, id) {   // wake one phone by its device id; returns
 }
 
 export default {
+  /* v764: every minute, new delivery orders -> rider phones that asked for it */
+  async scheduled(ev, env, ctx) {
+    const db = env.DB; await ready(db); const kv = { get: k => kvGet(db, k, null), set: (k, v) => kvSet(db, k, v) };
+    const L = (await db.prepare("SELECT kv.k, kv.v FROM kv JOIN riders ON kv.k='rpush:'||riders.id WHERE COALESCE(riders.off,0)=0").all()).results, subs = [...new Map(L.map(x => { const v = JSON.parse(x.v); return [v.sub.endpoint, { id: x.k.slice(6), sub: v.sub }]; })).values()];
+    try { const z = await tick(env.FSD || FSD, kv, subs, id => db.prepare('DELETE FROM kv WHERE k=?').bind('rpush:' + id).run()); if (z.events && z.events.length) console.log('rider push', JSON.stringify(z)); } catch (e) { console.log('rider push failed', String(e.message || e)); }
+  },
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
     const url = new URL(req.url), p = url.pathname, db = env.DB;
@@ -312,6 +319,15 @@ export default {
         if (p === '/rider/name' && req.method === 'POST') {
           const name = s(b.name, 30).trim(); if (name.length < 2) return json(req, { error: 'Type your name.' }, 400);
           await db.prepare('UPDATE riders SET name=? WHERE tok=?').bind(name, rd.tok).run(); return json(req, { ok: true, name });
+        }
+        if (p === '/rider/push') {   // v764: this phone wants new orders as notifications. GET = the server's public key; POST {sub} = on, {off:1} = off
+          const kv = { get: k => kvGet(db, k, null), set: (k, v) => kvSet(db, k, v) };
+          if (req.method !== 'POST') return json(req, { key: (await vapid(kv)).pub, on: !!(await kvGet(db, 'rpush:' + rd.id, null)) });
+          if (b.off) { await db.prepare('DELETE FROM kv WHERE k=?').bind('rpush:' + rd.id).run(); return json(req, { ok: true, on: false }); }
+          const u = b.sub || {}, k = u.keys || {}; if (!pushHost(u.endpoint) || String(u.endpoint).length > 1000 || !/^[\w-]{80,100}$/.test(k.p256dh || '') || !/^[\w-]{20,30}$/.test(k.auth || '')) return json(req, { error: 'This phone gave no notification address.' }, 400);
+          const sub = { endpoint: u.endpoint, keys: { p256dh: k.p256dh, auth: k.auth } }; await kvSet(db, 'rpush:' + rd.id, { sub, at: Date.now() });
+          let c = 0; if (!b.quiet) try { c = await sendPush(kv, sub, { title: '🔔 Notifications are on', body: 'New delivery orders will show like this, even when the app is closed.', tag: 'test', url: 'rider.html' }); } catch (e) {}
+          return json(req, { ok: true, on: true, sent: c });
         }
         if (p === '/rider/today') {
           const day = s(url.searchParams.get('day'), 10);

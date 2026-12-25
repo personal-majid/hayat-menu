@@ -195,7 +195,7 @@
   function unpaid(x){ return String(x && x.status || "") !== "settled"; }
   function parcels(){ return Object.keys(S.kinds).filter(function(k){ var x = S.kinds[k], n = String(x.remarks || "").trim(), t = tms(x.createdAt);
       return x.kind !== "dine" && x.kind !== "staff" && !gone(x) && !isDelivery(x) && !S.extra[k] && !(S.mine[k] && S.mine[k].st) && t && (Date.now() - t < 3 * 3600e3 || (unpaid(x) && !/^[a-z]{2,14}$/i.test(n)) || Math.abs(Date.now() - (wantAt(x) || 0)) < 3 * 3600e3) && (!n || n === "null" || ORDERW.test(n) || /\d/.test(n)); })
-    .sort(function(a, b){ var A = S.kinds[a], B = S.kinds[b]; return (wantAt(B) ? 1 : 0) - (wantAt(A) ? 1 : 0) || (unpaid(B) ? 1 : 0) - (unpaid(A) ? 1 : 0) || tms(B.createdAt) - tms(A.createdAt); }).slice(0, 10); }
+    .sort(function(a, b){ var A = S.kinds[a], B = S.kinds[b]; return Math.max(tms(B.createdAt), tms((S.park[b] || {}).dueAt) || 0) - Math.max(tms(A.createdAt), tms((S.park[a] || {}).dueAt) || 0); }).slice(0, 10); }
   function loadParcels(){ var need = parcels().filter(function(k){ return !(S.park[k] && S.park[k].ver === S.kinds[k].ver); }); if(!need.length || !S.day) return;
     var paths = []; need.forEach(function(k){ DETAIL.forEach(function(f){ paths.push("records." + k + "." + f); }); });
     getMasked(S.day, paths).then(function(d){ var r = (d && d.records) || {}; need.forEach(function(k){ if(r[k]) S.park[k] = r[k]; }); softPaint(); }).catch(function(){}); }
@@ -221,6 +221,7 @@
     var j = await api("/rider/today?day=" + S.day);
     if(j._s === 401){ S.tok = ""; save("hayat-rider-tok", ""); setTimeout(autoStart, 0); return; }
     if(j._s === 403){ S.err = j.why || "This phone was switched off by the office."; return; }
+    if(!S.pushTry){ S.pushTry = 1; setTimeout(pushLoad, 800); }
     S.canOut = !!j.out;   /* an older server has no "out" state: then every order keeps the Delivered button, as before */
     if(j.me){ S.me = j.me.id; S.name = j.me.name; save("hayat-rider-name", S.name); save("hayat-rider-id", S.me); }
     var m = {}; (j.rows || []).forEach(function(r){ m[r.k] = r; }); S.mine = m; overlay();
@@ -565,6 +566,21 @@
       '<div class="rtdb">' + (r.num ? '<a class="rtbtn" target="_blank" rel="noopener" href="' + esc(reviewLink(r.num)) + '">📲 Ask for a review</a>' : "") +
         (canUndo ? '<button class="rtlink" data-rt="undo" data-k="' + k + '">undo</button>' : "") + '</div></div>' + (S.open[k] ? numBlock(k, r) : "") + '</div>';
   }
+  /* v764: new orders as phone notifications, also with the app closed. Shown only when the server can send them. On an iPhone it works only
+     from the home-screen app (Apple's rule), so there the install card comes first. */
+  var PUSHOK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  function keyBytes(k){ return Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/")), function(c){ return c.charCodeAt(0); }); }
+  async function pushSub(ask){ if(ask && await Notification.requestPermission() !== "granted") return null; var reg = await navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }); await navigator.serviceWorker.ready;
+    var cur = await reg.pushManager.getSubscription(); if(cur && LS.getItem("hayat-rider-pk") !== S.push.key){ await cur.unsubscribe(); cur = null; }
+    if(!cur) cur = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(S.push.key) }); save("hayat-rider-pk", S.push.key); return cur; }
+  async function pushLoad(){ if(!S.tok || S.push || !PUSHOK) return; try{ var j = await api("/rider/push"); if(!j.key) return; S.push = { key: j.key, on: j.on && Notification.permission === "granted" };
+      if(Notification.permission === "granted" && LS.getItem("hayat-rider-bell") === "1"){ var u = await pushSub(false); if(u){ await api("/rider/push", { sub: u.toJSON(), quiet: 1 }); S.push.on = true; } } softPaint(); }catch(e){} }
+  async function bell(on){ if(!S.push || S.bellBusy) return; S.bellBusy = 1; try{
+      if(!on){ save("hayat-rider-bell", ""); await api("/rider/push", { off: 1 }); S.push.on = false; toast("Notifications are off"); }
+      else { var u = await pushSub(true); if(!u) toast("Notifications are blocked. Allow them for this app in the phone\u2019s settings."); else { var j = await api("/rider/push", { sub: u.toJSON() }); if(j.ok){ save("hayat-rider-bell", "1"); S.push.on = true; toast("🔔 On. A test message is coming"); } else toast(j.error || "Could not turn it on. Try again."); } }
+    }catch(e){ toast("This phone could not turn it on. Try again."); } S.bellBusy = 0; paint(); }
+  function bellCard(){ if(!S.push) return ""; return S.push.on ? '<div class="rtupd">🔔 New orders ring on this phone <button class="rtlink" data-rt="belloff">turn off</button></div>'
+    : '<button class="rtbtn pri rtall2" data-rt="bellon">🔔 Ring this phone for new orders</button>'; }
   function installCard(){
     var inst = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
     var hid = +(LS.getItem("hayat-rider-inst") || 0) > Date.now();
@@ -610,20 +626,24 @@
     /* two lists the rider acts on: out = he tapped "I'm taking it"; to deliver = everything not finished (unpaid, or paid and under an hour old).
        Paid, over an hour old and not marked goes to one closed fold. */
     var mineK = function(k){ return S.mine[k].rid === S.me ? 0 : 1; };
-    out.sort(function(a, b){ return mineK(a) - mineK(b) || (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
+    /* v764 (Majid, 25 Dec: "make newer come first"): newest on top in every list, and the list with the newest thing comes first.
+       New = when the bill was made, or printed for an order placed ahead, or when he took it */
+    var newAt = function(k){ var b = S.bills[k] || {}, m = S.mine[k]; return Math.max(tms(b.createdAt) || 0, tms(b.dueAt) || 0, m && m.st === "out" ? m.dat || 0 : 0); }, newer = function(a, b){ return newAt(b) - newAt(a); };
+    out.sort(function(a, b){ return mineK(a) - mineK(b) || newer(a, b); }); todo.sort(newer); old.sort(newer);
+    var top = function(L){ return L.reduce(function(n, k){ return Math.max(n, newAt(k)); }, 0); };
     var sec = function(h, L){ return L.length ? '<h2 class="rth3">' + h + ' <span>' + L.length + '</span></h2>' + L.map(card).join("") : ""; };
     done.sort(function(a, b){ return (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
     var isDue = function(k){ return money(S.bills[k]).due > 0; }, pend = done.filter(isDue), doneP = done.filter(function(k){ return !isDue(k); });
     var all = keys.filter(function(k){ return isDelivery(S.kinds[k] || S.bills[k]) || (S.mine[k] && S.mine[k].st) || S.extra[k]; }).map(function(k){ return S.bills[k]; });
     var html = '<div class="rtbar"><b>🛵 Hayat \u00b7 Deliveries</b><button class="rtlink" data-rt="rename">' + esc(S.name || "me") + ' \u270e</button></div>' +
-      installCard() +
+      installCard() + bellCard() +
       (S.err && S.err !== "net" ? '<div class="rtwarn">' + esc(S.err) + '</div>' : "") +
       (S.view ? "" : geoWarn() + stale()) + dayBar();
     if(S.view){ root.innerHTML = html + pastPage() + '<button class="rtbtn rtback" data-rt="today">Back to today</button>'; warmOn(false); return; }
     html += moneyBox(all) +
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : S.first ? "Loading today\u2019s orders\u2026" : "") +
         ' <button class="rtlink" data-rt="refresh">\u21bb refresh</button></div>' +
-      (todo.length || out.length ? sec("🛵 Out for delivery", out) + sec("🛵 To deliver", todo) : (S.first ? "" : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>')) +
+      (todo.length || out.length ? (top(todo) > top(out) ? sec("🛵 To deliver", todo) + sec("🛵 Out for delivery", out) : sec("🛵 Out for delivery", out) + sec("🛵 To deliver", todo)) : (S.first ? "" : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>')) +
       parcelBox() +
       (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") +
       (pend.length ? '<h2 class="rth3">⏳ Delivered, payment pending <span>' + pend.length + '</span></h2><div class="rtpay due"><b>💰 Give to the cashier: about ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small></div>' + pend.map(doneRow).join("") : "") +
@@ -656,6 +676,8 @@
     else if(a === "prev") goDay(-1);
     else if(a === "next") goDay(1);
     else if(a === "today"){ S.edit = {}; S.open = {}; S.view = ""; paint(); window.scrollTo(0, 0); }
+    else if(a === "bellon") bell(true);
+    else if(a === "belloff") bell(false);
     else if(a === "rename") rename();
     else if(a === "install"){ var o = window.__hayatOffer; if(o){ o.prompt(); window.__hayatOffer = null; paint(); } }
     else if(a === "noinst"){ save("hayat-rider-inst", String(Date.now() + 7 * 864e5)); paint(); }
