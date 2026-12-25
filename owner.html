@@ -1262,7 +1262,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v776';
+const BOARD='v777';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1517,6 +1517,11 @@ function needsMore(){ const out=[]; if(DAY!==bizToday()) return out; const shut=
 /* Sales: one line, tap = Live with the full card */
 /* v694 CLOSE-OF-DAY BRIEF (roadmap #19): after closing, one card with the day in a few lines and tomorrow's plan, shareable as text
    (WhatsApp / Telegram). Same numbers as the top box: customer bills made (Dine + CO + Delivery, staff food out). */
+/* The night's count against the last count + sales - spends, the paper-book rule (as on the cashier page). VMENU's own "expected" is NOT used: on 20-24 Dec it was
+   off by half a day's sales and more, while counted this way every night was within 750 rupees. */
+function tillLine(){ const b=DOC&&DOC.balances&&(DOC.balances.c||DOC.balances); if(!b||b.counted==null) return ''; const c=Math.round(+b.counted), p=(INDEX[addDays(DAY,-1)]||{}).bal; if(!p||p.counted==null) return `Money counted ${kfmt(c)}`;
+  const rev=DOC.revenue!=null?+DOC.revenue:+((INDEX[DAY]||{}).revPC||0), out=+DOC.paidOut||0; if(!(rev>0)||!(out>0)) return `Money counted ${kfmt(c)} · spends are not all in VMENU yet, so it cannot be checked`;
+  const d=Math.round(c-(+p.counted+rev-out)); return `Money counted ${kfmt(c)} · `+(Math.abs(d)<=2500?'✓ fits last night + sales − spends':`${rs(Math.abs(d))} ${d<0?'less':'more'} than last night + sales − spends`); }
 function dayBrief(){ if(DAY!==bizToday()||!DOC||!afterClose()) return ''; const L=dayBriefLines(); if(!L) return '';
   return `<div class="card wide" data-ck="dayBrief"><h2>🌙 Day closed · in a few lines <span class="n">share it to WhatsApp or Telegram</span></h2><div class="dbr">${L.map(x=>`<div>${esc(x)}</div>`).join('')}</div><div class="cbtns"><button type="button" class="btnp" data-dbshare>Share</button><button type="button" class="chip" data-dbcopy>Copy</button></div></div>`; }
 function dayBriefLines(){ const R=recs().filter(r=>(r.status==='settled'||r.status==='open'||r.status==='due')&&KINDS.some(([k])=>k===r.kind)); if(!R.length) return null;
@@ -1530,7 +1535,7 @@ function dayBriefLines(){ const R=recs().filter(r=>(r.status==='settled'||r.stat
   try{ const H={}; R.forEach(r=>{ const t=r.createdAt; if(!t) return; const h=T(t).getHours(); H[h]=(H[h]||0)+val(r); }); const bh=Object.entries(H).sort((a,b)=>b[1]-a[1])[0]; if(bh) out.push(`Best hour ${hlabel(((+bh[0])-BH0+24)%24)}:00 · ${kf(bh[1])}`); }catch(e){}
   try{ const I=Object.values(itemsOf(recs())).sort((a,b)=>b.v-a.v).slice(0,3); if(I.length) out.push('Top: '+I.map(i=>`${i.n} ${Math.round(i.q)}`).join(', ')); }catch(e){}
   try{ const po=+DOC.paidOut||0, dr=+DOC.draftTotal||0; out.push(po?`Spends in VMENU ${kf(po)}${dr?' (+'+kf(dr)+' typed, not saved)':''}`:'Spends not in VMENU yet'+(dr?' ('+kf(dr)+' typed)':'')); }catch(e){}
-  try{ const b=DOC.balances&&(DOC.balances.c||DOC.balances); if(b&&b.counted!=null&&b.expected!=null){ const d=Math.round(b.counted-b.expected); out.push(`Till counted ${kf(b.counted)} · ${d>=0?'over':'short'} ${rs(Math.abs(d))} by VMENU's count`); } }catch(e){}
+  try{ const s=tillLine(); if(s) out.push(s); }catch(e){}
   try{ needsMore().filter(a=>/missed call/.test(a.b)).forEach(a=>out.push('📞 '+a.b)); }catch(e){}
   try{ const t=addDays(DAY,1), M=fcModel(t), PB=preFor(t), cat=Object.values(CAT.docs||{}).filter(c=>c.st==='conf'&&c.d===t); let line=`Tomorrow ${rpName(t)}: ~${kf((M?M.plan:0)+(PB.add||0))}`; const tg=(()=>{ try{ return dayTags(t).labels||[]; }catch(e){ return []; } })(); if(HOLI[t]) line+=' · '+HOLI[t][0]; if(cat.length) line+=` · 🎉 catering ${cat.map(c=>c.g+' guests').join(', ')}`; out.push(line); }catch(e){}
   return out.filter(Boolean); }
@@ -7446,7 +7451,7 @@ function growthPage(){ const G=growWeeks(), W=G.W; if(W.length<6) return `<div c
   /* 2 what grew */
   const S=growSpans(G), need=S.A.concat(S.B).filter(d=>CACHE[d]===undefined); /* null = tried, no log */ if(need.length&&!GROW.busy) setTimeout(()=>growLoad(need),0);
   const pick=`<div class="chips">${G.cps.map((c,j)=>`<button class="chip${(GROW.sel===j||(GROW.sel==null&&j===G.cps.length-1))?' on':''}" data-grs="${j}">Step at ${esc(c.wk)}</button>`).join('')}${G.cps.length?'':'<span class="note">last 4 weeks vs the 4 before</span>'}</div>`;
-  let card2=`<div class="card wide"><h2>What grew <span class="n">${esc(S.la)} vs ${esc(S.lb)}</span></h2>${pick}`;
+  let card2=`<div class="card wide"><h2>What changed <span class="n">${esc(S.la)} vs ${esc(S.lb)}</span></h2>${pick}`;
   if(need.length) card2+=`<p class="note">Reading ${need.length} days of bills…</p></div>`;
   else { const a=growSplit(S.A), b=growSplit(S.B), d=b.sales-a.sales, pc=v=>(v>=0?'+':'')+Math.round(100*v)+'%';
     const cust=(b.bills-a.bills)*a.avg, big=b.bills*(b.avg-a.avg);
@@ -7454,7 +7459,7 @@ function growthPage(){ const G=growWeeks(), W=G.W; if(W.length<6) return `<div c
       return `<h3>${lbl}</h3>${K.slice(0,8).map(x=>`<div class="grr"><span>${esc(lbl==='By channel'?({dine:'Dine',counter:'CO',delivery:'Delivery'}[x.k]||x.k):x.k)}</span><i class="${x.v>=0?'up':'dn'}" style="width:${Math.max(2,50*Math.abs(x.v)/m)}%"></i><b class="${x.v>=0?'up':'dn'}">${x.v>=0?'+':'−'}${rs(Math.abs(x.v)).replace('−','')}</b><small>${lbl==='By weekday'?((oa[x.k]?(x.v>=0?'+':'')+Math.round(100*x.v/oa[x.k])+'%':'')):(d?Math.round(100*x.v/d)+'%':'')}</small></div>`).join('')}`; };
     const wdA={},wdB={}; Object.entries(a.wd).forEach(([k,x])=>wdA[k]=x.v/x.n); Object.entries(b.wd).forEach(([k,x])=>wdB[k]=x.v/x.n);
     card2+=`<div class="grhead"><span><small>Avg a day</small><b>${rs(a.sales)} → ${rs(b.sales)}</b><em class="${d>=0?'up':'dn'}">${d>=0?'+':''}${rs(d)} · ${pc(d/(a.sales||1))}</em></span><span><small>Bills a day</small><b>${Math.round(a.bills)} → ${Math.round(b.bills)}</b><em>${pc((b.bills-a.bills)/(a.bills||1))}</em></span><span><small>Avg bill</small><b>${rs(a.avg)} → ${rs(b.avg)}</b><em>${pc((b.avg-a.avg)/(a.avg||1))}</em></span></div>
-      <p class="note"><b>${Math.abs(cust)>=Math.abs(big)?'Mostly MORE CUSTOMERS':'Mostly BIGGER BILLS'}</b>: more bills ${cust>=0?'+':''}${rs(cust)}/day · bigger bills ${big>=0?'+':''}${rs(big)}/day.</p>
+      <p class="note"><b>${Math.abs(cust)>=Math.abs(big)?(cust>=0?'Mostly more bills':'Mostly fewer bills'):(big>=0?'Mostly bigger bills':'Mostly smaller bills')}</b>: number of bills ${cust>=0?'+':''}${rs(cust)}/day · size of a bill ${big>=0?'+':''}${rs(big)}/day.</p>
       <div class="grgrid"><div>${rows(a.kind,b.kind,'By channel')}${rows(a.part,b.part,'By time of day')}${rows(wdA,wdB,'By weekday')}</div><div>${rows(a.cat,b.cat,'By dish group')}${rows(a.item,b.item,'By dish')}</div></div>
       <p class="note">Amounts are ₹ a day (dish rows use menu prices before discounts). % = share of the change; for weekdays, that weekday's own change.</p></div>`; }
   /* 3 what we did */
@@ -9032,15 +9037,15 @@ function chickenOf(n){ const u=(n||'').trim().toUpperCase(); if(RCP&&RCP.items&&
 function chickenCalc(items,spend){
   const perBird=RCP&&RCP.perBird?+RCP.perBird:1.1;
   const rows=Object.values(items||{}).map(i=>{ const b=chickenOf(i.n); return b?{n:i.n,q:i.q||0,each:b,b:(i.q||0)*b}:null; }).filter(Boolean).sort((a,b)=>b.b-a.b); const birds=rows.reduce((n,x)=>n+x.b,0);
-  const bought=Object.values((spend||{}).byItem||{}).filter(x=>/chicken|kozhi|broiler/i.test(x.n)&&!/egg/i.test(x.n)).map(x=>({n:x.n,q:x.q,unit:x.unit||''})); const boughtKg=bought.reduce((n,x)=>n+(/kg/i.test(x.unit)?x.q:(/bird|nos|pcs|no\b/i.test(x.unit)?x.q*perBird:x.q)),0);
-  return {perBird,rows,birds,kg:birds*perBird,bought,boughtKg};
+  const bought=Object.values((spend||{}).byItem||{}).filter(x=>/chicken|kozhi|broiler/i.test(x.n)&&!/egg/i.test(x.n)).map(x=>({n:x.n,q:x.q,unit:x.unit||''})); const boughtKg=bought.reduce((n,x)=>n+(/kg/i.test(x.unit)?x.q:/bird|nos|pcs|no\b/i.test(x.unit)?x.q*perBird:0),0), unk=bought.filter(x=>+x.q>0&&!/kg|bird|nos|pcs|no\b/i.test(x.unit)).length;   /* a bag or a box has no known weight: then nothing is compared (it counted a bag as 1 kg and showed +3520 %) */
+  return {perBird,rows,birds,kg:birds*perBird,bought,boughtKg:unk?0:boughtKg,unk};
 }
 function chickenCard(S,V){
   /* from the item counts (live records when loaded, else the month snapshot) - factor edits apply at once */
-  const {perBird,rows,birds,kg,bought,boughtKg}=chickenCalc(V?itemsOf(V.records):S.items,S.spend);
+  const {perBird,rows,birds,kg,bought,boughtKg,unk}=chickenCalc(V?itemsOf(V.records):S.items,S.spend);
   const diff=boughtKg?Math.round(100*(kg-boughtKg)/boughtKg):null;
   return `<div class="card wide"><h2>Chicken · estimate <span class="n">${rows.length} dishes · <a href="#" id="rcpEdit">portion factors</a></span></h2>
-    <div class="kpis" style="margin-bottom:8px"><div class="kpi"><small>Sold (from dishes)</small><b>${Math.round(birds*10)/10} birds</b><em>≈ ${Math.round(kg)} kg at ${perBird} kg/bird</em></div><div class="kpi"><small>Bought</small><b>${Math.round(boughtKg)} kg</b><em>${bought.map(x=>esc(x.n)+' '+Math.round(x.q)+' '+esc(x.unit||'')).join(', ')||'no chicken purchase lines in this span'}</em></div><div class="kpi"><small>Used vs bought</small><b class="${diff==null?'':Math.abs(diff)<=15?'up':'dn'}">${diff==null?'—':(diff>=0?'+':'')+diff+'%'}</b><em>${diff==null?'':diff>0?'sold more than bought: stock down or factors high':'bought more than sold: waste, stock up, or factors low'}</em></div></div>
+    <div class="kpis" style="margin-bottom:8px"><div class="kpi"><small>Sold (from dishes)</small><b>${Math.round(birds*10)/10} birds</b><em>≈ ${Math.round(kg)} kg at ${perBird} kg/bird</em></div><div class="kpi"><small>Bought</small><b>${unk?'—':Math.round(boughtKg)+' kg'}</b><em>${bought.map(x=>esc(x.n)+' '+Math.round(x.q)+' '+esc(x.unit||'')).join(', ')||'no chicken purchase lines in this span'}</em></div><div class="kpi"><small>Used vs bought</small><b class="${diff==null?'':Math.abs(diff)<=15?'up':'dn'}">${diff==null?'—':(diff>=0?'+':'')+diff+'%'}</b><em>${diff==null?(unk?'bought in bags or boxes: weight not known, so not compared':''):diff>0?'sold more than bought: stock down or factors high':'bought more than sold: waste, stock up, or factors low'}</em></div></div>
     <table><tr><th>Dish</th><th class="r">Qty</th><th class="r">Bird / portion</th><th class="r">Birds</th><th class="r">Share</th></tr>${rows.map(x=>`<tr><td>${esc(x.n)}</td><td class="r">${x.q}</td><td class="r">${x.each}</td><td class="r"><b>${Math.round(x.b*10)/10}</b></td><td class="r">${birds?Math.round(100*x.b/birds):0}%</td></tr>`).join('')}</table>
     <p class="note">Estimate: dish name → birds per portion (Full 1 · Half ½ · Qtr ¼ · 8 pc 1 · 4 pc ½ · mandi ¼ · boneless ≈ 0.2). Fix any factor and it is remembered.</p></div>`;
 }
@@ -9126,7 +9131,8 @@ function fxMonth(m){ const c=FXM[m]; if(c&&(c.done||Date.now()-c.at<1800000)) re
     const extra=ohLines().map(x=>[x.n,x.v*k]), fixed=sal.v+A.running+A.gas+extra.reduce((a,x)=>a+x[1],0), sales=(S&&S.sales)||0;
     FXM[m]={at:Date.now(),done:!(S&&S.partial),v:{m,el,dim,sales,sal,run:A.running,gas:A.gas,goods:A.purchase,extra,fixed,pct:sales>0?fixed/sales:0}}; render(); }).catch(()=>{ FXM[m]={at:Date.now(),v:null}; }); return null; }
 function profitBlock(sales,estCost,sp,rng,estNoBulk){ const days=rng?calDays(rng.from,rng.to):1, mo=((rng&&rng.to)||DAY).slice(0,7), dimM=new Date(+mo.slice(0,4),+mo.slice(5,7),0).getDate(), k=days/dimM, A=spendSplit(sp), bd=bulkDay(), BE=beDay();
-  const MX=fxMonth(((rng&&rng.to)||DAY).slice(0,7)), avg=x=>'this month so far ÷ '+(MX?MX.el:1)+' days';
+  const MX=fxMonth(((rng&&rng.to)||DAY).slice(0,7)); if(!MX&&performance.now()<25e3) return `<h3 class="ssh">Profit after fixed costs</h3><p class="note">Adding up this month’s salaries, gas and running costs…</p>`;   /* 25 Dec: it said +42 % of sales, and −12 % a second later when the costs had arrived */
+  const avg=x=>'this month so far ÷ '+(MX?MX.el:1)+' days';
   const sal=A&&A.salary>0?{v:A.salary,src:'from spends'}:MX&&MX.sal.v>0?{v:MX.sal.v/MX.el*days,src:avg()}:{v:0,src:'none in spends yet'};
   const goods=A&&A.purchase>0?{v:A.purchase,src:bd?'goods bought (rice, oil, masala bills left out)':'goods bought'}:BE&&BE.gs!=null?{v:sales*BE.gs,src:`goods bought ÷ sales, ${new Date(BE.m+'-15T12:00:00').toLocaleDateString('en-IN',{month:'short'})} so far: ${Math.round(BE.gs*100)}% (the same as the break-even)`}:{v:bd?(estNoBulk!=null?estNoBulk:estCost):estCost,src:bd?'food cost estimate without rice & oil':'food cost estimate'};   /* v577: a day's goods = the month's goods share, so net and break-even agree */
   const run=A?A.running:(MX?MX.run/MX.el*days:0), gas=A?A.gas:(MX?MX.gas/MX.el*days:0), extra=ohLines().map(x=>[x.n,x.v*k]), bulk=bd*days;
@@ -10536,7 +10542,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
   if(MODE==='period'){ m.innerHTML=(PTAB==='money'||PTAB==='cash'?`<div class="subnav">${[['money','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${PTAB===t[0]?'on':''}" data-ptab="${t[0]}">${t[1]}</button>`).join('')}</div>`:'')+period()+`<div class="note">board ${BOARD}</div>`; }
   else if(VIEW==='simple'&&(()=>{ if(!['floor','days','buy','cash','items'].includes(TAB)) TAB='floor'; const sm=simpleMain(live); if(sm==null) return false; m.innerHTML=sm+`<div class="note">Day log ${esc(DOC.updatedAt||'')} · board ${BOARD} · <a href="#" data-full="sales">full analysis</a></div>`; return true; })()){}
   else m.innerHTML=((TAB==='floor'||TAB==='sales')?kpis():'')+pgHead()+subNav()+
-    (TAB==='sales'&&CLASSIC?`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${hourly()}${rtSwitch()}${SAFE(peakCard,'peakCard')()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(pushCard,'pushCard')()}${SAFE(likeCard,'likeCard')()}${SAFE(dayMatrix,'dayMatrix')()}${billsCard()}</div>${fcFold('sales')}${moreG('sales','More breakdowns','by section · type · payment · pace · bill times · waiters · upselling · tables · discounts',breakdown()+pace()+closures()+waiters()+upsell()+tables()+discounts())}${layoutFoot()}`:
+    (TAB==='sales'&&CLASSIC?`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${hourly()}${SAFE(spTodayStrip,'spTodayStrip')()}${rtSwitch()}${SAFE(peakCard,'peakCard')()}${SAFE(trendNow,'trendNow')(1)}${SAFE(stCard,'stCard')()}${SAFE(custCard,'custCard')()}${SAFE(gapsCard,'gapsCard')(1)}${SAFE(noticeCard,'noticeCard')()}${SAFE(dgMini,'dgMini')()}${SAFE(pushCard,'pushCard')()}${SAFE(likeCard,'likeCard')()}${SAFE(dayMatrix,'dayMatrix')()}${billsCard()}</div>${fcFold('sales')}${moreG('sales','More breakdowns','by section · type · payment · pace · bill times · waiters · upselling · tables · discounts',breakdown()+pace()+closures()+waiters()+upsell()+tables()+discounts())}${layoutFoot()}`:
      TAB==='sales'?`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${hourly()}${SAFE(spTodayStrip,'spTodayStrip')()}${rtSwitch()}${SAFE(peakCard,'peakCard')()}${SAFE(noticeCard,'noticeCard')()}${SAFE(bigBillsCard,'bigBills')()}${SAFE(trendNow,'trendNow')(1)}${SAFE(custCard,'custCard')()}${SAFE(cashNowCard,'cashNowCard')()}${SAFE(gapsCard,'gapsCard')(1)}</div>${SL.open&&TCUT!=null?`<div class="note sltag">⏱ showing the day as of <b>${tcutLabel()}</b> · <a href="#" id="slTog">back to now</a></div>`:''}${fcFold('sales')}${salesMore()}${layoutFoot()}`:
      TAB==='floor'&&CLASSIC?`<div class="grid">${live?alerts():''}${SAFE(inHandCard,'inHandCard')()}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${SAFE(payCard,'payCard')()}${SAFE(billPayCard,'billPayCard')()}${lastGap()?`<div class="card wide lgcard">${lastGap()}${live?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''}${SAFE(demandAhead,'demandAhead')()}${SAFE(riderCard,'riderCard')()}${SAFE(prepCard,'prepCard')()}${SAFE(kstCard,'kstCard')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${SAFE(dsOpen,'dsOpen')()}</div>${moreG('live','More live details','today & tomorrow outlook · kitchens',`<div class="grid">${outlook()}${kitchens()}</div>`)}${fcFold('floor')}${layoutFoot()}`:
      TAB==='floor'?`<div class="grid">${SAFE(dayBrief,'dayBrief')()}${SAFE(inHandCard,'inHandCard')()}${SAFE(nextCust,'nextCust')()}${newsImp()?SAFE(newsCard,'newsCard')():''}${floor()}${SAFE(shpCard,'shpCard')()}${(()=>{ const g=lastGap(); return g?`<div class="card wide lgcard">${g}${DAY===bizToday()?`<button type="button" class="ordmore" data-ordopen>🧾 New orders, last hour ›</button>`:''}</div>`:''; })()}${SAFE(demandAhead,'demandAhead')()}${SAFE(comingUp,'comingUp')()}${newsImp()?'':SAFE(newsCard,'newsCard')()}${outlook()}${SAFE(dsOpen,'dsOpen')()}</div>${fcFold('floor')}${moreG('livepay','💰 Payments today · tap to open','bank / GPay payments received · card and GPay bills vs money that came in',()=>`<div class="grid">${SAFE(payCard,'payCard')()}${SAFE(billPayCard,'billPayCard')()}</div>`,1)}${SAFE(kstCard,'kstCard')()}${moreG('live2','More live details · tap to open','chicken prep · riders · kitchens',()=>`<div class="grid">${SAFE(prepCard,'prepCard')()}${SAFE(riderCard,'riderCard')()}${kitchens()}</div>`,1)}${layoutFoot()}`:
@@ -11139,12 +11145,16 @@ function riskCard(){ const n=RSK==='day'?1:+RSK, L=Object.keys(INDEX).filter(d=>
     ${big.length?`<h3 style="margin:10px 0 2px">Biggest single events</h3><div class="scroll"><table><tr><th>When</th><th>What</th><th>Who</th><th class="r">₹</th></tr>${big.slice(0,12).map(b=>`<tr><td>${dshort(b.d)} ${esc(b.t||'')}</td><td>${esc(b.k)}<small class="z"> · bill ${esc(b.b||'?')} · ${esc(b.x||'')}</small></td><td>${esc(b.who)}</td><td class="r"><b>${rs(b.v)}</b></td></tr>`).join('')}</table></div>`:''}
     <p class="note">What an auditor looks for: bill numbers skipped (deleted bills), items removed after the bill was printed, big discounts and voids by one person, one cashier taking far less cash than the shop, staff food, and short days in the cash book. A flag is a question to ask, not proof.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
 
+/* Dishes far below their usual by now, counted the same way on both sides (plates as billed). Until 26 Dec today was counted in Full plates and the usual in
+   plates, so every dish sold in quarters looked down: two of three names were wrong, in the picture and in the WhatsApp text. A dish that sold none is named too. */
+function belowUsual(d,cut){ const Y=ydays(d,'wd6'), N={}; [d].concat(Y).forEach(x=>{ const M=dayRaw(x,cut); if(M) for(const n in M) N[dk(n,'dish')]=1; }); if(!dayRaw(d,cut)) return [];
+  return Object.keys(N).map(k=>{ const a=keyAvg(k,Y,cut), t=keyDay(k,d,cut)||[0,0]; return a&&a.n>=3&&a.q>=4&&t[0]<a.q*.6?{n:dkName(k,'dish'),q:t[0],u:a.q,v:a.v-t[1]}:null; }).filter(Boolean).sort((x,y)=>y.v-x.v); }
 /* ---- WhatsApp day summary ---- */
 function daySummary(d){ const x=INDEX[d]||{}, live=d===bizToday(), doc=dlDoc(d), sale=cnrev(d)||(live&&DOC?0:0); let W=null; try{ W=weekdayAvg(d); }catch(e){}
   const base=W&&W.H?W.H.reduce((a,b)=>a+b,0):null, cut=nowCut(d), B=(dlDay(d)||{B:[]}).B, n=B.length, tot=B.reduce((a,b)=>a+b.v,0)||sale;
   const seg={DL:0,DD:0,CO:0,DE:0}; B.forEach(b=>seg[b.seg]+=b.v);
   const A=dlAgg([d],'dish'), top=A.R.slice(0,5).map(r=>`${r.name} ${Math.round(r.q)}`).join(', ');
-  const Y=ydays(d,'wd6'), dn=[]; A.R.slice(0,40).forEach(r=>{ const a=keyAvg(r.k,Y,cut); if(a&&a.q>=4&&r.q<a.q*.6) dn.push(`${r.name} ${Math.round(r.q)} (usual ${Math.round(a.q)})`); });
+  const dn=belowUsual(d,cut).map(r=>`${r.n} ${Math.round(r.q)} (usual ${Math.round(r.u)})`);
   const bigN=B.filter(b=>b.v>=2000), sp=x.paidOut||x.purchases||0, mat=matOf(d), cbr=cbRow(d);
   let vv=0, vn=0, disc=0; if(doc&&doc.records){ const RR=Object.values(doc.records), book={}; RR.forEach(r=>(r.items||[]).forEach(i=>{ if(i.p&&!book[i.n]) book[i.n]=i.p; }));
     /* same pricing as the Voids card and the same discount rule as the Discounts card, so the summary never disagrees with the page */
@@ -11263,8 +11273,7 @@ function sumCard(){ const d=DAY, x=INDEX[d]||{}, live=d===bizToday(), doc=dlDoc(
   const B=DD.B, n=B.length, tot=B.reduce((a,b)=>a+b.v,0), cut=nowCut(d), H=W&&W.H?W.H:null, j=live?bh(new Date(NOW+19800000).toISOString()):23, fr=live?new Date(NOW).getMinutes()/60:1;
   let base=null; if(H){ base=0; for(let i=0;i<j;i++) base+=H[i]||0; base+=(H[j]||0)*fr; }
   const seg={DL:0,DD:0,CO:0,DE:0}; B.forEach(b=>seg[b.seg]+=b.v);
-  const A=dlAgg([d],'dish'), Y=ydays(d,'wd6'), top=A.R.slice(0,6), dn=[];
-  A.R.slice(0,60).forEach(r=>{ const k=keyAvg(r.k,Y,cut); if(k&&k.q>=4&&r.q<k.q*.6) dn.push({n:r.name,q:r.q,u:k.q}); });
+  const A=dlAgg([d],'dish'), top=A.R.slice(0,6), dn=belowUsual(d,cut);
   const VD=dayVoids(doc), vv=VD.v, vn=VD.n; let disc=0; if(doc&&doc.records){ const RR=Object.values(doc.records);   /* v577: voids = the Cancellations page's count (dayVoids) */
     RR.forEach(r=>{ if(r.status==='settled'&&r.kind!=='staff'){ try{ disc+=discOf(r)||0; }catch(err){ disc+=r.discount||0; } } }); }
   const sp=x.paidOut||0, mat=matOf(d), cbr=cbRow(d), hrs=INDEX[d]&&INDEX[d].hours, HH=HRS.filter(i=>(H&&H[i]>50)||(hrs&&hrs[i]>50));
@@ -11878,7 +11887,7 @@ function cardMoneyCard(){ if(MODE!=='day') return ''; const tok=localStorage.get
    since the phone log starts), rp returning (seen before that day / week / month), again (2+ different days inside the week / month). ===== */
 const CUSTP={at:0,busy:false,d:null,err:'',per:'day'};
 async function custLoad(){ const tok=localStorage.getItem('hayat-phones-own'); if(!tok||CUSTP.busy) return; if(Date.now()-CUSTP.at<(CUSTP.d?10*60e3:60e3)) return; CUSTP.busy=true;
-  try{ const j=await fetch(SHP_API+'/owner/custstats?days=90',{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); if(j.error) throw new Error(j.error); CUSTP.d=j; CUSTP.err=''; }
+  try{ const j=await fetch(SHP_API+'/owner/custstats?days=90',{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); if(j.error||!j.calls||!j.wa) throw new Error(j.error||'the phones server has no answer for this yet'); CUSTP.d=j; CUSTP.err=''; }
   catch(e){ CUSTP.err=String(e.message||e); } CUSTP.at=Date.now(); CUSTP.busy=false; render(); }
 function custCard(){ if(MODE!=='day') return ''; const tok=localStorage.getItem('hayat-phones-own');
   if(!tok){ setTimeout(shpAuto,0); return `<div class="card" data-ck="custCard"><h2>👥 Customers · new and returning</h2><p class="note">Counted from the shop phones (callers, WhatsApp). Open <a href="phones.html">📞 Phones</a> once on this browser and sign in.</p></div>`; }
