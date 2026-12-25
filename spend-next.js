@@ -1,4 +1,5 @@
-/* Spend helper for the cashier page: what is usually paid on a day, and what each GPay payee is for.
+/* Spend helper for the cashier page, Hayat Today and the owner app: what is usually paid on a day, what each GPay payee is for, and ONE list of a day's
+   spends from the places they are typed (join, account).
    Pure functions on past VMENU spend lines ({day:[[item,amount],...]}); reads and sends nothing itself. */
 (function(root){
   const add=(d,n)=>{ const x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); };
@@ -23,7 +24,32 @@
     pays.forEach(p=>{ for(const d of [p.day,add(p.day,1),add(p.day,-1)]){ const L=by[d]||[]; const i=L.findIndex((l,j)=>Math.abs((+l[1]||0)-p.amt)<=1&&!used[d+j]); if(i<0) continue; const c=L.filter(l=>Math.abs((+l[1]||0)-p.amt)<=1).length;
         used[d+i]=1; const k=key(p.to), o=V[k]=V[k]||{}; o[key(L[i][0])]=(o[key(L[i][0])]||0)+(c>1?.5:1)*(d===p.day?1:.6); break; } });
     const M={}; Object.entries(V).forEach(([k,o])=>{ const s=Object.entries(o).sort((a,b)=>b[1]-a[1]), t=s.reduce((n,x)=>n+x[1],0); M[k]={n:s[0][0],sure:s[0][1]>=1&&s[0][1]/t>=.6,w:s[0][1]}; }); return M; }
-  const api={likely,learn,key,add,med}; if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.SpendNext=api;
+  const GROUPS=[['Chicken',/CHICKEN/],['Fish',/FISH|PRAWN|SEA/],['Meat',/BEEF|MUTTON/],['Dairy',/MILK|BUTTER|CREAM|CURD|GHEE|PANEER|CHEESE|EGG/],['Vegetables',/VEGETABLE|ONION|TOMATO|GARLIC|GINGER|FRUIT|COCONUT\b|CHILLY|LEMON|POTATO/],
+    ['Bakery',/KUBOOS|BAKE|BREAD|BUN/],['Drinks',/SOFTDRINK|WATER CAN|ICE CUBE|JUICE|PULP/],['Gas & fuel',/GAS\b|PETROL|DIESEL|CHARCOL|CHARCOAL|WOOD/],['Cleaning & packing',/CLEAN|DISH WASH|SPRAY|ROLL|PACK|CROCKER/],
+    ['Salary & staff',/SALARY|ADVANCE|STAFF/],['Transport',/AUTO|BIKE/],['Repairs',/REPAIR|ELECTRICIAN|PLUMBER/],['Bills & rent',/RENT|ELECTRICITY|LIGHT|RECHARGE|WATER TEST|REGISTRATION|WASTE|SWIPE/],['Rice & grocery',/RICE|OIL|MASALA|POWDER|SAUCE|STORE|TRADERS|GROCERY|SUGAR|TEA PACK|KITCHEN/]];
+  const cat=n=>{ for(const [c,r] of GROUPS) if(r.test(n)) return c; return 'Other'; };
+  /* v776: a day's spends are typed in two places, VMENU and the cashier page. ONE list of both, used by every page, each spend once:
+       1. the same rupees = one spend
+       2. the same name with another amount = one spend too (25 Dec: Salary typed at 6:15 PM on the cashier page, another sum in VMENU after midnight: both
+          were taken off the cash, and a right count read "extra"). A saved VMENU line is right; while VMENU's is only typed, the larger one counts.
+     vm [[name, amount, typed?], ...]   page [{id, l}] (l = a line of cash_exp) */
+  const total=(L,k)=>L.reduce((n,x)=>n+(+x[k]||0),0);
+  function join(vm,page){ const P=(page||[]).map(p=>({id:p.id,l:p.l,a:Math.round(+p.l.amt||0),k:key(p.l.vm||p.l.vendor||''),c:p.l.cat||''})).filter(p=>p.a>0), L=(vm||[]).map(([n,a,typed])=>({n,a,vm:1,typed,mode:'',at:0}));
+    const same=(x,p)=>p.k?key(x.n)===p.k:!!p.c&&cat(key(x.n))===p.c, tie=(x,p)=>{ if(!p) return; p.u=1; Object.assign(x,{id:p.id,l:p.l,mode:p.l.mode,at:p.l.at}); };
+    L.forEach(x=>tie(x,P.find(p=>!p.u&&Math.abs(p.a-x.a)<=1&&same(x,p)))); L.forEach(x=>{ if(!x.l&&x.a>=100) tie(x,P.find(p=>!p.u&&Math.abs(p.a-x.a)<=1)); });
+    const G={}; P.forEach(p=>{ if(!p.u) (G[p.k||'~'+p.c]=G[p.k||'~'+p.c]||[]).push(p); });
+    Object.values(G).forEach(ps=>{ const V=L.filter(x=>!x.l&&!x.off&&same(x,ps[0])); if(!V.length||(!ps[0].k&&new Set(V.map(x=>key(x.n))).size>1)) return; const sp=total(ps,'a');
+      if(V.some(x=>!x.typed)||total(V,'a')>=sp){ const m=[...new Set(ps.map(p=>p.l.mode))]; ps.forEach(p=>{ p.u=1; }); V[0].was=sp; if(m.length===1&&m[0]!=='split') V.forEach(x=>{ x.mode=m[0]; }); } else V.forEach(x=>{ x.off=1; }); });
+    return L.filter(x=>!x.off).concat(P.filter(p=>!p.u).map(p=>({n:p.l.vm||p.l.vendor||p.l.cat||'Other',a:p.a,id:p.id,l:p.l,mode:p.l.mode,at:p.l.at}))); }
+  /* one supplier, one day, one account: two payments for one line, a line a little off, or a part paid in cash (10 Dec: a supplier's money counted twice).
+     lines [{n,a}] and pays [{amt}] that found no partner; name(p) = the item name we are sure of, "__staff" = inside the salary line. The larger sum counts. */
+  const STAFF=/SALARY|ADVANCE|STAFF|WAGE|BONUS/;
+  function account(lines,pays,name){ const G={}; pays.forEach(p=>{ const k=name(p); if(k) (G[k]=G[k]||[]).push(p); });
+    return Object.entries(G).map(([k,P])=>{ const V=lines.filter(x=>k==='__staff'?STAFF.test(key(x.n)):key(x.n)===k); if(!V.length) return null; const sp=total(P,'amt'), sv=total(V,'a'), more=sp-sv; return {k,P,V,sp,sv,rest:Math.max(0,-more),more:more>Math.max(20,.02*sv)?more:0,odd:Math.max(0,more)}; }).filter(Boolean); }
+  /* several payments to one payee that add up to one line exactly are that line, whatever we thought of the name (9 Dec) */
+  function sums(lines,pays){ const G={}, used=new Set(); pays.forEach(p=>{ const k=key(p.to); if(k) (G[k]=G[k]||[]).push(p); });
+    return Object.values(G).filter(P=>P.length>1).map(P=>{ const s=total(P,'amt'), x=lines.find(l=>!used.has(l)&&Math.abs(l.a-s)<=1); if(x) used.add(x); return x&&{k:key(x.n),P,V:[x],sp:s,sv:x.a,rest:0,more:0,odd:0}; }).filter(Boolean); }
+  const api={likely,learn,key,add,med,cat,join,account,sums,STAFF}; if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.SpendNext=api;
 })(typeof window!=='undefined'?window:this);
 /* Card swipes: a bill saved as GPay / card with no bank message of its money is a card-machine swipe; BharatPe pays it next morning
    in one lump, less 1-3 %. bills [{a,c,t}] (amount, made, paid), ins [{t,amt}] UPI credits of the day. Order: same rupees; one bill

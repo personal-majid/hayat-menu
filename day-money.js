@@ -64,19 +64,20 @@ const NK=n=>SpendNext.key(n);
    gpay payment = a bank message of the same rupees. pend = paid by GPay, written nowhere yet. */
 function vmLines(d){ if(d===bizDay()&&VLD&&VLD.day===d) return VLD.items||[]; return BY[d]||(DLE[d]&&DLE[d].items)||[]; }
 function vmTotal(d){ if(d===bizDay()&&VLD&&VLD.day===d) return (+VLD.paidOut||0)+(+VLD.draftTotal||0); const v=(IDX[d]||{}).paidOut; return v==null?null:+v||0; }
-function book(d){ const L=[], page=Object.entries((EXP[d]||{}).lines||{}).map(([id,l])=>({id,l,a:Math.round(+l.amt||0),k:NK(l.vm||l.vendor||l.cat)})), used={};
-  const vl=vmLines(d); vl.forEach(([n,a,typed])=>{ let i=page.findIndex((p,j)=>!used[j]&&Math.abs(p.a-a)<=1&&(p.k===NK(n)||a>=100)); const p=i>=0?page[i]:null; if(p) used[i]=1;
-    L.push({n,a,vm:1,typed,id:p&&p.id,l:p&&p.l,mode:p?p.l.mode:'',at:p?p.l.at:0}); });
+function book(d){ const E=(EXP[d]||{}).lines||{}, vl=vmLines(d), L=SpendNext.join(vl,Object.entries(E).map(([id,l])=>({id,l})));
   const s=vl.reduce((n,x)=>n+x[1],0), vt=vmTotal(d); if(vt!=null&&vt-s>1) L.push({n:vl.length?'Other in VMENU':'Spends in VMENU',a:Math.round(vt-s),vm:1,mode:''});
-  page.forEach((p,j)=>{ if(!used[j]) L.push({n:p.l.vm||p.l.vendor||p.l.cat||'Other',a:p.a,id:p.id,l:p.l,mode:p.l.mode,at:p.l.at}); });
   const gone=(EXP[d]||{}).removed||{}; let pend=[]; (PAYS||[]).filter(p=>p.day===d&&!gone['b'+p.id]).forEach(p=>{ const g=PMAP[NK(p.to)]; let x=L.find(y=>!y.bank&&y.l&&y.l.bk===p.id);
     if(!x) x=L.find(y=>!y.bank&&Math.abs(y.a-p.amt)<=1&&g&&NK(y.n)===g.n)||L.find(y=>!y.bank&&Math.abs(y.a-p.amt)<=1&&p.amt>=50&&y.mode!=='cash');
     if(x){ x.bank=p; x.mode=x.l&&x.l.mode==='split'?'split':'gpay'; } else pend.push(p); });
   /* one payment for two lines; or written in VMENU on the day before / after */
   pend=pend.filter(p=>{ const F=L.filter(y=>y.vm&&!y.bank&&y.mode!=='cash'); for(let i=0;i<F.length;i++) for(let j=i+1;j<F.length;j++) if(p.amt>=1000&&Math.abs(F[i].a+F[j].a-p.amt)<=1){ [F[i],F[j]].forEach(y=>{ y.bank=p; y.mode='gpay'; }); return false; }
     return ![-1,1].some(o=>{ const e=addD(d,o); return (BY[e]||[]).some(x=>Math.abs(x[1]-p.amt)<=1&&p.amt>=50)&&!(PAYS||[]).some(q=>q.day===e&&Math.abs(q.amt-p.amt)<=1); }); });
-  const closed=!!((IDX[d]||{}).bal&&IDX[d].bal.counted!=null); let cash=0,gpay=0;
-  L.forEach(x=>{ if(closed&&!x.vm){ x.out=1; return; } if(x.mode==='split'){ gpay+=+x.l.gpay||0; cash+=x.a-(+x.l.gpay||0); } else if(x.mode==='gpay'||x.mode==='card') gpay+=x.a; else cash+=x.a; });
+  /* two payments for one line, or a part in cash: one account per supplier (SpendNext.account) */
+  let odd=0; const free=()=>L.filter(y=>!y.bank&&y.mode!=='cash'&&y.mode!=='split'), put=a=>{ let left=a.sp; a.V.forEach(y=>{ y.gp=Math.min(left,y.a); left-=y.gp; y.bank=a.P[0]; y.parts=a.P.length; y.mode='gpay'; });
+    pend=pend.filter(p=>!a.P.includes(p)); if(a.more) pend.push(Object.assign({},a.P[a.P.length-1],{amt:Math.round(a.more),part:a.sp,line:a.sv})); else odd+=a.odd; };
+  SpendNext.sums(free(),pend).forEach(put); SpendNext.account(free(),pend,p=>{ const l=Object.values(E).find(l=>l.bk===p.id), g=PMAP[NK(p.to)]; return l?NK(l.vm||l.vendor):g&&g.sure&&g.w>=2?g.n:''; }).forEach(put);
+  const closed=!!((IDX[d]||{}).bal&&IDX[d].bal.counted!=null); let cash=0,gpay=odd;
+  L.forEach(x=>{ if(closed&&!x.vm){ x.out=1; return; } if(x.gp!=null){ gpay+=x.gp; cash+=x.a-x.gp; } else if(x.mode==='split'){ gpay+=+x.l.gpay||0; cash+=x.a-(+x.l.gpay||0); } else if(x.mode==='gpay'||x.mode==='card') gpay+=x.a; else cash+=x.a; });
   const pt=pend.reduce((n,p)=>n+p.amt,0); return {L,pend,cash,gpay,pt,tot:cash+gpay,closed}; }
 /* card-machine money. A swipe gives no bank message; BharatPe pays the day's swipes in one lump next morning, less a small fee.
    comeOf(d) = money of day d still on its way at closing: what really landed next morning, else (not morning yet) the bills with no
@@ -103,10 +104,7 @@ const offTxt=v=>v==null?'':Math.abs(v)<=100?'<span class="up">✓ matches</span>
 
 /* ---------- past spends (what is usual) and GPay payments ---------- */
 const UNITS=['kg','L','nos','bag','box','can','tray'];
-const VCAT=[['Chicken',/CHICKEN/],['Fish',/FISH|PRAWN|SEA/],['Meat',/BEEF|MUTTON/],['Dairy',/MILK|BUTTER|CREAM|CURD|GHEE|PANEER|CHEESE|EGG/],['Vegetables',/VEGETABLE|ONION|TOMATO|GARLIC|GINGER|FRUIT|COCONUT\b|CHILLY|LEMON|POTATO/],
-  ['Bakery',/KUBOOS|BAKE|BREAD|BUN/],['Drinks',/SOFTDRINK|WATER CAN|ICE CUBE|JUICE|PULP/],['Gas & fuel',/GAS\b|PETROL|DIESEL|CHARCOL|CHARCOAL|WOOD/],['Cleaning & packing',/CLEAN|DISH WASH|SPRAY|ROLL|PACK|CROCKER/],
-  ['Salary & staff',/SALARY|ADVANCE|STAFF/],['Transport',/AUTO|BIKE/],['Repairs',/REPAIR|ELECTRICIAN|PLUMBER/],['Bills & rent',/RENT|ELECTRICITY|LIGHT|RECHARGE|WATER TEST|REGISTRATION|WASTE|SWIPE/],['Rice & grocery',/RICE|OIL|MASALA|POWDER|SAUCE|STORE|TRADERS|GROCERY|SUGAR|TEA PACK|KITCHEN/]];
-const vcat=n=>{ for(const [c,r] of VCAT) if(r.test(n)) return c; return 'Other'; };
+const vcat=SpendNext.cat;   /* the same groups on every page */
 const icon=n=>{ const c=vcat(NK(n)), x=CATS.find(y=>y[1]===c); return x?x[0]:'📦'; };
 const nm=n=>{ const s=String(n||'').trim(); return s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s\-(&])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bBsr\b/,'BSR'):s; };
 const unitFor=n=>{ const k=NK(n), c=vcat(k); return /MILK|OIL|PETROL|DIESEL/.test(k)?'L':/KUBOOS|GAS\b|WATER CAN|SOFTDRINK/.test(k)?'nos':/EGG/.test(k)?'tray':/CHARCO|RICE|PACK|SAUCE/.test(k)?'bag':/Chicken|Fish|Meat|Vegetables/.test(c)?'kg':'nos'; };
@@ -118,19 +116,20 @@ async function loadBY(){ let c=null; try{ c=JSON.parse(localStorage.getItem('hay
   Object.keys(BY).forEach(d=>{ if(d<lo) delete BY[d]; }); try{ ['hayat-vbook','hayat-vbook2'].forEach(k=>localStorage.removeItem(k)); localStorage.setItem('hayat-spby',JSON.stringify({day:t,by:BY})); }catch(e){} relearn(); if(!typing()) render(); autoMark(); }
 /* GPay payments going out, from the shop bank's own messages. They are NOT in the open database: they come from the private
    server, only to the owner's browser or to a cashier page the owner allowed. Family / staff payees are left out here. */
+let TAGGED=[];   /* payments to people the owner tagged as staff, staff family or owner: Hayat Today shows them to the owner; the cashier page never does */
 const PAPI='https://hayat-phones.majidkhn.workers.dev', istDay=ms=>new Date(ms+.5*3600e3).toISOString().slice(0,10);
 const isSettle=r=>{ const h=new Date((r.bt||r.at)+5.5*3600e3).getUTCHours(); return h<12&&(r.via==='NEFT'||/bharat ?pe|resilient/i.test(r.from||'')); };
 async function loadPays(){ if(DEMO){ PAYS=demoPays(); INS=demoIns(); BANKBAL=null; relearn(); autoMark(); return; } let R=null, bal=null, I=null; const own=localStorage.getItem('hayat-phones-own');
   try{ if(own){ const h={headers:{authorization:'Bearer '+own}}, [a,b]=await Promise.all([fetch(PAPI+'/owner/bank?from='+(Date.now()-45*864e5),h).then(r=>r.json()),fetch(PAPI+'/owner/tags',h).then(r=>r.json())]);
-      if(a&&a.rows&&b&&b.tags){ const T=Object.keys(b.tags).filter(k=>/staff|family|owner/.test(b.tags[k].rel)); R=a.rows.filter(r=>r.dir==='out').map(r=>({t:r.bt||r.at,amt:+r.amt,to:r.to||''})).filter(r=>!T.some(k=>{ const p=NK(r.to); return p&&(p===NK(k)||(p.length>=8&&NK(k).startsWith(p))||(k.length>=8&&p.startsWith(NK(k)))); })); const z=a.rows[a.rows.length-1]; if(z&&z.after!=null) bal={v:+z.after,t:z.bt||z.at}; I=a.rows.filter(r=>r.dir==='in').map(r=>({t:r.bt||r.at,amt:+r.amt,st:isSettle(r)?1:0,cdm:r.via==='CDM'?1:0})); } }
+      if(a&&a.rows&&b&&b.tags){ const T=Object.keys(b.tags).filter(k=>/staff|family|owner/.test(b.tags[k].rel)); const tagOf=to=>T.find(k=>{ const p=NK(to); return p&&(p===NK(k)||(p.length>=8&&NK(k).startsWith(p))||(k.length>=8&&p.startsWith(NK(k)))); }), all=a.rows.filter(r=>r.dir==='out').map(r=>({t:r.bt||r.at,amt:+r.amt,to:r.to||'',via:r.via||''})); R=all.filter(r=>!tagOf(r.to)); TAGGED=all.filter(r=>tagOf(r.to)).map(r=>({t:r.t,amt:Math.round(r.amt),to:r.to,day:istDay(r.t),rel:b.tags[tagOf(r.to)].rel})); const z=a.rows[a.rows.length-1]; if(z&&z.after!=null) bal={v:+z.after,t:z.bt||z.at}; I=a.rows.filter(r=>r.dir==='in').map(r=>({t:r.bt||r.at,amt:+r.amt,st:isSettle(r)?1:0,cdm:r.via==='CDM'?1:0})); } }
     if(!R&&CTX&&CTX.role){ let k=localStorage.getItem('hayat-cash-key'); if(!k){ k='c_'+[...crypto.getRandomValues(new Uint8Array(20))].map(x=>x.toString(16).padStart(2,'0')).join(''); localStorage.setItem('hayat-cash-key',k); }
       const j=await fetch(PAPI+'/cash/pays',{method:'POST',headers:{authorization:'Bearer '+k,'content-type':'application/json'},body:JSON.stringify({name:CTX.name||CTX.role})}).then(r=>r.json()); PWAIT=!!j.wait; if(j.rows){ R=j.rows; bal=j.bal||null; I=j.ins||null; } } }catch(e){}
-  if(R){ PAYS=R.map(r=>({t:r.t,amt:Math.round(r.amt),to:r.to,day:istDay(r.t),id:Math.round(r.t/1000).toString(36)})); BANKBAL=bal; if(I) INS=I.map(x=>({t:x.t,amt:x.amt,st:x.st,cdm:x.cdm,day:istDay(x.t)})).sort((a,b)=>a.t-b.t); relearn(); if(!typing()) render(); autoMark(); } }
+  if(R){ PAYS=R.map(r=>({t:r.t,amt:Math.round(r.amt),to:r.to,via:r.via||'',day:istDay(r.t),id:Math.round(r.t/1000).toString(36)})); BANKBAL=bal; if(I) INS=I.map(x=>({t:x.t,amt:x.amt,st:x.st,cdm:x.cdm,day:istDay(x.t)})).sort((a,b)=>a.t-b.t); relearn(); if(!typing()) render(); autoMark(); } }
 /* v753 (Majid, 25 Dec: "when we detect the GPay payment we should mark it down too"): a payment to a payee matched with VMENU spends at least
    twice is written as a spend by itself. Same id on every phone, read again just before writing, never twice, never after someone removed it. */
 let AUTOB=false;
 async function autoMark(){ if(AUTOB||!PAYS||!EXPOK||Object.keys(BY).length<10||!Object.keys(IDX).length||!DAYOK) return; AUTOB=true; const fs=CTX.fs;
-  try{ for(const d of [bizDay(),addD(bizDay(),-1)]){ if(countOf(d)&&countOf(d).src==='vm') continue; const K=book(d).pend.filter(p=>{ const g=PMAP[NK(p.to)]; return g&&g.sure&&g.w>=2; }); if(!K.length) continue;
+  try{ for(const d of [bizDay(),addD(bizDay(),-1)]){ if(countOf(d)&&countOf(d).src==='vm') continue; const K=book(d).pend.filter(p=>{ const g=PMAP[NK(p.to)]; return !p.part&&g&&g.sure&&g.w>=2; }); if(!K.length) continue;
       const x=await fs.getDoc(fs.doc(CTX.db,'cash_exp',d)), cur=x.exists()?x.data():{}, add={}; K.forEach(p=>{ const id='b'+p.id, n=PMAP[NK(p.to)].n; if((cur.lines||{})[id]||(cur.removed||{})[id]||Object.values(cur.lines||{}).some(l=>l.bk===p.id)) return; add[id]={cat:vcat(n),vendor:n,vm:n,vmId:null,n:'',amt:p.amt,mode:'gpay',cash:null,gpay:null,q:null,unit:null,by:'bank message',at:p.t,bk:p.id,auto:1}; });
       if(cur.lines||cur.removed) EXP[d]=Object.assign({},EXP[d],cur); if(!Object.keys(add).length) continue; await Promise.race([fs.setDoc(fs.doc(CTX.db,'cash_exp',d),{day:d,lines:add},{merge:true}),new Promise(z=>setTimeout(z,6000))]);
       EXP[d]=Object.assign({day:d},EXP[d],{lines:Object.assign({},(EXP[d]||{}).lines,add)}); if(!typing()) render(); } }catch(e){} AUTOB=false; }

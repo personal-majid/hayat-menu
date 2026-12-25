@@ -193,8 +193,8 @@ function countBox(f,M){ const td=DAY===bizDay(), h=new Date(Date.now()+5.5*3600e
       <div class="shot"><label>📷 Photo<input type="file" accept="image/*" capture="environment" id="ph"></label>${PHOTO?`<img src="${PHOTO}" alt="page">`:''}</div></details>
     <div class="row"><button class="btn pri" id="save" style="flex:2;padding:14px;font-size:17px">✓ Save</button><button class="btn wa" id="wa" style="flex:1;padding:14px">WhatsApp</button></div><p class="note">Not needed when it is counted in VMENU.</p>${PEND.close&&PEND.close[DAY]?'<p class="note">⏳ On this phone · sends when the signal comes back.</p>':''}</div>`; }
 const row=(ic,t,s,right,btn)=>`<div class="sr"><i>${ic}</i><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span>${right?`<strong>${right}</strong>`:''}${btn||''}</div>`;
-function pendCard(B){ if(!B.pend.length||DAY<addD(bizDay(),-3)) return ''; const K=B.pend.filter(p=>(PMAP[NK(p.to)]||{}).sure);
-  return `<div class="card hot"><div class="hrow2"><h2>📱 Paid by GPay · not added yet</h2><b>${rs(B.pt)}</b></div>${B.pend.map(p=>{ const g=PMAP[NK(p.to)], ok=g&&g.sure, open=EF.at==='b:'+p.id;
+function pendCard(B){ if(!B.pend.length||DAY<addD(bizDay(),-3)) return ''; const K=B.pend.filter(p=>!p.part&&(PMAP[NK(p.to)]||{}).sure);
+  return `<div class="card hot"><div class="hrow2"><h2>📱 Paid by GPay · not added yet</h2><b>${rs(B.pt)}</b></div>${B.pend.map(p=>{ const g=PMAP[NK(p.to)], ok=g&&g.sure, open=EF.at==='b:'+p.id; if(p.part) return row(icon(g?g.n:''),esc(nm(g?g.n:p.to)),`${rs(p.part)} went out by GPay today, ${rs(p.line)} is written`,rs(p.amt));
       return row(ok?icon(g.n):'❔',ok?esc(nm(g.n)):'What was this for?',`${esc(nm(p.to)||'GPay')} · ${tHM(p.t)}`,rs(p.amt),open?'':ok?`<button class="btn pri sm" data-badd="${p.id}">＋ Add</button>`:`<button class="btn sm" data-bopen="${p.id}">Choose</button>`)+(open?form():''); }).join('')}
     ${K.length>1?`<button class="btn pri" data-ball>＋ Add all ${K.length} · ${rs(K.reduce((n,p)=>n+p.amt,0))}</button>`:''}</div>`; }
 function usualCard(B){ if(DAY!==bizDay()||Object.keys(BY).length<10) return ''; const have=new Set(B.L.map(x=>NK(x.n)).concat(B.pend.map(p=>(PMAP[NK(p.to)]||{}).n))), A=SpendNext.likely(BY,DAY).filter(x=>x.p>=.4&&!have.has(x.n));
@@ -212,7 +212,7 @@ function listCard(B){ const L=B.L.slice().sort((a,b)=>(b.at||0)-(a.at||0)||b.a-a
     ${EF.at==='new'?form():`<button class="btn add" data-new>＋ Add a spend</button>`}
     ${LASTDEL&&LASTDEL.day===DAY&&Date.now()-LASTDEL.at<9e5?`<button class="btn" data-undel>↩ Put back ${esc(nm(LASTDEL.l.vm||LASTDEL.l.vendor))} ${rs(LASTDEL.l.amt)}</button>`:''}
     ${L.map(x=>{ if(x.id&&EF.at==='e:'+x.id) return `<div class="sr"><i>${icon(x.n)}</i><span><b>${esc(nm(x.n))}</b></span></div>`+form(); const l=x.l||{}, m=x.mode==='split'?`💵 ${rs(l.cash||0)} + 📱 ${rs(l.gpay||0)}`:MI[x.mode]||(PAYS&&x.vm?'💵 cash':'');
-      return row(icon(x.n),esc(nm(x.n)),[m,+l.q>0?`${l.q} ${esc(l.unit||'')} × ${rs(l.amt/l.q)}`:'',l.n?esc(l.n):'',x.vm?(x.typed?'typed in VMENU, not saved':'in VMENU'):l.auto?'added by itself, '+tHM(l.at):x.out?'<b class="dn">not in VMENU</b>':'',(l.hist||[]).length?'was '+rs(l.hist[l.hist.length-1].amt):'',PEND.exp&&PEND.exp[x.id]?'⏳ sending':''].filter(Boolean).join(' · '),rs(x.a),x.id?`<button class="x" data-edit="${esc(x.id)}" aria-label="Change">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Remove">✕</button>`:''); }).join('')||'<p class="note">Nothing yet.</p>'}</div>`; }
+      return row(icon(x.n),esc(nm(x.n)),[m,+l.q>0?`${l.q} ${esc(l.unit||'')} × ${rs(l.amt/l.q)}`:'',l.n?esc(l.n):'',x.parts>1?`paid in ${x.parts} parts`:x.gp!=null&&x.a-x.gp>1?`${rs(x.gp)} by GPay`:'',x.was&&Math.abs(x.was-x.a)>1?`here it was ${rs(x.was)}`:'',x.vm?(x.typed?'typed in VMENU, not saved':'in VMENU'):l.auto?'added by itself, '+tHM(l.at):x.out?'<b class="dn">not in VMENU</b>':'',(l.hist||[]).length?'was '+rs(l.hist[l.hist.length-1].amt):'',PEND.exp&&PEND.exp[x.id]?'⏳ sending':''].filter(Boolean).join(' · '),rs(x.a),x.id?`<button class="x" data-edit="${esc(x.id)}" aria-label="Change">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Remove">✕</button>`:''); }).join('')||'<p class="note">Nothing yet.</p>'}</div>`; }
 function dayTab(){ if(EF.at.slice(0,2)==='s:'&&DAY!==bizDay()) EF.at=''; const B=book(DAY), past=DAY!==bizDay();
   return `${past?`<div class="warn">You are looking at ${esc(nice(DAY))}. <a href="#" data-go="${bizDay()}">Go to today</a></div>`:''}${dayClose(B)}${pendCard(B)}${listCard(B)}${usualCard(B)}
     ${PWAIT&&CTX.role==='office'?'<p class="note">To see GPay payments here, the owner allows this phone once in the owner app (Spends).</p>':''}`; }
@@ -285,7 +285,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('button,a[
   else if(D.amt){ EF.amt=D.amt; EF.last='amt'; const q=num(EF.q); if(q>0) EF.rate=String(Math.round(num(EF.amt)/q*100)/100); render(); }
   else if(D.pm){ EF.mode=D.pm; EF.modeSet=true; render(); }
   else if(D.badd){ const p=payOf(D.badd); oneTap(b,[bankLine(p,PMAP[NK(p.to)].n)]); }
-  else if('ball' in D){ oneTap(b,book(DAY).pend.filter(p=>(PMAP[NK(p.to)]||{}).sure).map(p=>bankLine(p,PMAP[NK(p.to)].n))); }
+  else if('ball' in D){ oneTap(b,book(DAY).pend.filter(p=>!p.part&&(PMAP[NK(p.to)]||{}).sure).map(p=>bankLine(p,PMAP[NK(p.to)].n))); }
   else if(D.bopen){ const p=payOf(D.bopen); blank('b:'+p.id,{amt:String(p.amt),mode:'gpay',modeSet:true,bk:p.id,pid:'b'+p.id}); render(); focusForm('evm'); }
   else if(D.sadd){ oneTap(b,[{vm:D.sadd,amt:+D.v,mode:modeOf(D.sadd),q:0}]); }
   else if(D.sopen){ blank('s:'+D.sopen,{vm:D.sopen,unit:unitFor(D.sopen),mode:modeOf(D.sopen),hint:+D.v}); render(); focusForm('eamt'); }
