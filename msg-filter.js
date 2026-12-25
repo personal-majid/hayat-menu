@@ -6,6 +6,8 @@ window.MSGF = (function(){
   var AD = /\b(offer|sale|discount|cashback|win|free|deal|shop now|apply now|limited time|hurry|recharge now|pre-?approved|% off|download (the )?app|click)\b/i;
   /* people · bank · otp · co (a company, not an advert) · ad */
   function sms(m){ var num = String(m.num || ""), d = num.replace(/\D/g, ""), t = m.body || "";
+    if(/^sensitive notification content hidden/i.test(t)) return "otp";   /* Android 15+ hides login codes from other apps */
+    if(m.box === "chat" && !d && !String(m.name || "").trim()) return "co";
     if(m.box === "out") return "people"; if(m.saved && !BANK.test(num)) return "people";
     if(/^\+?[\d\s-]+$/.test(num) && /[6-9]\d{9}$/.test(d)) return "people";
     if(OTP.test(t)) return "otp"; if(BANK.test(num)) return /-P$/i.test(num) ? "ad" : "bank";
