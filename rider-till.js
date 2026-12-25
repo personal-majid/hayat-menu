@@ -185,6 +185,8 @@
   function wantAt(x){ var n = String((x && x.remarks) || ""), m = /(?:^|[^\d])(\d{1,2})(?:\s*[.:;]\s*(\d{2})(?!\d))?\s*\.?\s*(am|pm)?(?![\d\w])/i.exec(n); if(!m || (!m[2] && !m[3]) || !+m[1] || +m[1] > 12 || +(m[2] || 0) > 59) return 0;
     var h = +m[1] % 12 + (/am/i.test(m[3] || "") ? 0 : 12), day = bizDay(tms(x.createdAt) || Date.now()); return tms(day + " " + ("0" + h).slice(-2) + ":" + (m[2] || "00") + ":00"); }
   /* the customer's number, when the cashier typed it in the note */
+  /* how an order is named: the token, printed big on the paper bill; the KOT only when there is no token */
+  function oname(b, k){ return b && b.token ? "Token " + b.token : "KOT " + ((b && b.kot) || String(k).slice(1)); }
   function notePhone(x){ var m = /(?:^|\D)([6-9]\d{9})(?!\d)/.exec(String((x && x.remarks) || "").replace(/[\s-](?=\d)/g, "")); return m ? m[1] : ""; }
   function unpaid(x){ return String(x && x.status || "") !== "settled"; }
   function parcels(){ return Object.keys(S.kinds).filter(function(k){ var x = S.kinds[k], n = String(x.remarks || "").trim(), t = tms(x.createdAt);
@@ -205,9 +207,9 @@
     if(!x || n > 999){ var tk = Object.keys(S.kinds).filter(function(z){ return +S.kinds[z].token === n; })[0]; if(tk){ k = tk; x = S.kinds[k]; } }
     if(!n){ toast("Type the token number or KOT number"); return; }
     if(!x || gone(x)){ toast("Number " + n + " is not found today. Wait one minute and try again."); return; }
-    if(x.kind === "dine"){ toast("KOT " + n + " is a table order"); return; }
-    if(isDelivery(x)){ S.ask = 0; paint(); toast("KOT " + n + " is already on your list"); return; }
-    S.extra[k] = 1; save("hayat-rider-extra", JSON.stringify({ day: S.day, k: S.extra })); S.ask = 0; S.kotv = ""; if(S.park[k]) S.bills[k] = S.park[k]; toast("KOT " + n + " added"); paint(); refresh();
+    if(x.kind === "dine"){ toast(oname(x, k) + " is a table order"); return; }
+    if(isDelivery(x)){ S.ask = 0; paint(); toast(oname(x, k) + " is already on your list"); return; }
+    S.extra[k] = 1; save("hayat-rider-extra", JSON.stringify({ day: S.day, k: S.extra })); S.ask = 0; S.kotv = ""; if(S.park[k]) S.bills[k] = S.park[k]; toast(oname(x, k) + " added"); paint(); refresh();
   }
 
   async function loadMine(){
@@ -492,7 +494,7 @@
     var ks = Object.keys(P.bills).sort(function(a, b){ return tms(P.bills[b].createdAt) - tms(P.bills[a].createdAt); }), L = ks.map(function(k){ return P.bills[k]; });
     if(!ks.length) return '<p class="rtempty">No deliveries on this day.</p>';
     return moneyBox(L) + '<h2 class="rth3">Deliveries <span>' + ks.length + '</span></h2>' + ks.map(function(k){ var b = P.bills[k], r = P.mine[k];
-      return '<div class="rtdwrap"><div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(tms(b.createdAt)) + '<br><small>' + esc(billItems(b)) + (r && r.st === "done" ? "<br>✅ " + esc(r.rider || "") + " " + hm(r.dat) : "") + '</small>' + pastNum(k, b, r, P) + '</div><div class="rtdb"><b>' + rs(amount(b)) + '</b><small>' + how(b) + '</small></div></div>' + (S.open[k] ? numBlock(k, r) : "") + '</div>'; }).join("");
+      return '<div class="rtdwrap"><div class="rtdrow"><div class="rtdl"><b>' + esc(oname(b, k)) + '</b>' + (b.token ? ' <small style="display:inline">KOT ' + esc(b.kot || k.slice(1)) + '</small>' : "") + ' \u00b7 ' + hm(tms(b.createdAt)) + '<br><small>' + esc(billItems(b)) + (r && r.st === "done" ? "<br>✅ " + esc(r.rider || "") + " " + hm(r.dat) : "") + '</small>' + pastNum(k, b, r, P) + '</div><div class="rtdb"><b>' + rs(amount(b)) + '</b><small>' + how(b) + '</small></div></div>' + (S.open[k] ? numBlock(k, r) : "") + '</div>'; }).join("");
   }
   /* v726 (Majid: "show the suspected customer number even in historical orders"): the saved number, else who called or wrote just before */
   function pastNum(k, b, r, P){
@@ -551,7 +553,7 @@
     var b = S.bills[k] || {}, r = S.mine[k] || {}, mine = r.rid === S.me;
     var canUndo = mine && Date.now() - (r.dat || 0) < 55 * 60e3;
     var num = '<button class="rtlink" data-rt="edit" data-k="' + k + '">' + (r.num ? "Change" : "\uff0b add number") + '</button>' + (r.num ? '<button class="rtlink rtrm" data-rt="clr" data-k="' + k + '">\u2715 Remove</button>' : undoLink(k));
-    return '<div class="rtdwrap' + (money(b).due ? " pend" : "") + '"><div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(r.kot || b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(r.dat) + ' \u00b7 ' + esc(r.rider || "") +
+    return '<div class="rtdwrap' + (money(b).due ? " pend" : "") + '"><div class="rtdrow"><div class="rtdl"><b>' + esc(oname(b, k)) + '</b>' + (b.token ? ' <small style="display:inline">KOT ' + esc(b.kot || k.slice(1)) + '</small>' : "") + ' \u00b7 ' + hm(r.dat) + ' \u00b7 ' + esc(r.rider || "") +
         (amount(b) ? '<br><small>' + rs(amount(b)) + ' \u00b7 ' + how(b) + '</small>' : "") + '<br><small>' +
         (S.fixing[k] ? "📍 finding the spot\u2026" : r.loc ? "📍 spot saved" + (r.acc ? " (\u00b1" + r.acc + " m)" : "") : "no spot saved") +
         (r.num ? "" : " \u00b7 no number") + " " + (S.open[k] ? "" : num) + (r.q ? "<br>⏳ kept on this phone, sending when the internet is back" : "") + '</small>' + (r.num && !S.open[k] ? reach(r.num, k) : "") + '</div>' +

@@ -204,7 +204,7 @@ window.addEventListener("beforeinstallprompt", function(e){
   (function(){
     var h = location.hash || "", web = /^#\/drive|^#join=/.test(h) || /[?&]web=1/.test(location.search);
     document.getElementById(web ? "main" : "till").hidden = false;
-    var list = web ? ["config.js", "nav.js", "assets/qr.js", "call.js", "shop.js"] : ["config.js", "rider-till.js"];
+    var list = web ? ["config.js", "nav.js", "assets/qr.js", "call.js", "shop.js"] : ["config.js", "rider-till.js", "fresh.js"];
     list.forEach(function(src){
       var e = document.createElement("script"); e.src = src; e.async = false;
       if(src === "nav.js" || src === "call.js") e.onerror = function(){};

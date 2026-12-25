@@ -1260,7 +1260,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v761';
+const BOARD='v762';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1287,7 +1287,7 @@ const staffNames=()=>new Set(Object.values((FLOOR&&FLOOR.staff)||{}).map(n=>Stri
 /* the ticket remark says who ate: "tan", "viva", "SOHAIL ALF" - staff food, in any section */
 const STAFF_MAX_CO=600;
 const nz=v=>v!=null&&String(v).trim()!==''&&String(v).trim().toLowerCase()!=='null';   /* VMENU writes the word null */
-const isStaff=r=>{ const rem=String(r.remarks||'').trim(); const w=rem.split(/\s+/)[0]||'';
+const isStaff=r=>{ const rem=String(r.remarks||'').trim(); if(WatchNow.isCust(rem)) return false; const w=rem.split(/\s+/)[0]||'';
   if(rem&&!ORDER_WORDS.test(rem)){ if(staffNames().has(w.toUpperCase())) return true; if(/\bstaff\b/i.test(rem)) return true;
     if(/^[a-z]{2,14}$/i.test(rem)&&sum(r)<=STAFF_MAX) return true;
     /* v258 (Majid): at the COUNTER a customer sale is noted CO / counter / parcel / DM…; any other note ("viv a", "tan", "sohail alf") is staff food.
@@ -6038,9 +6038,10 @@ function simWire(){
 let BF={kind:'',status:'',waiter:'',section:'',sort:'time'};
 /* v312: a tap on a type row sets the bills filter BEFORE the data-tab handler opens Bills (capture phase) */
 document.addEventListener('click',e=>{ const t=e.target&&e.target.closest&&e.target.closest('[data-bfk]'); if(t){ BF.kind=t.dataset.bfk; BF.status=''; } },true);
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-whois]'); if(!b) return; e.preventDefault(); WatchNow.setCust(b.dataset.n,b.dataset.whois==='1'); b.parentNode.querySelectorAll('[data-whois]').forEach(x=>x.classList.toggle('on',x===b)); });
 /* how an order is named on screen (Majid, 25 Dec: "I am looking for table no or comment, what will I do with KOT"): the table, else the kind and
    what the cashier typed; then the token (big on the paper bill). The KOT stays only in the details of the opened order. */
-const billName=r=>{ const t=r.kind==='dine', n=nz(r.remarks)?String(r.remarks).trim():''; return (t?'Dine-in'+(nz(r.section)?' · '+r.section:'')+(nz(r.table)?' · '+r.table:''):r.kind==='delivery'?'🛵 Delivery':r.kind==='staff'?'👤 Staff':'Counter')+(n&&!(r.kind==='delivery'&&/^dm$/i.test(n))&&!(r.kind==='counter'&&/^(co+|cnt|cntr|c)$/i.test(n))?' “'+n+'”':''); };
+const billName=r=>{ if(WatchNow.isCust(r.remarks)) return '⭐ '+WatchNow.nice(String(r.remarks).trim())+' · '+(r.kind==='delivery'?'Delivery':r.kind==='dine'?'Dine-in':'Counter'); const t=r.kind==='dine', n=nz(r.remarks)?String(r.remarks).trim():''; return (t?'Dine-in'+(nz(r.section)?' · '+r.section:'')+(nz(r.table)?' · '+r.table:''):r.kind==='delivery'?'🛵 Delivery':r.kind==='staff'?'👤 Staff':'Counter')+(n&&!(r.kind==='delivery'&&/^dm$/i.test(n))&&!(r.kind==='counter'&&/^(co+|cnt|cntr|c)$/i.test(n))?' “'+n+'”':''); };
 const billRef=r=>[r.token?'Token '+r.token:r.kind!=='dine'&&r.kot?'KOT '+r.kot:'',r.waiter||''].filter(Boolean).join(' · ');
 function bills(){
   const all=recs();
@@ -6661,6 +6662,7 @@ function drill(key){
   box.innerHTML=`<div class="sheet"><h2>${esc(billName(r))} <small>${esc([r.token?'Token '+r.token:'','KOT '+r.kot].filter(Boolean).join(' · '))}</small> <span class="pill ${esc(r.kind)}">${esc(r.kind)}</span><button class="x" id="drillX">✕</button></h2>
     <p class="sub">${esc(r.section||'')}${r.table?' · table '+esc(r.table):''}${r.token?' · token '+esc(r.token):''}${r.waiter?' · waiter '+esc(r.waiter):''}${r.pax?' · '+r.pax+' pax':''}${r.invoiceId?' · invoice '+esc(r.invoiceId):''}${r.customer&&nz(r.customer.name)?' · '+esc(r.customer.name):''}${r.customer&&nz(r.customer.phone)?' '+esc(r.customer.phone):''}${r.rider?' · rider '+esc(r.rider):''}<br>${esc(r.status)} · ${stay!=null?stay+' min':''}${r.dueAt?' · order→bill '+mins(r.createdAt,r.dueAt)+'m':''}${r.settledAt&&r.dueAt?' · bill→paid '+mins(r.dueAt,r.settledAt)+'m':''} · total ${rs(sum(r))}${r.remarks?'<br>“'+esc(r.remarks)+'”':''}</p>
     <div class="tl">${ev.map((e,i)=>`<div class="ev ${e.cls}"><span class="at">${hm(e.at)}</span><b>${e.title}</b>${i?`<span class="gap">+${mins(ev[i-1].at,e.at)} min</span>`:''}${e.body}</div>`).join('')}</div>
+    ${WatchNow.isName(r.remarks)&&!ORDER_WORDS.test(String(r.remarks).trim())&&r.kind!=='dine'?`<div class="lgbar"><b>“${esc(r.remarks)}” is</b> <button type="button" class="chip${WatchNow.isCust(r.remarks)?' on':''}" data-whois="1" data-n="${esc(r.remarks)}">⭐ a customer</button> <button type="button" class="chip${WatchNow.isCust(r.remarks)?'':' on'}" data-whois="0" data-n="${esc(r.remarks)}">👤 staff</button><small>Staff food stays out of sales. A customer's bills count, today and on past days.</small></div>`:''}
     <div id="drillPay">${(()=>{ try{ return billPayBlock(r); }catch(e){ return ''; } })()}</div>
     <div id="drillCust">${(()=>{ try{ return custBlock(r); }catch(e){ return ''; } })()}</div>
     ${RANGE.doc&&RANGE.doc.records[key]?'':'<div id="drillChk"><p class="note">⏳ Checking the forecast for this bill…</p></div>'}
@@ -12260,7 +12262,7 @@ async function go(){
   /* v322: stage 2 - what the top cards need (sales box + forecast, tables, pre-bookings): index, hourly history, floor */
   let OHFIRST; const ohReady=new Promise(r=>OHFIRST=r); setTimeout(()=>OHFIRST(),8000);
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'vm_meta','floor'),d=>{ FLOOR=d.exists()?d.data():null; prep(DOC); prep(YDOC); render(); },()=>{});
-  WatchNow.start(ctx.fs,ctx.db,()=>render());
+  { let ck=''; WatchNow.start(ctx.fs,ctx.db,()=>{ const k=WatchNow.ST.cust.join(); if(k!==ck){ ck=k; prep(DOC); prep(YDOC); Object.values(CACHE).forEach(d=>{ if(d&&d.records) prep(d); }); DG.dd={}; Object.keys(WNC).forEach(x=>delete WNC[x]); } render(); }); }   /* v762: a name marked as a customer is read again on every loaded day */
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'vm_meta','health'),d=>{ HEALTH=d.exists()?d.data():null; healthPill(); try{ stamp(); }catch(e){} render(); },()=>{});
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','fc_pick'),d=>{ FC_PICK=Object.assign({auto:true},d.exists()?d.data():{}); render(); },()=>{});
   ctx.fs.onSnapshot(ctx.fs.doc(ctx.db,'settings','fc_mods'),d=>{ FCM=(d.exists()&&d.data().d)||{}; render(); },()=>{});

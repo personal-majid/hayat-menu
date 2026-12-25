@@ -37,6 +37,7 @@ function itemsOf(doc){ const out=[], P=Object.values((doc&&doc.purchases)||{}).f
 const ORDER_WORDS=/^(co+p*|cpo|c0|c|c\/o|c\.o|d\.?m+\w*|hd|h\.d|cnr?t\w*|counter|parcel|take ?away|ta|pack\w*|deliv\w*|home ?del\w*|zomato|swiggy|online|tbl|table)\b/i, DELIV_WORDS=/^(d\.?m+\w*|hd|h\.d|deliv\w*|home ?del\w*|zomato|swiggy)\b/i;
 const billSum=r=>(r.items||[]).reduce((n,i)=>n+(+i.a||0),0);
 function kindOf(r){ const n=String(r.remarks||'').trim(), v=billSum(r); if(r.kind!=='delivery'&&r.kind!=='dine'&&(DELIV_WORDS.test(n)||(window.WatchNow&&WatchNow.noteDelivery(n)))) return 'delivery'; if(r.kind==='delivery'&&!n) return r.kind;
+  if(window.WatchNow&&WatchNow.isCust(n)) return r.kind;
   if(n&&!ORDER_WORDS.test(n)){ if(/\bstaff\b/i.test(n)||(/^[a-z]{2,14}$/i.test(n)&&v<=300)||(r.kind==='counter'&&!/\d{6,}/.test(n)&&/[a-z]/i.test(n)&&v<=600)) return 'staff'; } return r.kind; }
 function noteTime(r){ const m=/^(\d{1,2})[.:](\d{2})\s*(am|pm)?$/i.exec(String(r.remarks||'').trim()); if(!m||+m[1]>12) return null; const h=+m[1]%12+(/am/i.test(m[3]||'')?0:12); return ((h-5+24)%24)*60+ +m[2]; }
 /* bills paid by GPay or card: [{a rupees, c made, t paid}] */
