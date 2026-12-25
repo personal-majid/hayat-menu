@@ -1260,7 +1260,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v757';
+const BOARD='v758';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -4179,11 +4179,11 @@ function topItems(rows,tot){ if(!rows.length||!tot) return '';
     ${QR?`<p class="note">${QR.length} of ${rows.length} dishes match “${esc(Q)}”.</p>`:rows.length>10?`<button type="button" class="chip tpall" data-topn="${ALL?10:999}">${ALL?'Show the top 10 only':'Show all '+rows.length+' dishes ›'}</button>`:''}
     <div class="ptkey">${TPC.map(([c,l,col])=>`<span><i class="trdot" style="background:${col}"></i>${l==='Deliv'?'Delivery':l==='CO'?'CO · counter':'Dine-in'}</span>`).join('')}</div>
     <p class="note">Bars are split by where the plates went (money). ${TPM?'Dishes sold in sizes count in Full plates: 2 Half or 4 Qtr = 1 Full (the sizes sold are under the name); ₹ a Full = money ÷ Full plates. Other dishes: plates = quantity on the bills.':'Plates = quantity on the bills (a Half and a Full each count as one plate).'} ₹ is before any bill discount.</p></div>`; }
-function items(g){
+function items(g,noCat){
   g=g||itemsOf(DOC&&DOC.records);
   let rows=Object.values(g); if(TPM) rows=mergeItemRows(rows); rows.sort((a,b)=>b.v-a.v);
   const tot=rows.reduce((n,r)=>n+r.v,0);
-  return topItems(rows,tot)+(Q?'':kfCard(Object.values(g))+catCard(rows,tot));   /* v577: no "Dish by dish" card (the same rows as Top dishes) */
+  return topItems(rows,tot)+(Q?'':kfCard(Object.values(g))+(noCat?'':catCard(rows,tot)));   /* v577: no "Dish by dish" card (the same rows as Top dishes) */
 }
 /* v717 (Majid, 24 Dec: "I wanna see how many king fish we are selling"): king fish dishes of the shown day / period, plates and
    pieces (csUse: his own answers, v453 - 4 pieces a Full mandi, ½ / ¼ for Half / Qtr, 1 a fry plate, 1 a meals), from the
@@ -10011,7 +10011,7 @@ function callCard(){ if(MODE!=='day'||!DOC||String(DOC.day||'').includes('→'))
   const N=L.call.length+L.none.length, say=!live?'':L.early?'before 2 PM it is too early to judge':N?`<b class="dn">${N} thing${N>1?'s':''} to ask</b>`:'<b class="up">✓ nothing to call about</b>', num=String((((window.CONFIG||{}).whatsapp)||'')).replace(/\D/g,''), msg=N&&live&&!L.early?WatchNow.text(L,'today till '+new Date(NOW).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).toUpperCase()):'';
   const go={dine:'data-tab="bills" data-bfk="dine"',counter:'data-tab="bills" data-bfk="counter"',delivery:'data-tab="bills" data-bfk="delivery"',big:'data-tab="bills" data-bfk=""',meals:'data-dggrp="Meals"',sea:'data-dgopen'};
   return `<div class="card wide wncard" data-ck="callCard">${head(live?'Call the shop?':'Key numbers',(say?say+' · ':'')+'vs '+esc(lab)+(live?' by now':''))}${WatchNow.html(L,esc,live?'by now':'that day').replace(/data-wn="([^"]+)"/g,(m,k)=>go[k]||(k.startsWith('x:cat:')?`data-dggrp="${k.slice(6)}"`:'data-dgopen'))}${msg&&num?`<div class="wnb"><a href="tel:+${num}">📞 Call the shop</a><a href="https://wa.me/${num}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Send on WhatsApp</a></div>`:''}</div>`; }
-{ const st=document.createElement('style'); st.textContent=WatchNow.CSS+'@media (prefers-color-scheme:dark){'+WatchNow.dark.replace(/(^|[,}])\./g,'$1:root:not([data-theme="light"]) .')+'}'+WatchNow.dark.replace(/(^|[,}])\./g,'$1:root[data-theme="dark"] .'); document.head.appendChild(st); }
+{ const st=document.createElement('style'); st.textContent=WatchNow.CSS+'.dbc .dbt{margin:2px 0 8px}.dbin{margin:0 0 8px 12px;padding-left:10px;border-left:3px solid var(--line2,#ccc)}.dbin .wnr{min-height:46px}.dbin .wnr i{display:none}.dbin .wnr{grid-template-columns:minmax(0,1fr) 50px minmax(44px,auto) 60px}'+'@media (prefers-color-scheme:dark){'+WatchNow.dark.replace(/(^|[,}])\./g,'$1:root:not([data-theme="light"]) .')+'}'+WatchNow.dark.replace(/(^|[,}])\./g,'$1:root[data-theme="dark"] .'); document.head.appendChild(st); }
 function dgMini(){ if(MODE!=='day'||!DOC||String(DOC.day||'').includes('→')) return ''; const live=DAY===bizToday(), U0=dayUsual(DAY), D=U0&&U0.days.length?U0.days:tmDow(DAY,4), ulab=U0&&U0.days.length?U0.dlab:'the last '+D.length+' '+rpWd(DAY)+'s';   /* v577: the same usual days as Trending and the top box (was always the last 4) */
   const head=`<h2>🍽 Categories ${live?'today':esc(rpName(DAY))} <span class="n">vs ${esc(ulab)} ${live?'by this time':'(whole day)'} · <a href="#" data-dgopen>all dish groups ›</a></span></h2>`;
   if(D.length<(U0&&U0.days.length?1:3)) return ''; const need=D.filter(d=>CACHE[d]===undefined); if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide dgmini">${head}<p class="note">Loading ${esc(ulab)}…</p></div>`; }
@@ -10897,7 +10897,7 @@ async function fcfSave(){ const M=$$('#fcfMsg,[data-fcfmsg]'), msg={set textCont
 function itemsPage(){ if(!ITABS.some(t=>t[0]===ITAB)) ITAB='day';
   const nav=`<div class="subnav itabs">${ITABS.map(([k,l])=>`<button type="button" class="${ITAB===k?'on':''}" data-itab="${k}">${l}</button>`).join('')}</div>`;
   let body; try{ body=ITAB==='lab'?labPage():ITAB==='ch'?chPage():ITAB==='profit'?profitPage():ITAB==='big'?bbPage():ITAB==='merge'?mergePage():null; }catch(e){ console.error(e); body=`<div class="card wide"><p class="note">This page hit an error: ${esc(e.message||e)}</p></div>`; }
-  if(body==null) body=`<div class="grid">${SAFE(watchCard,'watchCard')()}${SAFE(varCard,'varCard')()}${SAFE(dfCard,'dfCard')()}${SAFE(steadyCard,'steadyCard')()}${SAFE(consumeCard,'consumeCard')()}${SAFE(periodTop,'periodTop')()}${items()}${fcostCard(itemsOf(recs()))}${juiceCard(itemsOf(recs()),dayLines(DOC))}</div>`;
+  if(body==null) body=`<div class="grid">${SAFE(dishBoard,'dishBoard')()}${SAFE(dfCard,'dfCard')()}${items(null,1)}${SAFE(periodTop,'periodTop')()}</div>${moreG('dish2','More about dishes · tap to open','steady or unpredictable · raw material used · food cost · juice counter',()=>`<div class="grid">${SAFE(steadyCard,'steadyCard')()}${SAFE(consumeCard,'consumeCard')()}${fcostCard(itemsOf(recs()))}${juiceCard(itemsOf(recs()),dayLines(DOC))}</div>`,1)}`;
   return dfBar()+nav+body; }
 /* the Day page's rows merged by dish (sizes and prices joined) */
 function mergeItemRows(rows){ const M={}; rows.forEach(r=>{ const k=dk(r.n,'dish'), o=M[k]=M[k]||{n:dkName(k,'dish'),k,cat:r.cat,q:0,v:0,lv:0,off:0,offq:0,bills:0,ch:{},sz:{},nm:0,fe:0,sized:false}; o.q+=r.q||0; o.v+=r.v; o.lv+=r.lv||0; o.off+=r.off||0; o.offq+=r.offq||0; o.bills+=r.bills||0; o.nm++;
@@ -10984,16 +10984,27 @@ function dfBar(){ const q=DFQ.trim(); let res='';
       <p class="note">${esc(rpName(DAY))}${cut!=null?' so far':''} vs the usual ${new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long'})} (last 4)${cut!=null?' by this time':''}. ☆ puts a dish on your tracked list (Dishes → Day, top). Several words with commas track them as one: “parota, chapati”.</p></div>`; }
   return `<div class="dfbar"><input id="dfq" type="search" autocomplete="off" placeholder="🔍 Find any dish · biryani, king fish, parota, chapati…" value="${esc(DFQ)}">${res}</div>`; }
 
-/* ---- tracked dishes: today vs the yardstick, with the last 14 days ---- */
-function watchCard(){ if(!WL.length) return `<div class="card wide wlcard"><h2>⭐ Tracked dishes</h2><p class="note">Search a dish above and tap ☆ to keep it here: today, the usual, and the last 14 days, every time you open Dishes.</p></div>`;
-  const cut=nowCut(DAY), Y=ydays(DAY,WLY), L14=okDays().filter(d=>d<DAY).slice(-13), st=rgReady(Y.concat(L14,[DAY]));
-  const rows=WL.map((k,i)=>{ const t=keyDay(k,DAY,cut)||[0,0], a=keyAvg(k,Y,cut), P=L14.concat([DAY]).map(d=>{ const r=keyDay(k,d); return r?r[0]:0; }); return {k,t,a,P,c:PCOL[i%6]}; });
-  return `<div class="card wide wlcard"><h2>⭐ Tracked dishes <span class="n">${esc(rpName(DAY))}${cut!=null?' so far':''}</span></h2>
-    <div class="chips">${Object.entries(YNM).map(([k,l])=>`<button type="button" class="chip${WLY===k?' on':''}" data-wly="${k}">vs ${l}</button>`).join('')}</div>
-    <div class="wltab">${rows.map(r=>{ const pq=r.a?pct(r.t[0],r.a.q):null, dv=r.a?r.t[1]-r.a.v:0; return `<div class="wlr"><span class="wln"><i style="background:${r.c}"></i>${esc(trkName(r.k))}</span>
-      <span class="wlv"><b>${r1(r.t[0])}</b> plates <small>${rs(r.t[1])}</small></span><span class="wlu">usual ${r.a?r1(r.a.q):'—'} <small>${r.a?rs(r.a.v):''}</small></span><span class="wlp">${pcb(pq)}<small>${r.a?(dv>=0?'+':'−')+rs(Math.abs(dv)).replace('−',''):''}</small></span>
-      <span class="wls">${spark(r.P,r.c)}</span><span class="wlx"><button type="button" class="chip" data-dfan="${esc(r.k)}">Analyse</button><button type="button" class="chip" data-wl="${esc(r.k)}" title="stop tracking">✕</button></span></div>`; }).join('')}</div>
-    <p class="note">Usual = ${esc(YNM[WLY])} (${Y.length} days${cut!=null?', only bills up to this time':''}). Bars: plates a day, last 14 days, today in colour.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
+/* v758 (Majid, 25 Dec: "that bar UI was terrific, we can implement it in Dishes"): ONE list on top of Dishes in the rows of "Call the shop?".
+   It took the place of Tracked dishes, Unusual dishes and Dishes by group (the same dishes three times). Plates of the shown day against the
+   usual days of the top box, by now for today. Groups open to their dishes; a dish opens its sheet. My list = ☆ and the watch list. */
+let DB={v:lsJ('hayat-dbv','grp'),open:{}};
+function dbData(){ const live=DAY===bizToday(), U=dayUsual(DAY), D=(U&&U.days.length>=2?U.days:tmDow(DAY,4)).slice().sort(), lab=U&&U.days.length>=2?U.dlab:'the last '+D.length+' '+rpWd(DAY)+'s', need=D.filter(d=>CACHE[d]===undefined); if(D.length<2) return null;
+  if(need.length&&!DG.busy) setTimeout(()=>dgLoad(need),0); const cut=live?nowMinOf():1440, agg=d=>{ const x=dgDay(d); if(!x) return null; const o={}; x.bs.forEach(b=>{ if(b[4]==null||b[4]>cut) return; Object.entries(b[5]||{}).forEach(([f,a])=>{ const z=o[f]=o[f]||[0,0]; z[0]+=a[0]; z[1]+=a[1]; }); }); return o; };
+  const T=agg(DAY), P=D.map(agg).filter(Boolean); if(!T||P.length<2) return {wait:1,lab}; const n=P.length, F={}, G={};
+  new Set(Object.keys(T).concat(...P.map(Object.keys))).forEach(f=>{ const t=T[f]||[0,0], h=P.map(o=>(o[f]||[0,0])[1]), u=h.reduce((a,b)=>a+b,0)/n, uv=P.reduce((a,o)=>a+(o[f]||[0,0])[0],0)/n, g=dgFam(f,'type'); F[f]={f,g,t:t[1],v:t[0],h,u,uv};
+    const z=G[g]=G[g]||{g,t:0,v:0,h:h.map(()=>0),u:0,uv:0,L:[]}; z.t+=t[1]; z.v+=t[0]; z.u+=u; z.uv+=uv; h.forEach((x,i)=>z.h[i]+=x); z.L.push(F[f]); });
+  const st=(r,big)=>{ const d=r.u-r.t; return r.u<(big?5:2.5)?'':r.t<=r.u*.6&&d>=1.8*Math.sqrt(r.u)?'call':r.t<=r.u*.78&&d>=2?'low':r.t>=r.u*1.25&&-d>=2?'up':''; };
+  Object.values(F).forEach(r=>r.st=st(r)); Object.values(G).forEach(r=>r.st=st(r,1)); return {live,lab,F,G:Object.values(G).filter(g=>g.t>0||g.u>=1).sort((a,b)=>Math.max(b.v,b.uv)-Math.max(a.v,a.uv)),early:live&&cut<540}; }
+function dishBoard(){ const K=dbData(); if(!K) return ''; const hd=n=>`<h2>🍽 Dishes ${DAY===bizToday()?'today':esc(rpName(DAY))} <span class="n">${n}</span></h2>`; if(K.wait) return `<div class="card wide dbc" data-ck="dishBoard">${hd('loading '+esc(K.lab)+'…')}</div>`;
+  const q=x=>Math.round(x*10)/10>=10?Math.round(x):Math.round(x*10)/10, sub=r=>`usually ${q(r.u)} · ${rs(Math.round(r.v))}`, dl=r=>{ const d=r.v-r.uv; return `usually ${q(r.u)} · ${rs(Math.abs(Math.round(d)))} ${d<0?'less':'more'}`; }, all=Object.values(K.F);
+  const row=(r,s)=>WatchNow.line({ic:WatchNow.icon(r.g),n:tcase(r.f),t:Math.round(r.t*10)/10,u:r.u,h:r.h,st:r.st},esc,`data-trend="${esc(r.f)}"`,s(r));
+  const dn=all.filter(r=>r.u>=2&&r.t<=r.u*.7&&r.uv-r.v>=150).sort((a,b)=>(a.v-a.uv)-(b.v-b.uv)).slice(0,12), up=all.filter(r=>r.t>=3&&r.t>=r.u*1.3&&r.v-r.uv>=150).sort((a,b)=>(b.v-b.uv)-(a.v-a.uv)).slice(0,12);
+  const W=WatchNow.ST.items, my=[...W.filter(x=>x.t==='cat').map(x=>{ const g=K.G.find(z=>z.g===x.n); return g||{g:x.n,t:0,v:0,u:0,uv:0,h:[],L:[],st:''}; }), ...[...new Set(W.filter(x=>x.t==='dish').map(x=>dsKey(x.n)).concat(WL.filter(k=>!isTerm(k)).map(dsKey)))].map(f=>K.F[f]||{f,g:dgFam(f,'type'),t:0,v:0,u:0,uv:0,h:[],st:''})];
+  const grp=g=>{ const o=!!DB.open[g.g]; return WatchNow.line({ic:WatchNow.icon(g.g),n:g.g,t:Math.round(g.t),u:g.u,h:g.h,st:g.st},esc,`data-dbg="${esc(g.g)}" aria-expanded="${o}"`,sub(g)+(o?' ▴':' ▾'))+(o?`<div class="dbin">${g.L.filter(r=>r.t>0||r.u>=.5).sort((a,b)=>Math.max(b.v,b.uv)-Math.max(a.v,a.uv)).map(r=>row(r,sub)).join('')}</div>`:''); };
+  const v=DB.v, tab=(k,l)=>`<button type="button" class="chip${v===k?' on':''}" data-dbv="${k}">${l}</button>`, none=t=>`<p class="note">${t}</p>`;
+  const body=v==='dn'?(dn.map(r=>row(r,dl)).join('')||none('No dish is clearly below its usual.')):v==='up'?(up.map(r=>row(r,dl)).join('')||none('No dish is clearly above its usual.')):v==='my'?(my.map(r=>r.f?row(r,sub):grp(r)).join('')||none('Nothing here yet.'))+'<button type="button" class="wnp" data-wnpick>＋ Choose what to watch</button>':K.G.map(grp).join('');
+  return `<div class="card wide dbc" data-ck="dishBoard">${hd('plates vs '+esc(K.lab)+(K.live?' by now':''))}<div class="chips dbt">${tab('grp','All')}${tab('dn','▼ Down '+dn.length)}${tab('up','▲ Up '+up.length)}${tab('my','⭐ My list')}</div>${body}<p class="note">${K.early?'Before 2 PM a few plates make a big %. ':''}Bars: the usual days, then ${K.live?'today':'this day'}. Tap a ${v==='grp'?'group for its dishes, a ':''}dish for its page.</p></div>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-dbv],[data-dbg]'); if(!t) return; e.preventDefault(); if(t.dataset.dbv){ DB.v=t.dataset.dbv; lsS('hayat-dbv',DB.v); } else DB.open[t.dataset.dbg]=!DB.open[t.dataset.dbg]; renderNow(); });
 
 /* ---- top dishes of the week / month, against the period before ---- */
 function ptRange(k){ const td=DAY, w=(wkd(td)+6)%7, mon=addD(td,-w);
@@ -11009,20 +11020,6 @@ function periodTop(){ const [a,b,lab]=ptRange(PTOP), L=inRg(a,b); if(!L.length) 
     <div class="chips">${[['w0','This week'],['w1','Last week'],['m0','This month'],['m1','Last month']].map(([k,l])=>`<button type="button" class="chip${PTOP===k?' on':''}" data-ptop="${k}">${l}</button>`).join('')}</div>
     <div class="scroll"><table class="pttab"><tr><th>#</th><th>Dish</th><th class="r">Plates</th><th class="r">₹</th><th class="r hm">Share</th><th class="r">vs before</th></tr>${R.map((r,i)=>{ const o=B.K[r.k], pr=rB[r.k], mv=pr?pr-(i+1):null; return `<tr data-trend="${esc(dsKey(r.k||r.name))}" title="open this dish"><td>${i+1}${mv?`<small class="${mv>0?'up':'dn'}">${mv>0?'▲':'▼'}${Math.abs(mv)}</small>`:pr?'':'<small class="up">new</small>'}</td><td>${esc(r.name)}</td><td class="r">${Math.round(r.q)}</td><td class="r"><b>${kfmt(r.v)}</b></td><td class="r hm">${Math.round(100*r.v/tot)}%</td><td class="r">${pcb(o?pct(r.v/n,o.v/(B.nd||1)):null)}</td></tr>`; }).join('')}</table></div>
     <p class="note">Sizes and prices merged into one dish. “vs before” = ₹ a day against the ${P.length} days before (${P.length?dshort(P[0])+' – '+dshort(P[P.length-1]):'—'}); ▲▼ = places moved.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
-
-/* ---- unusual today (vs the same weekday) and unsteady over 28 days (hard to plan, maybe running out) ---- */
-function varCard(){ const cut=nowCut(DAY), Y=ydays(DAY,'wd6'), st=rgReady(Y.concat([DAY]));
-  const T=dayRaw(DAY,cut); if(!T||Y.length<3) return '';
-  const keys={}; const add=M=>{ if(M) for(const n in M) keys[dk(n,'dish')]=1; }; add(T); Y.forEach(d=>add(dayRaw(d,cut))); (WL||[]).forEach(k=>{ keys[k]=1; });
-  const U=[]; Object.keys(keys).forEach(k=>{ const t=keyDay(k,DAY,cut)||[0,0], S=Y.map(d=>(keyDay(k,d,cut)||[0])[0]), m=S.reduce((a,b)=>a+b,0)/S.length; if(m<1.5&&t[0]<3) return;
-    const sd=Math.sqrt(S.reduce((a,b)=>a+(b-m)*(b-m),0)/Math.max(1,S.length-1)), z=(t[0]-m)/Math.max(sd,1,m*.25), vu=(keyAvg(k,Y,cut)||{v:0}).v;
-    if((Math.abs(z)>=1.8&&Math.abs(t[0]-m)>=3)||(m>=3&&t[0]<=m*.5&&m-t[0]>=2)) U.push({k,t,m,z,dv:t[1]-vu}); });
-  const dn=U.filter(u=>u.z<0).sort((a,b)=>a.dv-b.dv).slice(0,8), up=U.filter(u=>u.z>0).sort((a,b)=>b.dv-a.dv).slice(0,6);
-  /* v577: the "Unsteady over the last 28 days" block is gone - it repeated Steady or unpredictable (prepCard) with other numbers */
-  const row=u=>`<div class="vrow" data-trend="${esc(dsKey(u.k))}" title="open this dish"><span>${esc(dkName(u.k,'dish'))}</span><span><b>${r1(u.t[0])}</b> <small>usual ${r1(u.m)}</small></span><b class="${u.dv<0?'dn':'up'}">${u.dv<0?'−':'+'}${rs(Math.abs(u.dv)).replace('−','')}</b></div>`;
-  return `<div class="card wide"><h2>⚠️ Unusual dishes · ${esc(rpName(DAY))}${cut!=null?' so far':''} <span class="n">vs the last ${Y.length} ${new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long'})}s</span></h2>
-    ${dn.length||up.length?`<div class="vcols"><div><h3 class="dn">Way down</h3>${dn.map(row).join('')||'<p class="note">none</p>'}</div><div><h3 class="up">Way up</h3>${up.map(row).join('')||'<p class="note">none</p>'}</div></div>`:`<p class="note">No dish is far from its usual today.</p>`}
-    <p class="note">Way down / up = far outside the usual spread for this weekday, or half the usual or less. Tracked dishes are always checked. Dishes that swing a lot from day to day: Steady or unpredictable, below.${st.need?' Loading '+st.need+' days…':''}</p></div>`; }
 
 /* ---- hours map: weekday x hour, the usual week (last 8 weeks), hot and weak hours, daily line with a 7-day average ---- */
 /* hourMap moved to the v451 block */

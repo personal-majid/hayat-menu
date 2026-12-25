@@ -179,9 +179,13 @@
   /* v757 (25 Dec, a rider was out with an order that was not on his list): the cashier had billed it as a plain parcel, without "dm".
      The recent parcels are listed here to tap; no pop-up question (a phone can block those) and no need to know the number. */
   var ORDERW = /^(co|c\/o|c\.o|cnt|cntr|counter|parcel|take ?away|ta|pack\w*|online)\b/i;
+  /* a note like "7.30" = wanted at that time: a parcel ordered early in the day (KOT 8, 25 Dec: billed 12:54 pm for 7:30 pm, the rider could not find it) */
+  function wantAt(x){ var m = /^(\d{1,2})[.:](\d{2})\s*(am|pm)?\b/i.exec(String((x && x.remarks) || "").trim()); if(!m || +m[1] > 12 || +m[2] > 59) return 0;
+    var h = +m[1] % 12 + (/am/i.test(m[3] || "") ? 0 : 12); return tms(S.day + " " + ("0" + h).slice(-2) + ":" + m[2] + ":00"); }
+  function unpaid(x){ return String(x && x.status || "") !== "settled"; }
   function parcels(){ return Object.keys(S.kinds).filter(function(k){ var x = S.kinds[k], n = String(x.remarks || "").trim(), t = tms(x.createdAt);
-      return x.kind !== "dine" && x.kind !== "staff" && !gone(x) && !isDelivery(x) && !S.extra[k] && !(S.mine[k] && S.mine[k].st) && t && Date.now() - t < 3 * 3600e3 && (!n || n === "null" || ORDERW.test(n) || /\d/.test(n)); })
-    .sort(function(a, b){ return tms(S.kinds[b].createdAt) - tms(S.kinds[a].createdAt); }).slice(0, 8); }
+      return x.kind !== "dine" && x.kind !== "staff" && !gone(x) && !isDelivery(x) && !S.extra[k] && !(S.mine[k] && S.mine[k].st) && t && (Date.now() - t < 3 * 3600e3 || (unpaid(x) && !/^[a-z]{2,14}$/i.test(n)) || Math.abs(Date.now() - (wantAt(x) || 0)) < 3 * 3600e3) && (!n || n === "null" || ORDERW.test(n) || /\d/.test(n)); })
+    .sort(function(a, b){ var A = S.kinds[a], B = S.kinds[b]; return (wantAt(B) ? 1 : 0) - (wantAt(A) ? 1 : 0) || (unpaid(B) ? 1 : 0) - (unpaid(A) ? 1 : 0) || tms(B.createdAt) - tms(A.createdAt); }).slice(0, 10); }
   function loadParcels(){ var need = parcels().filter(function(k){ return !(S.park[k] && S.park[k].ver === S.kinds[k].ver); }); if(!need.length || !S.day) return;
     var paths = []; need.forEach(function(k){ DETAIL.forEach(function(f){ paths.push("records." + k + "." + f); }); });
     getMasked(S.day, paths).then(function(d){ var r = (d && d.records) || {}; need.forEach(function(k){ if(r[k]) S.park[k] = r[k]; }); softPaint(); }).catch(function(){}); }
@@ -189,7 +193,7 @@
     if(!S.ask) return '<button class="rtbtn rtall2" data-rt="kot">Order not here? Find it</button>';
     var L = parcels();
     return '<div class="rtask"><b>Which order do you have?</b>' + (L.length ? L.map(function(k){ var b = S.park[k] || {}, x = S.kinds[k];
-      return '<div class="rtdrow"><div class="rtdl"><b>KOT ' + k.slice(1) + '</b> \u00b7 ' + hm(tms(x.createdAt)) + '<br><small>' + (b.items ? esc(billItems(b)) + ' \u00b7 ' + rs(amount(b)) : "Loading\u2026") + '</small></div><div class="rtdb"><button class="rtbtn pri" data-rt="mine" data-k="' + k + '">This one</button></div></div>'; }).join("") : '<small>No other parcel in the last 3 hours.</small>') +
+      return '<div class="rtdrow"><div class="rtdl"><b>KOT ' + k.slice(1) + '</b> \u00b7 ' + hm(tms(x.createdAt)) + (wantAt(x) ? ' \u00b7 <b>for ' + hm(wantAt(x)) + '</b>' : "") + '<br><small>' + (b.items ? esc(billItems(b)) + ' \u00b7 ' + rs(amount(b)) + (unpaid(x) ? ' \u00b7 <b>\u23f3 not paid, collect</b>' : ' \u00b7 paid') : "Loading\u2026") + '</small></div><div class="rtdb"><button class="rtbtn pri" data-rt="mine" data-k="' + k + '">This one</button></div></div>'; }).join("") : '<small>No other parcel now.</small>') +
       '<div class="rtnum in"><input class="rtin" id="rtKot" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="or type the KOT number" value="' + esc(S.kotv || "") + '"><button class="rtbtn" data-rt="kotgo">Add</button></div><button class="rtlink" data-rt="kot">close</button></div>';
   }
   function addKot(v){
