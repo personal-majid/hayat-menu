@@ -27,6 +27,7 @@ button.histtag.bad{color:var(--bad);border-color:var(--bad)}
 .racts{display:flex;justify-content:flex-end;gap:2px;margin-top:3px}
 main{padding:10px 12px 60px;max-width:1100px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.fdb{display:flex;gap:8px}.fdb input{flex:1 1 auto;min-width:0;font-size:17px;min-height:46px;padding:0 12px}.fdd{font-size:15px;margin:16px 0 2px}mark{background:#ffe08a;color:#222;border-radius:3px;padding:0 1px}.tkb{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0 14px;margin:10px 0}.tkb h3{font-size:15px;margin:14px 0 0}.tkb .sub{margin:4px 0 0}.tkr{border-color:var(--ok);margin-top:10px}#hfind{min-height:38px;white-space:nowrap}.whg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #whq{width:100%;box-sizing:border-box;font-size:20px;padding:10px 12px;margin:8px 0;resize:vertical}.whg{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.whg button,.whb{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:inherit;text-decoration:none;font:inherit;font-size:14px;font-weight:600}.whg button.pri{color:#fff;background:var(--ac);border-color:var(--ac)}.whs button{white-space:nowrap;min-height:44px}.whb small,.whg small{color:var(--mute);font-weight:400}.whc{border-left:5px solid var(--line)}.whc.ok{border-left-color:var(--ok)}.whc.bad{border-left-color:var(--bad)}.whc.warn{border-left-color:#C0882C}.whn{font-size:15px;color:var(--mute)}.whc .whv{font-size:21px;font-weight:800;line-height:1.25;color:var(--ink,inherit)}.whl p{margin:6px 0 0;font-size:14.5px;line-height:1.45}.whs{display:flex;gap:8px;margin-top:12px}.whs input{flex:1 1 auto;min-width:0;font-size:16px;min-height:44px}
 .card h2{font-size:16px;margin:0 0 8px}.sub{color:var(--mute);font-size:13px}
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
@@ -86,13 +87,14 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
 </head>
 <body>
 <header>
-  <div class="top"><h1>📞 Phones</h1><a href="owner.html">Owner app</a><a href="hub.html">⌂ Apps</a></div>
+  <div class="top"><h1>📞 Phones</h1><button id="hfind" aria-label="Search" title="Search calls, SMS, WhatsApp and table talk">🔍 Search</button><a href="owner.html">Owner app</a><a href="hub.html">⌂ Apps</a></div>
   <div class="day" id="dayBar"></div>
   <div class="tabs" id="tabs"></div>
 </header>
 <main id="main"><div class="empty">Loading…</div></main>
 <script src="nav.js"></script>
 <script src="who.js"></script>
+<script src="talk-tools.js"></script>
 <script>
 (function(){
 'use strict';
@@ -218,7 +220,7 @@ function draw(){
   if(TOK&&ST.liveTo&&Date.now()<ST.liveTo){ const d=ST.devs.find(x=>x.id===ST.liveId); h+=`<div class="sub ok" style="background:#e5f4ea;padding:7px 10px;border-radius:9px;margin-bottom:8px">● Live: ${esc(d?d.name:'phone')} checks in every ~6 s · last check-in ${d?ago(d.seen):'—'} · page refreshes every 10 s · ${Math.ceil((ST.liveTo-Date.now())/60e3)} min left</div>`; }
   if(!TOK) h+=setupOwner();
   else if(!ST.data) h+='<div class="empty">Loading…</div>';
-  else h+=({today:pgToday,who:()=>window.WHO?WHO.page():'<div class="empty">Loading…</div>',calls:()=>pgFeed('calls'),missed:pgMissed,contacts:pgContacts,msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,photos:pgPhotos,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
+  else h+=({today:pgToday,find:()=>window.FIND?FIND.page():'<div class="empty">Loading…</div>',who:()=>window.WHO?WHO.page():'<div class="empty">Loading…</div>',calls:()=>pgFeed('calls'),missed:pgMissed,contacts:pgContacts,msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,photos:pgPhotos,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
   if(h!==LASTMAIN&&!PDOWN){ $('main').innerHTML=h; LASTMAIN=h; feedObserve(); } else if(PDOWN) REDRAW=true;   // v446b: no redraw while a finger / mouse is down, and none when nothing changed (taps were lost)
 }
 let LASTMAIN='', PDOWN=false, REDRAW=false;
@@ -593,11 +595,12 @@ function pgTalk(){
   const tot=Object.values(by).reduce((a,b)=>a+b,0)||1;
   return lvCard()+`<div class="card"><h2>🎙 Table talk · ${T.length} pieces · ${Math.round(tot/60)} min</h2>
    <p class="sub">Dining phones record in the rush hours (or when you start it), skip quiet moments, and turn speech into text. Used today: ${ST.mins} of ${ST.cap} free minutes.</p>
+   ${window.TALKX?TALKX.bar(T):''}
    ${talkWhy()}
    <p class="sub">🖨 <a href="table-notice.html" target="_blank">Table card to print</a> — tells customers the table may be recorded (English + Malayalam).</p>
    <div class="chips">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([l,s])=>`<span class="tag">${esc(LANG[l]||l)} ${Math.round(s*100/tot)}%</span>`).join('')}</div>
    ${T.length?T.map(t=>`<div class="row"><div class="t">${tm(t.at)}<br><span class="sub">${Math.round(t.sec)} s</span></div><div class="m"><span class="tag">${esc(LANG[t.lang]||t.lang||'?')}</span> <span class="sub">${esc(devName(t.dev))}</span>
-     <div class="txt">${esc(t.text)||'<span class="sub">(no words heard)</span>'}</div>${t.audio?`<button data-aud="${t.dev}|${t.id}" style="margin-top:4px">▶ Play</button>`:''}</div></div>`).join(''):'<div class="empty">Nothing recorded this day.</div>'}
+     <div class="txt">${esc(t.text)||'<span class="sub">(no words heard)</span>'}</div>${window.TALKX?TALKX.sound(t):''}</div></div>`).join(''):'<div class="empty">Nothing recorded this day.</div>'}
    <p class="sub" style="margin-top:12px">Delete every transcript (and kept audio) older than today: <button class="dng" id="delTalk">Delete old text</button></p></div>`;
 }
 
@@ -833,7 +836,7 @@ async function click1(b,D){
     if(b.id==='reload'){ load(); return; }
     if(D.wa){ ST.wa=D.wa; draw(); return; }
     if(D.hx){ ST.hist=null; draw(); return; }
-    if(D.num){ const r=await api('/owner/number?n='+encodeURIComponent(D.num)); ST.hist={num:D.num,...r}; if(ST.tab==='today'||ST.tab==='who') ST.tab='calls'; draw(); const h=$('histCard'); if(h) h.scrollIntoView({behavior:'smooth'}); return; }
+    if(D.num){ const r=await api('/owner/number?n='+encodeURIComponent(D.num)); ST.hist={num:D.num,...r}; if(ST.tab==='today'||ST.tab==='who'||ST.tab==='find') ST.tab='calls'; draw(); const h=$('histCard'); if(h) h.scrollIntoView({behavior:'smooth'}); return; }
     if(D.savenum){ const phs=ST.devs.filter(x=>!x.del); const id=ST.savePhone||(phs.find(x=>x.role==='cashier')||phs.find(x=>x.role!=='dining')||phs[0]||{}).id;
       if(!id){ toast('No phone connected to save onto'); return; } ST.savePhone=id;
       const n=await saveOnto(id,[{num:D.savenum}]); toast('Saving +91'+D.savenum+' onto '+(id==='*'?n+' phones':devName(id))+' — lands within a minute (reopen the app if it is asleep)'); return; }
@@ -937,6 +940,7 @@ async function remoteLoad(){ const id=ST.rsel||(ST.devs[0]&&ST.devs[0].id); if(!
 setInterval(()=>{ if(TOK&&ST.tab==='remote'&&Date.now()-ST.rlive<5*60e3&&document.visibilityState==='visible'&&!ST.typing&&!ST.rbusy) remoteLoad(); },3000);
 setInterval(()=>{ if(TOK&&document.visibilityState==='visible'&&!ST.typing){ if(ST.tab==='remote') remoteLoad(); else if(feedTab()) feedRefresh(ST.tab==='calls'?'calls':'sms'); else if(ST.day===biz(Date.now())) load(); } },15000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&TOK) load(); });
+if(window.TALK_INIT) TALK_INIT({ST,api,draw,esc,n10,biz,devName,LANG,toast,API,tok:()=>TOK});
 if(window.WHO_INIT) WHO_INIT({ST,api,draw,esc,n10,tm,biz,dayLabel,savePhones,toast});
 load();
 })();
