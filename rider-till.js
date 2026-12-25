@@ -135,7 +135,7 @@
     var want = Object.keys(kinds).filter(function(k){
       var x = kinds[k]; if(gone(x)) return false;
       if(isDelivery(x)) return true;
-      return !!S.extra[k];   /* a bill the rider asked for by its KOT number (the cashier forgot "dm") */
+      return !!S.extra[k] || slowPay(x);   /* a bill the rider asked for by its KOT number (the cashier forgot "dm") */
     });
     var need = want.filter(function(k){ var b = S.bills[k]; return !b || b.ver !== kinds[k].ver; });
     if(need.length){
@@ -184,6 +184,10 @@
   /* a note like "7.30" = wanted at that time: a parcel ordered early in the day (KOT 8, 25 Dec: billed 12:54 pm for 7:30 pm, the rider could not find it) */
   function wantAt(x){ var n = String((x && x.remarks) || ""), m = /(?:^|[^\d])(\d{1,2})(?:\s*[.:;]\s*(\d{2})(?!\d))?\s*\.?\s*(am|pm)?(?![\d\w])/i.exec(n); if(!m || (!m[2] && !m[3]) || !+m[1] || +m[1] > 12 || +(m[2] || 0) > 59) return 0;
     var h = +m[1] % 12 + (/am/i.test(m[3] || "") ? 0 : 12), day = bizDay(tms(x.createdAt) || Date.now()); return tms(day + " " + ("0" + h).slice(-2) + ":" + (m[2] || "00") + ":00"); }
+  /* v763 (Majid, 25 Dec: "counter payment closes faster than delivery"). 9 weeks of bills: counter paid after 6 min (middle), delivery 45; with nothing
+     typed 93 % within 2 min. So nothing typed, 200 rupees or more and still unpaid after 20 min = ask (about once a week). */
+  function slowPay(x){ var n = String((x && x.remarks) || "").trim(), t = tms(x && x.createdAt), a = Date.now() - t; return !!x && x.kind !== "dine" && x.kind !== "delivery" && !gone(x) && unpaid(x) && (!n || n === "null") && !!t && a > 20 * 60e3 && a < 3 * 3600e3; }
+  function askDl(k){ var x = S.kinds[k], b = S.bills[k]; return !!b && slowPay(x || b) && amount(b) >= 200; }
   /* the customer's number, when the cashier typed it in the note */
   /* how an order is named: the token, printed big on the paper bill; the KOT only when there is no token */
   function oname(b, k){ return b && b.token ? "Token " + b.token : "KOT " + ((b && b.kot) || String(k).slice(1)); }
@@ -534,6 +538,7 @@
     var doneTxt = "✅ Delivered";
     var chip = out ? '<span class="rtst out">🛵 ' + (me ? "With you" : "With " + esc(row.rider || "another rider")) + (row.dat ? " \u00b7 since " + hm(row.dat) : "") + '</span>'
       : +b.foodReady ? '<span class="rtst ready">✅ Food ready</span>' : !isPaid && made ? (wantAt(b) > made + 45 * 60e3 ? '<span class="rtst">🕢 Wanted at ' + hm(wantAt(b)) + '</span>' : prepChip(made)) : "";
+    if(!out && !dl && !S.extra[k] && askDl(k)) chip = '<div class="rtmay">❓ Delivery? Not paid for ' + Math.round((Date.now() - made) / 60e3) + ' min. Ask the cashier</div>';
     var btns = me || (!out && (isPaid || !S.canOut)) ? '<button class="rtdone" data-rt="done"' + at + doneTxt + '</button>' +
           (me ? '<button class="rtlink rtalt" data-rt="undo"' + at + 'not with me, put it back</button>' : "")
       : out ? '<button class="rtlink rtalt" data-rt="take"' + at + (busy === "take" ? "Saving\u2026" : "I have this one now") + '</button>'
@@ -599,7 +604,7 @@
       if(r && r.st === "done") return done.push(k);
       if(r && r.st === "out") return out.push(k);
       var b = S.bills[k];
-      if(!isDelivery(S.kinds[k] || b) && !(r && (r.num || r.st))){ if(S.extra[k]) todo.push(k); return; }
+      if(!isDelivery(S.kinds[k] || b) && !(r && (r.num || r.st))){ if(S.extra[k] || askDl(k)) todo.push(k); return; }
       if(finished(b) && !S.extra[k]) old.push(k); else todo.push(k);
     });
     /* two lists the rider acts on: out = he tapped "I'm taking it"; to deliver = everything not finished (unpaid, or paid and under an hour old).
