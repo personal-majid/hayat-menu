@@ -100,7 +100,7 @@
   /* an unpaid bill has no total in the day log yet: add up its lines (the owner app does the same) - it used to say "Collect \u20b90" */
   function amount(b){ if(b && b.total != null) return +b.total || 0; return ((b && b.items) || []).reduce(function(n, i){ return n + (i && +i.a || 0); }, 0); }
   /* a paid order stays on the list for an hour after it was made: prepaid ones are often entered in VMENU only 15-60 min later, before the rider has left */
-  function finished(b){ return String(b && b.status || "") === "settled" && Date.now() - tms(b.createdAt) > 60 * 60e3; }
+  function finished(b){ return String(b && b.status || "") === "settled" && Date.now() - Math.max(tms(b.createdAt), wantAt(b)) > 60 * 60e3; }
   /* how a bill was paid: cash / GPay-card / credit rupees (a split bill has both) */
   function money(b){ var o = { cash: 0, card: 0, credit: 0, due: 0 }; if(String(b && b.status || "") !== "settled"){ o.due = amount(b); return o; }
     o.cash = +b.cash || 0; o.card = +b.card || 0; o.credit = +b.credit || 0;
@@ -110,7 +110,7 @@
   var DETAIL = ["kot", "token", "total", "status", "createdAt", "dueAt", "settledAt", "items", "foodReady", "payMode", "cash", "card", "credit", "remarks", "kind", "section", "ver"];
   function scanPaths(upTo){
     var p = ["updatedAt", "count"];
-    for(var n = 1; n <= upTo; n++) p.push("records.k" + n + ".kind", "records.k" + n + ".remarks", "records.k" + n + ".status", "records.k" + n + ".ver", "records.k" + n + ".createdAt");
+    for(var n = 1; n <= upTo; n++) p.push("records.k" + n + ".kind", "records.k" + n + ".remarks", "records.k" + n + ".status", "records.k" + n + ".ver", "records.k" + n + ".createdAt", "records.k" + n + ".token");
     return p;
   }
 
@@ -133,7 +133,7 @@
     var want = Object.keys(kinds).filter(function(k){
       var x = kinds[k]; if(gone(x)) return false;
       if(isDelivery(x)) return true;
-      return !!S.extra[k];   /* a bill the rider asked for by its KOT number (the cashier forgot "dm") */
+      return !!S.extra[k] || maybeDl(x);   /* a bill the rider asked for by its KOT number (the cashier forgot "dm") */
     });
     var need = want.filter(function(k){ var b = S.bills[k]; return !b || b.ver !== kinds[k].ver; });
     if(need.length){
@@ -143,7 +143,7 @@
     }
     Object.keys(S.bills).forEach(function(k){ if(want.indexOf(k) < 0 && !S.mine[k]) delete S.bills[k]; });
     /* a new delivery while the screen is open: a short beep */
-    var dl = want.filter(function(k){ return isDelivery(kinds[k]); });
+    var dl = want.filter(function(k){ return isDelivery(kinds[k]) || maybeDl(kinds[k]); });
     if(S.seen && dl.some(function(k){ return !S.seen[k]; })) ding();
     S.seen = {}; dl.forEach(function(k){ S.seen[k] = 1; });
     S.kinds = kinds; if(S.ask) loadParcels();
@@ -180,11 +180,17 @@
      The recent parcels are listed here to tap; no pop-up question (a phone can block those) and no need to know the number. */
   var ORDERW = /^(co|c\/o|c\.o|cnt|cntr|counter|parcel|take ?away|ta|pack\w*|online)\b/i;
   /* a note like "7.30" = wanted at that time: a parcel ordered early in the day (KOT 8, 25 Dec: billed 12:54 pm for 7:30 pm, the rider could not find it) */
-  function wantAt(x){ var m = /^(\d{1,2})[.:](\d{2})\s*(am|pm)?\b/i.exec(String((x && x.remarks) || "").trim()); if(!m || +m[1] > 12 || +m[2] > 59) return 0;
-    var h = +m[1] % 12 + (/am/i.test(m[3] || "") ? 0 : 12); return tms(S.day + " " + ("0" + h).slice(-2) + ":" + m[2] + ":00"); }
+  function wantAt(x){ var n = String((x && x.remarks) || ""), m = /(?:^|[^\d])(\d{1,2})(?:\s*[.:;]\s*(\d{2})(?!\d))?\s*\.?\s*(am|pm)?(?![\d\w])/i.exec(n); if(!m || (!m[2] && !m[3]) || !+m[1] || +m[1] > 12 || +(m[2] || 0) > 59) return 0;
+    var h = +m[1] % 12 + (/am/i.test(m[3] || "") ? 0 : 12), day = bizDay(tms(x.createdAt) || Date.now()); return tms(day + " " + ("0" + h).slice(-2) + ":" + (m[2] || "00") + ":00"); }
+  /* v759 (Majid, 25 Dec: "if it's not CO or a table we shall still consider it"): a parcel whose note is neither CO / counter nor a name (staff
+     food) may be a delivery, so it comes on the list by itself and says to ask. A time ("7.30"): from 1½ h before it; a phone number: for 3 h. */
+  function maybeDl(x){ var n = String((x && x.remarks) || "").trim(); if(!x || x.kind === "dine" || gone(x) || isDelivery(x) || !/\d/.test(n) || /\b(co|c0|c\/o|c\.o|cnt|cntr|counter|parcel|take ?away|pack\w*|online|pending|staff)\b|\d\s*paid/i.test(n)) return false;
+    var w = wantAt(x), t = tms(x.createdAt), now = Date.now(); return w ? now > w - 90 * 60e3 && now < w + 2 * 3600e3 : !!t && now - t < 3 * 3600e3; }
+  /* the customer's number, when the cashier typed it in the note */
+  function notePhone(x){ var m = /(?:^|\D)([6-9]\d{9})(?!\d)/.exec(String((x && x.remarks) || "").replace(/[\s-](?=\d)/g, "")); return m ? m[1] : ""; }
   function unpaid(x){ return String(x && x.status || "") !== "settled"; }
   function parcels(){ return Object.keys(S.kinds).filter(function(k){ var x = S.kinds[k], n = String(x.remarks || "").trim(), t = tms(x.createdAt);
-      return x.kind !== "dine" && x.kind !== "staff" && !gone(x) && !isDelivery(x) && !S.extra[k] && !(S.mine[k] && S.mine[k].st) && t && (Date.now() - t < 3 * 3600e3 || (unpaid(x) && !/^[a-z]{2,14}$/i.test(n)) || Math.abs(Date.now() - (wantAt(x) || 0)) < 3 * 3600e3) && (!n || n === "null" || ORDERW.test(n) || /\d/.test(n)); })
+      return x.kind !== "dine" && x.kind !== "staff" && !gone(x) && !isDelivery(x) && !maybeDl(x) && !S.extra[k] && !(S.mine[k] && S.mine[k].st) && t && (Date.now() - t < 3 * 3600e3 || (unpaid(x) && !/^[a-z]{2,14}$/i.test(n)) || Math.abs(Date.now() - (wantAt(x) || 0)) < 3 * 3600e3) && (!n || n === "null" || ORDERW.test(n) || /\d/.test(n)); })
     .sort(function(a, b){ var A = S.kinds[a], B = S.kinds[b]; return (wantAt(B) ? 1 : 0) - (wantAt(A) ? 1 : 0) || (unpaid(B) ? 1 : 0) - (unpaid(A) ? 1 : 0) || tms(B.createdAt) - tms(A.createdAt); }).slice(0, 10); }
   function loadParcels(){ var need = parcels().filter(function(k){ return !(S.park[k] && S.park[k].ver === S.kinds[k].ver); }); if(!need.length || !S.day) return;
     var paths = []; need.forEach(function(k){ DETAIL.forEach(function(f){ paths.push("records." + k + "." + f); }); });
@@ -193,15 +199,16 @@
     if(!S.ask) return '<button class="rtbtn rtall2" data-rt="kot">Order not here? Find it</button>';
     var L = parcels();
     return '<div class="rtask"><b>Which order do you have?</b>' + (L.length ? L.map(function(k){ var b = S.park[k] || {}, x = S.kinds[k];
-      return '<div class="rtdrow"><div class="rtdl"><b>KOT ' + k.slice(1) + '</b> \u00b7 ' + hm(tms(x.createdAt)) + (wantAt(x) ? ' \u00b7 <b>for ' + hm(wantAt(x)) + '</b>' : "") + '<br><small>' + (b.items ? esc(billItems(b)) + ' \u00b7 ' + rs(amount(b)) + (unpaid(x) ? ' \u00b7 <b>\u23f3 not paid, collect</b>' : ' \u00b7 paid') : "Loading\u2026") + '</small></div><div class="rtdb"><button class="rtbtn pri" data-rt="mine" data-k="' + k + '">This one</button></div></div>'; }).join("") : '<small>No other parcel now.</small>') +
-      '<div class="rtnum in"><input class="rtin" id="rtKot" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="or type the KOT number" value="' + esc(S.kotv || "") + '"><button class="rtbtn" data-rt="kotgo">Add</button></div><button class="rtlink" data-rt="kot">close</button></div>';
+      return '<div class="rtdrow"><div class="rtdl"><b>' + (x.token ? 'Token ' + esc(x.token) : 'KOT ' + k.slice(1)) + '</b>' + (x.token ? ' <small style="display:inline">KOT ' + k.slice(1) + '</small>' : "") + ' \u00b7 ' + hm(tms(x.createdAt)) + (wantAt(x) ? ' \u00b7 <b>for ' + hm(wantAt(x)) + '</b>' : "") + '<br><small>' + (b.items ? esc(billItems(b)) + ' \u00b7 ' + rs(amount(b)) + (unpaid(x) ? ' \u00b7 <b>\u23f3 not paid, collect</b>' : ' \u00b7 paid') : "Loading\u2026") + '</small></div><div class="rtdb"><button class="rtbtn pri" data-rt="mine" data-k="' + k + '">This one</button></div></div>'; }).join("") : '<small>No other parcel now.</small>') +
+      '<div class="rtnum in"><input class="rtin" id="rtKot" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="or type the token number" value="' + esc(S.kotv || "") + '"><button class="rtbtn" data-rt="kotgo">Add</button></div><button class="rtlink" data-rt="kot">close</button></div>';
   }
   function addKot(v){
-    var n = +String(v || "").replace(/\D/g, ""), k = "k" + n, x = S.kinds[k];
-    if(!n){ toast("Type the KOT number"); return; }
-    if(!x || gone(x)){ toast("KOT " + n + " is not found. Wait one minute and try again."); return; }
+    var n = +String(v || "").replace(/\D/g, ""), k = "k" + n, x = S.kinds[k];   /* the paper shows the token big and the KOT small: either one works */
+    if(!x || n > 999){ var tk = Object.keys(S.kinds).filter(function(z){ return +S.kinds[z].token === n; })[0]; if(tk){ k = tk; x = S.kinds[k]; } }
+    if(!n){ toast("Type the token number or KOT number"); return; }
+    if(!x || gone(x)){ toast("Number " + n + " is not found today. Wait one minute and try again."); return; }
     if(x.kind === "dine"){ toast("KOT " + n + " is a table order"); return; }
-    if(isDelivery(x)){ toast("KOT " + n + " is already here"); return; }
+    if(isDelivery(x) || maybeDl(x)){ S.ask = 0; paint(); toast("KOT " + n + " is already on your list"); return; }
     S.extra[k] = 1; save("hayat-rider-extra", JSON.stringify({ day: S.day, k: S.extra })); S.ask = 0; S.kotv = ""; if(S.park[k]) S.bills[k] = S.park[k]; toast("KOT " + n + " added"); paint(); refresh();
   }
 
@@ -296,7 +303,8 @@
      only when the server says it has it. No signal at a door, a closed app or a dead battery loses nothing: it goes out on the next open. */
   function qGet(){ try{ return JSON.parse(LS.getItem("hayat-rider-q") || "[]") || []; }catch(e){ return []; } }
   function qSet(a){ try{ if(a.length) LS.setItem("hayat-rider-q", JSON.stringify(a)); else LS.removeItem("hayat-rider-q"); return true; }catch(e){ return false; } }
-  function push(body){ var a = qGet(); body.q = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if(!body.t) body.t = Date.now(); a.push(body); var ok = qSet(a); overlay(); flush(); return ok; }
+  function push(body){ var a = qGet(); body.q = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if(!body.t) body.t = Date.now(); a.push(body); var ok = qSet(a); if(!ok || !qGet().some(function(x){ return x.q === body.q; })){ api("/rider/save", body).then(function(j){ if(j.ok && j.row && body.day === S.day) S.mine[body.k] = j.row; else if(!j.ok) toast(j.error || "Not saved. Try again."); paint(); }, function(){ toast("No internet. Try again."); }); return ok; }   /* v759: the phone could not keep it, so it goes straight to the server */
+    overlay(); flush(); return ok; }
   function overlay(){   /* what is still waiting on this phone counts as done on this phone */
     qGet().forEach(function(e){ var M = e.day === S.day ? S.mine : (S.past[e.day] || {}).mine; if(!M) return;
       var r = M[e.k] = Object.assign({ k: e.k, kot: e.kot, num: "", st: "" }, M[e.k]); r.q = 1;
@@ -352,9 +360,9 @@
   S.sug = {}; S.find = {}; S.sugAt = {};
   async function suggest(){
     if(!S.tok || S.noSug > Date.now()) return;
-    var ks = Object.keys(S.bills).filter(function(k){ var b = S.bills[k], r = S.mine[k], t = tms(b.createdAt); return t && Date.now() - t < 20 * 3600e3 && !(r && r.num) && (isDelivery(S.kinds[k] || b) || S.extra[k]) && (!S.sugAt[k] || (Date.now() - t < 10 * 60e3 && Date.now() - S.sugAt[k] > 50e3)); }).slice(-30);
+    var ks = Object.keys(S.bills).filter(function(k){ var b = S.bills[k], r = S.mine[k], t = tms(b.createdAt); return t && Date.now() - t < 20 * 3600e3 && !(r && r.num) && (isDelivery(S.kinds[k] || b) || S.extra[k] || maybeDl(S.kinds[k] || b)) && (!S.sugAt[k] || (Date.now() - t < 10 * 60e3 && Date.now() - S.sugAt[k] > 50e3)); }).slice(-30);
     if(!ks.length) return;
-    ks = Object.keys(S.bills).filter(function(k){ var b = S.bills[k], r = S.mine[k]; return tms(b.createdAt) && !gone(b) && !(r && r.num) && (isDelivery(S.kinds[k] || b) || S.extra[k]); }).sort(function(a, b){ return tms(S.bills[b].createdAt) - tms(S.bills[a].createdAt); }).slice(0, 40);   /* v740: together, so one call is offered first for one order only */
+    ks = Object.keys(S.bills).filter(function(k){ var b = S.bills[k], r = S.mine[k]; return tms(b.createdAt) && !gone(b) && !(r && r.num) && (isDelivery(S.kinds[k] || b) || S.extra[k] || maybeDl(S.kinds[k] || b)); }).sort(function(a, b){ return tms(S.bills[b].createdAt) - tms(S.bills[a].createdAt); }).slice(0, 40);   /* v740: together, so one call is offered first for one order only */
     var j = await api("/rider/suggest?m=" + ks.map(function(k){ return k + ":" + tms(S.bills[k].createdAt); }).join(",")).catch(function(){ return { _s: 0 }; });
     if(j._s === 404 || j.ask){ S.noSug = Date.now() + 5 * 60e3; return; }   /* older server, or not approved yet */
     if(!j.sug) return;
@@ -525,18 +533,20 @@
     var dis = busy ? " disabled" : "", at = ' data-k="' + k + '"' + dis + '>';
     var doneTxt = "✅ Delivered";
     var chip = out ? '<span class="rtst out">🛵 ' + (me ? "With you" : "With " + esc(row.rider || "another rider")) + (row.dat ? " \u00b7 since " + hm(row.dat) : "") + '</span>'
-      : +b.foodReady ? '<span class="rtst ready">✅ Food ready</span>' : !isPaid && made ? prepChip(made) : "";
+      : +b.foodReady ? '<span class="rtst ready">✅ Food ready</span>' : !isPaid && made ? (wantAt(b) > made + 45 * 60e3 ? '<span class="rtst">🕢 Wanted at ' + hm(wantAt(b)) + '</span>' : prepChip(made)) : "";
+    if(!out && maybeDl(S.kinds[k] || b)) chip += '<div class="rtmay">❓ Delivery or pickup? Ask the cashier</div>';
     var btns = me || (!out && (isPaid || !S.canOut)) ? '<button class="rtdone" data-rt="done"' + at + doneTxt + '</button>' +
           (me ? '<button class="rtlink rtalt" data-rt="undo"' + at + 'not with me, put it back</button>' : "")
       : out ? '<button class="rtlink rtalt" data-rt="take"' + at + (busy === "take" ? "Saving\u2026" : "I have this one now") + '</button>'
       : '<button class="rttake" data-rt="take"' + at + (busy === "take" ? "Saving\u2026" : "🛵 I\u2019m taking it") + '</button>' +
           '<button class="rtlink rtalt" data-rt="done"' + at + 'already delivered</button>';
     return '<div class="rtcard' + (out ? " out" : isPaid ? "" : " wait") + '" data-key="' + k + '">' +
-      '<div class="rthead"><b class="rtkot">KOT ' + esc(b.kot || k.slice(1)) + '</b>' + (b.token ? '<span class="rttok">#' + esc(b.token) + '</span>' : "") +
+      '<div class="rthead"><b class="rtkot">' + (b.token ? 'Token ' + esc(b.token) : 'KOT ' + esc(b.kot || k.slice(1))) + '</b>' + (b.token ? '<span class="rttok">KOT ' + esc(b.kot || k.slice(1)) + '</span>' : "") +
         
         '<span class="rttime">' + hm(made) + ' \u00b7 ' + ago(made) + '</span></div>' +
       '<div class="rtitems">' + (items || "\u2014") + '</div>' +
       chip + payLine(b) +
+      (notePhone(b) && !(row && row.num) && !S.open[k] ? '<div class="rtmay" style="background:none;border:1px solid var(--line)">On the bill: <b>' + notePhone(b).slice(0, 5) + ' ' + notePhone(b).slice(5) + '</b> <button class="rtbtn pri" data-rt="pick" data-k="' + k + '" data-n="' + notePhone(b) + '">Save</button></div>' : "") +
       numBlock(k, row) + btns +
     '</div>';
   }
@@ -590,7 +600,7 @@
       if(r && r.st === "done") return done.push(k);
       if(r && r.st === "out") return out.push(k);
       var b = S.bills[k];
-      if(!isDelivery(S.kinds[k] || b) && !(r && (r.num || r.st))){ if(S.extra[k]) todo.push(k); return; }
+      if(!isDelivery(S.kinds[k] || b) && !(r && (r.num || r.st))){ if(S.extra[k] || maybeDl(S.kinds[k] || b)) todo.push(k); return; }
       if(finished(b) && !S.extra[k]) old.push(k); else todo.push(k);
     });
     /* two lists the rider acts on: out = he tapped "I'm taking it"; to deliver = everything not finished (unpaid, or paid and under an hour old).
