@@ -354,7 +354,13 @@
     return h ? '<div class="rtsugs"><div class="rtsugh">' + (q ? "Is it one of these?" : near[0] && near[0].p === "lo" ? "Not sure who ordered. Only tap a number you know is right" : "Who ordered? Tap the number") + '</div>' + h + '</div>' : "";
   }
   /* while a number is being typed only the hint under the box changes, so the keyboard stays */
-  function hints(){ root.querySelectorAll("[data-rthint]").forEach(function(e){ var k = e.dataset.rthint; var R = cx().mine[k]; e.innerHTML = prevBlock(n10(S.edit[k] || ""), R) + sugBlock(k, R); }); }
+  /* v749 (Majid, 25 Dec: "once the phone number is keyed in he should be able to click to call or WhatsApp the customer"): the same two
+     buttons wherever a number shows. ed = still being typed: pressing one also saves the number, so he cannot forget Save. */
+  function reach(n, k, ed){
+    var at = ed ? ' data-keep="' + k + '"' : "";
+    return '<div class="rtreach"><a class="rtcall" href="tel:+91' + n + '"' + at + '>📞 Call' + (ed ? "" : " " + n.slice(0, 5) + " " + n.slice(5)) + '</a><a class="rtwa" href="https://wa.me/91' + n + '" target="_blank" rel="noopener"' + at + '>💬 WhatsApp</a></div>'; }
+  function typed(k, row){ var n = n10(S.edit[k] || ""), len = String(S.edit[k] || "").replace(/\D/g, "").length; return len >= 10 && /^[6-9]\d{9}$/.test(n) ? reach(n, k, !(row && row.num === n)) : ""; }
+  function hints(){ root.querySelectorAll("[data-rthint]").forEach(function(e){ var k = e.dataset.rthint; var R = cx().mine[k]; e.innerHTML = typed(k, R) + prevBlock(n10(S.edit[k] || ""), R) + sugBlock(k, R); }); }
   async function delivered(k){
     if(S.fixing[k]) return;
     var typed = n10(S.edit[k] || "");
@@ -462,9 +468,9 @@
   /* v726 (Majid: "show the suspected customer number even in historical orders"): the saved number, else who called or wrote just before */
   function pastNum(k, b, r, P){
     if(S.open[k]) return "";   /* the number box is open under the row */
-    if(!P.can) return r && r.num ? '<div class="rtpa"><a class="rtpn ok" href="tel:+91' + r.num + '">📞 ' + r.num.slice(0, 5) + " " + r.num.slice(5) + '</a></div>' : "";
+    if(!P.can) return r && r.num ? '<div class="rtpa">' + reach(r.num, k) + '</div>' : "";
     var add = '<button class="rtlink" data-rt="edit" data-k="' + k + '">';
-    if(r && r.num) return '<div class="rtpa"><a class="rtpn ok" href="tel:+91' + r.num + '">📞 ' + r.num.slice(0, 5) + " " + r.num.slice(5) + '</a>' + add + 'change</button></div>' + (r.q ? '<small>⏳ sending when the internet is back</small>' : "");
+    if(r && r.num) return '<div class="rtpa">' + reach(r.num, k) + add + 'change</button></div>' + (r.q ? '<small>⏳ sending when the internet is back</small>' : "");
     var x = ((P.sug && P.sug[k]) || [])[0]; if(!x || x.p === "lo") return '<div class="rtpa">' + add + '\uff0b add customer\u2019s number</button></div>';
     var m = Math.round((tms(b.createdAt) - x.at) / 60e3);
     return '<div class="rtpl">' + (x.p === "hi" ? "⭐ Most likely" : "Maybe") + '</div><b class="rtpg">' + x.n.slice(0, 5) + " " + x.n.slice(5) + '</b> <small>' + (x.name ? esc(x.name) + " \u00b7 " : "") + (x.src === "call" || x.src === "missed" ? "called " : "WhatsApp ") + (m > 0 ? m + " min before" : "with the order") + (x.del ? " \u00b7 🔁 ordered before" : "") + '</small>' +
@@ -475,13 +481,12 @@
     var n = row && row.num, busy = S.busy[k];
     if(n && !S.open[k]){
       if(!S.look[n] && Date.now() - (S.lookAt || 0) > 10000) setTimeout(function(){ lookup(n); }, 0);
-      return '<div class="rtnum"><a class="rtcall" href="tel:+91' + n + '">📞 ' + n.slice(0, 5) + " " + n.slice(5) + '</a>' +
-        '<a class="rtbtn" href="https://wa.me/91' + n + '" target="_blank" rel="noopener">💬 WhatsApp</a>' +
+      return '<div class="rtnum">' + reach(n, k) +
         '<button class="rtlink" data-rt="edit" data-k="' + k + '">change</button></div>' +
         prevBlock(n, row);
     }
     return '<div class="rtnum in"><input class="rtin" inputmode="tel" autocomplete="off" maxlength="16" placeholder="Customer\u2019s number" data-rtin="' + k + '" value="' + esc(S.edit[k] != null ? S.edit[k] : (n || "")) + '">' +
-      '<button class="rtbtn pri" data-rt="num" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + (busy === "num" ? "Saving\u2026" : "Save") + '</button></div><div data-rthint="' + k + '">' + prevBlock(n10(S.edit[k] || ""), row) + sugBlock(k, row) + '</div>' + (n ? '<button class="rtlink" data-rt="clr" data-k="' + k + '">remove this number</button>' : "") + (S.view || n ? '<button class="rtlink" data-rt="shut" data-k="' + k + '">close</button>' : "");
+      '<button class="rtbtn pri" data-rt="num" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + (busy === "num" ? "Saving\u2026" : "Save") + '</button></div><div data-rthint="' + k + '">' + typed(k, row) + prevBlock(n10(S.edit[k] || ""), row) + sugBlock(k, row) + '</div>' + (n ? '<button class="rtlink" data-rt="clr" data-k="' + k + '">remove this number</button>' : "") + (S.view || n ? '<button class="rtlink" data-rt="shut" data-k="' + k + '">close</button>' : "");
   }
   /* Majid, 24 Dec: preparation takes at most 15 min, anything over is late. Counted from the order; the till does not say when food is ready. */
   function prepChip(made){
@@ -519,7 +524,7 @@
     return '<div class="rtdwrap' + (money(b).due ? " pend" : "") + '"><div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(r.kot || b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(r.dat) + ' \u00b7 ' + esc(r.rider || "") +
         (amount(b) ? '<br><small>' + rs(amount(b)) + ' \u00b7 ' + how(b) + '</small>' : "") + '<br><small>' +
         (S.fixing[k] ? "📍 finding the spot\u2026" : r.loc ? "📍 spot saved" + (r.acc ? " (\u00b1" + r.acc + " m)" : "") : "no spot saved") +
-        (r.num ? '<br><span style="white-space:nowrap">📞 ' + r.num.slice(0, 5) + " " + r.num.slice(5) + '</span>' : " \u00b7 no number") + " " + (S.open[k] ? "" : num) + (r.q ? "<br>⏳ kept on this phone, sending when the internet is back" : "") + '</small></div>' +
+        (r.num ? "" : " \u00b7 no number") + " " + (S.open[k] ? "" : num) + (r.q ? "<br>⏳ kept on this phone, sending when the internet is back" : "") + '</small>' + (r.num && !S.open[k] ? reach(r.num, k) : "") + '</div>' +
       '<div class="rtdb">' + (r.num ? '<a class="rtbtn" target="_blank" rel="noopener" href="' + esc(reviewLink(r.num)) + '">📲 Ask for a review</a>' : "") +
         (canUndo ? '<button class="rtlink" data-rt="undo" data-k="' + k + '">undo</button>' : "") + '</div></div>' + (S.open[k] ? numBlock(k, r) : "") + '</div>';
   }
@@ -615,6 +620,8 @@
     else if(a === "install"){ var o = window.__hayatOffer; if(o){ o.prompt(); window.__hayatOffer = null; paint(); } }
     else if(a === "noinst"){ save("hayat-rider-inst", String(Date.now() + 7 * 864e5)); paint(); }
   });
+  /* Call / WhatsApp on a number not saved yet: let the phone open first, then save it */
+  root && root.addEventListener("click", function(e){ var t = e.target.closest("[data-keep]"); if(t){ var k = t.dataset.keep; setTimeout(function(){ if(n10(S.edit[k] || "").length === 10) savePhone(k); }, 400); } });
   root && root.addEventListener("input", function(e){ var k = e.target.dataset && e.target.dataset.rtin; if(!k) return; S.edit[k] = e.target.value; var n = n10(S.edit[k]); if(/^[6-9]\d{9}$/.test(n) && !S.look[n]) lookup(n); find(String(S.edit[k]).replace(/\D/g, "").slice(0, 10)); hints(); });
   root && root.addEventListener("keydown", function(e){
     if(e.key !== "Enter") return;
