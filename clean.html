@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="83ce4e54" data-v="776"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="18e5835e" data-v="777"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2E7D5B"><title>Hayat Cleaning</title>
 <script src="config.js?v=49eaca31" onerror="window.CONFIG=window.CONFIG||null"></script>
 <script src="nav.js?v=d87ab0eb" onerror="0"></script>
 <script src="fresh.js?v=c91dd1df" onerror="0"></script>
+<script src="ask.js?v=5fdfef12"></script>
 <script src="assets/qr.js?v=73c64f6d"></script>
 <script src="hayat-auth.js?v=e54745df"></script>
 <script src="hayat-clean.js?v=47873f28"></script>
@@ -143,7 +144,7 @@ function viewBoard(){ const S=HC.state(PLAN,today(),LOGS,nowM()), rows=S.rows, o
         return '<tr><td>'+a.icon+'</td><td><b>'+esc(r.t.name)+'</b><div class="note">'+esc(a.name)+' · '+HC.freqText(r.t)+'</div></td><td><span class="st '+r.st+'">'+({overdue:'Late '+r.late+'′',due:'Due',soon:'Soon',later:HC.hm(r.m),done:'Done',missed:'Missed'})[r.st]+'</span></td><td>'+r.doneN+'/'+r.count+'</td><td>'+(r.last?clock(tm(r.last.at))+' '+esc(r.last.name||''):'–')+'</td></tr>'; }).join('')+'</table></div></div>').join('');
   document.querySelectorAll('[data-big]').forEach(i=>i.onclick=()=>{ const d=document.createElement('div'); d.className='big'; d.innerHTML='<img src="'+i.src+'">'; d.onclick=()=>d.remove(); document.body.appendChild(d); });
   document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>verify(b.dataset.ok,true));
-  document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{ const why=prompt('What needs redoing? (they will see the task again)'); if(why!==null) verify(b.dataset.no,false,why); }); }
+  document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>Ask.text('What needs redoing? They see the task again.',{chips:['Not clean yet','A part was missed','Wrong place'],yes:'Send'}).then(why=>{ if(why!==null) verify(b.dataset.no,false,why); })); }
 async function verify(id,ok,why){ const {fs,db}=CTX; try{ await fs.updateDoc(fs.doc(db,'cleanlog',id),{verified:ok,vBy:CTX.name||'office',vAt:fs.serverTimestamp(),reason:why||null}); toast(ok?'Marked good':'Sent back to redo'); }catch(e){ toast('Not saved: '+(e.code||e.message)); } }
 function listText(p){ const S=HC.state(PLAN,today(),LOGS,-1), R=S.rows.filter(r=>r.t.role===p.role), d=new Date(today()+'T12:00:00Z');
   const lines=R.map(r=>{ const t=r.t; return t.every?'• '+HC.freqText(t)+': '+t.name:'• '+HC.times(PLAN,t,today()).map(HC.hm).join(', ')+' · '+t.name; });
@@ -175,9 +176,9 @@ function viewPlan(){ const A=PLAN.areas;
   document.querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{ const t=PLAN.tasks[+el.dataset.i], f=el.dataset.f;
     if(f==='freq'){ if(!freqParse(el.value,t)){ toast('Could not read "'+el.value+'"'); el.value=freqEdit(t); } else el.title=HC.freqText(t); }
     else if(f==='photo') t.photo=el.checked; else t[f]=el.value; PLAN_SAVED=false; });
-  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ if(confirm('Remove this task?')){ PLAN.tasks.splice(+b.dataset.del,1); PLAN_SAVED=false; viewPlan(); } });
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>Ask.yes('Remove this task?',{yes:'Remove',bad:1}).then(ok=>{ if(ok){ PLAN.tasks.splice(+b.dataset.del,1); PLAN_SAVED=false; viewPlan(); } }));
   $('psave').onclick=()=>savePlan(); $('padd').onclick=()=>{ PLAN.tasks.push({id:'t'+Date.now().toString(36),area:A[0].id,role:'cleaner',photo:false,at:[960],how:'tables',name:'New task',ml:''}); viewPlan(); };
-  $('preset').onclick=()=>{ if(confirm('Replace the schedule with the default one? Phone numbers are kept.')){ const ph=PLAN.phones; PLAN=JSON.parse(JSON.stringify(HC.DEFAULT_PLAN)); PLAN.phones=ph||{}; PLAN_SAVED=false; viewPlan(); } }; }
+  $('preset').onclick=()=>Ask.yes('Replace the schedule with the default one? Phone numbers are kept.',{yes:'Replace',bad:1}).then(ok=>{ if(ok){ const ph=PLAN.phones; PLAN=JSON.parse(JSON.stringify(HC.DEFAULT_PLAN)); PLAN.phones=ph||{}; PLAN_SAVED=false; viewPlan(); } }); }
 function viewQR(){ const base=location.origin+location.pathname;
   $('main').innerHTML='<div class="card noprint"><div class="row"><h2 style="flex:1">QR stickers · one per area</h2><button class="btn primary" onclick="window.print()">🖨 Print</button></div><div class="note">Stick each one at the door or wall of that area. Staff scan it after cleaning and tap ✓. Laminate the washroom and kitchen ones.</div></div>'
     +'<div class="stickers">'+PLAN.areas.map(a=>{ const col=(HC.COL[a.color]||HC.COL.green); return '<div class="stk" style="--c:'+col.hex+'"><div class="ic">'+a.icon+'</div><b>'+esc(a.name)+'</b><span class="ml">'+esc(a.ml||'')+'</span><img src="'+(window.qrSvg?window.qrSvg(base+'?a='+a.id,180):'')+'" alt="QR"><div style="font-weight:600;margin-top:4px">Scan after cleaning</div><div class="ml" style="font-size:14px">വൃത്തിയാക്കിയ ശേഷം സ്കാൻ ചെയ്യുക</div><div class="band">'+esc(col.en)+'</div></div>'; }).join('')+'</div>'; }
@@ -190,10 +191,10 @@ async function viewStaff(){ const {fs,db}=CTX; PEOPLE=await HayatAuth.people(CTX
   const writeList=async()=>{ await fs.setDoc(fs.doc(db,'crew','_list'),{people:PEOPLE.map(p=>Object.assign({},p,{id:p.id,name:p.name,role:p.role||''}))}); };
   const setCrew=async(p,c)=>{ const cur=await fs.getDoc(fs.doc(db,'crew',p.id)).catch(()=>null); const data={name:p.name,role:p.role||'office'}; if(c) data.code=c; else if(!(cur&&cur.exists())) data.code=code(); await fs.setDoc(fs.doc(db,'crew',p.id),data,{merge:true}); };
   document.querySelectorAll('[data-pi]').forEach(s=>s.onchange=async()=>{ const p=PEOPLE[+s.dataset.pi]; p.role=s.value; try{ await setCrew(p); await writeList(); toast('Saved'); }catch(e){ toast('Not saved: '+(e.code||e.message)); } });
-  document.querySelectorAll('[data-code]').forEach(b=>b.onclick=async()=>{ const p=PEOPLE[+b.dataset.code], c=code(); try{ await setCrew(p,c); alert(p.name+'\'s new code: '+c+'\n\nWrite it down now; it is not shown again.'); }catch(e){ toast('Not saved: '+(e.code||e.message)); } });
-  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{ const p=PEOPLE[+b.dataset.rm]; if(!confirm('Remove '+p.name+'?')) return; try{ await fs.deleteDoc(fs.doc(db,'crew',p.id)); PEOPLE.splice(+b.dataset.rm,1); await writeList(); viewStaff(); }catch(e){ toast('Not saved: '+(e.code||e.message)); } });
+  document.querySelectorAll('[data-code]').forEach(b=>b.onclick=async()=>{ const p=PEOPLE[+b.dataset.code], c=code(); try{ await setCrew(p,c); Ask.say(p.name+'\'s new code: '+c+'\n\nWrite it down now; it is not shown again.'); }catch(e){ toast('Not saved: '+(e.code||e.message)); } });
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{ const p=PEOPLE[+b.dataset.rm]; if(!(await Ask.yes('Remove '+p.name+'?',{yes:'Remove',bad:1}))) return; try{ await fs.deleteDoc(fs.doc(db,'crew',p.id)); PEOPLE.splice(+b.dataset.rm,1); await writeList(); viewStaff(); }catch(e){ toast('Not saved: '+(e.code||e.message)); } });
   $('nAdd').onclick=async()=>{ const name=$('nName').value.trim(); if(!name) return; const id=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Math.random().toString(36).slice(2,5), c=code(), p={id,name,role:$('nRole').value};
-    try{ await fs.setDoc(fs.doc(db,'crew',id),{name,role:p.role,code:c}); PEOPLE.push(p); await writeList(); alert(name+' ('+HC.ROLE[p.role]+')\nCode: '+c+'\n\nWrite it down now; it is not shown again.'); viewStaff(); }catch(e){ toast('Not saved: '+(e.code||e.message)); } }; }
+    try{ await fs.setDoc(fs.doc(db,'crew',id),{name,role:p.role,code:c}); PEOPLE.push(p); await writeList(); Ask.say(name+' ('+HC.ROLE[p.role]+')\nCode: '+c+'\n\nWrite it down now; it is not shown again.'); viewStaff(); }catch(e){ toast('Not saved: '+(e.code||e.message)); } }; }
 async function viewRecords(){ const {fs,db}=CTX, now=today(), mo=(S.recMonth||now.slice(0,7));
   $('main').innerHTML='<div class="card"><div class="row"><h2 style="flex:1">Records · FSSAI Schedule 4 (keep 1 year)</h2><input type="month" id="rm" value="'+mo+'"><button class="btn" id="csv">⬇ CSV</button></div><div id="rbody" class="note">Loading…</div></div>';
   $('rm').onchange=()=>{ S.recMonth=$('rm').value; viewRecords(); };
@@ -222,7 +223,7 @@ function softRender(){ if(LOGDAY&&LOGDAY!==today()) return subLogs(); if(['board
 setInterval(softRender,30000);
 $('lang').onclick=()=>{ LANG=LANG==='ml'?'en':'ml'; localStorage.setItem('clean-lang',LANG); $('lang').textContent=LANG==='ml'?'English':'മലയാളം'; render(); };
 $('lang').textContent=LANG==='ml'?'English':'മലയാളം';
-$('out').onclick=()=>{ if(confirm('Sign out on this phone?')) HayatAuth.signOut(CTX); };
+$('out').onclick=()=>Ask.yes('Sign out on this phone?',{yes:'Sign out'}).then(ok=>{ if(ok) HayatAuth.signOut(CTX); });
 $('bell').onclick=async()=>{ if(!CTX||!CTX.role) return; const key=(window.CONFIG&&window.CONFIG.firebase&&window.CONFIG.firebase.vapidKey)||(window.CONFIG&&window.CONFIG.vapidKey);
   if(!key) return toast('Reminders are not switched on yet: Majid needs to add the Web Push key to config.js.',4200);
   if(!('Notification' in window)||!('serviceWorker' in navigator)) return toast('This phone\'s browser cannot show reminders. On iPhone, add this page to the Home Screen first.',4200);

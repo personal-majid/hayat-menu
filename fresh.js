@@ -12,7 +12,7 @@
   function some(sel,f){ return Array.prototype.some.call(document.querySelectorAll(sel),f); }
   function typed(e){ return shown(e)&&!/^(button|submit|checkbox|radio|range|hidden)$/.test(e.type||'')&&e.value!==e.defaultValue; }
   function busy(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(button|checkbox|radio|range)$/.test(a.type||'')) return true;
-    if(some('dialog[open],.sheet,.sheetwrap,#wnSheet,.rtask,#hcBox',shown)||some('input,textarea',typed)||some('audio,video',function(m){ return !m.paused&&!m.ended&&!m.muted; })) return true;
+    if(some('dialog[open],.sheet,.sheetwrap,#wnSheet,.rtask,#hcBox,.askw',shown)||some('input,textarea',typed)||some('audio,video',function(m){ return !m.paused&&!m.ended&&!m.muted; })) return true;
     try{ var q=JSON.parse(localStorage.getItem('hayat-rider-q')||'[]')||[]; if(q.length&&Date.now()-(q[0].t||0)<10*60e3) return true; }catch(e){}   /* it stays on the phone over a reload; one that is stuck must not keep the repair away */
     return !!(window.__hayatBusy&&window.__hayatBusy()); }
   /* nobody is using it: untouched since it came on screen a moment ago, or for 45 s */

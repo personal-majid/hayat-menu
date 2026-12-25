@@ -1171,7 +1171,7 @@ function personSheet(id){
     catch(e){ toast('Not saved', 'bad', esc(e.message || e)); return; }
     closeSheet(); toast('Saved' + (code ? ' · new code ' + esc(code) : ''), 'good'); render(); };
   $('pOff').onclick = async function(){ try{ await S.F.setDoc(ref('crew', p.id), { off:!p.off }, { merge:true }); await writeList(S.people.map(function(z){ return z.id === p.id ? Object.assign({}, z, { off:!p.off }) : z; })); }catch(e){ toast('Not saved', 'bad'); return; } closeSheet(); render(); };
-  $('pDel').onclick = async function(){ if(!confirm('Remove ' + p.name + ' for good?')) return; try{ await S.F.deleteDoc(ref('crew', p.id)); await writeList(S.people.filter(function(z){ return z.id !== p.id; })); }catch(e){ toast('Not removed', 'bad'); return; } closeSheet(); render(); };
+  $('pDel').onclick = async function(){ if(!(await Ask.yes('Remove ' + p.name + ' for good?', { yes: 'Remove', bad: 1 }))) return; try{ await S.F.deleteDoc(ref('crew', p.id)); await writeList(S.people.filter(function(z){ return z.id !== p.id; })); }catch(e){ toast('Not removed', 'bad'); return; } closeSheet(); render(); };
 }
 function tablesAdmin(){
   var F = S.floorEdit || (S.floorEdit = clean(floor()));
@@ -1864,12 +1864,12 @@ document.addEventListener('click', function(e){
   if(a === 'ftadd'){ var sp = F.spaces[+el.dataset.si], last = (sp.tables || []).slice(-1)[0], pre = last ? String(last.name).replace(/\d+$/, '') : sp.name.slice(0, 1).toUpperCase(), num = (sp.tables || []).reduce(function(n, z){ var m = String(z.name).match(/(\d+)$/); return Math.max(n, m ? +m[1] : 0); }, 0) + 1;
     (sp.tables = sp.tables || []).push({ id:sp.id + '-' + Date.now().toString(36), name:pre + num, seats:last ? last.seats : 4, shape:last ? last.shape : 'square', rot:0 }); render(); return; }
   if(a === 'fsadd'){ F.spaces.push({ id:'sp' + Date.now().toString(36), name:'New space', tables:[] }); render(); return; }
-  if(a === 'fsdel'){ var si = +el.dataset.si; if((F.spaces[si].tables || []).length && !confirm('Delete ' + F.spaces[si].name + ' and its ' + F.spaces[si].tables.length + ' tables?')) return; F.spaces.splice(si, 1); render(); return; }
+  if(a === 'fsdel'){ var si = +el.dataset.si; var delSp = function(ok){ if(ok){ F.spaces.splice(si, 1); render(); } }; if((F.spaces[si].tables || []).length) Ask.yes('Delete ' + F.spaces[si].name + ' and its ' + F.spaces[si].tables.length + ' tables?', { yes: 'Delete', bad: 1 }).then(delSp); else delSp(true); return; }
   if(a === 'fsave'){ saveFloor(); return; }
   if(a === 'simgo'){ if(SIM.tm){ toast('Already playing'); return; } var dy = $('smDay').value, fh = +$('smH').value, nn = +$('smN').value, spd = +$('smS').value; el.disabled = true; el.textContent = 'Loading the day…';
     simPrepare(dy, fh, nn, spd).then(function(P){ SIM.ev = P.ev; SIM.i = 0; SIM.made = {}; SIM.locks = {}; SIM.msg = P.bills + ' bills · about ' + Math.max(1, Math.round(P.span / spd)) + ' min'; SIM.tm = setInterval(simStep, 1000); toast('Replay started · ' + P.bills + ' bills', 'good'); render(); }).catch(function(e){ fail('Could not start', e); render(); }); return; }
   if(a === 'simstop'){ if(SIM.tm){ clearInterval(SIM.tm); SIM.tm = null; SIM.msg = 'Stopped'; } render(); return; }
-  if(a === 'simclear'){ if(!confirm('Delete every TRIAL bill, lock and cleaning request? Real VMENU data is not touched.')) return; if(SIM.tm){ clearInterval(SIM.tm); SIM.tm = null; } clearTrial().then(function(n){ toast('Cleared ' + n + ' trial bills', 'good'); render(); }); return; }
+  if(a === 'simclear'){ Ask.yes('Delete every TRIAL bill, lock and cleaning request? Real VMENU data is not touched.', { yes: 'Delete', bad: 1 }).then(function(ok){ if(!ok) return; if(SIM.tm){ clearInterval(SIM.tm); SIM.tm = null; } clearTrial().then(function(n){ toast('Cleared ' + n + ' trial bills', 'good'); render(); }); }); return; }
   if(a === 'uxopen'){ UXV.open = UXV.open === el.dataset.id ? null : el.dataset.id; render(); return; }
   if(a === 'msrc'){ saveCfg({ menuSrc:el.dataset.v }).then(function(){ if(el.dataset.v === 'web') loadMenu(); else usePos(); render(); }); return; }
   if(a === 'mrebuild'){ el.disabled = true; el.textContent = 'Learning… (reads 7 days of bills)'; buildPosMenu().then(function(b){ if(b.fams.length >= 10){ POSM = b; usePos(); toast('Learned ' + b.fams.length + ' dishes from ' + b.bills + ' bills', 'good'); } else toast('Too few VMENU bills found', 'bad'); render(); }).catch(function(e){ fail('Could not learn', e); render(); }); return; }
