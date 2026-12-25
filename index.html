@@ -2500,11 +2500,11 @@ function viewCat(id){
     const cells=it=>{
       if(it.matrix){
         const r=it.matrix.rows.find(x=>x[0]===VARIANT)||it.matrix.rows[0];
-        return r[1].map(v=>`<span class="pc${v==null?" na":""}">${rup(v)}</span>`).join("");
+        return r[1].map((v,i)=>`<span class="pc${v==null?" na":""}">${QHF[i]?`<em class="mlab">${T(QHF[i])}</em>`:""}${rup(v)}</span>`).join("");
       }
       if(it.opts) return it.opts.slice(-3).map(o=>
         `<span class="pc"><em>${esc(OL(o[0]))}</em>${rup(o[1])}</span>`).join("");
-      return `<span class="pc" style="grid-column:span 3">${rup(it.price)}</span>`;
+      return `<span class="pc one">${rup(it.price)}</span>`;
     };
     table=`${toggle}<div class="plist">
       ${items.some(it=>it.matrix)?`<div class="phead"><span></span><span></span>

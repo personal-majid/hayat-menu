@@ -591,6 +591,7 @@ footer button:active,footer a:active{transform:scale(.985)}
 footer .gold{background:linear-gradient(135deg,var(--pri2),var(--pri));color:var(--onaccent);border-color:transparent;
   font-weight:700}
 footer .ig{background:rgba(221,42,123,.12);border-color:rgba(221,42,123,.35);color:#F0B9D2}
+html[data-theme="paper"] footer .ig{color:#8E1B54}
 footer .star{color:var(--gold2);font-size:17px}
 
 /* ================= sheet + lightbox ================= */
@@ -1684,6 +1685,8 @@ a.ln:hover b{color:var(--gold)}
   font:700 var(--t-body)/1 inherit;letter-spacing:.01em;
   padding:15px 20px;cursor:pointer;box-shadow:var(--shadow)}
 #callfab[hidden]{display:none}
+/* v748: it lay on "Home Delivery" in the bottom bar */
+@media (min-width:641px){ body:not(.deskwork):not(.ridework):not(.phoneorder) #callfab{left:auto;right:16px;bottom:calc(78px + env(safe-area-inset-bottom,0px))} }
 #callfab .ci{font-size:16px;line-height:1}
 @media (max-width:520px){
   #callfab{left:12px;bottom:12px;padding:14px 17px;font-size:var(--t-small)}
@@ -2790,3 +2793,20 @@ html[data-theme="night"] .kchip.cooking{color:#f2c27a} html[data-theme="night"] 
   background:var(--soft);color:var(--cream);text-decoration:none;font-size:13px;font-weight:600}
 .sheetmore{margin:14px 0 0}
 .sheetmore a{color:var(--gold2);font-weight:700;text-decoration:none}
+
+/* v748: the menu's dish rows. Later admin rules also named .prow (flex, wrapping) had taken over, so on a phone "Full" fell to a
+   second line under the photo. Scoped to the menu list: photo | name on top, the prices side by side under it. */
+.plist .prow{display:grid;grid-template-columns:62px minmax(0,1fr) repeat(3,94px);gap:16px;align-items:center;margin:0;width:100%}
+.plist .prow .pc.one{grid-column:span 3}
+.plist .prow .mlab{display:none}
+@media (max-width:860px){
+  .plist .phead{display:none}
+  .plist .prow{grid-template-columns:52px repeat(3,minmax(60px,auto)) minmax(0,1fr);gap:4px 10px;padding:12px 6px 12px 12px}
+  .plist .prowwrap{border-bottom:1px solid var(--line)} .plist .prowwrap:last-child{border-bottom:0} .plist .prowwrap .prow{border-bottom:0}
+  .plist .prow .thumb{grid-row:1/span 2;align-self:center}
+  .plist .prow .pl{grid-column:2/-1;text-align:left}
+  .plist .prow .n{font-size:15.5px;line-height:1.3}
+  .plist .prow .pc{text-align:left;font-size:15px;line-height:1.25}
+  .plist .prow .pc em,.plist .prow .mlab{display:block;font-size:11px;letter-spacing:.3px}
+}
+@media (max-width:380px){ .plist .prow{grid-template-columns:46px repeat(3,minmax(50px,auto)) minmax(0,1fr);gap:4px 7px;padding-left:9px} .plist .prow .thumb{width:46px} .plist .prow .pc{font-size:14px} .plist .prow .pc em,.plist .prow .mlab{font-size:10.5px;letter-spacing:0} }

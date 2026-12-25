@@ -1259,7 +1259,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v747';
+const BOARD='v748';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -2477,9 +2477,10 @@ function navTo(n){ const s=NAVB[n]; if(!s) return; NAVB.length=n; MODE=s.mode; T
 function navBack(){ const n=NAVB.length-1; if(n<0) return; navTo(n); NAV.quiet(1); }
 function navDraw(){ const m=document.getElementById('main'); if(!m) return; const o=m.querySelector(':scope>.navbk'); if(o) o.remove(); const s=NAVB[NAVB.length-1]; if(!s) return;
   const b=document.createElement('button'); b.type='button'; b.className='navbk'; b.textContent='‹ Back to '+navName(s); b.onclick=navBack; m.prepend(b); }
-(function(){ const pops=()=>[...document.querySelectorAll('body>.sheetwrap,body>#tblv')]; let pushed=0, ignore=0;
-  function closeEl(t){ if(!t) return; if(t.id==='tblv'){ TBLV=false; tblView(); } else t.remove(); }
-  new MutationObserver(()=>{ const n=pops().length; if(n>pushed){ while(pushed<n){ history.pushState({hayatPop:pushed+1,hayatNav:NAVB.length},''); pushed++; } } else if(n<pushed){ const k=pushed-n; pushed=n; ignore++; history.go(-k); } }).observe(document.body,{childList:true});
+(function(){ const pops=()=>[...document.querySelectorAll('body>#rpScreen:not([hidden]),body>.sheetwrap,body>#tblv')].sort((a,b)=>(b.id==='rpScreen')-(a.id==='rpScreen'));   /* v748: Replay too - the phone's Back used to leave the whole app; it lies under any sheet opened from it */ let pushed=0, ignore=0;
+  function closeEl(t){ if(!t) return; if(t.id==='tblv'){ TBLV=false; tblView(); } else if(t.id==='rpScreen') closeReplay(); else t.remove(); }
+  const sync=()=>{ const n=pops().length; if(n>pushed){ while(pushed<n){ history.pushState({hayatPop:pushed+1,hayatNav:NAVB.length},''); pushed++; } } else if(n<pushed){ const k=pushed-n; pushed=n; ignore++; history.go(-k); } }; new MutationObserver(sync).observe(document.body,{childList:true}); NAV.sync=sync;
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!e.defaultPrevented){ const L=pops(), t=L[L.length-1]; if(t&&t.id==='rpScreen') closeEl(t); } });
   window.addEventListener('popstate',e=>{ if(ignore>0){ ignore--; return; } const L=pops(); if(L.length){ pushed=L.length-1; closeEl(L[L.length-1]); return; }
     const n=(e.state&&e.state.hayatNav)||0; if(n<NAVB.length) navTo(n); });
   NAV.quiet=k=>{ const h=history.state; if(k>0&&h&&(h.hayatNav||h.hayatPop)){ ignore++; history.go(-k); } };
@@ -5521,8 +5522,8 @@ function rpSpan(){ let lo=1440,hi=0; rpList().forEach(d=>{ const c=rpCurve(d); i
 
 function openReplay(){ if(SL.open) slClose(true); RP.open=true; if(RP.auto&&!RP.days.length){ RP.days=similarDays(2).map(x=>x.d); if(!RP.days.length){ const w=new Date(DAY+'T12:00:00'); w.setDate(w.getDate()-7); const wd=ymd(w); if(INDEX[wd]) RP.days=[wd]; } }
   let s=$('rpScreen'); if(!s){ s=document.createElement('div'); s.id='rpScreen'; document.body.appendChild(s); }
-  s.hidden=false; document.body.classList.add('rpopen'); rpPaint(); }
-function closeReplay(){ rpStop(); RP.open=false; RP.adding=false; TCUT=null; const s=$('rpScreen'); if(s) s.hidden=true; document.body.classList.remove('rpopen'); render(); }
+  s.hidden=false; document.body.classList.add('rpopen'); rpPaint(); if(NAV.sync) NAV.sync(); }
+function closeReplay(){ rpStop(); RP.open=false; RP.adding=false; TCUT=null; const s=$('rpScreen'); if(s) s.hidden=true; document.body.classList.remove('rpopen'); render(); if(NAV.sync) NAV.sync(); }
 
 const rpWide=()=>window.innerWidth>=1000;
 let RP_W=null; window.addEventListener('resize',()=>{ const w=rpWide(); if(RP.open&&w!==RP_W){ RP_W=w; rpPaint(); } });
@@ -11773,7 +11774,7 @@ function audHistHtml(){ if(!AUD.rows) return `<p class="note">${AUD.busy?'⏳ Re
   const top=Object.values(Q).filter(o=>o.uc>=2&&o.u>=2000&&!vendorish(o)).sort((a,b)=>b.u-a.u).slice(0,10);
   const first=R.length?bnkDay(bnkTOf(R[0])):'';
   return `${people.length?rows:'<p class="note">No one tagged as staff or staff family yet. Tag a payee below.</p>'}
-    <h3 class="audh3">People paid where no VMENU spend explains it · since ${esc(rpName(first))}</h3>
+    <h3 class="audh3">People paid where no VMENU spend explains it${first?` · since ${esc(rpName(first))}`:''}</h3>
     <table class="audt"><tr><th>Paid to</th><th class="r">Paid</th><th class="r">No spend for</th><th></th></tr>${top.map(o=>`<tr><td>${esc(o.n)}</td><td class="r">${rs(o.a)}<br><small>${o.c}×</small></td><td class="r"><b>${rs(o.u)}</b><br><small>${o.uc}×</small></td><td><button type="button" class="chip" data-audtag="${esc(o.n)}">Tag</button></td></tr>`).join('')}</table>
     <p class="note">Suppliers are left out (their name is in a VMENU spend line, or most of their payments match one). Someone paid on account may still show. Tag who each one is.</p>`; }
 function audTagsHtml(){ const T=AUD.tags||{}, ks=Object.keys(T).sort((a,b)=>(T[a].rel||'').localeCompare(T[b].rel||'')||a.localeCompare(b));
