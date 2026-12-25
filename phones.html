@@ -531,12 +531,13 @@ function talkWhy(){
   const din=ST.devs.filter(d=>d.role==='dining');
   if(!din.length) return `<div class="err">No phone records table talk yet: none is set as <b>Dining area</b>. Go to <b>Phones &amp; setup</b> → on the phone tap <b>Dining area</b> → under Table talk tap <b>Always</b> (or “While an app is open” and pick the app). Tap <b>Keep audio 7 days</b> if you want to listen, not only read.</div>`;
   return din.map(d=>{ const b=d.hb||{}, c=d.cfg||{}, q=Date.now()-d.seen>15*60e3, keep=c.keep&&c.keep>Date.now();
-    const L=[[c.rec&&c.rec!=='off', c.rec==='on'?'Recording: always':c.rec==='app'?'Recording: while '+(c.app||'an app — pick it!')+' is open':'Recording is OFF — tap Always or While an app is open (Phones & setup)'],
+    const rush=c.lv==='rush', hr=(c.lwin||'12:30-14:30,19:30-21:30').split(',').map(w=>w.split('-').map(t=>{ const [h,m]=t.split(':').map(Number); return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' am':' pm'); }).join(' to ')).join(' and ');   /* v742: the daily rush-hour schedule records too, whatever "rec" says */
+    const L=[[rush||(c.rec&&c.rec!=='off'), rush?'Records by itself every day, '+hr+(c.rec==='on'?' (and always)':''):c.rec==='on'?'Recording: always':c.rec==='app'?'Recording: while '+(c.app||'an app — pick it!')+' is open':'Recording is OFF — tick “Start by itself every day in the rush hours” above, or tap Always (Phones & setup)'],
       [!!b.mic,'Microphone allowed on the phone'+(b.mic?'':' — open Hayat Phones on it and allow the mic')],
       [c.rec!=='app'||!!b.usage,'App usage access'+(c.rec==='app'&&!b.usage?' — needed for “while an app is open”':'')],
-      [!q,q?'Phone quiet since '+ago(d.seen)+' — open Hayat Phones on it':'Phone is on'],
+      [!q,q?'Phone quiet since '+ago(d.seen)+(rush?' — it must be awake at the start time; if it is still quiet then, tap ⚡ Wake (Control)':' — open Hayat Phones on it'):'Phone is on'],
       [keep,keep?'Audio kept 7 days (▶ Play works)':'Audio NOT kept — only the text. Tick “Keep audio files” to listen']];
-    return `<div class="row" style="display:block"><b>${esc(d.name)}</b><div>${L.map(x=>`<div class="sub ${x[0]?'ok':'bad'}">${x[0]?'✓':'✗'} ${esc(x[1])}</div>`).join('')}</div><div class="sub">Only pieces with at least 4 s of speech are kept; quiet moments are skipped. Text comes ~1 min after.</div></div>`; }).join('');
+    return `<div class="row" style="display:block"><b>${esc(d.name)}</b><div>${L.map(x=>`<div class="sub ${x[0]?'ok':'bad'}">${x[0]?'✓':'✗'} ${esc(x[1])}</div>`).join('')}</div><div class="sub">Kept in 8-second pieces; a piece with no words is thrown away, one with words is kept whole.</div></div>`; }).join('');
 }
 /* v444: live listening — the owner starts it, the phone records 8-s pieces at any hour and sends them at once;
    each sentence shows with the clock time it was said (piece start + Whisper's second), language, and an English line. */
@@ -591,7 +592,7 @@ function pgTalk(){
   const by={}; T.forEach(t=>{ const l=t.lang||'?'; by[l]=(by[l]||0)+t.sec; });
   const tot=Object.values(by).reduce((a,b)=>a+b,0)||1;
   return lvCard()+`<div class="card"><h2>🎙 Table talk · ${T.length} pieces · ${Math.round(tot/60)} min</h2>
-   <p class="sub">Dining phones record while the order app is open (set per phone in Phones & setup), skip quiet moments, and turn speech into text. Used today: ${ST.mins} of ${ST.cap} free minutes.</p>
+   <p class="sub">Dining phones record in the rush hours (or when you start it), skip quiet moments, and turn speech into text. Used today: ${ST.mins} of ${ST.cap} free minutes.</p>
    ${talkWhy()}
    <p class="sub">🖨 <a href="table-notice.html" target="_blank">Table card to print</a> — tells customers the table may be recorded (English + Malayalam).</p>
    <div class="chips">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([l,s])=>`<span class="tag">${esc(LANG[l]||l)} ${Math.round(s*100/tot)}%</span>`).join('')}</div>
