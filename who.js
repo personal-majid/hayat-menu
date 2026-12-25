@@ -30,49 +30,56 @@ function kind(x){ var d=x.d, m;
   if(d.length===10){ var s=[4,3,2].map(function(n){ return STD[d.slice(0,n)]; }).filter(Boolean)[0]; return {k:'land',t:'Landline'+(s?' · '+s:''),s:'Usually an office, shop or bank branch.',c:''}; }
   return {k:'?',t:'Not a normal Indian number',s:'Check the digits.',c:'warn'}; }
 var WH=window.WHO={q:'',html:'',busy:false,P:null,D:null,at:0};
-async function base(){ if(WH.P&&Date.now()-WH.at<5*60e3) return;
-  var r=await Promise.all([api('/owner/contacts').catch(function(){ return {}; }),api('/owner/deliv').catch(function(){ return {}; }),api('/owner/unsaved?all=1&days=180').catch(function(){ return {}; })]);
-  WH.P={}; (r[0].people||[]).forEach(function(p){ WH.P[p.num]=p; }); WH.D={}; (r[1].rows||r[1].deliv||[]).forEach(function(v){ if(v.num) (WH.D[v.num]=WH.D[v.num]||[]).push(v); }); WH.U={}; (r[2].people||[]).forEach(function(p){ WH.U[p.num]=p; }); WH.at=Date.now(); }
-async function facts(x){ var V=/^[6-9]\d{9}$/.test(x.d)?['+91'+x.d,x.d,'0'+x.d,'91'+x.d]:x.cc?['+'+x.d]:['+91'+x.d,x.d,'0'+x.d], C=[], S=[], seen={};
-  (await Promise.all(V.map(function(v){ return api('/owner/number?n='+encodeURIComponent(v)).catch(function(){ return {}; }); }))).forEach(function(r){ (r.calls||[]).forEach(function(c){ var k=c.dev+c.cid; if(!seen[k]){ seen[k]=1; C.push(c); } }); (r.sms||[]).forEach(function(m){ S.push(m); }); });
-  C.sort(function(a,b){ return b.at-a.at; }); return {C:C,S:S,p:WH.P[x.d],d:WH.D[x.d]||[],u:WH.U[x.d]}; }
+/* v744: contacts and deliveries load once in the background; a lookup never waits for them (it took 5-10 s on the shop's real data) */
+var LOAD=null;
+function base(){ if(WH.P&&Date.now()-WH.at<5*60e3) return Promise.resolve(); if(LOAD) return LOAD;
+  return LOAD=Promise.all([api('/owner/contacts').catch(function(){ return {}; }),api('/owner/deliv').catch(function(){ return {}; })]).then(function(r){ LOAD=null;
+    if(!r[0].people) return; WH.P={}; r[0].people.forEach(function(p){ WH.P[p.num]=p; }); WH.D={}; (r[1].rows||[]).forEach(function(v){ if(v.num) (WH.D[v.num]=WH.D[v.num]||[]).push(v); }); WH.at=Date.now(); }); }
+async function facts(x){ var V=/^[6-9]\d{9}$/.test(x.d)?['+91'+x.d,x.d,'0'+x.d,'91'+x.d]:x.cc?['+'+x.d]:['+91'+x.d,x.d,'0'+x.d], C=[], S=[], seen={}, got=0;
+  (await Promise.all(V.map(function(v){ return api('/owner/number?n='+encodeURIComponent(v)).catch(function(){ return null; }); }))).forEach(function(r){ if(!r) return; got=1; (r.calls||[]).forEach(function(c){ var k=c.dev+c.cid; if(!seen[k]){ seen[k]=1; C.push(c); } }); (r.sms||[]).forEach(function(m){ S.push(m); }); });
+  if(!got) throw new Error('Our phones server did not answer. Check the internet and try again.');
+  C.sort(function(a,b){ return b.at-a.at; }); return {C:C,S:S}; }
 var day=function(ms){ return new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}); };
-function verdict(x,F){ var K=kind(x), C=F.C, sv=(F.p&&F.p.name)||(C.filter(function(c){ return c.saved&&c.name; })[0]||{}).name||'', net=(C.filter(function(c){ return !c.saved&&/[A-Za-z\u0D00-\u0D7F]{2}/.test(c.name||''); })[0]||{}).name||'', pay=F.u&&F.u.gpay&&F.u.name&&F.u.name!==sv?F.u.name:'';
+function verdict(x,F){ F.p=(WH.P||{})[x.d]; F.d=(WH.D||{})[x.d]||[]; var K=kind(x), C=F.C||[], sv=(F.p&&F.p.name)||(C.filter(function(c){ return c.saved&&c.name; })[0]||{}).name||'', net=(C.filter(function(c){ return !c.saved&&/[A-Za-z\u0D00-\u0D7F]{2}/.test(c.name||''); })[0]||{}).name||'';
   var talk=C.filter(function(c){ return (c.type==='in'||c.type==='out')&&c.dur>=20; }), miss=C.filter(function(c){ return c.type==='missed'||c.type==='rejected'; }), done=F.d.length, spam=/suspected spam/i.test(net); if(spam) net='';
   var how=[], v, c='';
   if(sv){ v=sv; c='ok'; how.push('saved'+(F.p&&F.p.phones?' on '+F.p.phones.join(', '):' in the contacts')); }
   else if(net){ v=net; c='ok'; how.push('the name the phone network showed'); }
-  else if(pay){ v=pay; c='ok'; how.push('the name on a payment to us'); }
   else if(K.k!=='mob'){ v=K.t; c=K.c; }
   else if(spam){ v='Suspected spam'; c='bad'; how.push('the phone\u2019s own warning'); }
   else if(done){ v='A delivery customer'; c='ok'; }
   else if(talk.length){ v='No name, but talked to the shop: probably a customer'; }
   else if(miss.length>=3){ v='No name. Rings and cuts: be careful'; c='warn'; }
+  else if(!F.C) v='Checking our phones\u2026';
   else if(C.length||F.S.length) v='No name yet';
-  else v='Never called the shop phones';
+  else v=F.err?'Could not check our phones':'Never called the shop phones';
   if(done) how.push(done+' deliver'+(done===1?'y':'ies')+' saved by the rider');
-  return {v:v,c:c,how:how,K:K,talk:talk,miss:miss,named:!!(sv||net||pay)}; }
-function card(x,F){ var V=verdict(x,F), K=V.K, m=/^[6-9]\d{9}$/.test(x.d), show=x.cc?'+'+x.d:m?x.d.slice(0,5)+' '+x.d.slice(5):x.d, e164=x.cc?x.d:'91'+x.d, C=F.C, L=[];
+  return {v:v,c:c,how:how,K:K,talk:talk,miss:miss,named:!!(sv||net)}; }
+function card(x,F){ var V=verdict(x,F), K=V.K, m=/^[6-9]\d{9}$/.test(x.d), show=x.cc?'+'+x.d:m?x.d.slice(0,5)+' '+x.d.slice(5):x.d, e164=x.cc?x.d:'91'+x.d, C=F.C||[], L=[], S=F.S||[];
   if(V.v!==K.t) L.push(K.t); if(K.s) L.push(K.s);
+  if(F.err) L.push('<span class="bad">'+esc(F.err)+'</span>');
   if(C.length) L.push('<b>'+C.length+(C.length>=200?'+':'')+' call'+(C.length===1?'':'s')+'</b> with the shop: '+V.talk.length+' talked, '+V.miss.length+' missed. First '+day(C[C.length-1].at)+', last '+day(C[0].at)+'.');
-  if(F.S.length) L.push(F.S.length+' SMS with this number.');
-  if(!x.cc&&m&&!C.length&&!F.d.length&&!V.named) L.push('A real bank does not call from an ordinary 10-digit number. Never tell anyone an OTP or PIN.');
+  if(S.length) L.push(S.length+' SMS with this number.');
+  if(F.C&&!x.cc&&m&&!C.length&&!F.d.length&&!V.named) L.push('A real bank does not call from an ordinary 10-digit number. Never tell anyone an OTP or PIN.');
   var go=function(u,t){ return '<a class="whb" target="_blank" rel="noopener" href="'+u+'">'+t+'</a>'; };
   return '<div class="card whc '+V.c+'"><div class="whn">'+esc(show)+'</div><div class="whv">'+esc(V.v)+'</div>'+(V.how.length?'<div class="sub">'+esc(V.how.join(' \u00b7 '))+'</div>':'')+'<div class="whl">'+L.map(function(t){ return '<p>'+t+'</p>'; }).join('')+'</div>'+
-    '<div class="whg">'+(m||x.cc?go('https://wa.me/'+e164,'💬 WhatsApp <small>name + photo</small>')+go('https://www.truecaller.com/search/'+(x.cc?'global/':'in/')+x.d,'🔍 Truecaller'):'')+go('https://www.google.com/search?q='+encodeURIComponent(m?'"'+x.d+'" OR "'+show+'" OR "+91 '+show+'"':'"'+show+'"'),'🌐 Google')+(C.length?'<button data-num="'+esc(C[0].num)+'">🕘 All calls</button>':'')+'</div>'+
-    (m&&!(F.p&&F.p.name)?'<div class="whs"><input data-whname="'+x.d+'" placeholder="Name, to save on the phones" value="'+esc(V.named?V.v:'')+'"><button class="pri" data-whsave="'+x.d+'">Save</button></div>':'')+'</div>'; }
+    (m&&!V.named?'<div class="whn2"><b>Get the real name</b><button class="pri" data-whgp="'+x.d+'">1 \u00b7 GPay <small>copies the number</small></button>'+go('https://www.truecaller.com/search/in/'+x.d,'2 \u00b7 Truecaller')+go('https://wa.me/'+e164,'3 \u00b7 WhatsApp')+'<p class="sub">In GPay: Pay anyone \u203a paste the number. It shows the name on their bank account. Look and go back, do not pay.</p></div>':'')+
+    '<div class="whg">'+(V.named&&m||x.cc?go('https://wa.me/'+e164,'💬 WhatsApp'):'')+go('https://www.google.com/search?q='+encodeURIComponent(m?'"'+x.d+'" OR "'+show+'" OR "+91 '+show+'"':'"'+show+'"'),'🌐 Google')+(C.length?'<button data-num="'+esc(C[0].num)+'">🕘 All calls</button>':'')+'</div>'+
+    (m&&!(F.p&&F.p.name)?'<div class="whs"><input data-whname="'+x.d+'" placeholder="Name, to save on the phones" value="'+esc((WH.keep||{})[x.d]||(V.named?V.v:''))+'"><button class="pri" data-whsave="'+x.d+'">Save</button></div>':'')+'</div>'; }
 WH.go=async function(t){ var i=document.getElementById('whq'); WH.q=t!=null?t:i?i.value:WH.q; var N=parse(WH.q); if(i&&document.activeElement===i) i.blur(); ST.typing=false;
   if(!N.length){ WH.html='<div class="card"><div class="empty">Paste or type a phone number first.</div></div>'; draw(); return; }
-  WH.html='<div class="card"><div class="empty">Looking\u2026</div></div>'; draw();
-  try{ await base(); var R=[]; for(var k=0;k<N.length;k++) R.push(card(N[k],await facts(N[k]))); WH.html=R.join(''); }catch(e){ WH.html='<div class="card"><div class="err">'+esc(e.message)+'</div></div>'; } draw(); };
+  var F=N.map(function(){ return {}; }), run=WH.run=(WH.run||0)+1, keep={}, show=function(){ if(run!==WH.run) return; document.querySelectorAll('[data-whname]').forEach(function(e){ if(e.value!==e.defaultValue) keep[e.dataset.whname]=e.value; }); WH.keep=keep; WH.html=N.map(function(n,k){ return card(n,F[k]); }).join(''); draw(); };
+  show();   /* what the number itself says: at once */
+  N.forEach(function(n,k){ facts(n).then(function(f){ F[k]=f; show(); }).catch(function(e){ F[k]={C:[],S:[],err:e.message}; show(); }); }); base().then(show); };
 WH.save=async function(n){ var i=document.querySelector('[data-whname="'+n+'"]'), nm=(i?i.value:'').trim(); if(nm.length<2){ toast('Type the name first'); return; } var P=savePhones(); if(!P.length){ toast('No phone connected to save onto'); return; }
   ST.typing=false; for(var k=0;k<P.length;k++) await api('/owner/savecontacts',{id:P[k].id,people:[{num:n,name:nm}]}); toast('Saving '+nm+' on '+P.map(function(d){ return d.name; }).join(', ')); };
-WH.page=function(){ var seen={}, L=((ST.data&&ST.data.calls)||[]).filter(function(c){ var n=n10(c.num); if(c.saved||n.length<8||seen[n]||c.type==='out') return false; seen[n]=1; return true; }).slice(0,8);
+WH.page=function(){ if(!WH.P&&!LOAD) setTimeout(base,0); var seen={}, L=((ST.data&&ST.data.calls)||[]).filter(function(c){ var n=n10(c.num); if(c.saved||n.length<8||seen[n]||c.type==='out') return false; seen[n]=1; return true; }).slice(0,8);
   return '<div class="card"><h2>🔎 Who is this number?</h2><p class="sub">Paste one number, or a whole message with several.</p><textarea id="whq" rows="2" inputmode="tel" placeholder="98470 12345">'+esc(WH.q)+'</textarea><div class="whg"><button class="pri" id="whgo">Look up</button><button id="whpaste">📋 Paste</button>'+(WH.html?'<button id="whclr">Clear</button>':'')+'</div></div>'+WH.html+
     (L.length?'<div class="card"><p class="sub">Not saved, called '+(ST.day===biz(Date.now())?'today':dayLabel(ST.day))+':</p><div class="whg">'+L.map(function(c){ var n=n10(c.num); return '<button data-whq="'+esc(c.num)+'">'+esc(n.slice(0,5)+' '+n.slice(5))+' <small>'+tm(c.at)+'</small></button>'; }).join('')+'</div></div>':''); };
 document.addEventListener('input',function(e){ if(e.target.id==='whq') WH.q=e.target.value; });
 document.addEventListener('keydown',function(e){ if(e.target.id==='whq'&&e.key==='Enter'){ e.preventDefault(); WH.go(); } });
-document.addEventListener('click',async function(e){ var b=e.target.closest&&e.target.closest('#whgo,#whpaste,#whclr,[data-whq],[data-whsave]'); if(!b) return;
+document.addEventListener('click',async function(e){ var b=e.target.closest&&e.target.closest('#whgo,#whpaste,#whclr,[data-whq],[data-whsave],[data-whgp]'); if(!b) return;
+  if(b.dataset.whgp){ var gn=b.dataset.whgp; try{ await navigator.clipboard.writeText(gn); toast('Number copied. In GPay: Pay anyone \u203a paste'); }catch(x){ toast('Type this number in GPay: '+gn); } setTimeout(function(){ (window.top||window).location.href=/android/i.test(navigator.userAgent)?'intent://#Intent;package=com.google.android.apps.nbu.paisa.user;end':'gpay://'; },700); return; }
   if(b.id==='whgo') WH.go(); else if(b.id==='whclr'){ WH.q=''; WH.html=''; draw(); } else if(b.dataset.whq) WH.go(b.dataset.whq); else if(b.dataset.whsave) WH.save(b.dataset.whsave).catch(function(x){ toast(x.message); });
   else { var t=''; try{ t=await navigator.clipboard.readText(); }catch(x){} if(t) WH.go(t); else { toast('This browser blocks the Paste button: hold the box and choose Paste'); var i=document.getElementById('whq'); if(i) i.focus(); } } });
 WH.parse=parse; WH.kind=kind;
