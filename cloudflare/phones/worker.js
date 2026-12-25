@@ -390,6 +390,26 @@ export default {
         return json(req, { error: 'not found' }, 404);
       }
 
+      // ---------- v751: the cashier page (cash.html): GPay payments going out, so a spend is added with one tap ----------
+      // The page makes its own key and asks once; the owner allows it in the owner app (Spends). Until then it gets nothing.
+      // It sees amount, time and payee of money OUT only, never who paid the shop. Payees the owner tagged staff / family / owner are left out.
+      if (p === '/cash/pays' && req.method === 'POST') {
+        const tok = bearer(req); if (!/^c_[0-9a-f]{40}$/.test(tok)) return json(req, { error: 'key' }, 401);
+        const id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tok)))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 24);
+        const b = await req.json().catch(() => ({})), P = await kvGet(db, 'cashpg', {}), now = Date.now(); let me = P[id];
+        if (!me || now - (me.seen || 0) > 10 * 60e3) {
+          me = P[id] = { ok: (me && me.ok) || 0, at: (me && me.at) || now, name: s(b.name, 30), ua: s(req.headers.get('user-agent'), 140), seen: now };
+          const wait = Object.keys(P).filter(k => !P[k].ok).sort((x, y) => P[y].seen - P[x].seen); wait.slice(12).forEach(k => { delete P[k]; });
+          await kvSet(db, 'cashpg', P);
+        }
+        if (!me.ok) return json(req, { wait: 1 });
+        const R = await bankRows(db, BANK_ACCT, now - 45 * 864e5, now + 864e5), T = await kvGet(db, 'paytags', {}), nk = x => String(x || '').toUpperCase().replace(/\s+/g, ' ').trim();
+        const hide = Object.keys(T).filter(k => ['staff', 'family', 'owner'].includes(T[k].rel)).map(nk);
+        const rows = R.filter(r => r.dir === 'out' && !hide.some(k => { const n = nk(r.to); return n && (n === k || (n.length >= 8 && k.startsWith(n)) || (k.length >= 8 && n.startsWith(k))); })).map(r => ({ t: r.bt || r.at, amt: r.amt, to: r.to || '' }));
+        const z = bankChain(R).slice(-1)[0];
+        return json(req, { rows, bal: z && z.after != null ? { v: z.after, t: z.bt || z.at } : null });
+      }
+
       // ---------- the owner ----------
       if (p.startsWith('/owner/')) {
         const own = await db.prepare('SELECT * FROM owners WHERE tok=?').bind(bearer(req)).first();
@@ -577,9 +597,7 @@ export default {
           const acct = (url.searchParams.get('acct') || BANK_ACCT).replace(/\D/g, '').slice(-4) || BANK_ACCT;
           const from = i(url.searchParams.get('from')) || Date.now() - 31 * 864e5, to = i(url.searchParams.get('to')) || Date.now() + 864e5;
           /* v676: newest first, then turned round: with months of history in the table a long window must lose its OLDEST rows at the limit, never the newest */
-          const L = (await db.prepare('SELECT at,body FROM sms WHERE at>=? AND at<? AND body LIKE ? ORDER BY at DESC LIMIT 20000').bind(from, to, '%' + acct + '%').all()).results.reverse();
-          const seen = new Set(), rows = [];   // the same SMS arrives under several phone ids after a reinstall: one row per text
-          for (const m of L) { const k = String(m.body || '').replace(/\s+/g, ' ').trim(); if (seen.has(k)) continue; seen.add(k); const b = bankInfo(k); if (b && b.acct === acct) rows.push({ at: m.at, ...b }); }
+          const rows = await bankRows(db, acct, from, to);
           /* v598: the bank SMS never names the payer. A payment app on a shop phone sometimes does ("HASEENA N paid you ₹410.00",
              "received ₹X from NAME"): put that name on the credit of the same amount within 3 minutes (each note used once). */
           try {
@@ -632,6 +650,11 @@ export default {
           if (b.op === 'set') { if (!id) return json(req, { error: 'no account' }, 400); const pw = String(b.pw || '').slice(0, 200);
             if (pw) V[id] = { pw, at: now, by: s(own.name, 40) }; else delete V[id]; await kvSet(db, 'vault', V); }
           return json(req, { p: Object.fromEntries(Object.entries(V).map(([k, v]) => [k, v.pw])) });
+        }
+        if (p === '/owner/cashpages') {   // v751: which cashier pages may see GPay payments going out
+          const P = await kvGet(db, 'cashpg', {}), id = s(b.id, 24);
+          if (req.method === 'POST' && P[id]) { if (b.ok) P[id].ok = 1; else delete P[id]; await kvSet(db, 'cashpg', P); }
+          return json(req, { pages: Object.entries(P).map(([k, v]) => ({ id: k, name: v.name, ua: v.ua, at: v.at, seen: v.seen, ok: v.ok })) });
         }
         if (p === '/owner/tags') {   // v684: who a bank payer / payee is (staff, staff family, vendor, customer, owner) - kept here, not in the open database
           const T = await kvGet(db, 'paytags', {});
@@ -908,6 +931,12 @@ function bankInfo(body) {
   const dm = t.match(/\bon\s+(\d{1,2})([A-Za-z]{3})(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);   // the bank's own time (IST) - SMS can arrive out of order
   let bt = 0; if (dm && MO[dm[2].toUpperCase()] != null && dm[4] != null) { const y = +dm[3] < 100 ? 2000 + +dm[3] : +dm[3]; bt = Date.UTC(y, MO[dm[2].toUpperCase()], +dm[1], +dm[4], +dm[5], +(dm[6] || 0)) - 5.5 * 3600e3; }
   return { acct, bt, amt: pi.amt, dir: pi.dir, bal: bm ? Number(bm[1].replace(/,/g, '')) : null, to: to.slice(0, 40), from: from.slice(0, 40), via, ref: pi.upi || '' };
+}
+/* every credit / debit text of the account, oldest first; the same SMS arrives under several phone ids after a reinstall: one row per text */
+async function bankRows(db, acct, from, to) {
+  const L = (await db.prepare('SELECT at,body FROM sms WHERE at>=? AND at<? AND body LIKE ? ORDER BY at DESC LIMIT 20000').bind(from, to, '%' + acct + '%').all()).results.reverse(), seen = new Set(), rows = [];
+  for (const m of L) { const k = String(m.body || '').replace(/\s+/g, ' ').trim(); if (seen.has(k)) continue; seen.add(k); const b = bankInfo(k); if (b && b.acct === acct) rows.push({ at: m.at, ...b }); }
+  return rows;
 }
 /* v511: put bank messages in the order that makes the balances add up (texts arrive out of order, debits carry only the minute),
    then mark a row whose balance does not follow from the one before (gap = money in a message we never got). */

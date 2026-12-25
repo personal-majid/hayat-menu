@@ -1259,7 +1259,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v750';
+const BOARD='v751';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -3791,6 +3791,13 @@ function tillCard(doc){
    Lines = VMENU saved spends + VMENU lines typed but not saved (today) + the cashier page (cash_exp); a cashier line and a VMENU
    line of the same ₹ (±1) are one row. Proof per row: a bank SMS debit of the same ₹ that day (each once; cashier GPay claims
    first) → 🏦; GPay claimed with no debit → ⚠; else cash per the source. Plus the days with gaps, one tap to open. Read only. */
+/* v751: a cashier page asks once to see the GPay payments going out (one-tap spends); the owner allows it here. Shows only while one waits. */
+let CPG={at:0,L:[]};
+async function cpgLoad(force){ const tok=localStorage.getItem('hayat-phones-own'); if(!tok||CPG.busy||(!force&&Date.now()-CPG.at<300e3)) return; CPG.busy=true; CPG.at=Date.now(); try{ const j=await fetch(SHP_API+'/owner/cashpages',{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); const n=(j.pages||[]).filter(x=>!x.ok), ch=JSON.stringify(n)!==JSON.stringify(CPG.L); CPG.L=n; CPG.busy=false; if(ch) render(); }catch(e){ CPG.busy=false; } }
+async function cpgSet(id,ok){ const tok=localStorage.getItem('hayat-phones-own'); CPG.L=CPG.L.filter(x=>x.id!==id); render(); try{ await fetch(SHP_API+'/owner/cashpages',{method:'POST',headers:{authorization:'Bearer '+tok,'content-type':'application/json'},body:JSON.stringify({id,ok})}); }catch(e){} cpgLoad(true); }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-cpg]'); if(b) cpgSet(b.dataset.cpg,+b.dataset.ok); });
+function cpgCard(){ cpgLoad(); if(!CPG.L.length) return ''; const dv=u=>/iPhone|iPad/.test(u)?'iPhone / iPad':/Android/.test(u)?'Android phone':/Windows/.test(u)?'Windows computer':/Mac/.test(u)?'Mac':'a phone';
+  return `<div class="card wide" data-ck="cpgCard"><h2>📒 Cashier page asks to see GPay payments</h2>${CPG.L.map(x=>`<p><b>${esc(x.name||'Someone')}</b> on ${dv(x.ua||'')} · ${new Date(x.seen).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})}<br><button type="button" class="btn" data-cpg="${esc(x.id)}" data-ok="1">Allow</button> <button type="button" class="btn" data-cpg="${esc(x.id)}" data-ok="0">No</button></p>`).join('')}<p class="note">Allow only a phone you know. It sees money going out (amount, time, who to), so a spend is added with one tap. Staff and family payments you tagged are not shown.</p></div>`; }
 function spCheckCard(d){ const today=d===bizToday(), doc=today?tdDoc():(DAY===d&&DOC?DOC:dlDoc(d)); cxLoad(d); const cx=CXD[d]&&CXD[d].x;
   const tok=localStorage.getItem('hayat-phones-own'); if(tok&&!BNK.rows) setTimeout(()=>bnkLoad(),0); const feed=!!(tok&&BNK.rows);
   const tm=ms=>ms?bnkT(typeof ms==='number'?ms:Date.parse(String(ms).replace(' ','T')+'+05:30')):'';
@@ -10537,7 +10544,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='kitchen'?kitchenEmbed():
      TAB==='phones'?phonesEmbed():
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
-     TAB==='buy'?`<div class="grid">${SAFE(spDayCard,'spDayCard')(DAY)}${SAFE(spCheckCard,'spCheckCard')(DAY)}${DAY===bizToday()&&tdDoc()&&+tdDoc().draftTotal>0?drafts():''}</div>${SAFE(spTop,'spTop')()}<div class="grid">${SAFE(spendFcCard,'spendFcCard')(DAY)}${SAFE(spAheadCard,'spAheadCard')()}${SAFE(vndCard,'vndCard')()}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${SAFE(spHistCard,'spHistCard')()}</div><div class="lab2 spacc">${SAFE(spAccCard,'spAccCard')()}</div>${moreG('spmore','More on spends · tap to open','finder · salaries & break-even · raw material · till · days not entered · paid out by party',SAFE(spFinder,'spFinder')()+SAFE(fvCard,'fvCard')()+SAFE(consumeCard,'consumeCard')(spPer())+SAFE(tillCard,'tillCard')(DOC)+SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)+payments(),1)}`:
+     TAB==='buy'?`<div class="grid">${SAFE(cpgCard,'cpgCard')()}${SAFE(spDayCard,'spDayCard')(DAY)}${SAFE(spCheckCard,'spCheckCard')(DAY)}${DAY===bizToday()&&tdDoc()&&+tdDoc().draftTotal>0?drafts():''}</div>${SAFE(spTop,'spTop')()}<div class="grid">${SAFE(spendFcCard,'spendFcCard')(DAY)}${SAFE(spAheadCard,'spAheadCard')()}${SAFE(vndCard,'vndCard')()}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${SAFE(spHistCard,'spHistCard')()}</div><div class="lab2 spacc">${SAFE(spAccCard,'spAccCard')()}</div>${moreG('spmore','More on spends · tap to open','finder · salaries & break-even · raw material · till · days not entered · paid out by party',SAFE(spFinder,'spFinder')()+SAFE(fvCard,'fvCard')()+SAFE(consumeCard,'consumeCard')(spPer())+SAFE(tillCard,'tillCard')(DOC)+SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)+payments(),1)}`:
      TAB==='patterns'?patterns():
      TAB==='lab'?SAFE(lab,'lab')():
      TAB==='similar'?`<div class="grid">${similar()}</div>`:

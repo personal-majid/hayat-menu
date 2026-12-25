@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#2F5A74"><title>Hayat Day close</title>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#2F5A74"><title>Hayat Cashier</title>
 <!-- v450 (Majid, 16 Dec): the cashier's day close on the phone.
      Close: cash in hand + GPay balance + card swipes + photo of the handwritten page -> checked at once against VMENU
      (sales and paid-out for that day, synced by the shop PC) and against yesterday's closing.
@@ -11,6 +11,7 @@
 <script src="nav.js" onerror="0"></script>
 <script src="hayat-ui.js" onerror="0"></script>
 <script src="hayat-auth.js"></script>
+<script src="spend-next.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600;700&display=swap">
 <style>
@@ -54,8 +55,6 @@ table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:6px 4px;
 .dn{color:var(--bad);font-weight:700} .up{color:var(--good);font-weight:700}
 .bar{height:8px;border-radius:4px;background:var(--accent)}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:70;max-width:92vw}
-.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
-.savebar[hidden]{display:none} .savebar .btn{flex:1;max-width:300px;font-size:16px;padding:14px}
 details>summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:14px}
 /* v558 kitchen-style home (big boxes, languages, back) */
 .lgb{display:flex;gap:6px} .lgb button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font:600 14px "Jost",sans-serif;color:var(--ink);cursor:pointer} .lgb button.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -81,37 +80,36 @@ details>summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:14px
 tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 .units{display:flex;gap:5px;flex-wrap:wrap} .units button{padding:8px 12px;min-height:40px}
 
+/* v751 one simple page */
+.toast{bottom:auto;top:calc(66px + env(safe-area-inset-top));width:max-content} .fm{scroll-margin:74px 0 90px}
+.wrap{grid-template-columns:minmax(0,1fr)} .card{min-width:0}
+.hrow2{display:flex;justify-content:space-between;align-items:baseline;gap:10px} .hrow2 h2{min-width:0} .hrow2>b{white-space:nowrap} .tt{font-size:22px}
+h2{letter-spacing:0;text-transform:none;font-size:17px;color:var(--ink)}
+.m2,.m3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .m3{grid-template-columns:repeat(3,minmax(0,1fr))} .m2>div,.m3>div{background:var(--soft);border-radius:12px;padding:10px 12px;min-width:0} .m2 small,.m3 small{display:block;color:var(--muted);font-size:13px} .m2 b{font-size:clamp(18px,5.8vw,26px);white-space:nowrap} .m3 b{font-size:clamp(13px,4vw,20px);white-space:nowrap}
+.sr{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:9px 0;min-height:56px} .sr i{font-style:normal;font-size:22px;width:28px;text-align:center;flex:0 0 auto} .sr span{flex:1;min-width:0} .sr span b{display:block;font-weight:600;overflow-wrap:anywhere} .sr small{display:block;color:var(--muted);font-size:13px} .sr small b{display:inline} .sr strong{white-space:nowrap;font-size:17px}
+.sr .btn{min-height:44px;font-size:15px;white-space:nowrap;padding:8px 14px} .sr .x{border:0;background:transparent;color:var(--muted);font-size:18px;min-width:40px;min-height:44px;cursor:pointer;padding:0} .sr .x+.x{margin-left:-8px}
+.hot{border:2px solid var(--accent)} .btn.add{min-height:52px;font-size:17px;border-style:dashed;border-width:2px} .lt{border-top:1px solid var(--line);padding-top:9px;font-size:14px}
+.fm{display:grid;gap:11px;background:var(--soft);border-radius:14px;padding:12px} .fm input,.fm select{background:var(--card)} .fm input.big{font-size:26px;font-weight:700} .fm input[readonly]{opacity:.75} .fm .cats{align-items:center} .fm .cats button{background:var(--card);min-height:42px} .fm .cats button.on{background:var(--accent)}
+.fm .pm{flex-wrap:nowrap} .fm .pm button{background:var(--card);padding:11px 2px;min-width:0;white-space:nowrap} .fm .pm button.on{background:var(--ink);color:var(--bg)}
+.qr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1fr);gap:8px} .qr select{padding:11px 4px}
+.res{border-radius:12px;padding:12px;font-size:20px;font-weight:700} .res small{display:block;font-size:13.5px;font-weight:500} .res.ok{background:#e3f1e6;color:#145c2c} .res.bad{background:#f6d9d6;color:#7a1f18} .res.mid{background:#f8ecd2;color:#6b4500}
+label.f small{font-size:13.5px;font-weight:700} label.f a{color:var(--accent)} .mo>summary{padding:8px 0} .mo[open]{display:grid;gap:10px}
+.dr{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);font:400 16px "Jost",sans-serif;padding:10px 0;min-height:58px;cursor:pointer} .dr b{font-weight:600;white-space:nowrap} .dr small{display:block;font-size:13px;color:var(--muted)} .dr .r small span{font-weight:700}
 @media(min-width:900px){
-  .wrap{max-width:1060px;grid-template-columns:1fr 1fr;align-items:start}
-  nav.tabs{grid-column:1/-1;max-width:460px}
+  .wrap{max-width:720px}
   .warn,.card.full{grid-column:1/-1}
-  .savebar{position:static;border:0;background:transparent;padding:8px 0 0;grid-column:1/-1;justify-content:flex-start}
-  .savebar .btn{max-width:240px}
   body{padding-bottom:0}
   .sbox{max-width:560px}
   input,select,.pick{font-size:16px}
   .audit .big{font-size:26px}
 }
-@media(min-width:1200px){ .wrap{max-width:1160px} }
 </style></head><body>
-<header><h1>💵 Day close</h1><span class="sp"></span><span class="chip" id="who">…</span></header>
+<header><h1>💵 Cashier</h1><span class="sp"></span><span class="chip" id="who">…</span></header>
 <main class="wrap" id="app"><div class="note">Loading…</div></main>
-<div class="savebar" id="savebar" hidden><button class="btn pri" id="save">✓ Save</button><button class="btn wa" id="wa">📤 WhatsApp</button></div>
 <script>
 const $=id=>document.getElementById(id), esc=HayatAuth.esc;
 const ROLES=['office','cashier'];
 const DEMO=new URLSearchParams(location.search).has('demo');
-/* v558 languages for the cashier (saved on this phone) */
-let LANG='en';   /* v559 (Majid): cashier page in English only */
-const TXC={home:['Day close','दिन का हिसाब','ദിവസ കണക്ക്'],close:['Day close','दिन का हिसाब','ദിവസ കണക്ക്'],close_sub:['cash + GPay + photo of the page','कैश + GPay + पेज की फोटो','ക്യാഷ് + GPay + പേജിന്റെ ഫോട്ടോ'],
- spend:['Add a spend','खर्च जोड़ें','ചെലവ് ചേർക്കുക'],spend_sub:['who you paid, what, how much','किसे, क्या, कितना','ആർക്ക്, എന്ത്, എത്ര'],bal:['Balance','बैलेंस','ബാലൻസ്'],bal_sub:['money with us, day by day','हमारे पास पैसा, रोज़ का','നമ്മുടെ കയ്യിലെ പണം, ദിവസേന'],
- done_at:['Saved {t} · tap to change','{t} सेव हुआ · बदलने के लिए दबाएं','{t} സേവ് ചെയ്തു · മാറ്റാൻ തൊടുക'],n_sp:['{n} spends today · {a}','आज {n} खर्च · {a}','ഇന്ന് {n} ചെലവ് · {a}'],
- cash:['💵 Cash in hand now','💵 अभी हाथ में कैश','💵 ഇപ്പോൾ കയ്യിലെ ക്യാഷ്'],gpay:['📱 GPay / bank balance','📱 GPay / बैंक बैलेंस','📱 GPay / ബാങ്ക് ബാലൻസ്'],card:['💳 Card swipes today (all machines)','💳 आज के कार्ड स्वाइप (सभी मशीन)','💳 ഇന്നത്തെ കാർഡ് സ്വൈപ്പ് (എല്ലാ മെഷീനും)'],
- banked:['🏦 Cash moved to bank today (deposit)','🏦 आज बैंक में जमा कैश','🏦 ഇന്ന് ബാങ്കിൽ ഇട്ട ക്യാഷ്'],photo:["📷 Photo of the day's page",'📷 आज के पेज की फोटो','📷 ഇന്നത്തെ പേജിന്റെ ഫോട്ടോ'],save:['✓ Save','✓ सेव करें','✓ സേവ്'],wa:['📤 WhatsApp','📤 WhatsApp','📤 WhatsApp'],
- vendor:['Paid to (vendor)','किसे दिया (वेंडर)','ആർക്ക് കൊടുത്തു (വെണ്ടർ)'],bought:['What you bought','क्या खरीदा','എന്ത് വാങ്ങി'],qty:['Quantity','मात्रा','അളവ്'],total:['Total paid ₹','कुल दिया ₹','ആകെ കൊടുത്തത് ₹'],add:['＋ Add spend','＋ खर्च जोड़ें','＋ ചെലവ് ചേർക്കുക'],
- today:['Today','आज','ഇന്ന്']};
-const T=(k,v)=>{ const a=TXC[k]; let s=a?(a[{en:0,hi:1,ml:2}[LANG]||0]||a[0]):k; if(v) Object.entries(v).forEach(([x,y])=>{ s=s.split('{'+x+'}').join(y); }); return s; };
-const langBar=()=>`<div class="lgb">${[['en','English'],['hi','हिंदी'],['ml','മലയാളം']].map(([k,n])=>`<button data-lang="${k}" class="${LANG===k?'on':''}">${n}</button>`).join('')}</div>`;
 /* v558 demo mode: a stand-in database on this phone (?demo). Nothing reaches the Hayat database. */
 function demoCtx(){ const K='hcash-demo2'; let S; try{ S=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ S=null; }
   if(!S){ S={}; const d0=bizDay(), days={}; for(let i=1;i<=10;i++){ const d=addD(d0,-i); const r=38000+((i*7919)%9000); days[d]={rev:r,inCash:Math.round(r*.55),inCard:r-Math.round(r*.55),paidOut:6000+((i*3571)%3000),updatedAt:Date.now()-i*864e5}; } days[d0]={rev:21450,inCash:11800,inCard:9650,paidOut:4200,updatedAt:Date.now()};
@@ -126,6 +124,11 @@ function demoCtx(){ const K='hcash-demo2'; let S; try{ S=JSON.parse(localStorage
     updateDoc:async(r,o)=>{ const d=S[r.p]||{}; Object.entries(o).forEach(([k,v])=>{ const ks=k.split('.'); let x=d; ks.slice(0,-1).forEach(z=>x=x[z]=x[z]||{}); if(v&&v.__del) delete x[ks[ks.length-1]]; else x[ks[ks.length-1]]=v; }); S[r.p]=d; save(); fire(); }};
   return {fs,db:{},name:'Demo cashier',role:'cashier'}; }
 
+/* made-up past spends and GPay payments for ?demo */
+function demoBY(){ const o={}; for(let i=1;i<=40;i++){ const d=addD(bizDay(),-i); o[d]=[['VEGETABLE',900+(i*37)%300],['PETROL',200],['KUBOOS',120+(i%4)*30],['BUILDING RENT',2500],['SALARY',8000+(i*131)%900],['K-P CHICKEN',1400+(i*53)%400]]; if(i%4) o[d].push(['GAS',5780]); if(i%2) o[d].push(['BEEF',4000]); } return o; }
+function demoPays(){ const L=[], at=(d,h)=>Date.parse(d+'T'+h+':00+05:30'); Object.entries(demoBY()).forEach(([d,x])=>x.forEach(l=>{ if(l[0]==='GAS') L.push([at(d,'15:05'),l[1],'DEMO GAS']); if(l[0]==='K-P CHICKEN') L.push([at(d,'22:10'),l[1],'DEMO CHICKEN']); })); const t=bizDay(); L.push([at(t,'11:05'),5780,'DEMO GAS'],[at(t,'11:30'),1510,'DEMO CHICKEN'],[at(t,'12:10'),640,'SOMEONE NEW']);
+  return L.map(([t,amt,to])=>({t,amt,to,day:istDay(t),id:Math.round(t/1000).toString(36)})); }
+
 const rs=n=>(n<0?'−':'')+'₹'+Math.abs(Math.round(+n||0)).toLocaleString('en-IN');
 const num=v=>{ const x=parseFloat(String(v==null?'':v).replace(/[^0-9.\-]/g,'')); return isFinite(x)?x:null; };
 const bizDay=(t=Date.now())=>{ const d=new Date(t-5*3600e3); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -138,7 +141,7 @@ const typing=()=>{ const a=document.activeElement; return a&&(a.tagName==='INPUT
 /* expense groups, same words as the owner page's spends finder */
 const CATS=[['🐔','Chicken'],['🐟','Fish'],['🥛','Dairy'],['🥩','Meat'],['🥬','Vegetables'],['🍚','Rice & grocery'],['🍞','Bakery'],['🥤','Drinks'],['🔥','Gas & fuel'],['🧽','Cleaning & packing'],['👥','Salary & staff'],['🛵','Transport'],['🔧','Repairs'],['💡','Bills & rent'],['📦','Other']];
 
-let CTX=null, TAB='home', DAY=bizDay(Date.now()-3600e3*2), CB={}, IDX={}, CFG={card:'in'}, EXP={}, PHOTO=null, DRAFT={}, EF={cat:'',mode:'cash',vendor:'',n:'',amt:'',rate:'',last:'amt',vm:'',q:'',unit:'kg',cashp:'',gpayp:'',modeSet:false,edit:null,pid:null}, VMD={}, VB=null, VENDORS={}, VSHEET=false, VQ='';
+let CTX=null, TAB='exp', DAY=bizDay(), CB={}, IDX={}, CFG={card:'in'}, EXP={}, PHOTO=null, DRAFT={}, EF={at:'',cat:'',mode:'cash',vendor:'',n:'',amt:'',rate:'',last:'amt',vm:'',q:'',unit:'kg',cashp:'',gpayp:'',modeSet:false,edit:null,pid:null,hint:0,bk:null}, VENDORS={};
 const DKEY=DEMO?'hayat-cashdraft-demo':'hayat-cashdraft';   /* v565: demo typing never shows up in the real day close */
 try{ DRAFT=JSON.parse(localStorage.getItem(DKEY)||'{}'); }catch(e){ DRAFT={}; }
 const saveDraft=()=>{ try{ localStorage.setItem(DKEY,JSON.stringify(DRAFT)); }catch(e){} };
@@ -149,219 +152,181 @@ function sendSoft(p,kind,key){ (PEND[kind]=PEND[kind]||{})[key]=Date.now(); save
   p.then(()=>{ delete PEND[kind][key]; savePend(); if(!typing()) render(); },()=>{});
   return Promise.race([p.then(()=>'ok'),new Promise(r=>setTimeout(()=>r('later'),5000))]); }
 
-/* ---------- the check: same sum as the cashier's page and the owner page's cash book ---------- */
-function prevClose(d){ const ks=Object.keys(CB).filter(k=>k<d&&CB[k]&&CB[k].cash!=null).sort(); const k=ks[ks.length-1];
-  /* v589 (Majid): never stale. A later VMENU till count (shop PC, vm_meta/days bal) beats an older page close. */
-  const ts=Object.keys(IDX).filter(x=>x<d&&(!k||x>k)&&IDX[x]&&IDX[x].bal&&IDX[x].bal.counted!=null).sort(), t=ts[ts.length-1];
-  if(t){ const b=IDX[t].bal; return {d:t,cash:+b.cash||0,gpay:+b.card||0,src:'till'}; }
-  return k?{d:k,cash:+CB[k].cash||0,gpay:+CB[k].gpay||0,src:'page'}:null; }
-/* v589 (Majid, 20 Dec: "it shall show how much should each balance be as a suggestion"): every day figure has a best guess.
-   1 shop PC (vm_meta/days)  2 VMENU bills of that day (vm_daylog)  3 expenses entered here (spends)  4 usual: median of the last 4 same weekdays.
-   Today with nothing yet = 0 so far. Guesses are marked ≈; saved entries are never changed. */
-let DLE={};
+/* ---------- the day's money. v751 (Majid, 25 Dec: "everything shall be simple"; "are you sure it's updated"): one page.
+   The count = VMENU's own till count of that night (vm_meta/days bal, typed by the cashier in VMENU), else a close saved on this page.
+   Money now = last count + paid bills − spends, cash and GPay apart. Same sum as the owner page's balance sheet. ---------- */
+function countOf(d){ const b=(IDX[d]||{}).bal; if(b&&b.counted!=null) return {d,cash:+b.cash||0,gpay:+b.card||0,src:'vm'};
+  const c=CB[d]; return c&&c.cash!=null?{d,cash:+c.cash||0,gpay:+c.gpay||0,src:'page'}:null; }
+function prevClose(d){ for(let k=1;k<=60;k++){ const c=countOf(addD(d,-k)); if(c) return c; } return null; }
+/* a missing day figure has a best guess (v589): VMENU bills of that day, else the usual for that weekday. Guesses show ≈ */
+let DLE={}, BY={}, PAYS=null, PMAP={}, GSH={}, BANKBAL=null, PWAIT=false;
+/* the spend lines of one VMENU day document: saved purchases, other payments out, and lines typed but not saved yet */
+function itemsOf(doc){ const out=[], P=Object.values((doc&&doc.purchases)||{}).filter(p=>p&&!p.deleted), val=i=>+i.total||((+i.q||0)*(+i.cost||0));
+  P.forEach(p=>(p.items||[]).forEach(i=>{ const v=Math.round(val(i)); if(v>0) out.push([String(i.n||'').trim(),v]); }));
+  Object.values((doc&&doc.payments)||{}).forEach(x=>{ if(!x||x.deleted||x.flow==='in'||x.kind==='receipt'||(x.kind==='purchase'&&P.length)) return; const v=Math.round(+x.amount||0); if(v>0) out.push([String(x.remarks||x.party||x.kind||'Other').trim(),v]); });
+  Object.values((doc&&doc.drafts)||{}).forEach(p=>(p.items||[]).forEach(i=>{ const v=Math.round(val(i)); if(v>0) out.push([String(i.n||'').trim(),v,1]); }));
+  return out; }
 function dlCalc(doc){ let rev=0,inC=0,inG=0,out=0;
   Object.values((doc&&doc.records)||{}).forEach(r=>{ if(r.status!=='settled') return; const v=r.total!=null?+r.total||0:(r.items||[]).reduce((n,i)=>n+(+i.a||0),0);
     let c=+r.cash||0,k=+r.card||0,cr=+r.credit||0; if(!c&&!k&&!cr){ if(r.payMode==='card') k=v; else if(r.payMode==='credit') cr=v; else c=v; } rev+=v; inC+=c; inG+=k; });
   Object.values((doc&&doc.payments)||{}).forEach(p=>{ if(p&&!p.deleted&&p.flow!=='in') out+=+p.amount||0; });
-  return {rev,inCash:inC,inCard:inG,paidOut:out}; }
+  return {rev,inCash:inC,inCard:inG,paidOut:out,items:itemsOf(doc)}; }
 function loadDL(days){ const need=days.filter(d=>DLE[d]===undefined).slice(0,12); if(!need.length||!CTX) return; need.forEach(d=>DLE[d]=null);
   Promise.all(need.map(d=>CTX.fs.getDoc(CTX.fs.doc(CTX.db,'vm_daylog',d)).then(x=>{ DLE[d]=x.exists()?dlCalc(x.data()):0; },()=>{ DLE[d]=0; }))).then(()=>{ if(!typing()) render(); }); }
 function usualOf(d,k){ const L=[]; for(let w=1;w<=8&&L.length<4;w++){ const v=(IDX[addD(d,-7*w)]||{})[k]; if(v!=null) L.push(+v||0); }
   if(!L.length) for(let i=1;i<=14;i++){ const v=(IDX[addD(d,-i)]||{})[k]; if(v!=null) L.push(+v||0); }
-  if(!L.length) return 0; L.sort((a,b)=>a-b); const m=L.length>>1; return L.length%2?L[m]:(L[m-1]+L[m])/2; }
-/* v623 (Majid, 20 Dec: "day close doesn't update with spends"): today's spends come live from VMENU's day log (saved paidOut +
-   lines typed but not saved, draftTotal) and from this page (cash_exp); the bigger of the two counts, so the same spend is never
-   counted twice. Re-checked on every change of the day log. */
+  return L.length?SpendNext.med(L):0; }
 let VLD=null;
-function cxTot(d){ return Object.values((EXP[d]||{}).lines||{}).reduce((a,l)=>a+(+l.amt||0),0); }
-function vmSpend(d){ const ix=IDX[d]||{}, live=d===bizDay()&&VLD&&(VLD.day||d)===d?VLD:null;
-  const saved=live&&live.paidOut!=null?+live.paidOut||0:(ix.paidOut!=null?+ix.paidOut||0:null), typed=live?+live.draftTotal||0:0;
-  return {saved,typed,vm:saved==null&&!typed?null:(saved||0)+typed}; }
-function dayVal(d,k){ if(k==='paidOut'){ const S=vmSpend(d), cx=cxTot(d); if(S.vm!=null||cx>0){ const v=Math.max(S.vm||0,cx); return {v,src:S.typed&&v===S.vm?'typed':S.vm!=null&&S.vm>=cx?'vm':'page'}; } }
-  const v=(IDX[d]||{})[k]; if(v!=null) return {v:+v||0,src:'vm'};
-  const b=DLE[d]; if(b) return {v:+b[k]||0,src:'bills'};
-  if(k==='paidOut'){ const L=Object.values((EXP[d]||{}).lines||{}); if(L.length) return {v:L.reduce((a,l)=>a+(+l.amt||0),0),src:'page'}; }
-  if(d>=bizDay()) return {v:0,src:'sofar'};
-  if(k==='inCash'||k==='inCard'){ const r=usualOf(d,'rev'), c=usualOf(d,'inCash'), g=usualOf(d,'inCard'), sh=c+g>0?(k==='inCash'?c:g)/(c+g):(k==='inCash'?.55:.45); return {v:Math.round(r*sh),src:'usual'}; }
-  return {v:Math.round(usualOf(d,k)),src:'usual'}; }
-function estNote(E,pc){ const b=[], U=[...new Set(E)], n=x=>U.filter(e=>e.split('|')[0]===x).length;
-  if(pc&&pc.src==='till') b.push('start = VMENU till count '+dshort(pc.d));
-  if(n('bills')) b.push(n('bills')+' day'+(n('bills')>1?'s':'')+' from VMENU bills');
-  if(n('page')) b.push('spends entered here');
-  if(n('usual')) b.push(n('usual')+' day'+(n('usual')>1?'s':'')+' guessed from the usual day');
-  if(n('sofar')) b.push('today ₹0 so far');
-  if(n('typed')) b.push('spends include lines typed in VMENU, not saved yet');
-  return b.length?'≈ suggested · '+b.join(' · '):''; }
-/* v561 (Majid, 20 Dec): what should be in the counter RIGHT NOW, cash and GPay apart, before anyone counts.
-   Start = yesterday's till close in VMENU (counted cash / GPay), else this page's own closing. + today's paid bills by how they
-   were paid (shop PC: vm_meta/days inCash / inCard). − VMENU's spends: off cash, except what this page says went by GPay. */
-/* v566: days between the last close and d that nobody closed. Their VMENU sales and spends still moved money, so carry them. */
+function dayVal(d,k){ const v=(IDX[d]||{})[k]; if(v!=null) return {v:+v||0};
+  const b=DLE[d]; if(b) return {v:+b[k]||0}; if(d>=bizDay()) return {v:0};
+  if(k==='inCash'||k==='inCard'){ const r=(IDX[d]||{}).rev!=null?+IDX[d].rev:usualOf(d,'rev'), c=usualOf(d,'inCash'), g=usualOf(d,'inCard'), sh=c+g>0?(k==='inCash'?c:g)/(c+g):.5; return {v:Math.round(r*sh),est:1}; }
+  return {v:Math.round(usualOf(d,k)),est:1}; }
 function gapDays(from,to){ const L=[]; if(!from) return L; for(let x=addD(from,1);x<to;x=addD(x,1)){ L.push(x); if(L.length>60) break; } return L; }
-function gapSum(from,to,k,E){ let t=0; gapDays(from,to).forEach(x=>{ const r=dayVal(x,k); t+=r.v; if(E&&r.src!=='vm') E.push(r.src+'|'+x); }); return {t,miss:0}; }
-/* v566: f = the day's form (banked leaves the cash; card swipes to the other bank leave GPay). Returns {wait} until the shop PC has sent today's split. */
-function nowSplit(d,eg,f){ const y=addD(d,-1), yb=(IDX[y]&&IDX[y].bal)||null, ix=IDX[d]||{}, pc=prevClose(d); f=f||{};
-  let yC=null,yG=null,gap=0;
-  if(yb&&yb.counted!=null){ yC=+yb.cash||0; yG=+yb.card||0; }
-  else if(pc){ const E=[]; const gc=gapSum(pc.d,d,'inCash',E), gg=gapSum(pc.d,d,'inCard',E), go=gapSum(pc.d,d,'paidOut',E); gap=gapDays(pc.d,d).length;
-    yC=pc.cash+gc.t-go.t; yG=pc.gpay+gg.t; f.__E=E; }
-  if(yC==null) return {wait:'start'};
-  const E=(f.__E||[]).slice(); delete f.__E; const iC=dayVal(d,'inCash'), iG=dayVal(d,'inCard'), oP=dayVal(d,'paidOut'); [iC,iG,oP].forEach(r=>{ if(r.src!=='vm') E.push(r.src+'|'+d); });
-  const out=oP.v, g=Math.min(eg||0,out), bk=num(f.banked)||0, cd=CFG.card==='out'?(num(f.card)||0):0;
-  return {yC,yG,gap,inC:iC.v,inG:iG.v,out,gOut:g,bk,cd,cash:yC+iC.v-(out-g)-bk,gpay:yG+iG.v-g-cd,at:ix.updatedAt,E,pc}; }
-function audit(d,f){ const ix=IDX[d]||{}, pc=prevClose(d);
-  const cash=num(f.cash), gpay=num(f.gpay), card=num(f.card)||0, banked=num(f.banked)||0;
-  const open=pc?pc.cash+pc.gpay:(num(f.ycash)!=null?num(f.ycash)+(num(f.ygpay)||0):null);
-  const E=[]; const gs=pc?gapSum(pc.d,d,'rev',E):{t:0,miss:0}, gp=pc?gapSum(pc.d,d,'paidOut',E):{t:0,miss:0}, gap=pc?gapDays(pc.d,d).length:0;
-  const rv=dayVal(d,'rev'), po=dayVal(d,'paidOut'); [rv,po].forEach(r=>{ if(r.src!=='vm') E.push(r.src+'|'+d); });
-  const sales=rv.v+gs.t, spend=po.v+gp.t;
-  const exp=open!=null&&sales!=null?open+sales-(spend||0)-(CFG.card==='out'?card:0)-banked:null;
-  const real=cash!=null&&gpay!=null?cash+gpay:null, diff=exp!=null&&real!=null?real-exp:null;
-  return {pc,open,sales,spend,card,banked,exp,real,diff,gap,gapMiss:0,syncedAt:ix.updatedAt||null,E,note:estNote(E,pc),est:E.length>0||(pc&&pc.src==='till')}; }
-const cls=x=>x==null?'':Math.abs(x)<=100?'ok':Math.abs(x)<=1000?'mid':'bad';
-function lineCash(l){ return l.mode==='split'?(+l.cash||0):(l.mode==='cash'?(+l.amt||0):0); }
-function lineGpay(l){ return l.mode==='split'?(+l.gpay||0):(l.mode==='gpay'||l.mode==='card'?(+l.amt||0):0); }   /* card spends leave the bank too */
+const NK=n=>SpendNext.key(n);
+/* the day's spends in ONE list: VMENU's lines + lines added here + GPay payments seen by the bank, each payment once.
+   gpay payment = a bank message of the same rupees. pend = paid by GPay, written nowhere yet. */
+function vmLines(d){ if(d===bizDay()&&VLD&&VLD.day===d) return VLD.items||[]; return BY[d]||(DLE[d]&&DLE[d].items)||[]; }
+function vmTotal(d){ if(d===bizDay()&&VLD&&VLD.day===d) return (+VLD.paidOut||0)+(+VLD.draftTotal||0); const v=(IDX[d]||{}).paidOut; return v==null?null:+v||0; }
+function book(d){ const L=[], page=Object.entries((EXP[d]||{}).lines||{}).map(([id,l])=>({id,l,a:Math.round(+l.amt||0),k:NK(l.vm||l.vendor||l.cat)})), used={};
+  const vl=vmLines(d); vl.forEach(([n,a,typed])=>{ let i=page.findIndex((p,j)=>!used[j]&&Math.abs(p.a-a)<=1&&(p.k===NK(n)||a>=100)); const p=i>=0?page[i]:null; if(p) used[i]=1;
+    L.push({n,a,vm:1,typed,id:p&&p.id,l:p&&p.l,mode:p?p.l.mode:'',at:p?p.l.at:0}); });
+  const s=vl.reduce((n,x)=>n+x[1],0), vt=vmTotal(d); if(vt!=null&&vt-s>1) L.push({n:vl.length?'Other in VMENU':'Spends in VMENU',a:Math.round(vt-s),vm:1,mode:''});
+  page.forEach((p,j)=>{ if(!used[j]) L.push({n:p.l.vm||p.l.vendor||p.l.cat||'Other',a:p.a,id:p.id,l:p.l,mode:p.l.mode,at:p.l.at}); });
+  let pend=[]; (PAYS||[]).filter(p=>p.day===d).forEach(p=>{ const g=PMAP[NK(p.to)]; let x=L.find(y=>!y.bank&&y.l&&y.l.bk===p.id);
+    if(!x) x=L.find(y=>!y.bank&&Math.abs(y.a-p.amt)<=1&&g&&NK(y.n)===g.n)||L.find(y=>!y.bank&&Math.abs(y.a-p.amt)<=1&&p.amt>=50&&y.mode!=='cash');
+    if(x){ x.bank=p; x.mode=x.l&&x.l.mode==='split'?'split':'gpay'; } else pend.push(p); });
+  /* one payment for two lines; or written in VMENU on the day before / after */
+  pend=pend.filter(p=>{ const F=L.filter(y=>y.vm&&!y.bank&&y.mode!=='cash'); for(let i=0;i<F.length;i++) for(let j=i+1;j<F.length;j++) if(p.amt>=1000&&Math.abs(F[i].a+F[j].a-p.amt)<=1){ [F[i],F[j]].forEach(y=>{ y.bank=p; y.mode='gpay'; }); return false; }
+    return ![-1,1].some(o=>{ const e=addD(d,o); return (BY[e]||[]).some(x=>Math.abs(x[1]-p.amt)<=1&&p.amt>=50)&&!(PAYS||[]).some(q=>q.day===e&&Math.abs(q.amt-p.amt)<=1); }); });
+  const closed=!!((IDX[d]||{}).bal&&IDX[d].bal.counted!=null); let cash=0,gpay=0;
+  L.forEach(x=>{ if(closed&&!x.vm){ x.out=1; return; } if(x.mode==='split'){ gpay+=+x.l.gpay||0; cash+=x.a-(+x.l.gpay||0); } else if(x.mode==='gpay'||x.mode==='card') gpay+=x.a; else cash+=x.a; });
+  const pt=pend.reduce((n,p)=>n+p.amt,0); return {L,pend,cash,gpay,pt,tot:cash+gpay,closed}; }
+/* what should be with us at the end of day d (or right now) */
+function money(d,f){ f=f||{}; const pc=prevClose(d); if(!pc) return null; const G=gapDays(pc.d,d), B=book(d); let est=0, c=pc.cash, g=pc.gpay, sales=0, out=0;
+  G.concat([d]).forEach(x=>{ const a=dayVal(x,'inCash'), b=dayVal(x,'inCard'), r=(IDX[x]||{}).rev; if(a.est||b.est||x!==d) est=1; let ci=a.v, gi=b.v; if(r!=null&&Math.abs(+r-ci-gi)>1&&a.est) gi=+r-ci; c+=ci; g+=gi; sales+=ci+gi;
+    const S=x===d?B:book(x); c-=S.cash; g-=S.gpay+S.pt; out+=S.tot+S.pt; });
+  const bk=num(f.banked)||0, cd=CFG.card==='out'?num(f.card)||0:0; c-=bk; g-=cd; return {pc,gap:G,est,cash:Math.round(c),gpay:Math.round(g),sales:Math.round(sales),out:Math.round(out),B,bk,cd}; }
+/* VMENU's cash / card split starts 20 Dec: read the day itself where the index has none */
+function needDays(d){ const pc=prevClose(d), N=(pc?gapDays(pc.d,d):[]).concat([d]).filter(x=>x<bizDay()&&(IDX[x]||{}).inCash==null); if(N.length) loadDL(N); }
+function audit(d,f){ const M=money(d,f), cash=num((f||{}).cash), gpay=num((f||{}).gpay), real=cash!=null&&gpay!=null?cash+gpay:null, exp=M?M.cash+M.gpay:null;
+  return {M,sales:M?M.sales:null,spend:M?M.out:null,exp,real,diff:exp!=null&&real!=null?real-exp:null,dc:M&&cash!=null?cash-M.cash:null,dg:M&&gpay!=null?gpay-M.gpay:null}; }
+/* the balance list needs totals only: counted total against the count before + sales − spends */
+function offOf(d){ const c=countOf(d), pc=prevClose(d); if(!c||!pc) return null; let s=0; for(const x of gapDays(pc.d,d).concat([d])){ const i=IDX[x]||{}; if(i.rev==null) return null; s+=(+i.rev||0)-(+i.paidOut||0); } const f=CB[d]||{};
+  return c.cash+c.gpay-(pc.cash+pc.gpay+s-(num(f.banked)||0)); }
+const offTxt=v=>v==null?'':Math.abs(v)<=100?'<span class="up">✓ matches</span>':`<span class="${v<0?'dn':'up'}">${v<0?'short':'extra'} ${rs(Math.abs(v))}</span>`;
 
-function closeTab(){ const f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), A=audit(DAY,f), done=CB[DAY]&&CB[DAY].cash!=null;
-  { const pc=prevClose(DAY), ds=(pc?gapDays(pc.d,DAY):[]).concat([DAY]).filter(x=>(IDX[x]||{}).rev==null); loadDL(ds); }
-  const ap=x=>(A.est?'≈ ':'')+rs(x);
-  const v=k=>f[k]==null?'':esc(f[k]);
-  const ex=EXP[DAY]||{}, L=Object.values(ex.lines||{}), ec=L.reduce((a,l)=>a+lineCash(l),0), eg=L.reduce((a,l)=>a+lineGpay(l),0);
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Closing · ${esc(nice(DAY))}</h2></div>
-    ${done?`<p class="note">✓ Saved by ${esc(CB[DAY].by||'')} · you can still correct it.${(CB[DAY].edits||[]).length?` Changed ${CB[DAY].edits.length}× · last by ${esc(CB[DAY].edits[CB[DAY].edits.length-1].by||'')}`:''}</p>`:''}
-    ${PEND.close&&PEND.close[DAY]?'<p class="note">⏳ Saved on this phone · sends when the signal comes back.</p>':''}
-  ${(()=>{ const N=nowSplit(DAY,eg,f); if(N.wait) return `<div class="now"><div class="nh">${DAY===bizDay()?'Right now':'End of day'} · should be in the counter</div><div class="ln"><span>Enter yesterday's cash and GPay once below, then this fills in.</span></div></div>`; const tm=N.at?new Date(N.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):''; const ne=estNote(N.E,N.pc), az=ne?'≈ ':'';
-    return `<div class="now"><div class="nh">${DAY===bizDay()?'Right now':'End of day'} · should be in the counter${tm?' · VMENU '+esc(tm):''}</div>
-      <div class="g2"><div class="nb"><small>Cash${az?' · suggested':''}</small><b>${az}${rs(N.cash)}</b></div><div class="nb"><small>GPay${az?' · suggested':''}</small><b>${az}${rs(N.gpay)}</b></div></div>
-      ${ne?`<div class="ln"><span>${esc(ne)}</span></div>`:''}
-      <div class="ln"><span>${N.gap?'Last close ('+esc(dshort(N.pc.d))+(N.pc.src==='till'?', VMENU till':'')+') + '+N.gap+' day'+(N.gap>1?'s':'')+' not closed':'Yesterday'} cash ${rs(N.yC)} + cash bills ${rs(N.inC)} − spends ${rs(N.out-N.gOut)}${N.bk?' − banked '+rs(N.bk):''}</span></div>
-      <div class="ln"><span>${N.gap?'Same for':'Yesterday'} GPay ${rs(N.yG)} + GPay/card bills ${rs(N.inG)}${N.gOut?' − GPay spends '+rs(N.gOut):''}${N.cd?' − card swipes '+rs(N.cd):''}</span></div>
-      ${N.out?'':'<div class="ln"><span>No spends in VMENU yet — enter them in VMENU as you pay.</span></div>'}</div>`; })()}
-    <div class="g2"><label class="f">${esc(T('cash'))}<input inputmode="decimal" data-f="cash" value="${v('cash')}" placeholder="0"></label>
-      <label class="f">${esc(T('gpay'))}<input inputmode="decimal" data-f="gpay" value="${v('gpay')}" placeholder="0"></label></div>
-    <label class="f">${esc(T('card'))}<input inputmode="decimal" data-f="card" value="${v('card')}" placeholder="0"></label>
-    <label class="f">${esc(T('banked'))}<input inputmode="decimal" data-f="banked" value="${v('banked')}" placeholder="0"></label>
-    ${!A.pc?`<div class="g2"><label class="f">Yesterday cash (first day only)<input inputmode="decimal" data-f="ycash" value="${v('ycash')}"></label><label class="f">Yesterday GPay<input inputmode="decimal" data-f="ygpay" value="${v('ygpay')}"></label></div>`:''}
-    <div class="shot"><label>${esc(T('photo'))}<input type="file" accept="image/*" capture="environment" id="ph"></label>${PHOTO?`<img src="${PHOTO}" alt="page">`:''}</div>
-  </div>
-  <div class="audit ${cls(A.diff)}">
-    ${A.diff==null?`<div class="big">${A.open==null?'Enter yesterday\'s closing once':'Should have '+ap(A.exp)}</div>${A.open!=null?'<div class="ln"><span>Count cash and GPay, then type them above.</span></div>':''}`:`<div class="big">${Math.abs(A.diff)<=100?'✓ Matches':A.diff<0?'Short '+rs(-A.diff):'Extra '+rs(A.diff)}</div>`}
-    <div class="ln"><span>Yesterday closing${A.pc?' ('+esc(nice(A.pc.d))+')':''}</span><b>${A.open==null?'—':(A.pc&&A.pc.src==='till'?'≈ ':'')+rs(A.open)}</b></div>${A.pc&&A.pc.src==='till'?'<div class="ln"><span>From the VMENU till count · not closed on this page</span></div>':''}
-    ${A.gap?`<div class="ln"><span>Includes ${A.gap} day${A.gap>1?'s':''} with no close</span><b>${A.E.length?'≈':'✓'}</b></div>`:''}
-    <div class="ln"><span>+ Sales in VMENU</span><b>${A.sales==null?'—':ap(A.sales)}</b></div>
-    <div class="ln"><span>− Paid out (VMENU${cxTot(DAY)>0?' or this page, the bigger':''})</span><b>${A.spend==null?'—':ap(A.spend)}</b></div>
-    ${(()=>{ const S=vmSpend(DAY); return S.typed?`<div class="ln" style="opacity:.85"><span>of which typed in VMENU, not saved yet</span><b>${rs(S.typed)}</b></div>`:''; })()}
-    ${CFG.card==='out'?`<div class="ln"><span>− Card swipes (other bank)</span><b>${rs(A.card)}</b></div>`:''}
-    <div class="ln t"><span>Should have</span><b>${A.exp==null?'—':ap(A.exp)}</b></div>${A.note?`<div class="ln" style="opacity:.8"><span>${esc(A.note)}</span></div>`:''}
-    <div class="ln"><span>You have (cash + GPay)</span><b>${A.real==null?'—':rs(A.real)}</b></div>
-    ${L.length?`<div class="ln" style="opacity:.85"><span>Expenses entered here</span><b>${rs(ec+eg)}${A.spend!=null&&Math.abs(ec+eg-A.spend)>100?' · VMENU '+rs(A.spend):''}</b></div>`:''}
-  </div>
-  <p class="note">Sales and paid-out come from VMENU through the shop PC${A.syncedAt?', last synced '+new Date(A.syncedAt).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):''}. Settle all bills and enter all expenses in VMENU before closing, or the check is off.</p>
-  <details class="card"><summary>Figures written on the page (optional)</summary>
-    <div class="g2"><label class="f">Sales on page<input inputmode="decimal" data-f="csales" value="${v('csales')}"></label><label class="f">Expenses on page<input inputmode="decimal" data-f="cexp" value="${v('cexp')}"></label>
-    <label class="f">Expenses cash<input inputmode="decimal" data-f="ecash" value="${v('ecash')}"></label><label class="f">Expenses GPay<input inputmode="decimal" data-f="egpay" value="${v('egpay')}"></label>
-    <label class="f">Difference on page<input inputmode="decimal" data-f="cdiff" value="${v('cdiff')}"></label></div></details>`; }
-
-/* ---------- VMENU's own purchase list (v451): same item heads as VMENU, so a line here can become a VMENU line later ---------- */
+/* ---------- past spends (what is usual) and GPay payments ---------- */
 const UNITS=['kg','L','nos','bag','box','can','tray'];
 const VCAT=[['Chicken',/CHICKEN/],['Fish',/FISH|PRAWN|SEA/],['Meat',/BEEF|MUTTON/],['Dairy',/MILK|BUTTER|CREAM|CURD|GHEE|PANEER|CHEESE|EGG/],['Vegetables',/VEGETABLE|ONION|TOMATO|GARLIC|GINGER|FRUIT|COCONUT\b|CHILLY|LEMON|POTATO/],
   ['Bakery',/KUBOOS|BAKE|BREAD|BUN/],['Drinks',/SOFTDRINK|WATER CAN|ICE CUBE|JUICE|PULP/],['Gas & fuel',/GAS\b|PETROL|DIESEL|CHARCOL|CHARCOAL|WOOD/],['Cleaning & packing',/CLEAN|DISH WASH|SPRAY|ROLL|PACK|CROCKER/],
   ['Salary & staff',/SALARY|ADVANCE|STAFF/],['Transport',/AUTO|BIKE/],['Repairs',/REPAIR|ELECTRICIAN|PLUMBER/],['Bills & rent',/RENT|ELECTRICITY|LIGHT|RECHARGE|WATER TEST|REGISTRATION|WASTE|SWIPE/],['Rice & grocery',/RICE|OIL|MASALA|POWDER|SAUCE|STORE|TRADERS|GROCERY|SUGAR|TEA PACK|KITCHEN/]];
 const vcat=n=>{ for(const [c,r] of VCAT) if(r.test(n)) return c; return 'Other'; };
-/* v566: past days never change, so keep each day's short item list on the phone and fetch only days not seen yet (was 21 full downloads a day) */
-async function loadVB(){ if(VB&&VB.busy) return; let c=null; try{ c=JSON.parse(localStorage.getItem('hayat-vbook2')||'null'); }catch(e){}
-  if(c&&c.day===bizDay()){ VB=c; return; } const per=(c&&c.per)||{}; VB=Object.assign({},c||{items:{}},{busy:true}); const fs=CTX.fs, keep={};
-  for(let k=1;k<=21;k++){ const d=addD(bizDay(),-k); if(per[d]){ keep[d]=per[d]; continue; }
-    try{ const x=await fs.getDoc(fs.doc(CTX.db,'vm_daylog',d)); const P=(x.exists()&&x.data().purchases)||{}, L=[]; Object.values(P).forEach(p=>(p.items||[]).forEach(i=>{ const n=String(i.n||'').trim(); if(n) L.push([n,i.id||null,i.unit||'',+i.cost||0]); })); keep[d]=L; }catch(e){} }
-  const it={}; Object.entries(keep).forEach(([d,L])=>L.forEach(([n,id,unit,v])=>{ const o=it[n]=it[n]||{id,unit,n:0,v:0,last:d}; o.n++; o.v+=v; if(d>o.last) o.last=d; }));
-  VB={day:bizDay(),items:it,per:keep}; try{ localStorage.removeItem('hayat-vbook'); localStorage.setItem('hayat-vbook2',JSON.stringify(VB)); }catch(e){} if(!typing()) render(); }
-const vbList=()=>VB&&VB.items?Object.entries(VB.items).sort((a,b)=>b[1].n-a[1].n).map(([n])=>n):[];
+const icon=n=>{ const c=vcat(NK(n)), x=CATS.find(y=>y[1]===c); return x?x[0]:'📦'; };
+const nm=n=>{ const s=String(n||'').trim(); return s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s\-(&])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bBsr\b/,'BSR'):s; };
+const unitFor=n=>{ const k=NK(n), c=vcat(k); return /MILK|OIL|PETROL|DIESEL/.test(k)?'L':/KUBOOS|GAS\b|WATER CAN|SOFTDRINK/.test(k)?'nos':/EGG/.test(k)?'tray':/CHARCO|RICE|PACK|SAUCE/.test(k)?'bag':/Chicken|Fish|Meat|Vegetables/.test(c)?'kg':'nos'; };
+/* 70 days of [item, amount] kept on this phone: month summaries once, then one new day a day */
+async function loadBY(){ let c=null; try{ c=JSON.parse(localStorage.getItem('hayat-spby')||'null'); }catch(e){} BY=(c&&c.by)||{}; const t=bizDay(), y=addD(t,-1), lo=addD(t,-70); relearn();
+  if(c&&c.day===t&&(BY[y]||[]).length) return; const fs=CTX.fs; if(DEMO){ BY=demoBY(); relearn(); render(); return; }
+  if(Object.keys(BY).filter(d=>d>=lo).length<25){ for(const m of [...new Set([lo,addD(lo,30),t].map(d=>d.slice(0,7)))]) try{ const x=await fs.getDoc(fs.doc(CTX.db,'vm_months',m)), D=(x.exists()&&x.data().spend&&x.data().spend.byDay)||{}; Object.entries(D).forEach(([d,L])=>{ if(d>=lo&&d<t) BY[d]=(L||[]).map(l=>[String(l.n||'').trim(),Math.round(+l.v||0)]).filter(l=>l[1]>0); }); }catch(e){} }
+  for(let k=1;k<=6;k++){ const d=addD(t,-k); if((BY[d]||[]).length&&k>1) continue; try{ const x=await fs.getDoc(fs.doc(CTX.db,'vm_daylog',d)); if(x.exists()){ const L=itemsOf(x.data()).filter(i=>!i[2]); if(L.length) BY[d]=L; } }catch(e){} }
+  Object.keys(BY).forEach(d=>{ if(d<lo) delete BY[d]; }); try{ ['hayat-vbook','hayat-vbook2'].forEach(k=>localStorage.removeItem(k)); localStorage.setItem('hayat-spby',JSON.stringify({day:t,by:BY})); }catch(e){} relearn(); if(!typing()) render(); }
+/* GPay payments going out, from the shop bank's own messages. They are NOT in the open database: they come from the private
+   server, only to the owner's browser or to a cashier page the owner allowed. Family / staff payees are left out here. */
+const PAPI='https://hayat-phones.majidkhn.workers.dev', istDay=ms=>new Date(ms+.5*3600e3).toISOString().slice(0,10);
+async function loadPays(){ if(DEMO){ PAYS=demoPays(); relearn(); return; } let R=null, bal=null; const own=localStorage.getItem('hayat-phones-own');
+  try{ if(own){ const h={headers:{authorization:'Bearer '+own}}, [a,b]=await Promise.all([fetch(PAPI+'/owner/bank?from='+(Date.now()-45*864e5),h).then(r=>r.json()),fetch(PAPI+'/owner/tags',h).then(r=>r.json())]);
+      if(a&&a.rows&&b&&b.tags){ const T=Object.keys(b.tags).filter(k=>/staff|family|owner/.test(b.tags[k].rel)); R=a.rows.filter(r=>r.dir==='out').map(r=>({t:r.bt||r.at,amt:+r.amt,to:r.to||''})).filter(r=>!T.some(k=>{ const p=NK(r.to); return p&&(p===NK(k)||(p.length>=8&&NK(k).startsWith(p))||(k.length>=8&&p.startsWith(NK(k)))); })); const z=a.rows[a.rows.length-1]; if(z&&z.after!=null) bal={v:+z.after,t:z.bt||z.at}; } }
+    if(!R&&CTX&&CTX.role){ let k=localStorage.getItem('hayat-cash-key'); if(!k){ k='c_'+[...crypto.getRandomValues(new Uint8Array(20))].map(x=>x.toString(16).padStart(2,'0')).join(''); localStorage.setItem('hayat-cash-key',k); }
+      const j=await fetch(PAPI+'/cash/pays',{method:'POST',headers:{authorization:'Bearer '+k,'content-type':'application/json'},body:JSON.stringify({name:CTX.name||CTX.role})}).then(r=>r.json()); PWAIT=!!j.wait; if(j.rows){ R=j.rows; bal=j.bal||null; } } }catch(e){}
+  if(R){ PAYS=R.map(r=>({t:r.t,amt:Math.round(r.amt),to:r.to,day:istDay(r.t),id:Math.round(r.t/1000).toString(36)})); BANKBAL=bal; relearn(); if(!typing()) render(); } }
+/* who each payee is (same rupees, same day, in VMENU before) and which items go by GPay */
+function relearn(){ if(!PAYS) return; PMAP=SpendNext.learn(PAYS,BY); const n={}, g={}, first=PAYS.length?PAYS.reduce((a,p)=>p.day<a?p.day:a,'9'):'9';
+  Object.keys(BY).filter(d=>d>=first&&d>=addD(bizDay(),-30)).forEach(d=>BY[d].forEach(l=>{ const k=NK(l[0]); n[k]=(n[k]||0)+1; if(PAYS.some(p=>p.day===d&&Math.abs(p.amt-l[1])<=1)) g[k]=(g[k]||0)+1; })); GSH={}; Object.keys(n).forEach(k=>GSH[k]=(g[k]||0)/n[k]); }
+const modeOf=n=>{ const k=NK(n); return GSH[k]!=null?(GSH[k]>=.5?'gpay':'cash'):/Chicken|Fish|Meat|Dairy|Drinks|packing/.test(vcat(k))||/GAS\b|CHARCO|OIL|TRADERS|STORE/.test(k)?'gpay':'cash'; };
 /* what one unit cost last time, from lines entered here */
-function lastPrice(vm,unit){ let best=null; Object.entries(EXP).forEach(([d,x])=>Object.values(x.lines||{}).forEach(l=>{ if(l.vm===vm&&l.unit===unit&&+l.q>0&&+l.amt>0&&(!best||d>best.d)) best={d,p:l.amt/l.q,v:l.vendor}; })); return best; }
-
-/* ---------- vendors ---------- */
-function vendorList(){ const m={};
-  Object.values(VENDORS).forEach(v=>{ if(v&&v.name){ const k=v.name.trim().toUpperCase(); (m[k]=m[k]||{name:v.name.trim(),mode:v.mode||null,cat:v.cat||null,n:0}).n+=6; if(v.mode)m[k].mode=v.mode; if(v.cat)m[k].cat=v.cat; } });
-  Object.values(EXP).forEach(x=>Object.values(x.lines||{}).forEach(l=>{ if(l.vendor){ const k=l.vendor.trim().toUpperCase(), o=(m[k]=m[k]||{name:l.vendor.trim(),mode:null,cat:null,n:0}); o.n+=3; if(!o.mode&&l.mode)o.mode=l.mode; if(!o.cat&&l.cat)o.cat=l.cat; } }));
-  vbList().forEach(n=>{ const k=n.trim().toUpperCase(); if(!m[k]) m[k]={name:n,mode:null,cat:vcat(n),n:1}; else if(!m[k].cat) m[k].cat=vcat(n); });
-  return Object.values(m).sort((a,b)=>b.n-a.n); }
-function vendorInfo(name){ if(!name) return null; const k=name.trim().toUpperCase(); return vendorList().find(v=>v.name.toUpperCase()===k)||null; }
-function vendorMode(name){ const v=vendorInfo(name); return v&&v.mode||null; }
+function lastPrice(k,unit){ let best=null; Object.entries(EXP).forEach(([d,x])=>Object.values(x.lines||{}).forEach(l=>{ if(NK(l.vm||l.vendor)===k&&l.unit===unit&&+l.q>0&&+l.amt>0&&(!best||d>best.d)) best={d,p:l.amt/l.q}; })); return best; }
+/* every name used before, most used first */
+function names(){ const m={}; Object.entries(BY).forEach(([d,L])=>L.forEach(l=>{ const k=NK(l[0]); if(k) m[k]=(m[k]||0)+1; })); Object.values(EXP).forEach(x=>Object.values(x.lines||{}).forEach(l=>{ const k=NK(l.vm||l.vendor); if(k) m[k]=(m[k]||0)+2; })); Object.values(VENDORS).forEach(v=>{ const k=v&&NK(v.name); if(k&&!m[k]) m[k]=.5; });
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(x=>x[0]); }
 async function addVendor(name,mode,cat){ name=(name||'').trim(); if(!name) return; const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||('v'+Date.now().toString(36));
   try{ await CTX.fs.setDoc(CTX.fs.doc(CTX.db,'settings','cash_vendors'),{v:{[slug]:{name,mode:mode||null,cat:cat||null,at:Date.now(),by:CTX.name||CTX.role}}},{merge:true}); }catch(e){} }
-function vendorSheet(){ if(!VSHEET) return '';
-  const q=VQ.trim().toUpperCase(), all=vendorList(), list=q?all.filter(v=>v.name.toUpperCase().includes(q)):all, exact=all.some(v=>v.name.toUpperCase()===q);
-  return `<div class="sheet" id="vsheet"><div class="sbox"><div class="srow"><input id="vq" placeholder="Search, or type a new vendor" value="${esc(VQ)}" autocomplete="off"><button class="btn sm" data-vcancel>Close</button></div>
-    ${VQ.trim()&&!exact?`<button class="btn pri vadd" data-vadd="${esc(VQ.trim())}">＋ Add vendor “${esc(VQ.trim())}”</button>`:''}
-    <div class="vlist">${list.slice(0,100).map(v=>`<button class="vrow" data-vpick="${esc(v.name)}"><span>${esc(v.name)}</span><small>${v.mode?(v.mode==='cash'?'💵':v.mode==='gpay'?'📱':'⚡'):''}${v.cat?' '+esc(v.cat):''}</small></button>`).join('')||'<p class="note">No vendors yet. Type a name above and tap Add.</p>'}</div></div></div>`; }
 
-/* ---------- spends ---------- */
-function spendsTab(){ const ex=EXP[DAY]||{}, L=Object.entries(ex.lines||{}).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
-  const ec=L.reduce((a,[,l])=>a+lineCash(l),0), eg=L.reduce((a,[,l])=>a+lineGpay(l),0), tot=ec+eg, vm=vmSpend(DAY).vm, past=DAY!==bizDay();
-  const vi=vendorInfo(EF.vendor), q=num(EF.q), a=num(EF.amt), unitp=q>0&&a>0?a/q:null, lp=EF.vm?lastPrice(EF.vm.trim().toUpperCase(),EF.unit):null;
-  return `${past?`<div class="warn">✎ You are on <b>${esc(nice(DAY))}</b>, not today. Anything you change here re-checks that day's balance and the short / extra the owner sees. Today: <a href="#" data-go="${bizDay()}">jump back</a>.</div>`:''}
-  <div class="card"><div class="row" style="justify-content:space-between"><h2>${EF.edit?'Edit a spend':'Add a spend'} · ${esc(nice(DAY))}</h2></div>
-    <label class="f">Amount ₹<input inputmode="decimal" id="eamt" value="${esc(EF.amt)}" placeholder="0" style="font-size:24px;font-weight:800"></label>
-    <div class="f">Paid to</div><div class="cats vchips">${vendorList().slice(0,8).map(v=>`<button type="button" data-vpick="${esc(v.name)}" class="${EF.vendor&&EF.vendor.toUpperCase()===v.name.toUpperCase()?'on':''}">${esc(v.name)}</button>`).join('')}<button type="button" data-vopen>${EF.vendor&&!vendorList().slice(0,8).some(v=>v.name.toUpperCase()===EF.vendor.toUpperCase())?'✓ '+esc(EF.vendor):'＋ Other / new'}</button></div>
-    <div class="pm"><button data-pm="cash" class="${EF.mode==='cash'?'on':''}">💵 Cash</button><button data-pm="gpay" class="${EF.mode==='gpay'?'on':''}">📱 GPay</button><button data-pm="card" class="${EF.mode==='card'?'on':''}">💳 Card</button></div>
-    <details class="more"${EF.vm||EF.q||EF.n||EF.mode==='split'?' open':''}><summary>More details (item, quantity, note, split)</summary>
-    <label class="f">${esc(T('bought'))}<input id="evm" list="vmlist" value="${esc(EF.vm)}" placeholder="e.g. Chicken, Milk, Gas" autocomplete="off"></label>
-    <datalist id="vmlist">${vbList().map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
-    <details class="catpick"><summary>Group · <b>${esc(EF.cat||(EF.vendor?vcat(EF.vendor.toUpperCase()):'')||'auto')}</b></summary><div class="cats">${CATS.map(([i,c])=>`<button data-cat="${esc(c)}" class="${EF.cat===c?'on':''}">${i} ${esc(c)}</button>`).join('')}</div></details>
-    <div class="g2"><label class="f">${esc(T('qty'))}<input inputmode="decimal" id="eq" value="${esc(EF.q)}" placeholder="e.g. 15"></label><label class="f">Unit<div class="cats units">${UNITS.map(u=>`<button data-unit="${u}" class="${EF.unit===u?'on':''}">${u}</button>`).join('')}</div></label></div>
-    <label class="f">Rate ₹ / ${esc(EF.unit)}<input inputmode="decimal" id="erate" value="${esc(EF.rate)}" placeholder="0"></label>
-    <p class="note unitp">${q>0?(unitp!=null?`<b>${rs(unitp)} / ${EF.unit}</b>`:'Type a rate or a total — the other fills in'):(unitp!=null?`<b>${rs(unitp)} / ${EF.unit}</b>`:'Type quantity, then rate or total')}${lp?` · last time ${rs(lp.p)}/${EF.unit}${lp.v?' · '+esc(lp.v):''}${unitp!=null&&Math.abs(unitp-lp.p)>=lp.p*.1?` <b class="${unitp>lp.p?'dn':'up'}">${unitp>lp.p?'▲':'▼'}${Math.round(100*Math.abs(unitp-lp.p)/lp.p)}%</b>`:''}`:''}</p>
-    <label class="f">Note (optional)<input id="enm" value="${esc(EF.n)}" placeholder="anything else" style="font-weight:500"></label>
-    <div class="pm"><button data-pm="split" class="${EF.mode==='split'?'on':''}">⚡ Part cash, part GPay</button></div>
+/* ---------- one small form, opened in place (never a new page) ---------- */
+function form(){ const known=EF.at!=='new'&&EF.at.slice(0,2)!=='e:'&&EF.vm, k=NK(EF.vm), q=num(EF.q), a=num(EF.amt), lp=k?lastPrice(k,EF.unit):null, bank=EF.at.slice(0,2)==='b:';
+  const U=(EF.vm&&!bank&&!EF.edit)?[...new Set(Object.keys(BY).sort().slice(-30).reverse().flatMap(d=>BY[d].filter(l=>NK(l[0])===k).map(l=>l[1])))].slice(0,4):[];
+  const S=known?[]:names().filter(n=>!k||(n.includes(k)&&n!==k)).slice(0,k?6:10);
+  return `<div class="fm" id="fm">
+    ${known?'':`<label class="f">What did you pay for?<input id="evm" value="${esc(EF.vm)}" placeholder="type or tap: Vegetable, Milk…" autocomplete="off"></label>${S.length?`<div class="cats">${S.map(n=>`<button type="button" data-name="${esc(n)}">${icon(n)} ${esc(nm(n))}</button>`).join('')}</div>`:''}`}
+    <label class="f">Total paid ₹<input class="big" inputmode="decimal" id="eamt" value="${esc(EF.amt)}" placeholder="${EF.hint?'usually '+Math.round(EF.hint):'0'}"${bank?' readonly':''}></label>
+    ${U.length?`<div class="cats"><span class="note">Before:</span>${U.map(v=>`<button type="button" data-amt="${v}" class="${a===v?'on':''}">${rs(v)}</button>`).join('')}</div>`:''}
+    <div class="qr"><label class="f">Quantity<input inputmode="decimal" id="eq" value="${esc(EF.q)}" placeholder="0"></label><label class="f">Unit<select id="eunit">${UNITS.map(u=>`<option${EF.unit===u?' selected':''}>${u}</option>`).join('')}</select></label><label class="f">₹ for 1 ${esc(EF.unit)}<input inputmode="decimal" id="erate" value="${esc(EF.rate)}" placeholder="${lp?Math.round(lp.p):'—'}"${bank?' readonly':''}></label></div>
+    ${lp&&q>0&&a>0&&Math.abs(a/q-lp.p)>=lp.p*.1?`<p class="note">Last time ${rs(lp.p)} for 1 ${esc(EF.unit)} · now <b class="${a/q>lp.p?'dn':'up'}">${a/q>lp.p?'▲':'▼'} ${Math.round(100*Math.abs(a/q-lp.p)/lp.p)}%</b></p>`:''}
+    ${bank?'':`<div class="pm">${[['cash','💵 Cash'],['gpay','📱 GPay'],['card','💳 Card'],['split','Both']].map(([m,t])=>`<button type="button" data-pm="${m}" class="${EF.mode===m?'on':''}">${t}</button>`).join('')}</div>`}
     ${EF.mode==='split'?`<div class="g2"><label class="f">💵 Cash ₹<input inputmode="decimal" id="ecashp" value="${esc(EF.cashp||'')}" placeholder="0"></label><label class="f">📱 GPay ₹<input inputmode="decimal" id="egpayp" value="${esc(EF.gpayp||'')}" placeholder="0"></label></div>`:''}
-    </details>
-    <div class="row">${EF.edit?`<button class="btn" data-ecancel>Cancel</button>`:''}<button class="btn pri" id="eadd" style="flex:1;font-size:17px;padding:14px">${EF.edit?'✓ Save changes':esc(T('add'))}</button></div></div>
-  <div class="card"><div class="row" style="justify-content:space-between"><h2>${past?esc(dshort(DAY)):'Today'}&rsquo;s spends</h2><b>${rs(tot)}</b></div>
-    <div class="tot"><div>Cash<b>${rs(ec)}</b></div><div>GPay<b>${rs(eg)}</b></div><div>VMENU<b>${vm==null?'—':rs(vm)}</b></div></div>
-    ${vm!=null&&L.length?`<p class="note ${Math.abs(tot-vm)>100?'dn':'up'}">${Math.abs(tot-vm)<=100?'✓ Same as VMENU':(tot>vm?'VMENU is missing '+rs(tot-vm)+' — enter it in VMENU too':'VMENU has '+rs(vm-tot)+' more than here')}</p>`:''}
-    ${L.map(([id,l])=>`<div class="el"><span>${esc(l.vendor||l.vm||l.cat||'Other')}<small>${l.vm&&l.vm.toUpperCase()!==(l.vendor||'').toUpperCase()?esc(l.vm)+' · ':''}${+l.q>0?`${l.q} ${esc(l.unit||'')} · ${rs(l.amt/l.q)}/${esc(l.unit||'')} · `:''}${l.mode==='cash'?'💵 cash':l.mode==='card'?'💳 card':l.mode==='split'?'⚡ '+rs(l.cash||0)+'c/'+rs(l.gpay||0)+'g':'📱 GPay'}${l.n?' · '+esc(l.n):''}${(l.hist||[]).length?' · ✎ was '+rs(l.hist[l.hist.length-1].amt):''}${PEND.exp&&PEND.exp[id]?' · ⏳ on this phone':''}</small></span><b>${rs(l.amt)}</b><button class="x" data-edit="${esc(id)}" title="edit">✎</button><button class="x" data-del="${esc(id)}" title="remove">✕</button></div>`).join('')||'<p class="note">Nothing yet. Choose a vendor, type the amount, Add.</p>'}
-  </div>`; }
+    <label class="f">Note<input id="enm" value="${esc(EF.n)}" placeholder="optional" style="font-weight:500;font-size:16px"></label>
+    <div class="row"><button class="btn" data-ecancel>Cancel</button><button class="btn pri" id="eadd" style="flex:1;font-size:17px;padding:14px">${EF.edit?'✓ Save':'＋ Add'}${a>0?' '+rs(a):''}</button></div></div>`; }
+const tHM=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).toUpperCase();
 
-/* ---------- balance sheet ---------- */
-function spendOf(d){ const ex=EXP[d]; if(ex&&ex.lines&&Object.keys(ex.lines).length) return Object.values(ex.lines).reduce((a,l)=>a+(+l.amt||0),0); const ix=IDX[d]; return ix&&ix.paidOut!=null?+ix.paidOut:0; }
-function balanceTab(){ const ds=Object.keys(CB).filter(d=>CB[d]&&CB[d].cash!=null).sort().reverse();
-  const latest=ds[0]?CB[ds[0]]:null, today=bizDay(), wkStart=addD(today,-6), mo=today.slice(0,7), lastMo=addD(mo+'-01',-1).slice(0,7);
-  let sWk=0,sMo=0,sLm=0; const alld=new Set([...Object.keys(EXP),...Object.keys(IDX)]);
-  alld.forEach(d=>{ const sp=spendOf(d); if(d>=wkStart&&d<=today) sWk+=sp; if(d.slice(0,7)===mo) sMo+=sp; if(d.slice(0,7)===lastMo) sLm+=sp; });
-  const rows=ds.slice(0,45).map((d,i)=>{ const f=CB[d], c=+f.cash||0, g=+f.gpay||0, t=c+g, pd=ds[i+1], pt=pd?((+CB[pd].cash||0)+(+CB[pd].gpay||0)):null, A=audit(d,f), ch=pt==null?null:t-pt;
-    return `<tr class="click" data-go="${d}"><td><b>${esc(dshort(d))}</b></td><td class="r">${rs(c)}</td><td class="r">${rs(g)}</td><td class="r"><b>${rs(t)}</b></td><td class="r ${ch==null?'':ch<0?'dn':'up'}">${ch==null?'—':(ch>0?'+':'')+rs(ch)}</td><td class="r">${A.diff==null?'—':Math.abs(A.diff)<=100?'<span class="up">✓</span>':`<span class="${A.diff<0?'dn':'up'}">${A.diff<0?'−':'+'}${rs(Math.abs(A.diff))}</span>`}</td></tr>`; }).join('');
-  const G={}; Object.entries(EXP).filter(([d])=>d.slice(0,7)===mo).forEach(([,x])=>Object.values(x.lines||{}).forEach(l=>{ G[l.cat||'Other']=(G[l.cat||'Other']||0)+(+l.amt||0); }));
-  const GM=Object.entries(G).sort((a,b)=>b[1]-a[1]), gmax=GM.length?GM[0][1]:1;
-  return `<div class="card"><h2>Money with us now</h2>${latest?`<div class="tot"><div>Cash<b>${rs(+latest.cash||0)}</b></div><div>GPay / bank<b>${rs(+latest.gpay||0)}</b></div><div>Total<b>${rs((+latest.cash||0)+(+latest.gpay||0))}</b></div></div><p class="note">End of ${esc(nice(ds[0]))}.</p>`:'<p class="note">No closing saved yet. Close a day first.</p>'}</div>
-    <div class="card"><h2>Spends</h2><div class="tot"><div>This week<b>${rs(sWk)}</b></div><div>This month<b>${rs(sMo)}</b></div><div>Last month<b>${rs(sLm)}</b></div></div>
-      ${GM.length?`<table>${GM.map(([g,aa])=>`<tr><td>${esc(g)}</td><td style="width:42%"><div class="bar" style="width:${Math.max(3,aa/gmax*100).toFixed(0)}%"></div></td><td class="r">${rs(aa)}</td></tr>`).join('')}</table>`:'<p class="note">No spends entered this month yet.</p>'}</div>
-    <div class="card full"><h2>Balance sheet · day by day</h2><table><tr><th>Day</th><th class="r">Cash</th><th class="r">GPay</th><th class="r">Total</th><th class="r">Change</th><th class="r">Off</th></tr>${rows||'<tr><td colspan="6"><span class="note">No days saved yet.</span></td></tr>'}</table>
-      <p class="note">Tap a day to open and edit it. <b>Off</b> = short (−) or extra (+) vs sales − spends; ✓ means it matched.</p></div>`; }
+/* ---------- today / one day ---------- */
+function moneyCard(B){ const td=DAY===bizDay(), c=countOf(DAY), f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), M=money(DAY,f); needDays(DAY); if(!M&&!c) return `<div class="card"><h2>Money</h2><p class="note">Loading…</p></div>`;
+  const z=M&&M.est?'≈ ':''; if(c&&(!td||c.src==='vm')){ const o=offOf(DAY);
+    return `<div class="card"><div class="hrow2"><h2>Money at closing</h2><b>${offTxt(o)}</b></div><div class="m2"><div><small>💵 Cash</small><b>${rs(c.cash)}</b></div><div><small>📱 GPay / bank</small><b>${rs(c.gpay)}</b></div></div><p class="note">${c.src==='vm'?'As counted in VMENU that night.':'As counted on this page.'}</p></div>`; }
+  if(!M) return ''; const fresh=td&&BANKBAL&&istDay(BANKBAL.t)>=addD(DAY,-1), g=fresh?BANKBAL.v:M.gpay;
+  return `<div class="card"><h2>${td?'Money with us now':'Money, should be'}</h2><div class="m2"><div><small>💵 Cash${td?'':' should be'}</small><b>${z}${rs(M.cash)}</b></div><div><small>📱 GPay / bank</small><b>${fresh?'':z}${rs(g)}</b></div></div>
+    <p class="note">${fresh?`Bank: its own message, ${tHM(BANKBAL.t)}. `:''}Cash: ${rs(M.pc.cash)} counted ${M.pc.d===addD(bizDay(),-1)&&td?'last night':'on '+esc(dshort(M.pc.d))} + bills − cash spends${M.gap.length?` <b>(${M.gap.length} day${M.gap.length>1?'s':''} not counted between)</b>`:''}.</p></div>`; }
+const row=(ic,t,s,right,btn)=>`<div class="sr"><i>${ic}</i><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span>${right?`<strong>${right}</strong>`:''}${btn||''}</div>`;
+function pendCard(B){ if(!B.pend.length||DAY<addD(bizDay(),-3)) return ''; const K=B.pend.filter(p=>(PMAP[NK(p.to)]||{}).sure);
+  return `<div class="card hot"><div class="hrow2"><h2>📱 Paid by GPay · not added yet</h2><b>${rs(B.pt)}</b></div>${B.pend.map(p=>{ const g=PMAP[NK(p.to)], ok=g&&g.sure, open=EF.at==='b:'+p.id;
+      return row(ok?icon(g.n):'❔',ok?esc(nm(g.n)):'What was this for?',`${esc(nm(p.to)||'GPay')} · ${tHM(p.t)}`,rs(p.amt),open?'':ok?`<button class="btn pri sm" data-badd="${p.id}">＋ Add</button>`:`<button class="btn sm" data-bopen="${p.id}">Choose</button>`)+(open?form():''); }).join('')}
+    ${K.length>1?`<button class="btn pri" data-ball>＋ Add all ${K.length} · ${rs(K.reduce((n,p)=>n+p.amt,0))}</button>`:''}</div>`; }
+function usualCard(B){ if(DAY!==bizDay()||Object.keys(BY).length<10) return ''; const have=new Set(B.L.map(x=>NK(x.n)).concat(B.pend.map(p=>(PMAP[NK(p.to)]||{}).n))), A=SpendNext.likely(BY,DAY).filter(x=>x.p>=.4&&!have.has(x.n));
+  const later=PAYS?A.filter(x=>modeOf(x.n)==='gpay'):[], now=A.filter(x=>!later.includes(x)).sort((a,b)=>b.p-a.p); if(!A.length) return '';
+  return `<div class="card"><h2>Usually paid on a ${new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long'})}</h2>${now.map(x=>{ const open=EF.at==='s:'+x.n;
+      return row(icon(x.n),esc(nm(x.n)),x.fixed?'same every time':'about '+rs(x.v),'',open?'':x.fixed?`<button class="btn sm" data-sadd="${esc(x.n)}" data-v="${x.v}">＋ ${rs(x.v)}</button>`:`<button class="btn sm" data-sopen="${esc(x.n)}" data-v="${x.v}">＋ Add</button>`)+(open?form():''); }).join('')}
+    ${later.length?`<p class="note lt">📱 <b>Likely by GPay later:</b> ${later.map(x=>esc(nm(x.n))+' ~'+rs(x.v)).join(', ')}. Pay as usual, they show up here by themselves.</p>`:''}${nextLine()}</div>`; }
+/* a heads-up for tomorrow's big ones (Sunday salary…) */
+function nextLine(){ const d=addD(bizDay(),1), A=SpendNext.likely(BY,d).filter(x=>x.p>=.4), t=A.reduce((n,x)=>n+x.v*x.p,0), top=A.filter(x=>x.v>=2000&&x.p>=.5).slice(0,3); if(!top.length) return '';
+  return `<p class="note lt">📅 <b>Tomorrow, about ${rs(Math.round(t/1000)*1000)}:</b> ${top.map(x=>esc(nm(x.n))+' ~'+rs(x.v)).join(', ')} and small things.</p>`; }
+const MI={cash:'💵 cash',gpay:'📱 GPay',card:'💳 card'};
+function listCard(B){ const L=B.L.slice().sort((a,b)=>(b.at||0)-(a.at||0)||b.a-a.a), past=DAY!==bizDay();
+  return `<div class="card"><div class="hrow2"><h2>${past?esc(dshort(DAY))+' spends':'Spends today'}</h2><b class="tt">${rs(B.tot)}</b></div>
+    ${B.L.length?`<p class="note">💵 Cash ${rs(B.cash)} · 📱 GPay ${rs(B.gpay)}</p>`:''}
+    ${EF.at==='new'?form():`<button class="btn add" data-new>＋ Add a spend</button>`}
+    ${L.map(x=>{ if(x.id&&EF.at==='e:'+x.id) return `<div class="sr"><i>${icon(x.n)}</i><span><b>${esc(nm(x.n))}</b></span></div>`+form(); const l=x.l||{}, m=x.mode==='split'?`💵 ${rs(l.cash||0)} + 📱 ${rs(l.gpay||0)}`:MI[x.mode]||(PAYS&&x.vm?'💵 cash':'');
+      return row(icon(x.n),esc(nm(x.n)),[m,+l.q>0?`${l.q} ${esc(l.unit||'')} × ${rs(l.amt/l.q)}`:'',l.n?esc(l.n):'',x.vm?(x.typed?'typed in VMENU, not saved':'in VMENU'):x.out?'<b class="dn">not in VMENU</b>':'',(l.hist||[]).length?'was '+rs(l.hist[l.hist.length-1].amt):'',PEND.exp&&PEND.exp[x.id]?'⏳ sending':''].filter(Boolean).join(' · '),rs(x.a),x.id?`<button class="x" data-edit="${esc(x.id)}" aria-label="Change">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Remove">✕</button>`:''); }).join('')||'<p class="note">Nothing yet.</p>'}</div>`; }
+function closeCard(){ const c=countOf(DAY), td=DAY===bizDay(); if(c&&c.src==='vm') return ''; const f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), A=audit(DAY,f), v=k=>f[k]==null?'':esc(f[k]), done=CB[DAY]&&CB[DAY].cash!=null, dirty=!!DRAFT[DAY]&&Object.keys(DRAFT[DAY]).length;
+  const t=(x)=>x==null?'':Math.abs(x)<=100?'<span class="up">✓ matches</span>':`<span class="${x<0?'dn':'up'}">${x<0?'short':'extra'} ${rs(Math.abs(x))}</span>`;
+  return `<div class="card" id="cl"><div class="hrow2"><h2>🌙 Close the day</h2>${done&&!dirty?`<b class="up">✓ Saved ${tHM(CB[DAY].at||Date.now())}</b>`:''}</div><p class="note">Count the money at the end of the night. Skip this if you count it in VMENU.</p>
+    <div class="g2"><label class="f">💵 Cash counted<input inputmode="decimal" data-f="cash" value="${v('cash')}" placeholder="0"><small>${t(A.dc)||'&nbsp;'}</small></label><label class="f">📱 GPay / bank<input inputmode="decimal" data-f="gpay" value="${v('gpay')}" placeholder="0"><small>${t(A.dg)||(td&&BANKBAL&&!v('gpay')?`<a href="#" data-usebank="${Math.round(BANKBAL.v)}">use ${rs(BANKBAL.v)}</a>`:'&nbsp;')}</small></label></div>
+    ${A.diff!=null?`<div class="res ${cls(A.diff)}">${Math.abs(A.diff)<=100?'✓ All matches':(A.diff<0?'Short ':'Extra ')+rs(Math.abs(A.diff))}<small>should be ${rs(A.exp)} · you have ${rs(A.real)}</small></div>`:''}
+    <details class="mo"${f.banked||f.card||PHOTO?' open':''}><summary>Bank deposit, card swipes, photo of the page</summary><div class="g2"><label class="f">🏦 Cash put in bank<input inputmode="decimal" data-f="banked" value="${v('banked')}" placeholder="0"></label><label class="f">💳 Card swipes<input inputmode="decimal" data-f="card" value="${v('card')}" placeholder="0"></label></div>
+      <div class="shot"><label>📷 Photo<input type="file" accept="image/*" capture="environment" id="ph"></label>${PHOTO?`<img src="${PHOTO}" alt="page">`:''}</div></details>
+    <div class="row"><button class="btn pri" id="save" style="flex:2;padding:14px;font-size:17px">✓ Save</button><button class="btn wa" id="wa" style="flex:1;padding:14px">WhatsApp</button></div>${PEND.close&&PEND.close[DAY]?'<p class="note">⏳ On this phone · sends when the signal comes back.</p>':''}</div>`; }
+function dayTab(){ if(EF.at.slice(0,2)==='s:'&&DAY!==bizDay()) EF.at=''; const B=book(DAY), past=DAY!==bizDay();
+  return `${past?`<div class="warn">You are looking at ${esc(nice(DAY))}. <a href="#" data-go="${bizDay()}">Go to today</a></div>`:''}${moneyCard(B)}${pendCard(B)}${listCard(B)}${usualCard(B)}${closeCard()}
+    ${PWAIT&&CTX.role==='office'?'<p class="note">To see GPay payments here, the owner allows this phone once in the owner app (Spends).</p>':''}`; }
 
-function homeTab(){ const d=bizDay(), c=CB[d], ex=EXP[d]||{}, L=Object.values(ex.lines||{}), tot=L.reduce((a,l)=>a+(+l.amt||0),0);
-  const hm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
-  return `${DEMO?'<div><span class="demo">DEMO · nothing is saved to the Hayat database</span></div>':''}
-  <div class="big3"><button class="bx wide${c&&c.cash!=null?' done':''}" data-tab="close"><i>💵</i>${esc(T('close'))}<small>${c&&c.cash!=null?esc(T('done_at',{t:hm(c.at||Date.now())})):esc(T('close_sub'))}</small>${c&&c.cash!=null?'<em>✓</em>':''}</button>
-  <button class="bx${L.length?' done':''}" data-tab="exp"><i>🧾</i>${esc(T('spend'))}<small>${L.length?esc(T('n_sp',{n:L.length,a:rs(tot)})):esc(T('spend_sub'))}</small></button>
-  <button class="bx" data-tab="bal"><i>📊</i>${esc(T('bal'))}<small>${esc(T('bal_sub'))}</small></button></div>`; }
-/* v627 one date bar for every page (hayat-ui.js): bottom, ‹ date ›, Today, ⚠ days that don't match (last 14 days, saved closes only) */
-function dayMarks(){ const out=[]; for(let i=1;i<=14;i++){ const d=dayAdd0(bizDay(),-i), c=CB[d]; if(!c||c.cash==null) continue; const A=audit(d,c); if(A.diff!=null&&Math.abs(A.diff)>100) out.push({d,t:nice(d).replace(/^\w+,?\s*/,'')+' '+(A.diff<0?'short ':'extra ')+rs(Math.abs(A.diff))}); } return out; }
-function dayAdd0(d,n){ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); }
-function dayBar(){ if(!window.HUI) return; if(TAB!=='close'&&TAB!=='exp'){ HUI.hide(); return; }
-  HUI.onDay(d=>{ if(d>bizDay()) return; DAY=d; EF.edit=null; loadDay(DAY); render(); });
-  let mk=[]; try{ mk=TAB==='close'?dayMarks():[]; }catch(e){}
-  HUI.day({day:DAY,max:bizDay(),today:bizDay(),marks:mk}); const sb=$('savebar'); HUI.lift(sb&&!sb.hidden&&getComputedStyle(sb).position==='fixed'?sb.offsetHeight:0); }
+/* ---------- past days ---------- */
+function balanceTab(){ const t=bizDay(), ds=[]; for(let i=1;i<=45;i++){ const d=addD(t,-i); if(countOf(d)||(IDX[d]||{}).rev!=null) ds.push(d); }
+  const sp=d=>{ const x=IDX[d]; return x&&x.paidOut!=null?+x.paidOut:Object.values((EXP[d]||{}).lines||{}).reduce((a,l)=>a+(+l.amt||0),0); }, mo=t.slice(0,7), lm=addD(mo+'-01',-1).slice(0,7), sum=f=>Object.keys(IDX).filter(f).reduce((a,d)=>a+sp(d),0);
+  return `<div class="card"><h2>Spent</h2><div class="m3"><div><small>Last 7 days</small><b>${rs(sum(d=>d>=addD(t,-7)&&d<t))}</b></div><div><small>This month</small><b>${rs(sum(d=>d.slice(0,7)===mo))}</b></div><div><small>Last month</small><b>${rs(sum(d=>d.slice(0,7)===lm))}</b></div></div></div>
+    <div class="card"><h2>Money at closing, day by day</h2>${ds.map(d=>{ const c=countOf(d); return `<button class="dr" data-go="${d}"><span><b>${esc(nice(d))}</b><small>${c?`💵 ${rs(c.cash)} · 📱 ${rs(c.gpay)}`:'not counted'}</small></span><span class="r"><b>${c?rs(c.cash+c.gpay):'—'}</b><small>${c?offTxt(offOf(d)):''}</small></span></button>`; }).join('')||'<p class="note">Loading…</p>'}
+    <p class="note">Short or extra = counted money against the day before + sales − spends.</p></div>`; }
+
+function dayBar(){ if(!window.HUI) return; if(TAB!=='exp'){ HUI.hide(); return; }
+  HUI.onDay(d=>{ if(d>bizDay()) return; openDay(d); }); HUI.day({day:DAY,max:bizDay(),today:bizDay(),marks:[]}); HUI.lift(0); }
+function openDay(d){ DAY=d; TAB='exp'; blank(); loadDay(DAY); render(); }
 function render(){ const s=window.scrollY;
-  $('app').innerHTML=TAB==='home'?homeTab():`<div class="back"><button data-back aria-label="Back">←</button><b>${esc(T(TAB==='close'?'close':TAB==='exp'?'spend':'bal'))}</b></div>`+(TAB==='close'?closeTab():TAB==='exp'?spendsTab():balanceTab())+vendorSheet();
-  $('savebar').hidden=TAB!=='close'; $('save').textContent=T('save'); $('wa').textContent=T('wa'); dayBar(); window.scrollTo(0,s); if(VSHEET){ const q=$('vq'); if(q&&document.activeElement!==q) {} } }
-
-/* ---------- photo ---------- */
+  $('app').innerHTML=`${DEMO?'<div><span class="demo">DEMO · nothing is saved to the Hayat database</span></div>':''}<nav class="tabs"><button data-tab="exp" aria-pressed="${TAB==='exp'}">Today</button><button data-tab="bal" aria-pressed="${TAB==='bal'}">Past days</button></nav>`+(TAB==='bal'?balanceTab():dayTab());
+  dayBar(); window.scrollTo(0,s); }
+const cls=x=>x==null?'':Math.abs(x)<=100?'ok':Math.abs(x)<=1000?'mid':'bad';
 async function shrink(file){ const img=await new Promise((ok,no)=>{ const u=URL.createObjectURL(file), i=new Image(); i.onload=()=>{ URL.revokeObjectURL(u); ok(i); }; i.onerror=no; i.src=u; });
   const k=Math.min(1,1300/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height); let q=.62, d=c.toDataURL('image/jpeg',q); while(d.length>650000&&q>.3){ q-=.08; d=c.toDataURL('image/jpeg',q); } return d; }
 
 function summary(d){ const f=Object.assign({},CB[d]||{},DRAFT[d]||{}), A=audit(d,f);
   return [`Hayat day close · ${nice(d)}`,
-    `Sales ${A.sales==null?'—':rs(A.sales)} · Paid out ${A.spend==null?'—':rs(A.spend)}`,
+    `Sales ${A.sales==null?'—':rs(A.sales)} · Spends ${A.spend==null?'—':rs(A.spend)}`,
     `Cash ${rs(num(f.cash))} · GPay ${rs(num(f.gpay))}${num(f.card)?' · Card '+rs(num(f.card)):''}`,
     `Should have ${A.exp==null?'—':rs(A.exp)} · Have ${A.real==null?'—':rs(A.real)}`,
     A.diff==null?'':Math.abs(A.diff)<=100?'✓ Matches':(A.diff<0?'⚠️ Short ':'⚠️ Extra ')+rs(Math.abs(A.diff))].filter(Boolean).join('\n'); }
@@ -369,15 +334,15 @@ function summary(d){ const f=Object.assign({},CB[d]||{},DRAFT[d]||{}), A=audit(d
 async function save(){ const fs=CTX.fs, db=CTX.db, f=Object.assign({},DRAFT[DAY]||{}); const out={day:DAY,by:CTX.name||CTX.role,at:Date.now(),src:'cashier'};
   ['cash','gpay','card','banked','ycash','ygpay','csales','cexp','ecash','egpay','cdiff'].forEach(k=>{ if(f[k]!==undefined&&f[k]!=='') out[k]=num(f[k]); });
   const cur=Object.assign({},CB[DAY]||{},out); if(cur.cash==null||cur.gpay==null){ toast('Fill cash and GPay first'); return; }
-  const A=audit(DAY,cur); out.sales=A.sales; out.spend=A.spend; out.diff=A.diff;
+  const A=audit(DAY,cur); out.sales=A.sales; out.spend=A.spend; delete out.__img; out.diff=A.diff;
   const old=CB[DAY]||{}; if(old.cash!=null){ const ch={}; ['cash','gpay','card','banked'].forEach(k=>{ if(out[k]!==undefined&&out[k]!==(old[k]==null?null:+old[k])) ch[k]=[old[k]==null?null:+old[k],out[k]]; });
     if(Object.keys(ch).length) out.edits=(old.edits||[]).concat([{at:Date.now(),by:out.by,ch}]).slice(-30); if(old.firstBy==null){ out.firstBy=old.by||null; out.firstAt=old.at||null; } }
-  $('save').disabled=true;
+  if($('save')) $('save').disabled=true;
   try{ const r=await sendSoft(fs.setDoc(fs.doc(db,'cashbook',DAY),out,{merge:true}),'close',DAY);
     if(PHOTO&&PHOTO!==(CB[DAY]||{}).__img) fs.setDoc(fs.doc(db,'cashbook_img',DAY),{img:PHOTO,day:DAY,by:out.by,at:Date.now()}).catch(()=>{});
-    delete DRAFT[DAY]; saveDraft(); toast((r==='later'?'⏳ Saved on this phone · ':'Saved · ')+(A.diff==null?'':Math.abs(A.diff)<=100?'matches':(A.diff<0?'short ':'extra ')+rs(Math.abs(A.diff))));
+    CB[DAY]=Object.assign({},CB[DAY]||{},out); delete DRAFT[DAY]; saveDraft(); render(); toast((r==='later'?'⏳ Saved on this phone · ':'Saved · ')+(A.diff==null?'':Math.abs(A.diff)<=100?'matches':(A.diff<0?'short ':'extra ')+rs(Math.abs(A.diff))));
   }catch(e){ toast('Could not save — check the signal and try again'); }
-  $('save').disabled=false; }
+  if($('save')) $('save').disabled=false; }
 
 async function share(){ const text=summary(DAY);
   try{ if(PHOTO&&navigator.canShare){ const b=await (await fetch(PHOTO)).blob(), file=new File([b],'hayat-'+DAY+'.jpg',{type:'image/jpeg'});
@@ -385,67 +350,70 @@ async function share(){ const text=summary(DAY);
     if(navigator.share){ await navigator.share({text}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank'); }
 
-async function loadDay(d){ const fs=CTX.fs, db=CTX.db;
-  try{ const x=await fs.getDoc(fs.doc(db,'cashbook_img',d)); PHOTO=x.exists()?x.data().img||null:null; if(CB[d]) CB[d].__img=PHOTO; }catch(e){ PHOTO=null; }
+async function loadDay(d){ const fs=CTX.fs, db=CTX.db; PHOTO=null;
+  if(countOf(d)&&countOf(d).src==='page') try{ const x=await fs.getDoc(fs.doc(db,'cashbook_img',d)); if(d===DAY) PHOTO=x.exists()?x.data().img||null:null; if(CB[d]) CB[d].__img=PHOTO; }catch(e){}
   if(!typing()) render(); }
+function blank(at,o){ Object.assign(EF,{at:at||'',vendor:'',vm:'',cat:'',q:'',unit:'kg',amt:'',rate:'',n:'',cashp:'',gpayp:'',mode:'cash',modeSet:false,edit:null,pid:null,hint:0,bk:null,last:'amt'},o||{}); }
+/* writes one line; used by the form and by every one-tap Add */
+async function addLine(x){ const fs=CTX.fs, day=DAY, prev=((EXP[day]||{}).lines||{})[x.edit||'']||{}, name=(x.vm||'').trim(), keep=x.edit&&NK(prev.vm||prev.vendor)===NK(name), vendor=keep?prev.vendor||'':name, id=x.edit||x.pid||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+  const line={cat:keep&&prev.cat||vcat(NK(name)),vendor,vm:keep?prev.vm||null:NK(name)||null,vmId:prev.vmId||null,n:(x.n||'').trim(),amt:x.amt,mode:x.mode,cash:x.mode==='split'?x.cash:null,gpay:x.mode==='split'?x.gpay:null,q:x.q>0?x.q:null,unit:x.q>0?x.unit:null,by:CTX.name||CTX.role,at:prev.at||Date.now()}; if(x.bk||prev.bk) line.bk=x.bk||prev.bk;
+  if(x.edit&&prev.amt!=null&&(prev.amt!==x.amt||prev.mode!==x.mode||(prev.vendor||'')!==vendor)) line.hist=(prev.hist||[]).concat([{at:Date.now(),by:line.by,amt:prev.amt,mode:prev.mode,vendor:prev.vendor||''}]).slice(-10);
+  const r=await sendSoft(fs.setDoc(fs.doc(CTX.db,'cash_exp',day),{day,lines:{[id]:line}},{merge:true}),'exp',id);
+  (EXP[day]=EXP[day]||{day,lines:{}}).lines=Object.assign({},EXP[day].lines,{[id]:line});   /* shows at once, even with a weak signal */
+  if(name&&!names().includes(NK(name))) addVendor(name,x.mode,line.cat); return r; }
+async function oneTap(b,L){ if(b.dataset.busy) return; b.dataset.busy='1'; b.disabled=true; try{ let r='ok'; for(const x of L) if(await addLine(x)==='later') r='later'; if(L.some(x=>x.at&&x.at===EF.at)) blank(); render(); toast((r==='later'?'⏳ On this phone · ':'✓ Added ')+(L.length>1?L.length+' spends':nm(L[0].vm)+' '+rs(L[0].amt))); }catch(e){ delete b.dataset.busy; b.disabled=false; toast('Could not save — check the signal'); } }
+const focusForm=id=>setTimeout(()=>{ const x=$(id), f=$('fm'); if(x) x.focus({preventScroll:true}); if(f) f.scrollIntoView({block:f.offsetHeight>innerHeight-170?'start':'center',behavior:'smooth'}); },30);
+const payOf=id=>(PAYS||[]).find(p=>p.id===id), bankLine=(p,n)=>({vm:n,amt:p.amt,mode:'gpay',bk:p.id,q:0,pid:'b'+p.id});
 
-document.addEventListener('click',async e=>{ const b=e.target.closest('button,[data-go],[data-vopen],[data-vpick],[data-vadd],[data-vcancel],[data-edit],[data-ecancel]'); if(!b) return; const D=b.dataset; if(b.tagName==='A') e.preventDefault();
-  if(D.tab){ TAB=D.tab; VSHEET=false; if(TAB==='close'){ DAY=bizDay(Date.now()-3600e3*2); loadDay(DAY); } if(TAB==='exp'){ DAY=bizDay(); if(!DEMO) loadVB(); } try{ history.pushState({t:TAB},''); }catch(err){} render(); window.scrollTo(0,0); }
-  else if('back' in D){ if(history.state&&history.state.t) history.back(); else { TAB='home'; render(); } }
-  else if(D.lang){ LANG=D.lang; try{ localStorage.setItem('hcash-lang',LANG); }catch(err){} render(); }
-  else if('vopen' in D){ VSHEET=true; VQ=''; render(); setTimeout(()=>{ const q=$('vq'); if(q) q.focus(); },30); }
-  else if('vcancel' in D){ VSHEET=false; render(); }
-  else if('vpick' in D){ const nm=D.vpick, vi=vendorInfo(nm); EF.vendor=nm; if(vi){ if(!EF.cat&&vi.cat) EF.cat=vi.cat; if(!EF.modeSet&&vi.mode) EF.mode=vi.mode; } VSHEET=false; render(); }
-  else if('vadd' in D){ const nm=D.vadd; await addVendor(nm,EF.mode,EF.cat||null); EF.vendor=nm; VSHEET=false; render(); toast('Vendor added · '+nm); }
-  else if(D.go){ DAY=D.go; TAB='close'; VSHEET=false; EF.edit=null; loadDay(DAY); render(); }
-  else if(D.cat){ EF.cat=EF.cat===D.cat?'':D.cat; render(); }
+document.addEventListener('click',async e=>{ const b=e.target.closest('button,a[data-go],a[data-usebank]'); if(!b||!$('app').contains(b)) return; const D=b.dataset; if(b.tagName==='A') e.preventDefault();
+  if(D.tab){ if(D.tab==='exp'&&TAB==='exp'){ openDay(bizDay()); return; } TAB=D.tab; if(TAB==='exp') DAY=bizDay(); blank(); try{ if(TAB==='bal') history.pushState({t:'bal'},''); }catch(err){} render(); window.scrollTo(0,0); }
+  else if(D.go){ try{ if(TAB==='bal') history.pushState({t:'day'},''); }catch(err){} openDay(D.go); window.scrollTo(0,0); }
+  else if('new' in D){ blank('new'); render(); focusForm('evm'); }
+  else if('ecancel' in D){ blank(); render(); }
+  else if(D.name){ EF.vm=D.name; EF.unit=unitFor(D.name); if(!EF.modeSet&&!EF.bk) EF.mode=modeOf(D.name); const h=SpendNext.likely(BY,DAY).find(x=>x.n===NK(D.name)); EF.hint=h?h.v:0; render(); focusForm(EF.bk?'eq':'eamt'); }
+  else if(D.amt){ EF.amt=D.amt; EF.last='amt'; const q=num(EF.q); if(q>0) EF.rate=String(Math.round(num(EF.amt)/q*100)/100); render(); }
   else if(D.pm){ EF.mode=D.pm; EF.modeSet=true; render(); }
-  else if(D.unit){ EF.unit=D.unit; const q=num(EF.q); if(q>0){ if(EF.last==='rate'&&num(EF.rate)>0) EF.amt=String(Math.round(num(EF.rate)*q)); else if(num(EF.amt)>0) EF.rate=String(Math.round(num(EF.amt)/q*100)/100); } render(); }
-  else if('ecancel' in D){ EF.edit=null; Object.assign(EF,{vendor:'',vm:'',cat:'',q:'',unit:'kg',amt:'',rate:'',n:'',cashp:'',gpayp:'',mode:'cash',modeSet:false}); render(); }
-  else if('edit' in D){ const l=((EXP[DAY]||{}).lines||{})[D.edit]; if(!l) return; EF.edit=D.edit; EF.vendor=l.vendor||''; EF.vm=l.vm||''; EF.cat=l.cat||''; EF.q=l.q!=null?String(l.q):''; EF.unit=l.unit||'kg'; EF.amt=l.amt!=null?String(l.amt):''; EF.rate=(+l.q>0?String(Math.round(l.amt/l.q*100)/100):''); EF.last='amt'; EF.mode=l.mode||'cash'; EF.cashp=l.cash!=null?String(l.cash):''; EF.gpayp=l.gpay!=null?String(l.gpay):''; EF.n=l.n||''; EF.modeSet=true; TAB='exp'; window.scrollTo(0,0); render(); }
-  else if(D.del){ if(!confirm('Remove this spend?')) return; const fs=CTX.fs, gone=((EXP[DAY]||{}).lines||{})[D.del]; try{ await fs.updateDoc(fs.doc(CTX.db,'cash_exp',DAY),Object.assign({['lines.'+D.del]:fs.deleteField()},gone?{['removed.'+D.del]:Object.assign({},gone,{delBy:CTX.name||CTX.role,delAt:Date.now()})}:{})); if(EF.edit===D.del) EF.edit=null; }catch(err){ toast('Could not remove'); } }
-  else if(b.id==='eadd'){ let amt,sx; if(EF.mode==='split'){ const c=num(EF.cashp)||0,g=num(EF.gpayp)||0; amt=c+g; sx={cash:c,gpay:g}; } else { amt=num(EF.amt); sx={cash:null,gpay:null}; } if(!amt||amt<=0){ toast(EF.mode==='split'?'Type the cash and GPay parts':'Type the amount or the rate'); return; } if(!EF.cat&&EF.vm) EF.cat=vcat(EF.vm.trim().toUpperCase()); if(!EF.cat&&EF.vendor){ const vi=vendorInfo(EF.vendor); if(vi&&vi.cat) EF.cat=vi.cat; } if(!EF.cat) EF.cat=EF.vendor?vcat(EF.vendor.trim().toUpperCase()):'Other';   /* v623: one short screen, the group is found by itself */
-    if(b.dataset.busy) return; if(!EF.pid) EF.pid='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-    const id=EF.edit||EF.pid, fs=CTX.fs, prev=((EXP[DAY]||{}).lines||{})[EF.edit||'']||{}; b.disabled=true; b.dataset.busy='1';
-    const line=Object.assign({cat:EF.cat,vendor:EF.vendor.trim(),n:EF.n.trim(),amt,mode:EF.mode,by:CTX.name||CTX.role,at:prev.at||Date.now()},sx,EF.vm.trim()?{vm:EF.vm.trim().toUpperCase(),vmId:VB&&VB.items&&VB.items[EF.vm.trim().toUpperCase()]?VB.items[EF.vm.trim().toUpperCase()].id:null}:{vm:null,vmId:null},num(EF.q)>0?{q:num(EF.q),unit:EF.unit}:{q:null,unit:null});
-    if(EF.edit&&prev.amt!=null&&(prev.amt!==amt||prev.mode!==EF.mode||(prev.vendor||'')!==line.vendor)) line.hist=(prev.hist||[]).concat([{at:Date.now(),by:line.by,amt:prev.amt,mode:prev.mode,vendor:prev.vendor||''}]).slice(-10);
-    try{ const r=await sendSoft(fs.setDoc(fs.doc(CTX.db,'cash_exp',DAY),{day:DAY,lines:{[id]:line}},{merge:true}),'exp',id);
-      if(EF.vendor.trim()&&!vendorInfo(EF.vendor)) addVendor(EF.vendor.trim(),EF.mode,EF.cat);
-      toast((r==='later'?'⏳ On this phone · ':EF.edit?'Saved · ':'Added ')+rs(amt)+' · '+(EF.vendor||EF.vm||EF.cat)); EF.edit=null; Object.assign(EF,{amt:'',rate:'',n:'',q:'',vm:'',cashp:'',gpayp:'',modeSet:false,pid:null}); render(); }catch(err){ toast('Could not save — check the signal'); b.disabled=false; delete b.dataset.busy; } }
+  else if(D.badd){ const p=payOf(D.badd); oneTap(b,[bankLine(p,PMAP[NK(p.to)].n)]); }
+  else if('ball' in D){ oneTap(b,book(DAY).pend.filter(p=>(PMAP[NK(p.to)]||{}).sure).map(p=>bankLine(p,PMAP[NK(p.to)].n))); }
+  else if(D.bopen){ const p=payOf(D.bopen); blank('b:'+p.id,{amt:String(p.amt),mode:'gpay',modeSet:true,bk:p.id,pid:'b'+p.id}); render(); focusForm('evm'); }
+  else if(D.sadd){ oneTap(b,[{vm:D.sadd,amt:+D.v,mode:modeOf(D.sadd),q:0}]); }
+  else if(D.sopen){ blank('s:'+D.sopen,{vm:D.sopen,unit:unitFor(D.sopen),mode:modeOf(D.sopen),hint:+D.v}); render(); focusForm('eamt'); }
+  else if(D.usebank){ (DRAFT[DAY]=DRAFT[DAY]||{}).gpay=D.usebank; saveDraft(); render(); }
+  else if(D.edit){ const l=((EXP[DAY]||{}).lines||{})[D.edit]; if(!l) return; blank('e:'+D.edit,{edit:D.edit,vm:l.vm||l.vendor||'',q:l.q!=null?String(l.q):'',unit:l.unit||unitFor(l.vm||l.vendor||''),amt:String(l.amt||''),rate:+l.q>0?String(Math.round(l.amt/l.q*100)/100):'',mode:l.mode||'cash',cashp:l.cash!=null?String(l.cash):'',gpayp:l.gpay!=null?String(l.gpay):'',n:l.n||'',modeSet:true}); render(); focusForm('eamt'); }
+  else if(D.del){ if(!confirm('Remove this spend?')) return; const fs=CTX.fs, gone=((EXP[DAY]||{}).lines||{})[D.del]; try{ await fs.updateDoc(fs.doc(CTX.db,'cash_exp',DAY),Object.assign({['lines.'+D.del]:fs.deleteField()},gone?{['removed.'+D.del]:Object.assign({},gone,{delBy:CTX.name||CTX.role,delAt:Date.now()})}:{})); if(EXP[DAY]&&EXP[DAY].lines) delete EXP[DAY].lines[D.del]; blank(); render(); }catch(err){ toast('Could not remove'); } }
+  else if(b.id==='save') save(); else if(b.id==='wa') share();
+  else if(b.id==='eadd'){ const sp=EF.mode==='split', c=num(EF.cashp)||0, g=num(EF.gpayp)||0, amt=sp?c+g:num(EF.amt); if(!EF.vm.trim()){ toast('What did you pay for?'); focusForm('evm'); return; } if(!(amt>0)){ toast(sp?'Type the cash and GPay parts':'Type the total'); focusForm('eamt'); return; }
+    if(!EF.pid) EF.pid='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); oneTap(b,[{at:EF.at,edit:EF.edit,pid:EF.pid,vm:EF.vm,amt,mode:EF.mode,cash:c,gpay:g,q:num(EF.q)||0,unit:EF.unit,n:EF.n,bk:EF.bk}]); }
 });
 document.addEventListener('input',e=>{ const t=e.target;
-  const keep=id=>{ const pos=t.selectionStart; render(); const n=$(id); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } };
-  if(t.id==='vq'){ VQ=t.value; keep('vq'); return; }
-  if(t.dataset.f){ (DRAFT[DAY]=DRAFT[DAY]||{})[t.dataset.f]=t.value; saveDraft(); const k=t.dataset.f, pos=t.selectionStart; render(); const n=document.querySelector(`[data-f="${k}"]`); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } return; }
-  if(t.id==='eq'){ EF.q=t.value; const q=num(EF.q); if(q>0){ if(EF.last==='rate'&&num(EF.rate)>0) EF.amt=String(Math.round(num(EF.rate)*q)); else if(num(EF.amt)>0) EF.rate=String(Math.round(num(EF.amt)/q*100)/100); } keep('eq'); }
-  else if(t.id==='erate'){ EF.rate=t.value; EF.last='rate'; const q=num(EF.q),r=num(EF.rate); if(q>0&&r>0) EF.amt=String(Math.round(r*q)); keep('erate'); }
-  else if(t.id==='eamt'){ EF.amt=t.value; EF.last='amt'; const q=num(EF.q),a=num(EF.amt); if(q>0&&a>0) EF.rate=String(Math.round(a/q*100)/100); keep('eamt'); }
-  else if(t.id==='ecashp'||t.id==='egpayp'){ EF[t.id==='ecashp'?'cashp':'gpayp']=t.value; EF.amt=String((num(EF.cashp)||0)+(num(EF.gpayp)||0)||''); keep(t.id); }
-  else if(t.id==='evm'){ EF.vm=t.value; const k=t.value.trim().toUpperCase(); if(VB&&VB.items&&VB.items[k]){ if(!EF.cat) EF.cat=vcat(k); if(/KG/i.test(VB.items[k].unit||'')) EF.unit='kg'; render(); const n=$('eq'); if(n) n.focus(); } }
+  const keep=q=>{ const pos=t.selectionStart; render(); const n=document.querySelector(q); if(n){ n.focus({preventScroll:true}); try{ n.setSelectionRange(pos,pos); }catch(err){} } };
+  if(t.dataset.f){ (DRAFT[DAY]=DRAFT[DAY]||{})[t.dataset.f]=t.value; saveDraft(); keep(`[data-f="${t.dataset.f}"]`); return; }
+  if(t.id==='eq'){ EF.q=t.value; const q=num(EF.q); if(q>0){ if(EF.last==='rate'&&num(EF.rate)>0&&!EF.bk) EF.amt=String(Math.round(num(EF.rate)*q)); else if(num(EF.amt)>0) EF.rate=String(Math.round(num(EF.amt)/q*100)/100); } keep('#eq'); }
+  else if(t.id==='erate'){ EF.rate=t.value; EF.last='rate'; const q=num(EF.q),r=num(EF.rate); if(q>0&&r>0) EF.amt=String(Math.round(r*q)); keep('#erate'); }
+  else if(t.id==='eamt'){ EF.amt=t.value; EF.last='amt'; const q=num(EF.q),a=num(EF.amt); if(q>0&&a>0) EF.rate=String(Math.round(a/q*100)/100); keep('#eamt'); }
+  else if(t.id==='ecashp'||t.id==='egpayp'){ EF[t.id==='ecashp'?'cashp':'gpayp']=t.value; EF.amt=String((num(EF.cashp)||0)+(num(EF.gpayp)||0)||''); keep('#'+t.id); }
+  else if(t.id==='evm'){ EF.vm=t.value; keep('#evm'); }
   else if(t.id==='enm') EF.n=t.value; });
 document.addEventListener('change',async e=>{ const t=e.target;
-  if(t.id==='day'&&t.value){ DAY=t.value; EF.edit=null; loadDay(DAY); render(); }
+  if(t.id==='eunit'){ EF.unit=t.value; render(); }
   else if(t.id==='ph'){ const f=t.files&&t.files[0]; t.value=''; if(!f) return; try{ PHOTO=await shrink(f); render(); toast('Photo ready · Save keeps it'); }catch(err){ toast('Could not read that photo'); } } });
 
 (async function boot(){
-  window.addEventListener('popstate',()=>{ if(TAB!=='home'){ TAB='home'; VSHEET=false; render(); } });
+  window.addEventListener('popstate',e=>{ const t=e.state&&e.state.t; blank(); if(t==='bal'){ TAB='bal'; render(); } else openDay(bizDay()); });
   try{ CTX=DEMO?demoCtx():await HayatAuth.start({cache:true}); }catch(e){ $('app').innerHTML='<div class="card"><p class="note">'+esc(e.message||e)+'</p></div>'; return; }
   const go=()=>{ $('who').textContent=(CTX.name||'staff')+' · '+CTX.role; const fs=CTX.fs, db=CTX.db, since=addD(bizDay(),-120);
     fs.onSnapshot(fs.query(fs.collection(db,'cashbook'),fs.where('day','>=',since)),q=>{ const n={}; q.docs.forEach(d=>{ n[d.id]=Object.assign({},d.data(),{__img:(CB[d.id]||{}).__img}); }); CB=n; if(!typing()) render(); },()=>{});
     fs.onSnapshot(fs.query(fs.collection(db,'cash_exp'),fs.where('day','>=',addD(bizDay(),-70))),q=>{ EXP={}; q.docs.forEach(d=>{ EXP[d.id]=d.data(); }); if(!typing()) render(); },()=>{});
-    /* v689: the day index and today's whole day log were LIVE listeners - both change with every bill, so the cashier phone
-       downloaded the full documents again every minute all evening, for three numbers. Now read every 2 min while the page is
-       on screen, and at once when it comes back. */
+    /* v689: read every 2 min while the page is on screen (not live listeners: both documents change with every bill), and at once when it comes back. */
     { let busy=false, last=0; const poll=async(force)=>{ if(busy||(document.hidden&&!force)) return; if(!force&&Date.now()-last<110e3) return; busy=true; const t=bizDay();
         try{ const [a,b]=await Promise.all([fs.getDoc(fs.doc(db,'vm_meta','days')),fs.getDoc(fs.doc(db,'vm_daylog',t))]); IDX=(a.exists()&&a.data().days)||{};
-          const x=b.exists()?b.data():null; VLD=x?{day:x.day||t,paidOut:x.paidOut,draftTotal:x.draftTotal||0,at:x.updatedAt||null}:null; last=Date.now(); if(!typing()) render(); }catch(e){}
-        busy=false; };
+          const x=b.exists()?b.data():null; VLD=x?{day:x.day||t,paidOut:x.paidOut,draftTotal:x.draftTotal||0,items:itemsOf(x)}:null; last=Date.now(); if(!typing()) render(); }catch(e){}
+        busy=false; loadPays(); };
       poll(true); setInterval(()=>poll(false),30e3); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(true); }); }
     fs.onSnapshot(fs.doc(db,'settings','cashbook'),d=>{ CFG=Object.assign({card:'in'},d.exists()?d.data():{}); if(!typing()) render(); },()=>{});
     fs.onSnapshot(fs.doc(db,'settings','cash_vendors'),d=>{ VENDORS=(d.exists()&&d.data().v)||{}; if(!typing()) render(); },()=>{});
-    $('save').onclick=save; $('wa').onclick=share;
-    const q=new URLSearchParams(location.search).get('day'); if(/^\d{4}-\d{2}-\d{2}$/.test(q||'')) DAY=q;
-    if(q){ TAB='close'; } render(); loadDay(DAY); };
+    const q=new URLSearchParams(location.search).get('day'); if(/^\d{4}-\d{2}-\d{2}$/.test(q||'')&&q<=bizDay()) DAY=q;
+    render(); loadDay(DAY); loadBY(); };
   if(DEMO||(CTX.role&&ROLES.includes(CTX.role))) go();
   else { $('who').textContent='sign in'; HayatAuth.form($('app'),CTX,ROLES,()=>go(),'Office or cashier. Once per phone.'); }
 })();
