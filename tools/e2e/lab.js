@@ -3,7 +3,7 @@
    · a private copy of the phones server (cloudflare/phones/worker.js) with an empty local database, filled with made-up people
    · a made-up day of till bills for the rider page
    Nothing here can reach the shop: see firewall() for what a test page may talk to. */
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn, execFileSync } = require('child_process');
+const SH = require('./shift'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn, execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..'), IST = 5.5 * 36e5, now = Date.now();
 const biz = (ms = now) => new Date(ms + IST - 5 * 36e5).toISOString().slice(0, 10), stamp = ms => new Date(ms + IST).toISOString().slice(0, 19).replace('T', ' ');
 const NUM = n => '90000' + String(10000 + n).slice(-5);   // 90000 1xxxx: made-up customers
@@ -36,10 +36,10 @@ const wait = async (u, ms) => { const t = Date.now(); while (Date.now() - t < ms
 async function start({ tmp, site = 8820, api = 8821, day = 8822, log = () => {} }) {
   fs.mkdirSync(tmp, { recursive: true });
   const sh = (cmd, a, o = {}) => { const c = spawn(cmd, a, { cwd: ROOT, detached: true, stdio: ['ignore', fs.openSync(path.join(tmp, (o.name || 'x') + '.log'), 'w'), fs.openSync(path.join(tmp, (o.name || 'x') + '.err'), 'w')], ...o }); kids.push(c); return c; };
-  sh(process.execPath, [path.join(ROOT, 'tools/harness/server.js'), ROOT, String(site)], { name: 'site' });
+  sh(process.execPath, ['-r', path.join(__dirname, 'shift.js'), path.join(ROOT, 'tools/harness/server.js'), ROOT, String(site)], { name: 'site' });
   http.createServer((q, r) => { r.setHeader('access-control-allow-origin', '*'); r.setHeader('access-control-allow-headers', '*'); if (q.method === 'OPTIONS') return r.end(); let b = ''; q.on('data', x => b += x); q.on('end', () => { let d = biz(); try { d = JSON.parse(b).documents[0].split('/').pop(); } catch (e) {} r.setHeader('content-type', 'application/json'); r.end(JSON.stringify([{ found: dayDoc(d, +((/\/v1\/o(\d+)\//.exec(q.url) || [])[1] || 0)) }])); }); }).listen(day).unref();
   // the phones server, for real, on this machine only
-  const w = path.join(tmp, 'phones'); fs.rmSync(path.join(tmp, 'phones-db'), { recursive: true, force: true }); fs.mkdirSync(w, { recursive: true }); for (const f of ['worker.js', 'match.js', 'push.js']) fs.copyFileSync(path.join(ROOT, 'cloudflare/phones', f), path.join(w, f));
+  const w = path.join(tmp, 'phones'); fs.rmSync(path.join(tmp, 'phones-db'), { recursive: true, force: true }); fs.mkdirSync(w, { recursive: true }); for (const f of ['worker.js', 'match.js', 'push.js']) fs.copyFileSync(path.join(ROOT, 'cloudflare/phones', f), path.join(w, f)); fs.writeFileSync(path.join(w, 'shift.js'), SH.code); fs.writeFileSync(path.join(w, 'worker.js'), "import './shift.js';\n" + fs.readFileSync(path.join(w, 'worker.js'), 'utf8'));
   fs.writeFileSync(path.join(w, 'wrangler.jsonc'), JSON.stringify({ name: 'e2e', main: 'worker.js', compatibility_date: '2026-09-01', d1_databases: [{ binding: 'DB', database_name: 'x', database_id: '00000000-0000-0000-0000-000000000000' }], kv_namespaces: [{ binding: 'AUD', id: 'x' }] }));
   fs.writeFileSync(path.join(w, 'seed.sql'), seed()); fs.writeFileSync(path.join(w, 'a.wav'), tone(3)); const P = path.join(tmp, 'phones-db'), wr = (...a) => execFileSync('npx', ['-y', 'wrangler', ...a, '--local', '--persist-to', P], { cwd: w, stdio: 'pipe', timeout: 60e3 });
   const boot = () => spawn('npx', ['-y', 'wrangler', 'dev', '--port', String(api), '--persist-to', P, '--var', 'PHONELOG_PIN:4821'], { cwd: w, detached: true, stdio: ['ignore', fs.openSync(path.join(tmp, 'api.log'), 'a'), fs.openSync(path.join(tmp, 'api.err'), 'a')] });

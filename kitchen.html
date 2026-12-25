@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="9498d6ab" data-v="781"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#008069"><title>Hayat Kitchen</title>
 <link rel="manifest" href="kitchen.webmanifest"><link rel="apple-touch-icon" href="assets/apple-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hayat Kitchen">
@@ -11,14 +11,15 @@ window.__kOffer=null; window.addEventListener('beforeinstallprompt',function(e){
      Reminders: in-app "due" banners, a daily phone reminder (.ics, 10:30 AM + 9:30 PM), and a supervisor "Remind" share listing who has not sent.
      Its own collections only: kchat_msgs, kchat_photos, kchat_cfg (main), kchat_orders (done = ordered ticks, ver = verified ticks).
      Reads (never writes) settings/stock_items from the Stock app. ?demo = everything stays on this phone. No PIN. -->
-<script src="config.js" onerror="window.CONFIG=window.CONFIG||null"></script>
-<script src="nav.js" onerror="0"></script>
-<script src="hayat-ui.js" onerror="0"></script>
-<script src="hayat-auth.js" onerror="0"></script>
-<script src="fresh.js" onerror="0"></script>
-<script src="kitchen-orders.js" onerror="0"></script>
-<script src="stock-read.js" onerror="0"></script>
-<script src="kitchen-seed.js" onerror="window.KSEED={hist:[]}"></script>
+<script src="config.js?v=49eaca31" onerror="window.CONFIG=window.CONFIG||null"></script>
+<script src="nav.js?v=d87ab0eb" onerror="0"></script>
+<script src="hayat-ui.js?v=42595740" onerror="0"></script>
+<script src="hayat-auth.js?v=e54745df" onerror="0"></script>
+<script src="fresh.js?v=62fb91a6" onerror="0"></script>
+<script src="ask.js?v=6b020a7a"></script>
+<script src="kitchen-orders.js?v=b99417fc" onerror="0"></script>
+<script src="stock-read.js?v=54232fb4" onerror="0"></script>
+<script src="kitchen-seed.js?v=639822ce" onerror="window.KSEED={hist:[]}"></script>
 <style>
 :root{--bg:#f6f7f9;--surf:#fff;--surf2:#eef1f4;--ink:#0b141a;--mut:#667781;--line:rgba(11,20,26,.08);--acc:#00a884;--acc2:#008069;--accbg:#e3f7ef;--chat:#efeae2;--out:#d9fdd3;--in:#fff;--tick:#53bdeb;
  --warn:#b45309;--warnbg:#fff3e0;--bad:#d92d20;--badbg:#fdecea;--blue:#2563eb;--bluebg:#e8f0fe;--vio:#7c3aed;--viobg:#f1eafe;
@@ -791,14 +792,16 @@ async function wSendPics(pics,cap){ if(!pics||!pics.length) return; if(DEMO){ to
   for(let i=0;i<pics.length;i++){ try{ const fd=new FormData(); fd.append('photo',pics[i].file); fd.append('caption',(pics.length>1?'('+(i+1)+'/'+pics.length+') ':'')+cap); const r=await fetch(KPHOTO,{method:'POST',body:fd}); if(r.ok) ok++; }catch(e){} }
   toast(ok===pics.length?t('w_photook',{n:ok}):t('w_photofail',{n:pics.length-ok})); }
 /* the typed line goes into the list; false (and a message) when something is missing or the amount looks wrong */
-function addWLine(){ const W=WS, q=+W.q; if(!W.food) return true; if(!(q>0)){ toast(t('needqty')); return false; } if(!W.why) W.why='left';   /* v589 (Majid): no reason picked = Left over */
+/* a large amount is asked inside the page; yes = the same work runs once more and passes */
+let BIGOK={}; function sureBig(q,u,again){ const k=fmtQ(q,u); if(BIGOK[k]>Date.now()) return true; Ask.yes(t('w_big',{q:k})).then(ok=>{ if(ok){ BIGOK[k]=Date.now()+15e3; again(); } }); return false; }
+function addWLine(again){ const W=WS, q=+W.q; if(!W.food) return true; if(!(q>0)){ toast(t('needqty')); return false; } if(!W.why) W.why='left';   /* v589 (Majid): no reason picked = Left over */
   const st=W.m==='waster'||W.m==='store'?(wFood(W.food)[4]||W.st):W.m; if(!st){ toast(t('w_needst')); return false; }
-  if(q>(ULIM[W.u]||100)&&!confirm(t('w_big',{q:fmtQ(q,W.u)}))) return false;
+  if(q>(ULIM[W.u]||100)&&!sureBig(q,W.u,again||(()=>{ if(addWLine()) drawWaste(); }))) return false;
   W.lines.push({k:W.food,n:item(W.food).n,q,u:W.u,why:W.why,st}); W.food=null; W.u=null; W.q=''; W.why=null; W.other=false; return true; }
-function saveWaste(){ const W=WS; if(!W||W.sending) return; if(W.food&&W.q&&!addWLine()) return;
+function saveWaste(){ const W=WS; if(!W||W.sending) return; if(W.food&&W.q&&!addWLine(saveWaste)) return;
   const pageSt=W.m==='waster'||W.m==='store'?null:W.m;
   const add=[]; for(const [k,r] of wRows()){ const u=r.u||wUnits(k)[0], q=+r.q, st=pageSt||wFood(k)[4]||W.st; if(!st){ toast(t('w_needst')); W.more=true; drawWaste(); return; }
-    if(q>(ULIM[u]||100)&&!confirm(t('w_big',{q:fmtQ(q,u)}))) return; add.push({k,n:r.n||item(k).n,q,u,why:r.why||'left',st}); }
+    if(q>(ULIM[u]||100)&&!sureBig(q,u,saveWaste)) return; add.push({k,n:r.n||item(k).n,q,u,why:r.why||'left',st}); }
   W.lines=W.lines.concat(add); W.rows={}; if(!W.lines.length){ toast(t('needqty')); return; } W.sending=true;
   const old=W.ed?msgs().find(y=>y.id===W.ed):null, sts=Array.from(new Set(W.lines.map(l=>l.st)));
   const x={id:old?old.id:newId(W.m,'waste'),m:W.m,kind:'waste',lines:W.lines.map(l=>({k:l.k,n:l.n||item(l.k).n,q:+l.q,u:l.u,why:l.why||'',st:l.st||''})),text:''};
@@ -899,7 +902,7 @@ function openMBatch(editId,end){ const day=bizDay(), ED=editId?msgs().find(x=>x.
   let busy=false;
   $('bsave').onclick=()=>{ if(busy) return; const g=id=>{ const e=$(id); if(!e||e.value==='') return null; const x=+e.value; return x>=0?x:null; };
     const r=end?null:g('mb1'), mr=end?null:g('mb2'); if(!end&&!(r>0)&&!(mr>0)){ toast(t('needqty')); return; }
-    if((r||0)>40||(mr||0)>40){ if(!confirm(t('w_big',{q:fmtQ(Math.max(r||0,mr||0),'kg')}))) return; }
+    if(((r||0)>40||(mr||0)>40)&&!sureBig(Math.max(r||0,mr||0),'kg',()=>$('bsave')&&$('bsave').click())) return;
     const prev=askPrev?{kept:g('mk'),thrown:g('mt'),mkept:g('mmk'),mthrown:g('mmt')}:null; if(prev) Object.keys(prev).forEach(k=>{ if(prev[k]==null) delete prev[k]; });
     if(end&&(!prev||prev.kept==null&&prev.thrown==null)){ toast(t('needqty')); return; } busy=true;
     const lines=end?[]:[['mandi-rice',r],['meal-rice',mr]].filter(([,q])=>q>0).map(([k,q])=>({k,n:item(k).n,q,u:'kg'}));
@@ -956,7 +959,7 @@ function openMove(m,k,step,editId){ const ED=editId?msgs().find(x=>x.id===editId
     <button class="btn wide" id="bsave" style="margin-top:12px;background:var(--acc);color:#fff;height:52px;font-size:17px">${esc(t(ED?'update':'save'))} ✓</button></div></div>`);
   ovPush(); const close=()=>{ const a=$('bsheet'),c=$('bscrim'); if(a) a.remove(); if(c) c.remove(); if(!anyOv()) ovPop(); }; $('bscrim').onclick=close; $('bx').onclick=close; setTimeout(()=>{ const q=$('mvq'); if(q&&q.focus) q.focus(); },60);
   let busy=false; $('bsave').onclick=()=>{ if(busy) return; const q=+$('mvq').value; if(!(q>0)){ toast(t('needqty')); return; }
-    if(q>(ULIM[i.u]||100)&&!confirm(t('w_big',{q:fmtQ(q,i.u)}))) return; busy=true;
+    if(q>(ULIM[i.u]||100)&&!sureBig(q,i.u,()=>$('bsave')&&$('bsave').click())) return; busy=true;
     const x={id:ED?ED.id:newId(m,'move'),m,kind:'move',step,lines:[{k,n:i.n,q,u:i.u,step}],text:''}; if(ED){ x.edited=true; x.firstAt=ED.firstAt||ED.at; x.day=ED.day; }
     close(); const had=!!whoAmI(); send(x,[],true); if(had) toast('✓ '+stepName(step)+' · '+iname(k)+' '+fmtQ(q,i.u)); }; }
 /* owner: taken out of the fridge today vs what the bills say was used (only shown where both exist) */
@@ -1615,8 +1618,8 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-iam]').forEach(b=>b.onclick=()=>{ const p=M(b.dataset.iam); setWho({id:p.id,n:p.n}); ASFOR={}; toast('👤 '+p.n); draw(); });
   A.querySelectorAll('[data-subord]').forEach(b=>b.onclick=()=>{ SUBORD=b.dataset.subord; draw(); window.scrollTo(0,0); });
   A.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ const [d,k]=b.dataset.sk.split('|'), s=b.dataset.st; if(!s){ setSt(d,k,null); return; }
-    let note=''; if(s==='delay'||s==='decl'){ note=prompt(s==='delay'?'Why the delay? The master sees this.':'Why not ordering? The master sees this.',''); if(note===null) return; }
-    setSt(d,k,{s,note:String(note||'').slice(0,120)}); toast(s==='ord'?'Marked ordered':s==='delay'?'Delay sent':'Declined'); });
+    const put=note=>{ setSt(d,k,{s,note:String(note||'').slice(0,120)}); toast(s==='ord'?'Marked ordered':s==='delay'?'Delay sent':'Declined'); };
+    if(s!=='delay'&&s!=='decl') return put(''); Ask.text(s==='delay'?'Why the delay? The master sees this.':'Why not ordering? The master sees this.',{chips:s==='delay'?['Comes tomorrow','Comes today evening','Supplier has none']:['Enough in the store','Too costly now','Not needed'],yes:'Send'}).then(n=>{ if(n!==null) put(n); }); });
   A.querySelectorAll('[data-sched]').forEach(i=>i.onchange=()=>{ if(!i.value) return; const [d,k]=i.dataset.sched.split('|'); setSt(d,k,{s:'sched',to:i.value.replace(/-/g,'')}); toast('Date set'); });
   A.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   A.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{ const r=P.get('role',''); location.hash=(r&&location.hash!==r)?r:'#/'; });
@@ -1673,7 +1676,7 @@ function wire(){ const A=document.getElementById('app');
 }
 function shareTg(t){ window.open('https://t.me/share/url?url='+encodeURIComponent(APPURL())+'&text='+encodeURIComponent(t),'_blank'); }
 function shareTxt(t){ if(navigator.share) navigator.share({text:t}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); }
-function copyTxt(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied')).catch(()=>{ prompt('Copy:',t); }); }
+function copyTxt(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied')).catch(()=>{ Ask.text('Copy this:',{value:t,pick:1,max:4000,yes:'Done'}); }); }
 function msgMenu(id){ const x=msgs().find(m=>m.id===id); if(!x) return; const mine=x.src!=='wa', del=canDel(x);
   document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="mscrim"></div><div class="sheet" id="msheet"><div class="grab"></div><div class="form" style="padding:6px 14px 18px"><b>${esc(M(x.m).n)} · ${hm(x.at)}</b>${mine&&x.day===bizDay()&&x.m!=='store'&&['need','close','recv','waste','batch','mbatch','move'].includes(x.kind)?'<button class="btn" data-m="edit">'+esc(t('editBtn'))+'</button>':''}<button class="btn wa" data-m="share">${esc(t('m_share'))}</button><button class="btn" data-m="copy">${esc(t('m_copy'))}</button>${del?'<button class="btn red" data-m="del">'+esc(t('m_del'))+'</button>':mine?'<p class="hint" style="padding:0 4px">'+esc(t('m_nodel'))+'</p>':''}<button class="btn" data-m="x">${esc(t('m_close'))}</button></div></div>`);
   ovPush(); const close=()=>{ $('mscrim').remove(); $('msheet').remove(); if(!anyOv()) ovPop(); }; $('mscrim').onclick=close;
@@ -1682,12 +1685,7 @@ function msgMenu(id){ const x=msgs().find(m=>m.id===id); if(!x) return; const mi
 let PHL=false;
 async function loadPhotos(){ if(PHL||!DB) return; PHL=true; try{ for(const el of document.querySelectorAll('.pp[data-ph]')){ const d=await DB.photo(el.dataset.ph); if(d&&el.isConnected){ const im=document.createElement('img'); im.src=d; im.dataset.ph=el.dataset.ph; im.onclick=el.onclick; el.replaceWith(im); } } }finally{ PHL=false; } }
 
-/* v565: a phone that keeps the app open all day still gets each new version: check every 5 minutes and when the app comes back
-   to the front; reload only when no sheet or menu is open and nobody is typing (drafts are kept on the phone anyway). */
-let ETAG=null, NEWV=false;
-async function checkVersion(){ if(DEMO) return; try{ const r=await fetch(location.pathname+'?vc='+Date.now(),{method:'HEAD',cache:'no-store'}); const e=r.headers.get('etag')||r.headers.get('last-modified'); if(!e) return; if(ETAG&&e!==ETAG) NEWV=true; ETAG=ETAG||e; }catch(e){} if(NEWV) tryReload(); }
-function tryReload(){ const a=document.activeElement; if(anyOv()||(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))){ setTimeout(tryReload,20000); return; } location.reload(); }
-setInterval(checkVersion,5*60e3); setTimeout(checkVersion,3000); if(document.addEventListener) document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkVersion(); });
+window.__hayatBusy=()=>!!anyOv();   /* fresh.js brings a new version; not while a sheet or menu is open */
 /* ================== start ================== */
 (async function(){ if(!P.get('dev','')) P.set('dev',Math.random().toString(36).slice(2,10));
   if(!location.hash&&P.get('role','')){ try{ history.replaceState(null,'',location.pathname+location.search+P.get('role','')); }catch(e){} }

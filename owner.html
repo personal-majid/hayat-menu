@@ -1,22 +1,23 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="hayat-v" content="b6f24a06" data-v="781">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@600;700&display=swap">
-<script src="config.js"></script>
-<script src="nav.js" onerror="0"></script>
-<script src="hayat-ui.js" onerror="0"></script>
-<script src="owner-ux.js" onerror="0"></script>
-<script src="hayat-auth.js"></script>
-<script src="watch-now.js"></script>
-<script src="spend-next.js"></script>
-<script src="money-out.js"></script>
-<script src="business.js"></script>
-<script>if(/[?&]sample\b/.test(location.search)) document.write('<script src="owner-sample.js"><\/script>');</script>
-<script src="assets/qr.js"></script>
+<script src="config.js?v=49eaca31"></script>
+<script src="nav.js?v=d87ab0eb" onerror="0"></script>
+<script src="fresh.js?v=62fb91a6" onerror="0"></script>
+<script src="hayat-ui.js?v=42595740" onerror="0"></script>
+<script src="owner-ux.js?v=722554bc" onerror="0"></script>
+<script src="hayat-auth.js?v=e54745df"></script>
+<script src="watch-now.js?v=82c551e0"></script>
+<script src="spend-next.js?v=978ff234"></script>
+<script src="money-out.js?v=f40c050c"></script>
+<script src="business.js?v=f67c9cf9"></script>
+<script>if(/[?&]sample\b/.test(location.search)) document.write('<script src="owner-sample.js?v=2787d11c"><\/script>');</script>
+<script src="assets/qr.js?v=73c64f6d"></script>
 <style>
 /* Hayat owner board. Reads ONE Firestore document - vm_daylog/<today> - that the
    shop PC's day log appends to every two minutes, plus vm_meta/floor for the
@@ -1266,7 +1267,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v779';
+const BOARD='v'+((document.querySelector('meta[name="hayat-v"]')||{dataset:{}}).dataset.v||'?');   /* the version in which this page last changed; written by tools/release.js */
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -2667,24 +2668,11 @@ function fcApplies(day,F){ if(!F) return ''; const pc=x=>x==null?'':(x>=1?'+':'�
   const pb=(()=>{ try{ return preFor(day).add||0; }catch(e){ return 0; } })(); if(pb) ch('Pre-bookings',kfmt(pb),'up');
   if(F.rDay!=null&&F.share>0.08) ch(`Today so far vs plan (counts ${Math.round(100*Math.min(1,FC_PACE0+F.share*FC_PACE))}%)`,pc(F.rDay),F.rDay>=1?'up':'dn');
   return `<div class="apl"><small>What is in this forecast</small>${C.join('')}</div>`; }
-/* v342: NEW VERSION CHECK. Installed phone apps stay open for days and never reload, so a shipped version never arrives.
-   Every 5 min and on coming back: read sw.js (no-store) for the deployed cache version; if it is newer than BOARD, show a
-   bar "New version vNNN · tap to update"; coming back after 10+ min away with a newer version reloads by itself. */
-let VER={latest:null,hidAt:0,base:null,tag:null};
-/* v564: "has owner.html ITSELF changed since this page loaded?" - its ETag / Last-Modified from a HEAD request (a few hundred
-   bytes). Before, the page compared BOARD with the version in sw.js; the kitchen / cashier releases bump sw.js without
-   touching owner.html (v552-v558 left BOARD at v535), so the bar said "new version" forever and reloading changed nothing. */
-async function verTag(){ const r=await fetch('./owner.html?vc='+Date.now(),{method:'HEAD',cache:'no-store'}); if(!r.ok) return null; return r.headers.get('etag')||r.headers.get('last-modified')||null; }
-async function verCheck(){ try{ const t=await verTag(); if(!t) return;
-    if(!VER.base){ VER.base=t; return; }   /* first look after loading = the version on screen */
-    VER.tag=t; if(t===VER.base||verTried()===t) return;
-    if(!document.getElementById('verBar')){ const b=document.createElement('div'); b.id='verBar'; b.innerHTML=`<button type="button" class="vgo">🔄 New version ready · tap to update</button><button type="button" class="vx" aria-label="Not now">✕</button>`;
-      b.querySelector('.vgo').onclick=()=>verReload(); b.querySelector('.vx').onclick=()=>{ verMark(t); b.remove(); }; document.body.appendChild(b); } }catch(e){} }
-function verTried(){ try{ return sessionStorage.getItem('hayat-vertried')||''; }catch(e){ return ''; } }
-function verMark(v){ try{ sessionStorage.setItem('hayat-vertried',String(v)); }catch(e){} }
-async function verReload(){ if(VER.tag) verMark(VER.tag); try{ if(navigator.serviceWorker){ const R=await navigator.serviceWorker.getRegistrations(); await Promise.race([Promise.all(R.map(r=>r.update().catch(()=>{}))),new Promise(r=>setTimeout(r,2500))]); } }catch(e){} location.reload(); }   /* v662: never wait more than 2.5 s for the update check - on a weak signal the tap looked dead */
-setInterval(verCheck,5*60e3); setTimeout(verCheck,8000);
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ VER.hidAt=Date.now(); return; } const away=VER.hidAt?Date.now()-VER.hidAt:0; verCheck().then(()=>{ const busy=(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||document.querySelector('dialog[open],.sheet.open,.sheetbg.open,#fcset.open,.fcset.open'); if(away>10*60e3&&VER.tag&&VER.base&&VER.tag!==VER.base&&verTried()!==VER.tag&&!busy) verReload(); }); });
+/* NEW VERSION BAR. fresh.js looks (every 4 min and on coming back) whether THIS page has a newer version and calls this; back after more than 10 min away
+   it reloads by itself. Until v775 the page looked at a mark GitHub gives every file at every release, so the bar also came when nothing here had changed. */
+window.__hayatNew=go=>{ let b=document.getElementById('verBar'); if(b) b.remove(); b=document.createElement('div'); b.id='verBar'; b.innerHTML=`<button type="button" class="vgo">🔄 New version ready · tap to update</button><button type="button" class="vx" aria-label="Not now">✕</button>`;
+  b.querySelector('.vgo').onclick=async()=>{ const t=b.querySelector('.vgo'); t.textContent='Getting it…'; if(!(await go(true))&&b.isConnected) t.textContent='No answer from the site. Tap to try again'; }; b.querySelector('.vx').onclick=()=>b.remove(); document.body.appendChild(b); };
+window.__hayatBusy=()=>!!document.querySelector('.sheetbg.open,#fcset.open,.fcset.open');
 /* v343: CHICKEN PREP (Majid: "they half-cook alfaham … at night they put chicken back in the freezer — we need to control it").
    Birds sold per session from the bills: Full = 1 bird, Half = ½, Qtr = ¼. ALFAHAM group = grilled chicken dishes (alfaham, peri peri,
    honey, honey chilli, dynamic, creamy, afghani, pepper, kanthari; not beef). CHICKEN MANDI (steamed) counted apart.
@@ -7380,7 +7368,7 @@ function igStudy(){ if(!INSTA||!INSTA.posts||!INSTA.posts.length) return null; i
   IGC.study={short,bs,long,bl}; IGC.sat=INSTA.at; IGC.sk=Object.keys(INDEX).length; return IGC.study; }
 /* customers: phones on bills. First time a phone is ever seen = new; "came back" = ordered again within 30 days */
 let CUST={busy:false,res:null,key:''};
-async function custLoad(){ if(CUST.busy) return; const D=labDays().slice(-120); CUST.busy=true; render(); for(const d of D){ if(!CACHE[d]) await loadDay(d); } CUST.busy=false; CUST.key=''; render(); }
+async function custDays(){ if(CUST.busy) return; const D=labDays().slice(-120); CUST.busy=true; render(); for(const d of D){ if(!CACHE[d]) await loadDay(d); } CUST.busy=false; CUST.key=''; render(); }
 function custStudy(){ const D=labDays().slice(-120), miss=D.filter(d=>CACHE[d]===undefined); if(miss.length) return {miss:miss.length}; /* null = tried, no log: never re-fetched (was an endless load/render loop) */ const key=D.length+'|'+D[D.length-1]; if(CUST.res&&CUST.key===key) return CUST.res;
   const first={}, seen={}, ph=p=>String(p||'').replace(/\D/g,'').slice(-10); let bills=0, withPh=0;
   D.forEach(d=>{ Object.values((CACHE[d]&&CACHE[d].records)||{}).forEach(r=>{ if(!isSale(r)) return; bills++; const p=r.customer&&nz(r.customer.phone)?ph(r.customer.phone):''; if(p.length<10) return; withPh++; (seen[p]=seen[p]||[]).push(d); if(!first[p]) first[p]=d; }); });
@@ -7397,7 +7385,7 @@ function igStudyHtml(){ const S=igStudy(); if(!S) return ''; const f=c=>c&&c.r!=
       <tr><td>Weeks · avg a day against weekly views with carry-over</td><td class="r">${bl?bl.n:0} weeks</td><td class="r">${f(bl)} <small>${word(bl)}</small></td><td>${bl&&bl.r!=null&&bl.r>=0.3?(bl.lam>=0.8?'<b>the lift STAYS</b> — people who came keep coming (habit)':'the lift is short — it fades within weeks'):'needs about 8 weeks of Instagram history'}</td></tr>
       <tr><td>Forecast · Instagram as a signal in the lab's replay</td><td class="r">${LAB.res&&LAB.res.test?LAB.res.test.length:0} days</td><td class="r">${sig?(sig.gain>0?'+':'')+(100*sig.gain).toFixed(1)+' pts':'—'}</td><td>${!sig?'runs once the lab has replayed':sig.gain>0.002?'<b>helps</b> — the forecast misses less with it':'does not help the forecast yet'}</td></tr></table></div>
     <p class="note">Link: 1 = always together, 0 = no relation; under ±0.15 is noise. A link is not proof — a festival week can raise both — so the forecast only uses it if the replay shows fewer misses.</p>`; }
-function custHtml(){ const C=custStudy(); if(C.miss){ if(!CUST.busy) setTimeout(custLoad,0); return `<h3>New and returning customers</h3><p class="note">Reading ${C.miss} days of bills…</p>`; }
+function custHtml(){ const C=custStudy(); if(C.miss){ if(!CUST.busy) setTimeout(custDays,0); return `<h3>New and returning customers</h3><p class="note">Reading ${C.miss} days of bills…</p>`; }
   if(!C.withPh) return '<h3>New and returning customers</h3><p class="note">No bills carry a phone number yet, so customers cannot be followed.</p>';
   const L=C.L.slice(-12), mx=Math.max(1,...L.map(w=>w.cust)); const R={}; if(INSTA&&INSTA.daily) INSTA.daily.forEach(x=>{ const t=new Date(x.d+'T12:00:00'), m=new Date(t); m.setDate(t.getDate()-((t.getDay()+6)%7)); const k=ymd(m); R[k]=(R[k]||0)+(+x.reach||0); });
   const P=C.L.filter(w=>R[w.k]>0), c=corr(P.map(w=>R[w.k]),P.map(w=>w.nw)), old=C.L.slice(0,-4), ret=old.reduce((a,w)=>a+w.back,0)/Math.max(1,old.reduce((a,w)=>a+w.nw,0));
@@ -10469,6 +10457,7 @@ function dayStart(){ const y=lastOpen(), wd=rpWd(DAY), Y=INDEX[y]; let M=null; t
   return `<div class="pghead"><b>Today · ${esc(new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))}</b><span>not started yet${first!=null?` · first bill usually around ${h12(first)}`:''}</span></div>
   <div class="grid">
     <div class="card dscard"><h2>☀️ Today's outlook <span class="n">${esc(wd)}</span></h2>${plan?`<div class="dsbig">${rs(plan)}</div><p class="note">expected sales${pre?` · incl. pre-bookings ${rs(pre)}`:''}${peaks?` · busiest ${peaks}`:''}</p>`:'<p class="note">Not enough past days for a forecast yet.</p>'}${wx?`<p class="note">${wx}</p>`:''}</div>
+    ${SAFE(bizCard,'bizCard')()}
     ${Y?`<div class="card dscard"><h2>🌙 ${y===addDays(DAY,-1)?'Yesterday':'Last open day'} · ${esc(rpName(y))}</h2><div class="dsbig">${rs(yv)}</div><p class="note">${Y.bills||0} bills${Y.bills?` · avg ${rs(yv/Y.bills)}`:''}${yd!=null?` · <b class="${yd>=0?'up':'dn'}">${yd>=0?'▲':'▼'} ${Math.round(Math.abs(yd)*100)}%</b> vs ${esc(yU.lab)} (${kfmt(yU.v)})`:''}${Y.big>0?` · incl. pre-booking ${kfmt(Math.min(yv,Y.big))}`:''}</p>
       <div class="dsrow">${btn('yday','Whole day','sales, hours, bills')}${btn('yitems','Items','what sold')}${btn('yspend','Spends','paid out')}${btn('ycash','Cash','drawer & bank')}</div></div>`:''}
     <div class="card dscard"><h2>📅 So far</h2><div class="dskp">${[['This week',wk],['This month',mo]].map(([n,L])=>`<div><small>${n}</small>${L.n?`<b>${rs(L.v)}</b><em>${L.n} day${L.n===1?'':'s'} · ${rs(L.avg)}/day</em>`:`<b>—</b><em>starts today</em>`}</div>`).join('')}</div>

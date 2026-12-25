@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="hayat-v" content="8f2875cd" data-v="781">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Hayat · Phones</title>
@@ -93,10 +93,12 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
   <div class="tabs" id="tabs"></div>
 </header>
 <main id="main"><div class="empty">Loading…</div></main>
-<script src="nav.js"></script>
-<script src="msg-filter.js"></script>
-<script src="who.js"></script>
-<script src="talk-tools.js"></script>
+<script src="nav.js?v=d87ab0eb"></script>
+<script src="fresh.js?v=62fb91a6" onerror="0"></script>
+<script src="ask.js?v=6b020a7a"></script>
+<script src="msg-filter.js?v=1811cc21"></script>
+<script src="who.js?v=588b91c0"></script>
+<script src="talk-tools.js?v=761f6038"></script>
 <script>
 (function(){
 'use strict';
@@ -699,16 +701,16 @@ async function robotDo(cmd,arg){ const id=ST.rsel||ST.devs[0].id; ST.rlive=Date.
 document.addEventListener('pointerdown',e=>{ if(!e.target.classList||!e.target.classList.contains('rshot')) return; e.preventDefault(); const r=e.target.getBoundingClientRect(); ST.rdown={r,x:e.clientX-r.left,y:e.clientY-r.top,t:Date.now()}; });
 document.addEventListener('pointerup',e=>{ const d=ST.rdown; ST.rdown=null; if(!d||!ST.shot||!ST.shot.w) return;   /* the picture may have been redrawn in between: use the box from pointerdown */
   const k=ST.shot.w/d.r.width, cl=(v,m)=>Math.max(0,Math.min(m,Math.round(v*k))), ux=e.clientX-d.r.left, uy=e.clientY-d.r.top, dx=ux-d.x, dy=uy-d.y, dt=Date.now()-d.t, W=ST.shot.w, H=ST.shot.h||1e5;
-  if(Math.hypot(dx,dy)<12) robotDo(dt>700?'hold':'tap',cl(d.x,W)+','+cl(d.y,H)).catch(err=>alert(err.message));
-  else robotDo('swipe',[cl(d.x,W),cl(d.y,H),cl(ux,W),cl(uy,H),Math.max(150,Math.min(1500,dt))].join(',')).catch(err=>alert(err.message)); });
+  if(Math.hypot(dx,dy)<12) robotDo(dt>700?'hold':'tap',cl(d.x,W)+','+cl(d.y,H)).catch(err=>Ask.say(err.message));
+  else robotDo('swipe',[cl(d.x,W),cl(d.y,H),cl(ux,W),cl(uy,H),Math.max(150,Math.min(1500,dt))].join(',')).catch(err=>Ask.say(err.message)); });
 document.addEventListener('change',async e=>{ if(e.target.dataset&&e.target.dataset.rushbox){ const on=e.target.checked; ST.typing=false;
-    try{ await api('/owner/set',{id:ST.lv.dev,lv:on?'rush':'manual'}); toast(on?'Starts by itself every day in the rush hours':'Only when you start it'); await load(); await lvLoad(); }catch(err){ alert(err.message); } return; }
+    try{ await api('/owner/set',{id:ST.lv.dev,lv:on?'rush':'manual'}); toast(on?'Starts by itself every day in the rush hours':'Only when you start it'); await load(); await lvLoad(); }catch(err){ Ask.say(err.message); } return; }
   const id=e.target.dataset&&e.target.dataset.keepbox; if(!id) return; ST.typing=false;   // v445: keep audio files or text only
-  const on=e.target.checked; try{ await api('/owner/set',{id,keep:on?Date.now()+3650*864e5:0}); toast(on?'Audio files will be kept (7 days each)':'Text only from now on'); await load(); }catch(err){ alert(err.message); } });
+  const on=e.target.checked; try{ await api('/owner/set',{id,keep:on?Date.now()+3650*864e5:0}); toast(on?'Audio files will be kept (7 days each)':'Text only from now on'); await load(); }catch(err){ Ask.say(err.message); } });
 document.addEventListener('input',e=>{ if(e.target.id==='rtxt') ST.tdraft=e.target.value; if(e.target.id==='smsTo') ST.smsTo=e.target.value; if(e.target.id==='smsMsg') ST.smsMsg=e.target.value; });
 document.addEventListener('focusin',e=>{ if(e.target.id==='smsTo'||e.target.id==='smsMsg'||(e.target.dataset&&e.target.dataset.simin)) ST.typing=true; });
 document.addEventListener('focusout',e=>{ if(e.target.id==='smsTo'||e.target.id==='smsMsg'||(e.target.dataset&&e.target.dataset.simin)) setTimeout(()=>{ ST.typing=false; },400); });
-document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target&&(e.target.id==='lgPin'||e.target.id==='invCode')){ e.preventDefault(); const b=$(e.target.id==='lgPin'?'lgGo':'useInv'); if(b) b.click(); return; } if(e.key==='Escape'&&(ST.rfull||ST.tsheet)){ if(ST.tsheet) ST.tsheet=false; else if(ST.asheet) ST.asheet=false; else ST.rfull=false; ST.typing=false; draw(); return; } if(e.target.id==='rtype'&&e.key==='Enter'){ e.preventDefault(); const v=e.target.value; e.target.value=''; e.target.blur(); if(v) robotDo('type',v).catch(err=>alert(err.message)); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target&&(e.target.id==='lgPin'||e.target.id==='invCode')){ e.preventDefault(); const b=$(e.target.id==='lgPin'?'lgGo':'useInv'); if(b) b.click(); return; } if(e.key==='Escape'&&(ST.rfull||ST.tsheet)){ if(ST.tsheet) ST.tsheet=false; else if(ST.asheet) ST.asheet=false; else ST.rfull=false; ST.typing=false; draw(); return; } if(e.target.id==='rtype'&&e.key==='Enter'){ e.preventDefault(); const v=e.target.value; e.target.value=''; e.target.blur(); if(v) robotDo('type',v).catch(err=>Ask.say(err.message)); } });
 
 /* v440: recording hours — lunch and dinner rush (India time) */
 function winHtml(d,c){ const w=(c.win||'').split(',').filter(Boolean), L=(w[0]||'12:30-14:30').split('-'), E=(w[1]||'19:30-21:30').split('-');
@@ -867,7 +869,7 @@ async function click1(b,D){
     if(D.simsave){ const [id,sub]=D.simsave.split('|'); const d=ST.devs.find(x=>x.id===id); const inp=document.querySelector(`[data-simin="${id}|${sub}"]`);
       const sn={...((d.cfg||{}).simnum||{})}; const v=(inp&&inp.value||'').replace(/\D/g,'').slice(-10); if(v) sn[sub]=v; else delete sn[sub];
       await api('/owner/set',{id,simnum:sn}); ST.typing=false; await load(); toast(v?'SIM number saved':'SIM number cleared'); return; }
-    if(D.ren){ const n=prompt('New name for this phone'); if(n){ await api('/owner/set',{id:D.ren,name:n}); load(); } return; }
+    if(D.ren){ const n=await Ask.text('New name for this phone',{max:40,yes:'Save'}); if(n){ await api('/owner/set',{id:D.ren,name:n}); load(); } return; }
     if(D.rm){ if(b.dataset.sure){ await api('/owner/remove',{id:D.rm}); REMOVED=null; load(); } else { b.dataset.sure=1; b.textContent='Tap again to remove'; } return; }
     if(D.updall){ const r=await api('/owner/updateall',{}); toast(r.queued?('Update sent to '+r.queued+' phone'+(r.queued>1?'s':'')+' — they install it within a minute or two'):'All phones are already on the latest version'); return; }
     if(D.wake){ const r=await api('/owner/wake',{id:D.wake}); toast(r.push?(r.woke?'⚡ Woke the phone — it checks in within a few seconds':'This phone has not sent its wake token yet (update the app)'):'Instant wake is not set up yet — the phone will pick this up on its next check-in'); return; }
@@ -876,15 +878,15 @@ async function click1(b,D){
     if(D.tidystale){ if(ST.tidy){ ST.tidy=false; const now=Date.now(); const quiet=ST.devs.filter(d=>now-d.seen>2*86400e3); for(const d of quiet) await api('/owner/remove',{id:d.id}); REMOVED=null; load(); toast('Removed '+quiet.length+' quiet phone'+(quiet.length>1?'s':'')+' — bring any back from Removed phones'); } else { ST.tidy=true; draw(); setTimeout(()=>{ if(ST.tidy){ ST.tidy=false; draw(); } },4000); } return; }
     if(D.restore){ await api('/owner/restore',{id:D.restore}); REMOVED=null; load(); removedLoad(); return; }
     if(D.forget){ if(ST.forget===D.forget){ ST.forget=null; await api('/owner/wipe',{id:D.forget}); REMOVED=null; removedLoad(); } else { ST.forget=D.forget; draw(); setTimeout(()=>{ if(ST.forget===D.forget){ ST.forget=null; draw(); } },4000); } return; }
-    if(D.aud){ const [dev,id]=D.aud.split('|'); const r=await fetch(`${API}/owner/audio?dev=${dev}&id=${id}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok){ alert('Audio is gone (clips are kept 7 days).'); return; } new Audio(URL.createObjectURL(await r.blob())).play(); return; }
-    if(b.id==='delTalk'){ if(b.dataset.sure){ const r=await api('/owner/deltalk',{before:dayStart(biz(Date.now()))}); alert(r.deleted+' pieces deleted.'); load(); } else { b.dataset.sure=1; b.textContent='Tap again: delete'; } return; }
+    if(D.aud){ const [dev,id]=D.aud.split('|'); const r=await fetch(`${API}/owner/audio?dev=${dev}&id=${id}`,{headers:{authorization:'Bearer '+TOK}}); if(!r.ok){ Ask.say('Audio is gone (clips are kept 7 days).'); return; } new Audio(URL.createObjectURL(await r.blob())).play(); return; }
+    if(b.id==='delTalk'){ if(b.dataset.sure){ const r=await api('/owner/deltalk',{before:dayStart(biz(Date.now()))}); Ask.say(r.deleted+' pieces deleted.'); load(); } else { b.dataset.sure=1; b.textContent='Tap again: delete'; } return; }
     if(D.lvsel){ ST.lv={dev:D.lvsel,until:0,rows:{}}; draw(); await lvLoad(); return; }
     if(D.hear!=null){ const on=D.hear==='1'; await api('/owner/hear',{id:ST.lv.dev,on}); ST.lv.hear=on; HEARQ.length=0; if(on){ HEARD.clear(); Object.keys(ST.lv.rows).forEach(k=>HEARD.add(k)); hearUnlock(); } else if(HEARA){ HEARA.pause(); } draw(); return; }
     if(D.lvm){ await api('/owner/set',{id:ST.lv.dev,lv:D.lvm}); toast(D.lvm==='off'?'Live transcripts off for this phone':D.lvm==='rush'?'On every day in the rush hours':'On only when you start it'); await load(); await lvLoad(); return; }
-    if(D.lvwin){ const v=['lw0','lw1','lw2','lw3'].map(k=>$(k).value); if(v.some(x=>!/^\d\d:\d\d$/.test(x))) return alert('Fill all four times'); await api('/owner/set',{id:ST.lv.dev,lwin:v[0]+'-'+v[1]+','+v[2]+'-'+v[3]}); toast('Rush hours saved'); await load(); return; }
-    if(D.lvspan){ const f=$('lf0').value, t=$('lf1').value; if(!f||!t) return alert('Pick both times');
+    if(D.lvwin){ const v=['lw0','lw1','lw2','lw3'].map(k=>$(k).value); if(v.some(x=>!/^\d\d:\d\d$/.test(x))) return Ask.say('Fill all four times'); await api('/owner/set',{id:ST.lv.dev,lwin:v[0]+'-'+v[1]+','+v[2]+'-'+v[3]}); toast('Rush hours saved'); await load(); return; }
+    if(D.lvspan){ const f=$('lf0').value, t=$('lf1').value; if(!f||!t) return Ask.say('Pick both times');
       const day=biz(Date.now()), at=x=>new Date(day+'T'+x+':00+05:30').getTime(); let a=at(f), z=at(t); if(z<=a) z+=864e5; if(a<Date.now()-60e3&&z>Date.now()) a=Date.now();
-      const r=await api('/owner/listen',{id:ST.lv.dev,from:a,to:z}); if(r.error) return alert(r.error); toast('Set: '+f+' to '+t); await lvLoad(); return; }
+      const r=await api('/owner/listen',{id:ST.lv.dev,from:a,to:z}); if(r.error) return Ask.say(r.error); toast('Set: '+f+' to '+t); await lvLoad(); return; }
     if(D.lvgo!=null){ const r=await api('/owner/listen',{id:ST.lv.dev,min:Number(D.lvgo)}); ST.lv.until=r.until||0; toast(r.until?'Listening — the phone starts within a minute or two':'Stopped'); await lvLoad(); return; }
     if(D.msg){ ST.msg=D.msg; draw(); return; }
     if(D.rsel){ ST.rsel=D.rsel; ST.rcmds=null; ST.shot=null; draw(); await remoteLoad(); return; }
@@ -925,7 +927,7 @@ async function click1(b,D){
     if(b.id&&b.dataset.rref){ await remoteLoad(); return; }
     if(D.dl){ let fn='file',ct=''; try{ const m=JSON.parse(D.meta); fn=m.fn||'file'; ct=m.ct||''; }catch(e){}
       const r=await fetch(`${API}/owner/file?cid=${D.dl}&fn=${encodeURIComponent(fn)}&ct=${encodeURIComponent(ct)}`,{headers:{authorization:'Bearer '+TOK}});
-      if(!r.ok){ alert('File is gone (kept 7 days).'); return; }
+      if(!r.ok){ Ask.say('File is gone (kept 7 days).'); return; }
       const u=URL.createObjectURL(await r.blob()), a=document.createElement('a'); a.href=u; a.download=fn; a.click(); setTimeout(()=>URL.revokeObjectURL(u),9000); return; }
   }catch(err){ ST.err=err.message; draw(); }
 }

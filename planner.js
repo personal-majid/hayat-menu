@@ -428,7 +428,7 @@ function libGrid(){ const g=$('lgrid'); if(!g) return; const q=LIBQ, out=[], key
 function libFoot(){ const f=$('lfoot'); if(!f) return; const h=SEL&&byId(SEL), s=h&&(h.kind==='space'?h:h.kind==='obj'?spaceOf(ctr(h)):null); f.innerHTML=s?`Tap = into <b>${esc(spaceLabel(s))}</b> · or drag where you want it`:'Tap = middle of the screen · or drag where you want it'; }
 let THBUSY=false; const THQ=new Set();
 async function makeThumbs(keys){ keys.forEach(k=>{ if(!THUMBS[k]) THQ.add(k); }); if(THBUSY||!THQ.size) return; THBUSY=true;
-  try{ V3=V3||await import('./planner3d.js'); while(THQ.size){ const batch=[...THQ].slice(0,6); batch.forEach(k=>THQ.delete(k)); await V3.thumbs(batch.map(k=>({k,T:OBJ[k]})),(k,url)=>{ THUMBS[k]=url; document.querySelectorAll(`[data-ob="${k}"] .th`).forEach(t=>{ t.innerHTML=`<img alt="" src="${url}">`; }); }); }
+  try{ V3=V3||await import('./planner3d.js?v=0b6b00a5'); while(THQ.size){ const batch=[...THQ].slice(0,6); batch.forEach(k=>THQ.delete(k)); await V3.thumbs(batch.map(k=>({k,T:OBJ[k]})),(k,url)=>{ THUMBS[k]=url; document.querySelectorAll(`[data-ob="${k}"] .th`).forEach(t=>{ t.innerHTML=`<img alt="" src="${url}">`; }); }); }
     try{ localStorage.setItem(THK,JSON.stringify(THUMBS)); }catch(e){} }catch(e){ /* no WebGL: the drawings stay */ } THBUSY=false; }
 /* tap a card = add it; drag a card = drop it where you let go (plan or 3D) */
 let LD=null;
@@ -691,14 +691,14 @@ function skHooks(){ return {ST,STYPES,uid,toast,
     const sp=list.filter(o=>o.kind==='space').length, dr=list.filter(o=>o.kind==='door').length, wn=list.filter(o=>o.kind==='window').length;
     toast(`✓ ${sp} rooms · ${dr} doors · ${wn} windows made`+(WARN.list.length?` · ⚠ ${WARN.list.length} to check`:''));
     if(WARN.list.length) setTimeout(()=>warnSheet(),900); } }; }
-async function openSketch(){ try{ SK=SK||await import('./planner-sketch.js'); SK.open(skHooks()); }catch(e){ toast('The sketch reader could not start: '+(e.message||e)); } }
+async function openSketch(){ try{ SK=SK||await import('./planner-sketch.js?v=711022bc'); SK.open(skHooks()); }catch(e){ toast('The sketch reader could not start: '+(e.message||e)); } }
 
 let V3=null;
 function H3(reset){ return {reset,ST,OBJ,worldPts,openingPos,edges,area,centroid,spaceLabel,inside,hidden:(it,f)=>isHidden(it,f),layers:{furn:!!PREF.lay.furn[0],open:!!PREF.lay.open[0]},
   onSelect:id=>{ if(id) sel1(id); else selClear(); draw(); dock(); if(PRO) renderPanel(); else if(id) openInspector(); else closeSheet(); },
   onEdit:(id,v)=>{ const it=byId(id); if(!it) return; commit(); it.w=Math.max(.05,v.w); it.h=Math.max(.05,v.h); it.x=r2(v.cx-it.w/2); it.y=r2(v.cy-it.h/2); it.r=v.r; magnet(it,true); changed(); if(PRO) renderPanel(); else openInspector(true); },
   onWalk:on=>{ if(on){ if(MODE!=='walk') PREWALK=MODE; setMode('walk'); } else setMode(PREWALK&&PREWALK!=='walk'?PREWALK:'3d'); }}; }
-async function show3d(reset){ const el=$('v3'); el.classList.add('on'); try{ V3=V3||await import('./planner3d.js'); V3.show(el,P,FL,H3(!!reset)); return true; }catch(e){ el.innerHTML='<p style="padding:20px">3D could not start on this device: '+esc(e.message||e)+'</p>'; return false; } }
+async function show3d(reset){ const el=$('v3'); el.classList.add('on'); try{ V3=V3||await import('./planner3d.js?v=0b6b00a5'); V3.show(el,P,FL,H3(!!reset)); return true; }catch(e){ el.innerHTML='<p style="padding:20px">3D could not start on this device: '+esc(e.message||e)+'</p>'; return false; } }
 async function setMode(m){ if(m==='split'&&!PRO) m='3d'; const prev=MODE; if(prev===m&&m!=='2d') return; MODE=m; document.body.dataset.mode=m;
   [['m2d','2d'],['m3d','3d'],['mSplit','split'],['mWalk','walk']].forEach(([id,k])=>$(id).classList.toggle('on',k===m));
   const s2=m==='2d'||m==='split', s3=m!=='2d'; svg.style.display=s2?'':'none'; $('v3').classList.toggle('on',s3);

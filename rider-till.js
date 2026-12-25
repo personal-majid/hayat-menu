@@ -520,7 +520,7 @@
     paint(); refresh();
   }
   async function rename(){
-    var nm = prompt("Your name", S.name || ""); if(nm == null) return; nm = nm.trim(); if(nm.length < 2) return;
+    var nm = await Ask.text("Your name", { value: S.name || "", pick: 1, max: 30, yes: "Save" }); if(nm == null) return; nm = nm.trim(); if(nm.length < 2) return;
     var j = await api("/rider/name", { name: nm }).catch(function(){ return {}; });
     if(j.ok){ S.name = nm; save("hayat-rider-name", nm); paint(); }
   }

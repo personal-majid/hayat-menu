@@ -1,9 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="8fbfbd62" data-v="781"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><title>Hayat Waitlist</title>
-<script src="config.js" onerror="window.CONFIG=window.CONFIG||null"></script>
-<script src="nav.js" onerror="0"></script>
-<script src="hayat-auth.js"></script>
+<script src="config.js?v=49eaca31" onerror="window.CONFIG=window.CONFIG||null"></script>
+<script src="nav.js?v=d87ab0eb" onerror="0"></script>
+<script src="fresh.js?v=62fb91a6" onerror="0"></script>
+<script src="ask.js?v=6b020a7a"></script>
+<script src="hayat-auth.js?v=e54745df"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600;700&display=swap">
 <style>
@@ -113,22 +115,22 @@ function render(){ const f=freeNow();
     :'<div class="empty">Nobody waiting 🙂</div>';
   $('list').querySelectorAll('[data-ready]').forEach(a=>a.onclick=()=>upd(a.dataset.ready,{status:'notified',notifiedAt:FB.fs.serverTimestamp()}));
   $('list').querySelectorAll('[data-seat]').forEach(b=>b.onclick=()=>upd(b.dataset.seat,{status:'seated',seatedAt:FB.fs.serverTimestamp()}));
-  $('list').querySelectorAll('[data-left]').forEach(b=>b.onclick=()=>{ if(confirm('Mark as left without a table?')) upd(b.dataset.left,{status:'left',leftAt:FB.fs.serverTimestamp()}); });
+  $('list').querySelectorAll('[data-left]').forEach(b=>b.onclick=()=>Ask.yes('Mark as left without a table?',{yes:'They left'}).then(ok=>{ if(ok) upd(b.dataset.left,{status:'left',leftAt:FB.fs.serverTimestamp()}); }));
   const today=LIST.filter(w=>w.day===bizToday()), seated=today.filter(w=>w.status==='seated'), left=today.filter(w=>w.status==='left');
   const act=seated.map(w=>((tms(w.seatedAt)||now)-(tms(w.addedAt)||now))/60000).filter(x=>x>=0), avg=act.length?act.reduce((a,b)=>a+b,0)/act.length:null;
   const qd=seated.filter(w=>w.quoted!=null).map(w=>((tms(w.seatedAt)||now)-(tms(w.addedAt)||now))/60000-w.quoted), qa=qd.length?qd.reduce((a,b)=>a+b,0)/qd.length:null;
   $('stats').innerHTML='<div><b>'+today.length+'</b><span>added today</span></div><div><b>'+seated.length+'</b><span>seated</span></div><div><b style="color:'+(left.length?'var(--bad)':'inherit')+'">'+left.length+'</b><span>left without a table</span></div><div><b>'+(avg==null?'–':Math.round(avg)+'′')+'</b><span>real wait, average</span></div><div><b>'+(qa==null?'–':(qa>0?'+':'')+Math.round(qa)+'′')+'</b><span>vs the quote</span></div>';
   const run=META?Math.max(tms(META.openAt)||0,tms(META.lastRunAt)||0):0; $('live').textContent=run?(Date.now()-run<4*60000?'● live from VMENU':'⚠ table data '+Math.round((Date.now()-run)/60000)+' min old'):'waiting for the shop PC'; }
-async function upd(id,data){ try{ await FB.fs.updateDoc(FB.fs.doc(FB.db,'waitlist',id),data); }catch(e){ alert('Could not save: '+(e.code||e.message)); } }
+async function upd(id,data){ try{ await FB.fs.updateDoc(FB.fs.doc(FB.db,'waitlist',id),data); }catch(e){ Ask.say('Could not save: '+(e.code||e.message)); } }
 $('pm').onclick=()=>{ party=Math.max(1,party-1); $('pn').textContent=party; render(); }; $('pp').onclick=()=>{ party=Math.min(30,party+1); $('pn').textContent=party; render(); };
 $('add').onclick=async()=>{ const name=$('nm').value.trim(), ph=$('ph').value.trim(); if(!name){ $('nm').focus(); return; }
-  if(ph&&phone(ph).length<11){ alert('Check the phone number'); return; }
+  if(ph&&phone(ph).length<11){ Ask.say('Check the phone number'); return; }
   const ahead=waiting().filter(x=>area==='any'||x.area==='any'||x.area===area).length, q=quote(area,ahead);
   const doc={name,phone:ph?phone(ph):'',party,area,note:$('nt').value.trim(),status:'waiting',quoted:q,day:bizToday(),addedAt:FB.fs.serverTimestamp()};
   try{ const ref=await FB.fs.addDoc(FB.fs.collection(FB.db,'waitlist'),doc);
-    if(doc.phone&&confirm('Send '+name+' their wait time on WhatsApp?')) window.open(waMsg(Object.assign({id:ref.id,addedAt:Date.now()},doc),'quote',q),'_blank','noopener');
+    if(doc.phone&&await Ask.yes('Send '+name+' their wait time on WhatsApp?',{yes:'Send'})) window.open(waMsg(Object.assign({id:ref.id,addedAt:Date.now()},doc),'quote',q),'_blank','noopener');
     $('nm').value=''; $('ph').value=''; $('nt').value=''; party=2; $('pn').textContent=2; area='any'; render(); }
-  catch(e){ alert('Could not save: '+(e.code||e.message)); } };
+  catch(e){ Ask.say('Could not save: '+(e.code||e.message)); } };
 setInterval(()=>{ if(subBills&&BILLDAY!==bizToday()) subBills(); if(FB) render(); },30000);   // new business day -> listen to that day's bills
 
 (async function(){ const gate=h=>{ $('gate').innerHTML='<div class="msg">'+h+'</div>'; };
