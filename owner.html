@@ -11,6 +11,7 @@
 <script src="hayat-ui.js" onerror="0"></script>
 <script src="owner-ux.js" onerror="0"></script>
 <script src="hayat-auth.js"></script>
+<script src="watch-now.js" onerror="0"></script>
 <script>if(/[?&]sample\b/.test(location.search)) document.write('<script src="owner-sample.js"><\/script>');</script>
 <script src="assets/qr.js"></script>
 <style>
@@ -1259,7 +1260,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v753';
+const BOARD='v754';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1400,7 +1401,7 @@ function simpleMain(live){
   if(TAB==='days') return daysSimple();
   if(TAB==='items') return `<div class="pghead"><b>Dishes</b><span>${esc(rpName(DAY))}</span></div><div class="grid">${topDishes(15)}</div>`;
   if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(spDayCard,'spDayCard')(DAY)+SAFE(spendFcCard,'spendFcCard')(DAY)+SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(cardMoneyCard,'cardMoneyCard')()+SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(gapsCard,'gapsCard')()+SAFE(audCard,'audCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
-  return staleBar()+todayBox()+SAFE(bigBills,'bigBills')()+`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
+  return staleBar()+todayBox()+SAFE(callCard,'callCard')()+SAFE(bigBills,'bigBills')()+`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; TPICK=true; loadPeriod(p[1],p[2],p[0]); });
   }
@@ -1431,8 +1432,8 @@ function kpis(part){
   const tables=FLOOR?FLOOR.tables.filter(t=>t.active):[]; const busy=new Set(open.filter(r=>r.kind==='dine').map(r=>r.table));
   const seats=tables.reduce((n,t)=>n+(t.chairs||0),0), seatsBusy=tables.filter(t=>busy.has(t.name)).reduce((n,t)=>n+(t.chairs||0),0);
   if(part!=='more'&&CLASSIC&&TAB==='floor') return `${staleBar()}${SAFE(liveStrip,'liveStrip')()}${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`;   /* v390 (Majid, 3 Dec): big bills, forecast check and More numbers are on Sales - not twice */
-  if(part!=='more') return CLASSIC?`${staleBar()}${TAB==='sales'?SAFE(needsLine,'needsLine')()+SAFE(dayBrief,'dayBrief')():''}${todayBox()}${SAFE(bigBills,'bigBills')()}${SAFE(fcCheck,'fcCheck')()}
-  ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`+kpis('more'):`${staleBar()}${TAB==='floor'?SAFE(liveStrip,'liveStrip')():SAFE(needsLine,'needsLine')()+SAFE(dayBrief,'dayBrief')()+todayBox()}${TAB==='floor'&&live?alerts():''}
+  if(part!=='more') return CLASSIC?`${staleBar()}${TAB==='sales'?SAFE(needsLine,'needsLine')()+SAFE(dayBrief,'dayBrief')():''}${todayBox()}${SAFE(callCard,'callCard')()}${SAFE(bigBills,'bigBills')()}${SAFE(fcCheck,'fcCheck')()}
+  ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`+kpis('more'):`${staleBar()}${TAB==='floor'?SAFE(liveStrip,'liveStrip')():SAFE(needsLine,'needsLine')()+SAFE(dayBrief,'dayBrief')()+todayBox()+SAFE(callCard,'callCard')()}${TAB==='floor'&&live?alerts():''}
   ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`;
   const spf=live?spendFc(DAY):null;
   return `${TAB==='floor'||!CLASSIC?'':avgStrip()}<details class="moreg kmore" data-mg="kpi2"${MOREG.kpi2!==false?' open':''}><summary><b>More numbers</b><small>seats · table time · cash / card · paid out</small></summary><div class="kpis">
@@ -9999,6 +10000,18 @@ try{ const o=JSON.parse(localStorage.getItem('hayat-dg')||'{}'); ['n','ses','ch'
 const dgSave=()=>{ try{ localStorage.setItem('hayat-dg',JSON.stringify({n:DG.n,ses:DG.ses,ch:DG.ch,m:DG.m})); }catch(e){} };
 /* v366: Dish groups shortcut on Sales (Majid spends ~2 h on Insights → Dish groups; 27 Nov "yes" to a shortcut).
    Today's dish groups so far vs the last 4 same weekdays by the same minute (whole day for a past day); tap = the full page. */
+/* v754 "Call the shop?" (rules in watch-now.js, shared with today.html): tables, takeaway, meals, seafood, big bills, dishes with none sold -
+   under the top box on Live and Sales. Same usual days as the top box; reads nothing extra beyond those days and yesterday. */
+const WNC={};
+function wnBills(d){ const live=d===bizToday(), doc=d===DAY?DOC:CACHE[d]; if(!doc||!doc.records) return null; const k=d+'|'+(doc.updatedAt||''); if(!live&&WNC[k]) return WNC[k];
+  const B=Object.values(doc.records).filter(r=>isSale(r)&&!isLarge(r,d)&&(r.createdAt||r.settledAt)).map(r=>{ const t=String(r.createdAt||r.settledAt); return {k:r.kind,v:saleV(r),m:((+t.slice(11,13)*60+(+t.slice(14,16)||0))-BH0*60+1440)%1440,i:(r.items||[]).filter(i=>i.n&&i.q>0).map(i=>[i.n,i.q,i.a||0])}; }); if(!live) WNC[k]=B; return B; }
+function callCard(){ if(!window.WatchNow||MODE!=='day'||!DOC||String(DOC.day||'').includes('→')) return ''; const live=DAY===bizToday(), U=dayUsual(DAY), D=U&&U.days.length>=2?U.days:tmDow(DAY,4), y=addDays(DAY,-1), lab=U&&U.days.length>=2?U.dlab:'the last '+D.length+' '+rpWd(DAY)+'s';
+  if(D.length<2) return ''; const need=[...D,y].filter(d=>CACHE[d]===undefined), head=(t,n)=>`<h2>☎ ${t} <span class="n">${n}</span></h2>`; if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); if(D.filter(d=>CACHE[d]).length<2) return `<div class="card wide wncard" data-ck="callCard">${head('Call the shop?','loading '+esc(lab)+'…')}</div>`; }
+  const T=wnBills(DAY); if(!T) return ''; const now=live?nowMinOf():1440, L=WatchNow.look(T,D.map(wnBills).filter(Boolean),wnBills(y),now,SEA_RE); if(!L) return ''; L.done=!live;
+  const N=L.call.length+L.none.length, say=!live?'':L.early?'before 2 PM it is too early to judge':N?`<b class="dn">${N} thing${N>1?'s':''} to ask</b>`:'<b class="up">✓ nothing to call about</b>', num=String((((window.CONFIG||{}).whatsapp)||'')).replace(/\D/g,''), msg=N&&live&&!L.early?WatchNow.text(L,'today till '+new Date(NOW).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).toUpperCase()):'';
+  const go={dine:'data-tab="bills" data-bfk="dine"',away:'data-tab="bills" data-bfk="counter"',big:'data-tab="bills" data-bfk=""',meals:'data-dggrp="Meals"',sea:'data-dgopen'};
+  return `<div class="card wide wncard" data-ck="callCard">${head(live?'Call the shop?':'Key numbers',(say?say+' · ':'')+'vs '+esc(lab)+(live?' by now':''))}${WatchNow.html(L,esc,live?'by now':'that day').replace(/data-wn="(\w+)"/g,(m,k)=>go[k]||'')}${msg&&num?`<div class="wnb"><a href="tel:+${num}">📞 Call the shop</a><a href="https://wa.me/${num}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Send on WhatsApp</a></div>`:''}</div>`; }
+if(window.WatchNow){ const st=document.createElement('style'); st.textContent=WatchNow.CSS+'@media (prefers-color-scheme:dark){'+WatchNow.dark.replace(/(^|[,}])\./g,'$1:root:not([data-theme="light"]) .')+'}'+WatchNow.dark.replace(/(^|[,}])\./g,'$1:root[data-theme="dark"] .'); document.head.appendChild(st); }
 function dgMini(){ if(MODE!=='day'||!DOC||String(DOC.day||'').includes('→')) return ''; const live=DAY===bizToday(), U0=dayUsual(DAY), D=U0&&U0.days.length?U0.days:tmDow(DAY,4), ulab=U0&&U0.days.length?U0.dlab:'the last '+D.length+' '+rpWd(DAY)+'s';   /* v577: the same usual days as Trending and the top box (was always the last 4) */
   const head=`<h2>🍽 Categories ${live?'today':esc(rpName(DAY))} <span class="n">vs ${esc(ulab)} ${live?'by this time':'(whole day)'} · <a href="#" data-dgopen>all dish groups ›</a></span></h2>`;
   if(D.length<(U0&&U0.days.length?1:3)) return ''; const need=D.filter(d=>CACHE[d]===undefined); if(need.length){ if(!DG.busy) setTimeout(()=>dgLoad(need),0); return `<div class="card wide dgmini">${head}<p class="note">Loading ${esc(ulab)}…</p></div>`; }

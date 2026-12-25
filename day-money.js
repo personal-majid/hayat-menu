@@ -32,6 +32,13 @@ function itemsOf(doc){ const out=[], P=Object.values((doc&&doc.purchases)||{}).f
   Object.values((doc&&doc.payments)||{}).forEach(x=>{ if(!x||x.deleted||x.flow==='in'||x.kind==='receipt'||(x.kind==='purchase'&&P.length)) return; const v=Math.round(+x.amount||0); if(v>0) out.push([String(x.remarks||x.party||x.kind||'Other').trim(),v]); });
   Object.values((doc&&doc.drafts)||{}).forEach(p=>(p.items||[]).forEach(i=>{ const v=Math.round(val(i)); if(v>0) out.push([String(i.n||'').trim(),v,1]); }));
   return out; }
+/* who a bill is for, the same reading of VMENU's note as owner.html prep() / isStaff(): "dm" = delivery, a name = staff food.
+   noteTime: a note like "7.30" = an order for that time (business-day minutes), so it is not unpaid before then */
+const ORDER_WORDS=/^(co|c\/o|c\.o|d\.?m+\w*|hd|h\.d|cnt|cntr|counter|parcel|take ?away|ta|pack\w*|deliver\w*|home ?del\w*|zomato|swiggy|online)\b/i, DELIV_WORDS=/^(d\.?m+\w*|hd|h\.d|deliver\w*|home ?del\w*|zomato|swiggy)\b/i;
+const billSum=r=>(r.items||[]).reduce((n,i)=>n+(+i.a||0),0);
+function kindOf(r){ const n=String(r.remarks||'').trim(), v=billSum(r); if(r.kind!=='delivery'&&r.kind!=='dine'&&DELIV_WORDS.test(n)) return 'delivery'; if(r.kind==='delivery'&&!n) return r.kind;
+  if(n&&!ORDER_WORDS.test(n)){ if(/\bstaff\b/i.test(n)||(/^[a-z]{2,14}$/i.test(n)&&v<=300)||(r.kind==='counter'&&!/\d{6,}/.test(n)&&/[a-z]/i.test(n)&&v<=600)) return 'staff'; } return r.kind; }
+function noteTime(r){ const m=/^(\d{1,2})[.:](\d{2})\s*(am|pm)?$/i.exec(String(r.remarks||'').trim()); if(!m||+m[1]>12) return null; const h=+m[1]%12+(/am/i.test(m[3]||'')?0:12); return ((h-5+24)%24)*60+ +m[2]; }
 /* bills paid by GPay or card: [{a rupees, c made, t paid}] */
 const tIST=x=>x?Date.parse(String(x).replace(' ','T')+'+05:30'):0;
 function gBills(doc){ return Object.values((doc&&doc.records)||{}).filter(r=>r.status==='settled'&&r.settledAt).map(r=>({a:Math.round(+r.card||(r.payMode==='card'&&!(+r.cash>0)?+r.total||0:0)),c:tIST(r.createdAt),t:tIST(r.settledAt),n:r.table?'Table '+r.table:'Order '+r.kot})).filter(b=>b.a>0); }

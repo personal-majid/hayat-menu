@@ -1,0 +1,35 @@
+/* "Call the shop?" - the five numbers that decide a phone call, shared by owner.html and today.html (one rule, two screens).
+   v754 (Majid, 25 Dec: "I need to track meals, seafood, big value sales, number of customers, increase or drop, so I immediately call").
+   Chosen on 9 weeks of real bills: at 60 % of usual or less by 2 PM, meals and seafood stayed low all day 8-9 times in 10. Tables and
+   takeaway are kept apart because one rising hides the other falling. Bills of 1,000 and more are few but bring 41 % of the money.
+   A usual seller with none sold is asked about on its own: that is a dish not bought, finished, or not offered.
+   Red needs a drop too big to be chance (replayed on 5 weeks: something to ask on about half the days, and a red number was still low at closing 20 times in 23); amber is only shown, never asked about.
+   bill = {k:'dine'|other, v:rupees, m:minutes since 5 AM, i:[[name,qty,rupees],...]}. Pure functions, no reading, no storage. */
+(function(root){
+  const SEA=/FISH|PRAWN|POMFRET|AILA|AYALA|SQUID|KOONTHAL|KANAVA|MATHI|SARDINE|MACKEREL|HAMMOOR|HAMOUR|CHEMBALLY|MANDAL|CRAB|NJANDU|MEEN|AVOLI|CHOORA|TUNA|NATHOLI|KOZHUVA|ANCHOVY|CHEMMEEN|KONJU|LOBSTER|SEER|SNAPPER|SHERI|SRAVU|SHARK|SALMON|BASA|TILAPIA|MUSSEL|KALLUMMAKKAYA|KAKKA|SEA ?FOOD/;
+  const fam=n=>String(n||'').toUpperCase().replace(/\b(QTR|QUARTER|HALF|FULL|PARCEL|SMALL|LARGE)\b/g,' ').replace(/\d+\s*(ML|LTR|PCS|PC)?/g,' ').replace(/[^A-Z ]+/g,' ').replace(/\s+/g,' ').trim();
+  const nice=s=>s.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase());
+  const K=[
+    {k:'dine',ic:'👥',n:'Tables',min:6,lo:.7,mid:.82,f:B=>B.filter(b=>b.k==='dine').length,ask:'Is it just quiet, or are guests leaving or waiting? Is every hall open?'},
+    {k:'away',ic:'🛍️',n:'Takeaway + delivery',min:5,lo:.6,mid:.75,f:B=>B.filter(b=>b.k!=='dine').length,ask:'Is the phone being answered? Is a rider there?'},
+    {k:'meals',ic:'🍛',n:'Meals',min:6,lo:.6,mid:.78,f:B=>B.reduce((n,b)=>n+b.i.reduce((s,i)=>s+(/MEALS/i.test(i[0])?+i[1]||0:0),0),0),ask:'Are meals and curries ready? Did anything run out?'},
+    {k:'sea',ic:'🐟',n:'Seafood',rs:1,min:1500,lo:.5,mid:.75,f:(B,sea)=>B.reduce((n,b)=>n+b.i.reduce((s,i)=>s+(sea.test(String(i[0]).toUpperCase())?+i[2]||0:0),0),0),ask:'Which fish came today? Are the waiters offering it?'},
+    {k:'big',ic:'💰',n:'Bills of ₹1,000 +',min:3,lo:.55,mid:.72,f:B=>B.filter(b=>b.v>=1000).length,ask:'Are Full and Half mandi ready? Is any big dish finished?'}];
+  /* today, days = usual days (same weekday), prev = the day before, cut = minute of the business day (1440 = whole day) */
+  function look(today,days,prev,cut,sea){ sea=sea||SEA; const c=B=>(B||[]).filter(b=>b.m<=cut), T=c(today), U=days.map(c), n=U.length; if(n<2) return null;
+    const rows=K.map(x=>{ const t=x.f(T,sea), h=U.map(u=>x.f(u,sea)), u=h.reduce((a,b)=>a+b,0)/n, r=u>0?t/u:null, ok=u>=x.min; return {k:x.k,ic:x.ic,n:x.n,rs:x.rs,t,u,h,r,st:!ok||r==null?'':r<=x.lo&&(x.rs?u-t>=2500:u-t>=1.8*Math.sqrt(u))?'call':r<=x.mid?'low':r>=1.2?'up':'ok',ask:x.ask}; });
+    const F=B=>{ const o={}; B.forEach(b=>b.i.forEach(i=>{ const f=fam(i[0]); if(!f) return; const z=o[f]=o[f]||[0,0]; z[0]+=+i[1]||0; z[1]+=+i[2]||0; })); return o; }, ft=F(T), fu=U.map(F), fp=prev&&prev.length?F(prev):null, none=[];
+    new Set(fu.flatMap(o=>Object.keys(o))).forEach(f=>{ if(ft[f]&&ft[f][0]>0) return; const q=fu.reduce((a,o)=>a+(o[f]?o[f][0]:0),0)/n, v=fu.reduce((a,o)=>a+(o[f]?o[f][1]:0),0)/n, seen=fu.filter(o=>o[f]&&o[f][0]>0).length, gone=!!fp&&!(fp[f]&&fp[f][0]>0);
+      if(seen>=Math.max(2,Math.ceil(n*.75))&&(gone?q>=2.5&&v>=1000:q>=4.5&&v>=1500)) none.push({n:nice(f),q,v,gone}); });
+    none.sort((a,b)=>b.v-a.v); return {rows,none:none.slice(0,4),call:rows.filter(r=>r.st==='call'),early:cut<540,n}; }
+  const num=(r,v)=>r.rs?(v>=1000?'₹'+(v/1000).toFixed(1).replace(/\.0$/,'')+'k':'₹'+Math.round(v)):String(Math.round(v));
+  /* the words for WhatsApp: numbers first, then what to ask */
+  function text(L,when){ return `Hayat, ${when}. Please check:\n`+L.call.map(r=>`• ${r.n}: ${num(r,r.t)}, usually ${num(r,r.u)}. ${r.ask}`).concat(L.none.map(x=>`• ${x.n}: none sold${x.gone?', none yesterday either':''}, usually ${Math.round(x.q)}. Is it finished, or not bought?`)).join('\n'); }
+  /* the card's rows, same on both screens */
+  function html(L,esc,label){ const spark=r=>{ const h=r.h.concat(r.t), mx=Math.max(...h,1); return `<svg class="wns" viewBox="0 0 60 22" aria-hidden="true">${h.map((v,i)=>`<rect x="${i*60/h.length+1}" y="${22-Math.max(1.5,20*v/mx)}" width="${60/h.length-3}" height="${Math.max(1.5,20*v/mx)}" rx="1.5" class="${i===h.length-1?'n':''}"/>`).join('')}</svg>`; };
+    const row=r=>{ const p=r.r==null?null:Math.round(100*(r.r-1)); return `<button type="button" class="wnr ${r.st}" data-wn="${r.k}"><i>${r.ic}</i><span class="wnn">${esc(r.n)}<small>usually ${num(r,r.u)}</small></span>${spark(r)}<b>${num(r,r.t)}</b><em>${p==null?'':p>0?'▲ '+p+'%':p<0?'▼ '+-p+'%':'same'}</em></button>${r.st==='call'&&!L.early&&!L.done?`<p class="wnq">Ask: ${esc(r.ask)}</p>`:''}`; };
+    return L.rows.map(row).join('')+L.none.filter(()=>!L.early).map(x=>`<div class="wnz"><i>🚫</i><span><b>${esc(x.n)}: none sold</b><small>usually ${Math.round(x.q)}, ₹${Math.round(x.v).toLocaleString('en-IN')} ${esc(label)}${x.gone?' · none the day before either':''}</small></span></div>`).join(''); }
+  const CSS=`.wnr{display:grid;grid-template-columns:26px minmax(0,1fr) 52px auto 62px;gap:8px;align-items:center;width:100%;border:0;border-top:1px solid var(--line,#ddd);background:transparent;color:inherit;font:inherit;text-align:left;padding:9px 0;min-height:52px;cursor:pointer}.wnr i,.wnz i{font-style:normal;font-size:20px;text-align:center}.wnn{font-weight:600;line-height:1.2}.wnr small,.wnz small{display:block;font-weight:400;font-size:13px;opacity:.75}.wnr>b{font-size:20px;font-weight:700;text-align:right;white-space:nowrap}.wnr em{font-style:normal;font-weight:700;font-size:14px;text-align:right;white-space:nowrap}.wnr.call em,.wnr.call>b{color:#b52f26}.wnr.low em{color:#8a5f00}.wnr.up em{color:#23704f}.wns{width:52px;height:22px}.wns rect{fill:currentColor;opacity:.28}.wns .n{opacity:1}.wnr.call .wns .n{fill:#b52f26}.wnq{margin:-2px 0 8px 34px;font-size:14.5px;font-weight:600}.wnz{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:center;border-top:1px solid var(--line,#ddd);padding:9px 0}.wnz b{color:#b52f26}.wnb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.wnb a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-weight:700;text-decoration:none;background:#2f5a74;color:#fff}.wnb a+a{background:#1b7a43}`;
+  const dark='.wnr.call em,.wnr.call>b,.wnz b{color:#f0938a}.wnr.low em{color:#ddb566}.wnr.up em{color:#6cc29a}.wnr.call .wns .n{fill:#f0938a}';
+  const api={look,text,html,CSS,dark,fam,SEA}; if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.WatchNow=api;
+})(typeof window!=='undefined'?window:this);
