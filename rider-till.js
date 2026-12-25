@@ -308,7 +308,7 @@
     push(Object.assign({ day: cx().day, k: k, act: "phone", num: n }, billInfo(k)));
     lookup(n); toast("Number saved"); paint();
   }
-  function clearPhone(k){ delete S.edit[k]; delete S.open[k]; push(Object.assign({ day: cx().day, k: k, act: "phone", num: "" }, billInfo(k))); toast("Number removed"); paint(); }
+  function clearPhone(k){ if(!window.confirm("Remove this customer\u2019s number from the order?")) return; delete S.edit[k]; delete S.open[k]; push(Object.assign({ day: cx().day, k: k, act: "phone", num: "" }, billInfo(k))); toast("Number removed"); paint(); }
   async function lookup(n){
     if(!n || S.look[n]) return;
     S.look[n] = { n: 0, loc: null, wait: 1 };
@@ -470,7 +470,7 @@
     if(S.open[k]) return "";   /* the number box is open under the row */
     if(!P.can) return r && r.num ? '<div class="rtpa">' + reach(r.num, k) + '</div>' : "";
     var add = '<button class="rtlink" data-rt="edit" data-k="' + k + '">';
-    if(r && r.num) return '<div class="rtpa">' + reach(r.num, k) + add + 'change</button></div>' + (r.q ? '<small>⏳ sending when the internet is back</small>' : "");
+    if(r && r.num) return '<div class="rtpa">' + reach(r.num, k) + add + 'Change</button>' + '<button class="rtlink rtrm" data-rt="clr" data-k="' + k + '">\u2715 Remove</button>' + '</div>' + (r.q ? '<small>⏳ sending when the internet is back</small>' : "");
     var x = ((P.sug && P.sug[k]) || [])[0]; if(!x || x.p === "lo") return '<div class="rtpa">' + add + '\uff0b add customer\u2019s number</button></div>';
     var m = Math.round((tms(b.createdAt) - x.at) / 60e3);
     return '<div class="rtpl">' + (x.p === "hi" ? "⭐ Most likely" : "Maybe") + '</div><b class="rtpg">' + x.n.slice(0, 5) + " " + x.n.slice(5) + '</b> <small>' + (x.name ? esc(x.name) + " \u00b7 " : "") + (x.src === "call" || x.src === "missed" ? "called " : "WhatsApp ") + (m > 0 ? m + " min before" : "with the order") + (x.del ? " \u00b7 🔁 ordered before" : "") + '</small>' +
@@ -482,7 +482,7 @@
     if(n && !S.open[k]){
       if(!S.look[n] && Date.now() - (S.lookAt || 0) > 10000) setTimeout(function(){ lookup(n); }, 0);
       return '<div class="rtnum">' + reach(n, k) +
-        '<button class="rtlink" data-rt="edit" data-k="' + k + '">change</button></div>' +
+        '<button class="rtlink" data-rt="edit" data-k="' + k + '">Change</button>' + '<button class="rtlink rtrm" data-rt="clr" data-k="' + k + '">\u2715 Remove</button>' + '</div>' +   /* v755: Remove was hidden behind "change" and nobody found it */
         prevBlock(n, row);
     }
     return '<div class="rtnum in"><input class="rtin" inputmode="tel" autocomplete="off" maxlength="16" placeholder="Customer\u2019s number" data-rtin="' + k + '" value="' + esc(S.edit[k] != null ? S.edit[k] : (n || "")) + '">' +
