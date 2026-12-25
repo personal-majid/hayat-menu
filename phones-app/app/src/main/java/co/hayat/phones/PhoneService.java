@@ -351,6 +351,7 @@ public class PhoneService extends Service {
      .put("fg", fgApp).put("wait", st.waiting()).put("clips", Store.clips(this).size()).put("err", lastErr)
      .put("sims", Collect.sims(this)).put("phst", Collect.can(this, Manifest.permission.READ_PHONE_STATE))   // v524: SIM numbers
      .put("fcm", st.s("fcm", ""))   // v512: the push address, so the worker can wake this phone
+     .put("cn", st.s("cnCols", "") + " · " + st.l("cnGot", 0))   // which name columns this phone's call log has, and how many network names were read
      .put("lastNote", NoteListener.lastAt);
     try { BatteryManager bm = getSystemService(BatteryManager.class); o.put("bat", bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)); } catch (Exception ignore) { }
     if (System.currentTimeMillis() - lastApps > 6 * 3600000L) {   // apps the owner can open from the page (v446: every phone) or pick as "record while open"

@@ -27,6 +27,14 @@ public class NoteListener extends NotificationListenerService {
       String pkg = sbn.getPackageName();
       for (String s : SKIP) if (s.equals(pkg)) return;
       Notification n = sbn.getNotification();
+      if (pkg.contains("dialer") || pkg.contains("incallui") || pkg.equals("com.android.phone") || pkg.contains("telecom")) {   // the phone app itself: who it says is calling
+        try {
+          String nm = Collect.callerName(n.extras.getCharSequence(Notification.EXTRA_TITLE));
+          if (nm.length() == 0) nm = Collect.callerName(n.extras.getCharSequence(Notification.EXTRA_TEXT));
+          long pt = sbn.getPostTime(), w = n.when > 0 && n.when <= pt && pt - n.when < 2 * 3600000L ? n.when : pt;
+          if (nm.length() > 0) Collect.ring(this, w, nm);
+        } catch (Exception ignore) { }
+      }
       if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;     // "5 new messages" summaries
       if ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0 && !pkg.contains("whatsapp")) return;   // music, downloads
       Bundle e = n.extras;
