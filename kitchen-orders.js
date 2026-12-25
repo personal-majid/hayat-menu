@@ -114,20 +114,25 @@
   /* every ticket of the given kitchens, one per KOT round. marks: { id: { p: cooking since, r: ready at } }.
      A ticket leaves by itself, so a screen nobody taps never fills up: a table's when its bill is printed after that KOT (the food is eaten), a parcel's
      or an old one after `keep` minutes. */
-  var KEEP = { dine: 75, counter: 45, delivery: 60 };
+  var KEEP = { dine: 75, counter: 45, delivery: 60 }, SAME = 180e3;
+  /* v774: a waiter often sends one table's order as three or four KOTs in a row (25 Dec, 11 PM: four cards for one table). KOTs of one order within
+     3 minutes are one ticket; what comes after somebody said Ready is a new one. Our own apps keep one card per KOT (rk). */
+  function rounds(o, marks){ var cur = null, min = function(t){ return String(Math.round(t / 60e3)); };
+    o.lines.slice().sort(function(a, b){ return a.t - b.t; }).forEach(function(l){ if(l.rk){ l.g = l.rk; return; } if(!cur || l.t - cur.t > SAME) cur = { t: l.t, k: min(l.t) };
+      var r = 0; stationsOf(l.n, l.st, l.kit).forEach(function(s){ var m = marks[s + "_" + o.inv + "_" + cur.k]; if(m && m.r > r) r = m.r; }); if(r && l.t > r) cur = { t: l.t, k: min(l.t) === cur.k ? cur.k + "b" : min(l.t) }; l.g = cur.k; }); }
   function tickets(orders, st, marks, now){
     var out = [], mine = {}; (st || ALL).forEach(function(s){ mine[s] = 1; }); marks = marks || {};
     orders.forEach(function(o){
-      var by = {}, first = Infinity;
+      var by = {}, first = Infinity; rounds(o, marks);
       o.lines.forEach(function(l){ if(l.t < first) first = l.t; var s = stationsOf(l.n, l.st, l.kit).filter(function(x){ return mine[x]; }); if(!s.length) return;
-        var k = l.rk || String(Math.round(l.t / 60e3)), g = by[k] = by[k] || { t: l.t, st: {}, items: [], hold: !!l.hold, fire: l.fire || 0, pri: l.pri || "", kn: l.kn || "", no: l.no }; if(l.t < g.t) g.t = l.t; s.forEach(function(x){ g.st[x] = 1; });
+        var k = l.g, g = by[k] = by[k] || { t: l.t, st: {}, items: [], hold: !!l.hold, fire: l.fire || 0, pri: l.pri || "", kn: l.kn || "", no: l.no }; if(l.t < g.t) g.t = l.t; s.forEach(function(x){ g.st[x] = 1; });
         var same = g.items.filter(function(i){ return i.raw === l.n && (i.nt || "") === (l.nt || ""); })[0]; if(same) same.q += l.q; else g.items.push(Object.assign({ raw: l.n, q: l.q, nt: l.nt || "", st: s }, dish(l.n))); });
       Object.keys(by).forEach(function(k){ var g = by[k], S = Object.keys(g.st), ids = S.map(function(s){ return s + "_" + o.inv + "_" + k; }), M = ids.map(function(i){ return marks[i] || {}; });
         var ready = M.every(function(m){ return m.r; }), prep = M.some(function(m){ return m.p || m.r; }), from = o.want && o.want - g.t > 25 * 60e3 ? o.want - 25 * 60e3 : g.t, min = Math.max.apply(null, S.map(function(s){ return KIT[s].min; }));
         var P = M.map(function(m){ return m.p || 0; }).filter(Boolean), Z = M.map(function(m){ return m.r || 0; });
         if(o.gone) return; if(!ready){ if(now - from > (o.web ? 720 : KEEP[o.kind] || 60) * 60e3) return; if(o.kind === "dine" && !o.web && now - g.t > Math.max(15, min * 1.5) * 60e3 && ((o.due && o.due >= g.t) || (o.paid && o.paid >= g.t))) return; }   /* a bill printed early does not hide food that is still cooking */
         var age = Math.max(0, (now - from) / 60e3);
-        out.push({ id: ids[0], ids: ids, st: S, k: "k" + o.kot, inv: o.inv, round: k, t: g.t, from: from, items: g.items, o: o, add: g.t - first > 60e3, want: o.want && o.want > now ? o.want : 0, later: !!(o.want && now < from && !prep), hold: g.hold, fire: g.fire, pri: g.pri, kn: g.kn, no: g.no, min: min,
+        out.push({ id: ids[0], ids: ids, st: S, k: "k" + o.kot, inv: o.inv, round: k, t: g.t, from: from, items: g.items, o: o, add: g.t - first > SAME, want: o.want && o.want > now ? o.want : 0, later: !!(o.want && now < from && !prep), hold: g.hold, fire: g.fire, pri: g.pri, kn: g.kn, no: g.no, min: min,
           state: ready ? "ready" : prep ? "prep" : "new", done: S.filter(function(s, i){ return M[i].r; }), p: P.length ? Math.min.apply(null, P) : 0, r: ready ? Math.max.apply(null, Z) : 0, age: age, lvl: age >= Math.max(20, min * 2) ? "red" : age >= Math.max(12, min * 1.4) ? "amb" : "ok" }); });
     });
     /* urgent first, then oldest first; an order for a later time takes its place when its time comes */
