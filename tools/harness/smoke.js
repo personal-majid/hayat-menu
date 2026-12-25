@@ -14,7 +14,7 @@ function load(){ for(const m of ['playwright','playwright-core']) for(const base
   try{ return require('playwright-core'); }catch(e){} throw new Error('Playwright not found - run tools/cloud-setup.sh (cloud) or npm i playwright (PC)'); }
 const arg=k=>{ const a=process.argv.find(x=>x.startsWith('--'+k)); return a?(a.split('=')[1]??true):null; };
 const OUT=path.resolve(arg('out')||path.join(os.tmpdir(),'hayat-smoke')); fs.mkdirSync(OUT,{recursive:true});
-const PORT=8800+Math.floor(Math.random()*150), URL0=`http://localhost:${PORT}/owner.html`;
+const PORT=9000+Math.floor(Math.random()*250), URL0=`http://localhost:${PORT}/owner.html`;
 (async()=>{
   const { chromium }=load();
   const srv=spawn(process.execPath,[path.join(__dirname,'server.js'),ROOT,String(PORT)],{stdio:['ignore','pipe','inherit']});

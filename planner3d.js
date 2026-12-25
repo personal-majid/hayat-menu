@@ -13,7 +13,7 @@ import * as THREE from './assets/three/three.module.min.js';
 import { OrbitControls } from './assets/three/OrbitControls.js';
 import { TransformControls } from './assets/three/TransformControls.js';
 import { RoomEnvironment } from './assets/three/RoomEnvironment.js';
-import * as MD from './planner-models.js';
+import * as MD from './planner-models.js?v=e9937229';
 import { mergeGeometries } from './assets/three/BufferGeometryUtils.js';
 
 const H_WALL=2.8, H_LOW=1.1, H_CUT=.34, T=.12, DOOR_H=2.1, SILL=.9, WIN_TOP=2.1, FLOOR_GAP=3.2, EYE=1.6, RAD=.24;

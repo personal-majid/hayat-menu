@@ -9745,6 +9745,7 @@ document.addEventListener("focusout", function(){
    ============================================================ */
 
 var POS = null;        /* the ticket being built */
+window.__hayatBusy = function(){ return !!(POS && POS.lines && POS.lines.length); };   /* fresh.js: no new version while an order is on the till */
 var POS_FAV = null;    /* the frozen usual, computed once */
 var POS_CAT = "";      /* "" is the usual grid; otherwise a category id */
 var POS_SCOPE = false; /* true = keep the search inside that category */

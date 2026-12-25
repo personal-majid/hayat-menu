@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="10ce294c" data-v="776"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#008069"><title>Hayat Kitchen</title>
 <link rel="manifest" href="kitchen.webmanifest"><link rel="apple-touch-icon" href="assets/apple-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hayat Kitchen">
@@ -11,14 +11,14 @@ window.__kOffer=null; window.addEventListener('beforeinstallprompt',function(e){
      Reminders: in-app "due" banners, a daily phone reminder (.ics, 10:30 AM + 9:30 PM), and a supervisor "Remind" share listing who has not sent.
      Its own collections only: kchat_msgs, kchat_photos, kchat_cfg (main), kchat_orders (done = ordered ticks, ver = verified ticks).
      Reads (never writes) settings/stock_items from the Stock app. ?demo = everything stays on this phone. No PIN. -->
-<script src="config.js" onerror="window.CONFIG=window.CONFIG||null"></script>
-<script src="nav.js" onerror="0"></script>
-<script src="hayat-ui.js" onerror="0"></script>
-<script src="hayat-auth.js" onerror="0"></script>
-<script src="fresh.js" onerror="0"></script>
-<script src="kitchen-orders.js" onerror="0"></script>
-<script src="stock-read.js" onerror="0"></script>
-<script src="kitchen-seed.js" onerror="window.KSEED={hist:[]}"></script>
+<script src="config.js?v=49eaca31" onerror="window.CONFIG=window.CONFIG||null"></script>
+<script src="nav.js?v=d87ab0eb" onerror="0"></script>
+<script src="hayat-ui.js?v=42595740" onerror="0"></script>
+<script src="hayat-auth.js?v=e54745df" onerror="0"></script>
+<script src="fresh.js?v=c91dd1df" onerror="0"></script>
+<script src="kitchen-orders.js?v=19085e4b" onerror="0"></script>
+<script src="stock-read.js?v=54232fb4" onerror="0"></script>
+<script src="kitchen-seed.js?v=639822ce" onerror="window.KSEED={hist:[]}"></script>
 <style>
 :root{--bg:#f6f7f9;--surf:#fff;--surf2:#eef1f4;--ink:#0b141a;--mut:#667781;--line:rgba(11,20,26,.08);--acc:#00a884;--acc2:#008069;--accbg:#e3f7ef;--chat:#efeae2;--out:#d9fdd3;--in:#fff;--tick:#53bdeb;
  --warn:#b45309;--warnbg:#fff3e0;--bad:#d92d20;--badbg:#fdecea;--blue:#2563eb;--bluebg:#e8f0fe;--vio:#7c3aed;--viobg:#f1eafe;
@@ -1682,12 +1682,7 @@ function msgMenu(id){ const x=msgs().find(m=>m.id===id); if(!x) return; const mi
 let PHL=false;
 async function loadPhotos(){ if(PHL||!DB) return; PHL=true; try{ for(const el of document.querySelectorAll('.pp[data-ph]')){ const d=await DB.photo(el.dataset.ph); if(d&&el.isConnected){ const im=document.createElement('img'); im.src=d; im.dataset.ph=el.dataset.ph; im.onclick=el.onclick; el.replaceWith(im); } } }finally{ PHL=false; } }
 
-/* v565: a phone that keeps the app open all day still gets each new version: check every 5 minutes and when the app comes back
-   to the front; reload only when no sheet or menu is open and nobody is typing (drafts are kept on the phone anyway). */
-let ETAG=null, NEWV=false;
-async function checkVersion(){ if(DEMO) return; try{ const r=await fetch(location.pathname+'?vc='+Date.now(),{method:'HEAD',cache:'no-store'}); const e=r.headers.get('etag')||r.headers.get('last-modified'); if(!e) return; if(ETAG&&e!==ETAG) NEWV=true; ETAG=ETAG||e; }catch(e){} if(NEWV) tryReload(); }
-function tryReload(){ const a=document.activeElement; if(anyOv()||(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))){ setTimeout(tryReload,20000); return; } location.reload(); }
-setInterval(checkVersion,5*60e3); setTimeout(checkVersion,3000); if(document.addEventListener) document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkVersion(); });
+window.__hayatBusy=()=>!!anyOv();   /* fresh.js brings a new version; not while a sheet or menu is open */
 /* ================== start ================== */
 (async function(){ if(!P.get('dev','')) P.set('dev',Math.random().toString(36).slice(2,10));
   if(!location.hash&&P.get('role','')){ try{ history.replaceState(null,'',location.pathname+location.search+P.get('role','')); }catch(e){} }

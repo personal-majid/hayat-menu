@@ -1,26 +1,42 @@
-/* Hayat menu — offline cache.
-   Bump CACHE below whenever you upload changes, so tablets pick them up. */
-const CACHE = "hayat-v779";
-const CORE = [
-  "./","./index.html","./app.css","./premium.css","./config.js","./menu-data.js","./lang.js",
-  "./assets/icons.js","./assets/qr.js","./assets/html-to-image.js","./shop.js","./call.js",
-  "./rider.webmanifest","./rider.html","./rider-till.js","./look.css","./kitchen-orders.js","./money-out.js","./business.js","./captain.html","./captain.js","./setup.html","./stock.html","./kitchen.html","./kitchen.webmanifest","./kitchen-seed.js","./cash.html","./spend-next.js","./day-money.js","./fresh.js","./watch-now.js","./today.html","./today.webmanifest","./hayat-ui.js","./stock-read.js","./planner.html","./site3d.html","./planner.js","./planner3d.js","./planner-models.js","./planner-sketch.js","./hub.html","./nav.js","./captain.webmanifest","./hayat-auth.js","./print.html",
-  "./owner.html","./owner-ux.js","./dbq.html","./kds.html","./clean.html","./waitlist.html","./sim.html","./hayat-clean.js",   // pages + kds/clean helper, so they open offline after install
-"./assets/logo.png","./assets/mark.png",
-  "./assets/icon-192.png","./assets/icon-512.png","./manifest.webmanifest",
-  "./fonts/cormorant-600.woff2","./fonts/cormorant-700.woff2","./fonts/cormorant-500i.woff2",
-  "./fonts/manrope-400.woff2","./fonts/manrope-600.woff2","./fonts/manrope-800.woff2",
-  "./fonts/noto-malayalam-400.woff2"
-];
+/* Hayat menu — offline cache. CACHE and the content of PAGES are written by tools/release.js: never by hand. */
+const CACHE = "hayat-v776";
+/*pages*/ const PAGES = {"./":["e01ef0da","./app.css?v=02c453b1","./assets/icons.js?v=c758470c","./assets/qr.js?v=73c64f6d","./call.js?v=ea8c3539","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./lang.js?v=0701ead8","./menu-data.js?v=a89f7a90","./nav.js?v=d87ab0eb","./premium.css?v=59009725","./shop.js?v=ff45acb2"],"./index.html":["e01ef0da","./app.css?v=02c453b1","./assets/icons.js?v=c758470c","./assets/qr.js?v=73c64f6d","./call.js?v=ea8c3539","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./lang.js?v=0701ead8","./menu-data.js?v=a89f7a90","./nav.js?v=d87ab0eb","./premium.css?v=59009725","./shop.js?v=ff45acb2"],"./rider.html":["f19576b7","./app.css?v=02c453b1","./assets/qr.js?v=73c64f6d","./call.js?v=ea8c3539","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./look.css?v=18459a7d","./nav.js?v=d87ab0eb","./premium.css?v=59009725","./rider-till.js?v=33dda05f","./shop.js?v=ff45acb2"],"./captain.html":["38f681b0","./assets/qr.js?v=73c64f6d","./captain.js?v=c4d9f9f1","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./hayat-auth.js?v=e54745df","./kitchen-orders.js?v=19085e4b","./menu-data.js?v=a89f7a90","./nav.js?v=d87ab0eb"],"./setup.html":["c543a944","./assets/qr.js?v=73c64f6d","./captain.js?v=c4d9f9f1","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./hayat-auth.js?v=e54745df","./kitchen-orders.js?v=19085e4b","./menu-data.js?v=a89f7a90","./nav.js?v=d87ab0eb"],"./stock.html":["8291430f","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./hayat-auth.js?v=e54745df","./nav.js?v=d87ab0eb","./stock-read.js?v=54232fb4"],"./kitchen.html":["10ce294c","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./hayat-auth.js?v=e54745df","./hayat-ui.js?v=42595740","./kitchen-orders.js?v=19085e4b","./kitchen-seed.js?v=639822ce","./nav.js?v=d87ab0eb","./stock-read.js?v=54232fb4"],"./cash.html":["3b8504a0","./config.js?v=49eaca31","./day-money.js?v=7fd8e694","./fresh.js?v=c91dd1df","./hayat-auth.js?v=e54745df","./hayat-ui.js?v=42595740","./nav.js?v=d87ab0eb","./spend-next.js?v=29030c60"],"./today.html":["4503af42","./config.js?v=49eaca31","./day-money.js?v=7fd8e694","./fresh.js?v=c91dd1df","./hayat-auth.js?v=e54745df","./money-out.js?v=6638087d","./nav.js?v=d87ab0eb","./spend-next.js?v=29030c60","./watch-now.js?v=82c551e0"],"./planner.html":["ef2837df","./config.js?v=49eaca31","./hayat-auth.js?v=e54745df","./nav.js?v=d87ab0eb","./planner-models.js?v=e9937229","./planner-sketch.js?v=711022bc","./planner.js?v=0a8176ec","./planner3d.js?v=0b6b00a5"],"./site3d.html":["225bdbfc"],"./hub.html":["436e8ce1","./assets/qr.js?v=73c64f6d","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./hayat-auth.js?v=e54745df","./nav.js?v=d87ab0eb"],"./print.html":["eb73b00d","./config.js?v=49eaca31"],"./owner.html":["ec1a4b9c","./assets/qr.js?v=73c64f6d","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./hayat-auth.js?v=e54745df","./hayat-ui.js?v=42595740","./money-out.js?v=6638087d","./nav.js?v=d87ab0eb","./owner-sample.js?v=2787d11c","./owner-ux.js?v=722554bc","./spend-next.js?v=29030c60","./watch-now.js?v=82c551e0"],"./dbq.html":["e5b7f97f"],"./kds.html":["dc91705d","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./hayat-auth.js?v=e54745df","./hayat-clean.js?v=47873f28","./kitchen-orders.js?v=19085e4b","./look.css?v=18459a7d","./nav.js?v=d87ab0eb"],"./clean.html":["83ce4e54","./assets/qr.js?v=73c64f6d","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./hayat-auth.js?v=e54745df","./hayat-clean.js?v=47873f28","./nav.js?v=d87ab0eb"],"./waitlist.html":["c9ab5105","./config.js?v=49eaca31","./fresh.js?v=c91dd1df","./hayat-auth.js?v=e54745df","./nav.js?v=d87ab0eb"],"./sim.html":["26eb74c2","./config.js?v=49eaca31","./nav.js?v=d87ab0eb"],"./phones.html":["65cf3d3e","./fresh.js?v=c91dd1df","./msg-filter.js?v=1811cc21","./nav.js?v=d87ab0eb","./talk-tools.js?v=761f6038","./who.js?v=588b91c0"]};   // page -> its fingerprint, then every script and style it asks for. A new page that must open without signal: add its name here
+const OTHER = ["./rider.webmanifest", "./kitchen.webmanifest", "./today.webmanifest", "./captain.webmanifest", "./assets/logo.png", "./assets/mark.png", "./assets/icon-192.png", "./assets/icon-512.png", "./manifest.webmanifest", "./fonts/cormorant-600.woff2", "./fonts/cormorant-700.woff2", "./fonts/cormorant-500i.woff2", "./fonts/manrope-400.woff2", "./fonts/manrope-600.woff2", "./fonts/manrope-800.woff2", "./fonts/noto-malayalam-400.woff2"];   // pictures, fonts, app names
+const USED = "hayat-used";
+
+/* v776: a phone keeps only the pages it uses. Before, every guest of the website downloaded the owner app, the kitchen and the planner in the background,
+   and every release fetched all 61 files again on the staff's own data. Now a new version takes from the phone what has not changed. */
+async function mine() {
+  const root = self.registration.scope, on = new Set(), add = url => { const p = "./" + url.split(/[?#]/)[0].slice(root.length).replace("_used/", ""); if (PAGES[p]) on.add(p); };
+  for (const r of await (await caches.open(USED)).keys()) add(r.url);
+  for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) add(c.url);
+  const all = new Set(OTHER); on.forEach(p => { all.add(p); PAGES[p].slice(1).forEach(f => all.add(f)); }); return [...all];
+}
+function used(url) { const p = "./" + url.split(/[?#]/)[0].slice(self.registration.scope.length); if (PAGES[p]) caches.open(USED).then(async c => { const m = "./_used" + p.slice(1); if (!(await c.match(m))) await c.put(m, new Response("")); }).catch(() => {}); }   // under an address of its own: a search over all stores must never find this empty mark in place of the page
+/* A script is kept only when its content is the one its address names: in the first seconds after a release the site can still hand out the old file. */
+const named = u => (/[?&]v=([0-9a-f]{8})$/.exec(u) || [])[1];
+async function right(res, v) { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", await res.clone().arrayBuffer())); return Array.from(h.slice(0, 4), b => b.toString(16).padStart(2, "0")).join("") === v; }
+async function keep(c, u) {
+  const v = named(u), old = /\.webmanifest$/.test(u) ? null : await caches.match(u);
+  if (old && (!PAGES[u] || (await old.clone().text()).includes('name="hayat-v" content="' + PAGES[u][0] + '"'))) return c.put(u, old);
+  const res = await fetch(new Request(u, { cache: "reload" }));   // "reload": never from the browser's own 10-minute copy
+  if (!res.ok || (v && !(await right(res, v)))) throw new Error("not kept: " + u);
+  return c.put(u, res);
+}
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(CORE.map(u => c.add(new Request(u, { cache: "reload" }))))).then(() => self.skipWaiting()));   // v347: one missing file no longer blocks the whole update   // "reload": never install from the browser's 10-minute HTTP cache
+  e.waitUntil((async () => { const c = await caches.open(CACHE), L = await mine(); await Promise.allSettled(L.map(u => keep(c, u))); await self.skipWaiting(); })());   // v347: one missing file does not block the whole update
 });
 
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE), had = (await caches.keys()).filter(k => k !== CACHE && k !== USED); let miss = false;
+    for (const u of await mine()) if (!(await c.match(u))) { miss = true; break; }
+    /* the update arrived only half (weak signal): the older pages with their own scripts stay next to it until a version arrives whole */
+    if (miss) for (const k of had) { const o = await caches.open(k); for (const r of await o.keys()) if (!(await c.match(r))) await c.put(r, await o.match(r)); }
+    for (const k of had) await caches.delete(k);
+    await self.clients.claim();
+  })());
 });
 
 /* v662: a request that hangs (weak signal, an update still downloading) must not block the page for ever. After `ms` the saved
@@ -55,14 +71,27 @@ self.addEventListener("fetch", e => {
     e.respondWith(
       netOrSaved(e.request.url, { cache: "no-cache", credentials: "same-origin" }, 7000, e.request).then(res => {   // no-cache = ask GitHub every time (a 304 is tiny); max-age=600 kept old pages for 10 min
         if (res && res.redirected) return fetch(e.request);   // ".../hayat-menu" -> "/": a navigation must not get a followed redirect
-        if (res && res.ok) { const c = res.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); }
+        if (res && res.ok) { const c = res.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); used(e.request.url); }
         return res;
       }).catch(() => caches.match(e.request, { ignoreSearch: true })
         .then(hit => hit || caches.match("./index.html")))
     );
     return;
   }
-  // JS and CSS: network first, so an update always lands
+  // a script or style asked for by its content: the copy on this phone is the right one by definition, no question to the network
+  if (named(url.href) && /\.(js|css)$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const hit = await caches.match(e.request); if (hit) return hit;
+      const any = () => caches.match(e.request, { ignoreSearch: true });   // the last resort when there is no signal at all
+      const get = (async () => { let res; for (let i = 0; i < 3; i++) { res = await fetch(e.request, { cache: i ? "reload" : "no-cache" }); if (!res.ok) return res;
+          if (await right(res, named(url.href))) { const c = res.clone(); caches.open(CACHE).then(k => k.put(e.request, c)).catch(() => {}); return res; } await new Promise(r => setTimeout(r, 1200)); } return res; })();
+      get.catch(() => {});
+      const slow = new Promise(r => setTimeout(r, 10000)).then(any).then(x => x || get);
+      return Promise.race([get.catch(async x => { const a = await any(); if (a) return a; throw x; }), slow]);
+    })());
+    return;
+  }
+  // other JS and CSS: network first, so an update always lands
   if (/\.(js|css|webmanifest)$/.test(url.pathname)) {
     e.respondWith(
       netOrSaved(e.request, { cache: "no-cache" }, 6000, e.request).then(res => {

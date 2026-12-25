@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="hayat-v" content="e01ef0da" data-v="776">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#243510">
 <meta name="mobile-web-app-capable" content="yes">
@@ -43,8 +43,8 @@
 <!-- mark.png is 122x200 and was overriding the real 180x180 icon
      above, which is why this looked wrong on an iPhone. -->
 <title>Hayat Fish and Mandi — Mandhi Spot, Kuzhimandi & Fish Fry | Makkaraparamba, Perinthalmanna, Malappuram</title>
-<link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="app.css?v=02c453b1">
+<link rel="stylesheet" href="premium.css?v=59009725">
 <script>
 /* Chrome can offer the install before shop.js has finished parsing,
    and the offer is gone if nobody is listening. Catch it here, in
@@ -1568,14 +1568,15 @@ window.MENU = [
 </script>
 <!-- the editable files — they override the defaults above.
      crossorigin lets the browser report real errors instead of "Script error." -->
-<script src="assets/qr.js" crossorigin="anonymous"></script>
-<script src="assets/icons.js" crossorigin="anonymous" onerror="window.__missing=(window.__missing||[]).concat('assets/icons.js')"></script>
-<script src="lang.js" crossorigin="anonymous" onerror="window.__missing=(window.__missing||[]).concat('lang.js')"></script>
-<script src="config.js" crossorigin="anonymous" onerror="window.__missing=(window.__missing||[]).concat('config.js')"></script>
-<script src="menu-data.js" crossorigin="anonymous" onerror="window.__missing=(window.__missing||[]).concat('menu-data.js')"></script>
-<script src="call.js" crossorigin="anonymous" onerror="0"></script>
-<script src="shop.js" crossorigin="anonymous" onerror="window.__missing=(window.__missing||[]).concat('shop.js')"></script>
-<script src="nav.js" onerror="0"></script>
+<script src="assets/qr.js?v=73c64f6d" crossorigin="anonymous"></script>
+<script src="assets/icons.js?v=c758470c" crossorigin="anonymous" onerror="window.__missing=(window.__missing||[]).concat('assets/icons.js')"></script>
+<script src="lang.js?v=0701ead8" crossorigin="anonymous" onerror="window.__missing=(window.__missing||[]).concat('lang.js')"></script>
+<script src="config.js?v=49eaca31" crossorigin="anonymous" onerror="window.__missing=(window.__missing||[]).concat('config.js')"></script>
+<script src="menu-data.js?v=a89f7a90" crossorigin="anonymous" onerror="window.__missing=(window.__missing||[]).concat('menu-data.js')"></script>
+<script src="call.js?v=ea8c3539" crossorigin="anonymous" onerror="0"></script>
+<script src="shop.js?v=ff45acb2" crossorigin="anonymous" onerror="window.__missing=(window.__missing||[]).concat('shop.js')"></script>
+<script src="nav.js?v=d87ab0eb" onerror="0"></script>
+<script src="fresh.js?v=c91dd1df" onerror="0"></script>
 <script>
 /* ANY uncaught error paints a readable screen instead of a white one */
 window.onerror=function(msg,src,line,col,err){
@@ -3286,13 +3287,8 @@ if("serviceWorker" in navigator && okCtx){
       .then(function(reg){ try{ reg.update(); }catch(e){} })
       .catch(function(){});
   });
-  /* When a new version takes over, reload once so the guest sees it straight
-     away instead of the copy stored on the device. */
-  var swapped = false;
-  navigator.serviceWorker.addEventListener("controllerchange", function(){
-    if(swapped) return; swapped = true;
-    location.reload();
-  });
+  /* v776: no reload when the offline worker takes over. It did that on every guest's FIRST visit too, a few seconds after the page had opened, and in the
+     middle of typing an address. fresh.js brings a new version when nobody is touching the page. */
 }
 
 </script>

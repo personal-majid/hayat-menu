@@ -171,7 +171,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     serverTimestamp:()=>0,setDoc:async()=>{},deleteDoc:async()=>{},
     onSnapshot:(ref,cb)=>{ const n=ref.n||''; if(n==='orders') setTimeout(()=>cb({docs:window.__orders.map(o=>({id:o.id,data:()=>o}))}),50);
       else if(n==='vm_open'||n==='kds'||n==='cleanlog') setTimeout(()=>cb({docs:[]}),30); else setTimeout(()=>cb({exists:()=>false,data:()=>null}),30); }}}),form:async()=>{}};`;
-  await kds.route(/hayat-auth\.js$/, r => r.fulfill({ contentType: 'application/javascript', body: fake }));
+  await kds.route(/hayat-auth\.js(\?|$)/, r => r.fulfill({ contentType: 'application/javascript', body: fake }));
   await kds.addInitScript(o => { window.__orders = o; localStorage.setItem('kds-cfg', JSON.stringify({ screen: 'mandi', custom: {}, sound: false, theme: 'dark' })); }, all);
   await kds.goto(base + '/kds.html', { waitUntil: 'load' }); await sleep(900);
   if (process.env.SHOTS) await kds.screenshot({ path: process.env.SHOTS + '/6-kitchen.png' });
