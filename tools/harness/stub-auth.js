@@ -17,5 +17,5 @@
   };
   const ctx={fs,db:{},user:{uid:'test'},role:'office',crewId:'test',name:'Test'};
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  window.HayatAuth={start:()=>Promise.resolve(ctx),form:()=>Promise.resolve(),signOut:()=>Promise.resolve(),esc,ctx};
+  window.HayatAuth={people:()=>Promise.resolve([{id:'test',name:'Test',role:'office'}]),start:()=>Promise.resolve(ctx),form:()=>Promise.resolve(),signOut:()=>Promise.resolve(),esc,ctx};
 })();

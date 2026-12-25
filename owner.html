@@ -273,7 +273,7 @@ body.period #dPrev,body.period #dNext{visibility:hidden}
 #cmpDay{max-width:min(60vw,320px)}
 .card h2 .n{min-width:0;max-width:100%}
 .bars .yg{position:absolute;left:0;right:0;border-top:1px dashed var(--line2);pointer-events:none}
-.bars .yl{position:absolute;left:-40px;width:36px;text-align:right;font-size:9px;color:var(--muted);transform:translateY(50%);font-variant-numeric:tabular-nums;pointer-events:none}
+.bars .yl{position:absolute;left:-42px;width:39px;text-align:right;font-size:11px;letter-spacing:-.2px;color:var(--muted);transform:translateY(50%);font-variant-numeric:tabular-nums;pointer-events:none}
 .bars .bar{position:relative;z-index:1}
 .bar{background:var(--s1);border-radius:3px 3px 0 0;min-height:2px;position:relative} .bar:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--pri);color:var(--onpri);font-size:11px;padding:2px 6px;border-radius:6px;white-space:nowrap;margin-bottom:3px}
 .bar.y{background:var(--line2)}
@@ -1081,7 +1081,7 @@ details.moreg>.grid,details.moreg>.kpis{padding:10px 10px 12px}
 .dfsum{background:color-mix(in srgb,var(--k-fc) 9%,var(--card));color:var(--ink)} .dfsum .up{color:var(--k-up)} .dfsum .dn{color:var(--k-dn)}   /* fell back to a light fixed colour in dark mode */
 .bigb{border-color:var(--line);background:var(--soft)} .bigbi{background:var(--card);border-color:var(--line)} .bigbm{color:var(--muted)} .bigbi.lg{border-color:var(--k-counter);background:color-mix(in srgb,var(--k-counter) 10%,var(--card))}   /* pre-booking tile: was a fixed light lavender, unreadable in dark mode */
 :root[data-theme="dark"] .bigb{background:var(--soft);border-color:var(--line)}
-@media (max-width:430px){ #dockTabs .dtab{padding:5px 1px} #dockTabs .dtab span{font-size:10px;letter-spacing:-.2px;text-overflow:clip} }   /* v690: 7 cells on a phone - labels were cut to "Arou…" */
+@media (max-width:430px){ #dockTabs .dtab{padding:5px 1px} #dockTabs .dtab span{font-size:11px;letter-spacing:-.3px;text-overflow:clip} }   /* v690: 7 cells on a phone - labels were cut to "Arou…" */
  .sdrow{grid-template-columns:repeat(2,minmax(0,1fr))}
  .sdrow .sdbox:last-child{grid-column:1/-1}
  .sdbars{height:150px;gap:3px}
@@ -1189,6 +1189,9 @@ body.tophid #verBar{top:0}
   #dock .tday .dpill b{font-size:15px}
   #dock .tday .dpill small{font-size:11.5px}
   @media (max-width:420px){ #dock .tday .dpill small{display:none} }
+  /* v747: with "Today" showing, the date did not fit a normal iPhone and lay over the arrows */
+  @media (max-width:430px){ #dock .tday{gap:4px;padding-left:8px;padding-right:8px} #dock .tday .dn{width:32px} #dock .tday .dpill{padding:0 4px;gap:3px;flex:1 0 auto} #dock .tday .dpill b{font-size:14px;letter-spacing:-.2px} #dock .tday .dseg button{padding:0 6px;font-size:12.5px} #dock .tday .dtoday{padding:0 8px;font-size:12.5px} #dock .tday:has(.dtoday:not([hidden])) .dcar{display:none} }
+  @media (max-width:372px){ #dock .tday{gap:3px;padding-left:5px;padding-right:5px} #dock .tday .dn{width:28px} #dock .tday .dseg button{padding:0 4px;font-size:12px} #dock .tday .dtoday{padding:0 6px;font-size:12px} }
   #dock .dseg button{min-height:40px;padding:0 9px}
   #dock .tday .dn,#dock .tday .dpill{height:44px}
   /* the calendar: full width, 40 px days, this month and the quick spans at the bottom by the thumb */
@@ -1256,7 +1259,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v746';
+const BOARD='v747';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -10136,8 +10139,8 @@ function dock(){
   const prim=SIM_?(PER_?[['@live','Today','live'],['overview','Sales','sales'],['money','Money','money'],['items','Dishes','items']]:[['floor','Today','live'],['days','Days','over'],['buy','Money','money'],['items','Dishes','items']])
     :PER_?[['@live','Live','live'],['overview','Sales','sales'],['items','Dishes','items'],['money','Money','money']]:[['floor','Live','live'],['sales','Sales','sales'],['items','Dishes','items'],['around','Around','around'],['buy','Money','money']];   /* v596: by use (owner_ux 6-20 Dec): Sales, Dishes, Around, Money, Live */
   /* More › Pages: [key, label, short label on the More tab while that page is open, d = a day page / p = a week-month page] */
-  const pages=PER_?[['patterns','Insights','Insights','d'],['around','Around us','Around','d'],['people','People','People','p'],['voids','Cancellations','Cancels','p'],['cust','👥 Customers','Customers','d'],['pre','📦 Pre-orders & catering','Catering','d']]
-    :[['patterns','Insights','Insights','d'],['bills','Bills','Bills','d'],['voids','Cancellations','Cancels','d'],['cust','👥 Customers','Customers','d'],['pre','📦 Pre-orders & catering','Catering','d']];   /* v601: the kitchen app inside the owner app */
+  const pages=PER_?[['patterns','Insights','Insights','d'],['around','Around us','Around','d'],['people','People','People','p'],['voids','Cancellations','Cancels','p'],['cust','👥 Customers','Guests','d'],['pre','📦 Pre-orders & catering','Catering','d']]
+    :[['patterns','Insights','Insights','d'],['bills','Bills','Bills','d'],['voids','Cancellations','Cancels','d'],['cust','👥 Customers','Guests','d'],['pre','📦 Pre-orders & catering','Catering','d']];   /* v601: the kitchen app inside the owner app */
   const cur=PER_?(PTAB==='cash'?'money':PTAB):(TGRP[TAB]||TAB), attr=PER_?'data-ptab':'data-tab', inSec=SIM_?null:pages.find(t=>t[0]===cur&&(t[3]==='p')===PER_);
   const live=MODE==='day'&&DAY===bizToday();
   const phoneBtn=SIM_?'':`<button type="button" class="dtab${cur==='phones'?' on':''}" data-dtab="phones" title="shop phones: calls, WhatsApp, SMS, OTPs, listen, control — as a page in this app">${svg('phone')}<span>Phones</span></button>`;
@@ -11842,6 +11845,7 @@ function cardMoney(){ if(!BNK.rows) return null; const td=bizToday(), days=[]; f
   CARDM.k=key; CARDM.R=R; return R; }
 function cardMoneyCard(){ if(MODE!=='day') return ''; const tok=localStorage.getItem('hayat-phones-own');
   if(!tok){ setTimeout(shpAuto,0); return `<div class="card wide" data-ck="cardMoneyCard"><h2>💳 Card machine money</h2><div class="note">Read from the bank's own SMS. Open <a href="phones.html">📞 Phones</a> once on this browser and sign in.</div></div>`; }
+  if(BNK.rows&&!BNK.rows.length) return `<div class="card wide" data-ck="cardMoneyCard"><h2>💳 Card machine money</h2><div class="note">No bank SMS has come from the shop phones yet.</div></div>`;   /* v747: an empty list crashed this card */
   if(!BNK.rows){ setTimeout(()=>bnkLoad(),0); return `<div class="card wide" data-ck="cardMoneyCard"><h2>💳 Card machine money</h2><div class="note">${BNK.err?'⚠ '+esc(BNK.err):'Reading the bank SMS…'}</div></div>`; }
   const M=cardMoney(); if(!M) return '';
   const td=bizToday(), nowCal=gapCal(Date.now()), dn=c=>c===nowCal?'today':c===addDays(nowCal,-1)?'yesterday':rpName(c);
@@ -12741,7 +12745,7 @@ function bhDetail(S, P, o){
 
 /* 3. towns week by week */
 function bhAreas(S, P){
-  const hs = BWIN.eve.hs, kOk = o => !o.hy && (BH.kind === 'all' || o.k === BH.kind), KN2 = { food: 'restaurants', shop: 'supermarkets', bus: 'bus stands', all: 'all places' };
+  const hs = BWIN.eve.hs, kOk = o => !o.hy && (BH.kind === 'all' || o.k === BH.kind), KN2 = { rival: 'mandi, fish and broast places', food: 'restaurants', shop: 'supermarkets', bus: 'bus stands', all: 'all places' };
   const mon = d => addDays(d, -((dO(d).getDay() + 6) % 7)), weeks = []; for (let w = mon(S.first); w <= S.last; w = addDays(w, 7)) weeks.push(w);
   const c1 = addDays(S.last, -28), c2 = addDays(S.last, -56);
   const areas = [...new Set(Object.values(P).map(o => o.area))].sort((a, b) => (AREA_ORD.indexOf(a) + 1 || 99) - (AREA_ORD.indexOf(b) + 1 || 99));
