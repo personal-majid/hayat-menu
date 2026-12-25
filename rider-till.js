@@ -308,7 +308,10 @@
     push(Object.assign({ day: cx().day, k: k, act: "phone", num: n }, billInfo(k)));
     lookup(n); toast("Number saved"); paint();
   }
-  function clearPhone(k){ if(!window.confirm("Remove this customer\u2019s number from the order?")) return; delete S.edit[k]; delete S.open[k]; push(Object.assign({ day: cx().day, k: k, act: "phone", num: "" }, billInfo(k))); toast("Number removed"); paint(); }
+  /* v756: no "are you sure" pop-up: a phone that blocks pop-ups made the button do nothing. It goes at once, and Put back undoes it. */
+  var UNDO = {};
+  function undoLink(k){ var u = UNDO[k]; return u && Date.now() - u.at < 15 * 60e3 ? '<button class="rtlink" data-rt="back" data-k="' + k + '">\u21a9 Put back ' + u.n.slice(0, 5) + " " + u.n.slice(5) + '</button>' : ""; }
+  function clearPhone(k){ var had = n10(((cx().mine || {})[k] || {}).num || ""); if(had.length === 10) UNDO[k] = { n: had, at: Date.now() }; delete S.edit[k]; delete S.open[k]; push(Object.assign({ day: cx().day, k: k, act: "phone", num: "" }, billInfo(k))); toast("Number removed"); paint(); }
   async function lookup(n){
     if(!n || S.look[n]) return;
     S.look[n] = { n: 0, loc: null, wait: 1 };
@@ -471,10 +474,10 @@
     if(!P.can) return r && r.num ? '<div class="rtpa">' + reach(r.num, k) + '</div>' : "";
     var add = '<button class="rtlink" data-rt="edit" data-k="' + k + '">';
     if(r && r.num) return '<div class="rtpa">' + reach(r.num, k) + add + 'Change</button>' + '<button class="rtlink rtrm" data-rt="clr" data-k="' + k + '">\u2715 Remove</button>' + '</div>' + (r.q ? '<small>⏳ sending when the internet is back</small>' : "");
-    var x = ((P.sug && P.sug[k]) || [])[0]; if(!x || x.p === "lo") return '<div class="rtpa">' + add + '\uff0b add customer\u2019s number</button></div>';
+    var x = ((P.sug && P.sug[k]) || [])[0]; if(!x || x.p === "lo") return '<div class="rtpa">' + add + '\uff0b add customer\u2019s number</button>' + undoLink(k) + '</div>';
     var m = Math.round((tms(b.createdAt) - x.at) / 60e3);
     return '<div class="rtpl">' + (x.p === "hi" ? "⭐ Most likely" : "Maybe") + '</div><b class="rtpg">' + x.n.slice(0, 5) + " " + x.n.slice(5) + '</b> <small>' + (x.name ? esc(x.name) + " \u00b7 " : "") + (x.src === "call" || x.src === "missed" ? "called " : "WhatsApp ") + (m > 0 ? m + " min before" : "with the order") + (x.del ? " \u00b7 🔁 ordered before" : "") + '</small>' +
-      '<div class="rtpa"><button class="rtbtn" data-rt="pick" data-k="' + k + '" data-n="' + x.n + '">✓ Save this number</button>' + add + 'another number</button></div>';
+      '<div class="rtpa"><button class="rtbtn" data-rt="pick" data-k="' + k + '" data-n="' + x.n + '">✓ Save this number</button>' + add + 'another number</button>' + undoLink(k) + '</div>';
   }
   function billItems(b){ return (b.items || []).filter(function(i){ return i && i.n; }).map(function(i){ return title(i.n) + (i.q > 1 ? " \u00d7" + i.q : ""); }).join(", ").slice(0, 160); }
   function numBlock(k, row){
@@ -486,7 +489,7 @@
         prevBlock(n, row);
     }
     return '<div class="rtnum in"><input class="rtin" inputmode="tel" autocomplete="off" maxlength="16" placeholder="Customer\u2019s number" data-rtin="' + k + '" value="' + esc(S.edit[k] != null ? S.edit[k] : (n || "")) + '">' +
-      '<button class="rtbtn pri" data-rt="num" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + (busy === "num" ? "Saving\u2026" : "Save") + '</button></div><div data-rthint="' + k + '">' + typed(k, row) + prevBlock(n10(S.edit[k] || ""), row) + sugBlock(k, row) + '</div>' + (n ? '<button class="rtlink" data-rt="clr" data-k="' + k + '">remove this number</button>' : "") + (S.view || n ? '<button class="rtlink" data-rt="shut" data-k="' + k + '">close</button>' : "");
+      '<button class="rtbtn pri" data-rt="num" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + (busy === "num" ? "Saving\u2026" : "Save") + '</button></div><div data-rthint="' + k + '">' + typed(k, row) + prevBlock(n10(S.edit[k] || ""), row) + sugBlock(k, row) + '</div>' + (n ? "" : undoLink(k)) + (n ? '<button class="rtlink" data-rt="clr" data-k="' + k + '">remove this number</button>' : "") + (S.view || n ? '<button class="rtlink" data-rt="shut" data-k="' + k + '">close</button>' : "");
   }
   /* Majid, 24 Dec: preparation takes at most 15 min, anything over is late. Counted from the order; the till does not say when food is ready. */
   function prepChip(made){
@@ -520,7 +523,7 @@
   function doneRow(k){
     var b = S.bills[k] || {}, r = S.mine[k] || {}, mine = r.rid === S.me;
     var canUndo = mine && Date.now() - (r.dat || 0) < 55 * 60e3;
-    var num = '<button class="rtlink" data-rt="edit" data-k="' + k + '">' + (r.num ? "change" : "\uff0b add number") + '</button>';
+    var num = '<button class="rtlink" data-rt="edit" data-k="' + k + '">' + (r.num ? "Change" : "\uff0b add number") + '</button>' + (r.num ? '<button class="rtlink rtrm" data-rt="clr" data-k="' + k + '">\u2715 Remove</button>' : undoLink(k));
     return '<div class="rtdwrap' + (money(b).due ? " pend" : "") + '"><div class="rtdrow"><div class="rtdl"><b>KOT ' + esc(r.kot || b.kot || k.slice(1)) + '</b> \u00b7 ' + hm(r.dat) + ' \u00b7 ' + esc(r.rider || "") +
         (amount(b) ? '<br><small>' + rs(amount(b)) + ' \u00b7 ' + how(b) + '</small>' : "") + '<br><small>' +
         (S.fixing[k] ? "📍 finding the spot\u2026" : r.loc ? "📍 spot saved" + (r.acc ? " (\u00b1" + r.acc + " m)" : "") : "no spot saved") +
@@ -605,6 +608,7 @@
     if(a === "join") join();
     else if(a === "num") savePhone(k);
     else if(a === "clr") clearPhone(k);
+    else if(a === "back"){ var u = UNDO[k]; if(u){ delete UNDO[k]; S.edit[k] = u.n; savePhone(k); } }
     else if(a === "shut"){ delete S.open[k]; delete S.edit[k]; paint(); }
     else if(a === "edit"){ var R0 = cx().mine[k]; S.open[k] = 1; S.edit[k] = (R0 && R0.num) || ""; paint(); var i = root.querySelector('[data-rtin="' + k + '"]'); if(i) i.focus(); }
     else if(a === "done") delivered(k);
