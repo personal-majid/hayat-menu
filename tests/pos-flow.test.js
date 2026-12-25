@@ -4,6 +4,7 @@
    printer; the kitchen screen popping the tickets. No Firebase: the offline store,
    print jobs caught where the browser print page would read them.
    Run: node tests/pos-flow.test.js   (PW_CHROMIUM=path to a chromium if needed) */
+require('../tools/harness/offline-preload.cjs');   /* 26 Dec: without this the suite wrote made-up orders into the shop's real list */
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -175,8 +176,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await kds.goto(base + '/kds.html', { waitUntil: 'load' }); await sleep(900);
   if (process.env.SHOTS) await kds.screenshot({ path: process.env.SHOTS + '/6-kitchen.png' });
   const cards = await kds.evaluate(() => [...document.querySelectorAll('.tk')].map(t => ({ cx: t.classList.contains('cx'), txt: t.innerText.replace(/\s+/g, ' ') })));
-  check('the mandi screen shows the counter KOT cards', cards.some(c => !c.cx && /counter/.test(c.txt) && /Mandi/i.test(c.txt)), JSON.stringify(cards).slice(0, 400));
-  check('and the CANCEL ticket from the called-off bill, in red', cards.some(c => c.cx && /CANCEL/.test(c.txt)), JSON.stringify(cards).slice(0, 400));
+  check('the mandi screen shows the counter KOT cards', cards.some(c => !c.cx && /Table 4|Parcel/.test(c.txt) && /Mandi/i.test(c.txt)), JSON.stringify(cards).slice(0, 400));
+  check('and the CANCEL ticket from the called-off bill, in red', cards.some(c => c.cx && /cancel/i.test(c.txt)), JSON.stringify(cards).slice(0, 400));
   await kds.evaluate(() => { window.__orders[0] = Object.assign({}, window.__orders[0]); });
   await kds.close();
 

@@ -1,6 +1,6 @@
 /* Hayat menu — offline cache.
    Bump CACHE below whenever you upload changes, so tablets pick them up. */
-const CACHE = "hayat-v774";
+const CACHE = "hayat-v775";
 const CORE = [
   "./","./index.html","./app.css","./premium.css","./config.js","./menu-data.js","./lang.js",
   "./assets/icons.js","./assets/qr.js","./assets/html-to-image.js","./shop.js","./call.js",
@@ -42,6 +42,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
   if (url.origin !== location.origin) return;      // never touch Instagram etc.
+  if (e.request.cache === "no-store") return;      // a version check wants the real thing: every check used to leave one more copy in the phone's store
   // video: let the browser handle it. Range requests (206) must not go
   // through the cache or seeking breaks on Safari and older Chrome.
   if (/\.(mp4|mov|webm|m4v)$/i.test(url.pathname)) return;

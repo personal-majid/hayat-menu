@@ -23,6 +23,7 @@
    Run:  node tests/delivery-sim.js        (or double-click tests\DELIVERY-SIM.bat)
    Env:  SPEED=10 (how many times faster than life) · KEEP=20 (seconds the window stays open at the end)
          HEADLESS=1 (no window, for a quick check / CI) · SHOT=bed.png (a picture of the bed) · PW_CHROMIUM=path to a chromium if needed */
+require('../tools/harness/offline-preload.cjs');   /* 26 Dec: without this the suite wrote made-up orders into the shop's real list */
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -85,8 +86,8 @@ const ROLES = [
   { name: 'board', who: 'OFFICE · orders board', colour: '#1d6f8f', w: 1100, h: 760, url: '/index.html#/admin', area: 'b' },
   { name: 'map', who: 'OFFICE · live map', colour: '#1d6f8f', w: 1000, h: 760, url: '/index.html#/admin', area: 'm' },
   { name: 'kitchen', who: 'KITCHEN SCREEN', colour: '#a8580c', w: 1150, h: 700, url: '/kds.html', area: 'k', kitchen: true },
-  { name: 'rider1', who: 'RIDER 1 · Rafi', colour: '#2d7a3e', w: 390, h: 800, url: '/rider.html', area: 'r' },
-  { name: 'rider2', who: 'RIDER 2 · Shameer', colour: '#2d7a3e', w: 390, h: 800, url: '/rider.html', area: 's' }
+  { name: 'rider1', who: 'RIDER 1 · Rafi', colour: '#2d7a3e', w: 390, h: 800, url: '/rider.html?web=1#/drive', area: 'r' },
+  { name: 'rider2', who: 'RIDER 2 · Shameer', colour: '#2d7a3e', w: 390, h: 800, url: '/rider.html?web=1#/drive', area: 's' }
 ];
 
 /* ---------------- the servers: the repo as it sits on disk, one port per screen ---------------- */
@@ -426,13 +427,12 @@ async function road(from, to) {
     await sleep(900); await sample();
     void label;
   }
-  // the kitchen: Accept -> Start -> (cooks) -> Ready, on the real kitchen screen
-  const tk = id => kds.page.locator('.tk', { hasText: '#' + id }).first();
+  // the kitchen: Start (dishes cooked to order) -> (cooks) -> Ready, on the real kitchen screen
+  const tk = id => kds.page.locator('.tk', { hasText: String(id) }).first();
   async function cook(id, minutes) {
     await until(() => tk(id).count(), 'the ticket for ' + id + ' on the kitchen screen');
-    await tk(id).locator('[data-st="acc"]').click().catch(() => {});
     await simMin(0.6);
-    await tk(id).locator('[data-st="prep"]').click().catch(() => {});
+    await kds.page.evaluate(inv => { const b = [...document.querySelectorAll('button.done')].find(x => x.dataset.inv === inv), s = b && b.closest('.tk').querySelector('[data-go="prep"]'); if (s) s.click(); }, 'w' + id);   // Start: only on dishes cooked to order
     await simMin(minutes - 0.6);
     // the kitchen screen redraws on every change in a rush, so tap Ready inside the page and retry until it took
     for (let i = 0; i < 40 && !(order(id) || {}).readyAt; i++) {
@@ -605,7 +605,7 @@ async function road(from, to) {
     await until(() => order(A).status === 'accepted', 'accept');
     check('NEW: accepting sent it to the kitchen by itself (no extra tap)', !!order(A).kitchenAt && (order(A).kots || []).length === 1);
     await until(() => tk(A).count(), 'the ticket on the kitchen screen');
-    check('NEW: the kitchen screen shows the online order', await tk(A).count() === 1 && /Online/.test(await tk(A).innerText()));
+    check('NEW: the kitchen screen shows the online order', await tk(A).count() === 1 && /Website/.test(await tk(A).innerText()));
     check('office card says "In the kitchen"', await until(() => board.page.locator('.kchip.cooking').count(), 'the kitchen line on the office card', 8000).then(() => true).catch(() => false));
     await say('NEW: it is on the KITCHEN screen by itself. The kitchen accepts, cooks (10× fast) and will tap Ready.', 'kitchen');
     await cook(A, 7);

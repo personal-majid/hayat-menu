@@ -1,3 +1,4 @@
+require('../tools/harness/offline-preload.cjs');   /* 26 Dec: without this the suite wrote made-up orders into the shop's real list */
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');

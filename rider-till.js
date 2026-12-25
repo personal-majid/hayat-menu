@@ -46,7 +46,7 @@
     look: {},       /* number -> {n, loc} */
     edit: {},       /* k -> number being typed */
     open: {},       /* k -> card expanded for number */
-    view: "", past: {}, extra: {}, showOld: false, err: "", busy: {}, at: 0, first: true, seen: null, fixing: {}
+    ghost: {}, view: "", past: {}, extra: {}, showOld: false, err: "", busy: {}, at: 0, first: true, seen: null, fixing: {}
   };
 
   /* ---------- small helpers ---------- */
@@ -234,13 +234,16 @@
     }
   }
 
+  /* today's list stays on this phone: opened again at a door without signal it shows his orders, not "No delivery now" */
+  function keepDay(){ try{ LS.setItem("hayat-rider-day", JSON.stringify({ day: S.day, upd: S.upd, count: S.count, kinds: S.kinds, bills: S.bills, mine: S.mine, at: S.at })); }catch(e){ try{ LS.removeItem("hayat-rider-day"); }catch(x){} } }
+  function lastDay(){ try{ var x = JSON.parse(LS.getItem("hayat-rider-day") || "null"); if(!x) return; if(x.day !== bizDay()){ LS.removeItem("hayat-rider-day"); return; } S.day = x.day; S.kinds = x.kinds || {}; S.bills = x.bills || {}; S.mine = x.mine || {}; S.at = x.at || 0; S.first = false; overlay(); }catch(e){} }
   var timer = 0, running = false;
   async function refresh(force){
     if(running) return; running = true;
     try{
       await loadDay(); S.err = S.err === "net" ? "" : S.err;
       await loadMine();
-      S.at = Date.now();
+      S.at = Date.now(); keepDay();
     }catch(e){ S.err = "net"; }
     running = false; S.first = false;
     softPaint(); suggest();
@@ -291,7 +294,8 @@
     try{ fetch(FSB + "/" + DOCROOT + "/rider_phone/" + S.me + "?key=" + (FB.apiKey || ""), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: f }) }).catch(function(){}); }catch(e){} }
   function inApp(){ try{ return !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches); }catch(e){ return false; } }
   /* the place could not be saved: one sheet after Delivered with the way to turn it on. "Not now" keeps it away for 20 minutes. */
-  function askSheet(day, k, at){ if(!S.sheet && Date.now() > (S.noGeo || 0) && navigator.geolocation && S.geo !== "slow") S.sheet = { day: day, k: k, at: at }; }
+  function askSheet(day, k, at){ if(!S.sheet && Date.now() > (S.noGeo || 0) && navigator.geolocation && S.geo !== "slow"){ S.sheet = { day: day, k: k, at: at }; try{ history.pushState({ rtsheet: 1 }, ""); }catch(e){} } }
+  function shutSheet(){ if(!S.sheet) return; S.sheet = null; try{ if(history.state && history.state.rtsheet) history.back(); }catch(e){} }
   function geoSheet(){
     if(!S.sheet) return "";
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent), g = S.geo, L = g === "blocked" ? (ios ? ["Open iPhone <b>Settings</b>", "<b>Privacy &amp; Security</b> \u203a <b>Location Services</b> \u203a <b>Safari Websites</b>", "Tap <b>While Using the App</b>"]
@@ -299,12 +303,14 @@
       : ["Tap the small sign <b>before the web address</b>, at the top", "Tap <b>Permissions</b> \u203a <b>Location</b>", "Tap <b>Allow</b>"])
       : g === "off" ? (ios ? ["Open iPhone <b>Settings</b> \u203a <b>Privacy &amp; Security</b>", "Turn on <b>Location Services</b>"] : ["Pull down from the top of the screen", "Tap <b>Location</b>"])
       : g === "rough" ? (ios ? ["Open iPhone <b>Settings</b> \u203a <b>Privacy &amp; Security</b> \u203a <b>Location Services</b> \u203a <b>Safari Websites</b>", "Turn on <b>Precise Location</b>"] : ["When the phone asks, choose <b>Precise</b>", "Tap <b>While using the app</b>"]) : null;
-    return '<div class="rtsw"><div class="rtsh"><b>' + (g === "off" ? "Turn on Location to save this place" : "Save this place for next time?") + '</b>' + (L ? "<ol>" + L.map(function(x){ return "<li>" + x + "</li>"; }).join("") + "</ol>" : "<p>When the phone asks, tap <b>Allow</b>.</p>") +
+    var l = S.last, od = l && oddTap(l);   /* the way back from a wrong tap stays in sight above the question */
+    return '<div class="rtsw"><div class="rtsh">' + (l ? '<div class="rtshd' + (od ? " odd" : "") + '"><span>' + lastText(l) + '</span><button class="rtbtn" data-rt="undolast">Undo</button></div>' : "") + '<b>' + (g === "off" ? "Turn on Location to save this place" : "Save this place for next time?") + '</b>' + (L ? "<ol>" + L.map(function(x){ return "<li>" + x + "</li>"; }).join("") + "</ol>" : "<p>When the phone asks, tap <b>Allow</b>.</p>") +
       '<button class="rtdone" data-rt="geo"' + (S.geoBusy ? " disabled" : "") + '>' + (S.geoBusy ? "One moment\u2026" : L ? "I did it" : ic("pin") + "Save this place") + '</button><div class="rtshf"><small>Used only when you tap Delivered.</small><button class="rtlink" data-rt="geono">Not now</button></div></div></div>';
   }
   async function askLoc(){
     var q = S.sheet; if(S.geoBusy || !q) return; S.geoBusy = 1; paint(); var f = await spot(); S.geoBusy = 0;
-    if(f.lat != null && S.geo === "ok"){ if(Date.now() - q.at < 5 * 60e3 && (S.mine[q.k] || {}).st === "done") saved(q.day, q.k, f); S.sheet = null; toast("Place saved"); if(S.last) mark(S.last.ks); }
+    if(f.lat != null && S.geo === "ok"){ var late = Date.now() - q.at, did = late < 5 * 60e3 && (S.mine[q.k] || {}).st === "done"; if(did) saved(q.day, q.k, f, late > 60e3);   /* allowed minutes later: he may be at the next door */
+      shutSheet(); toast(did && late <= 60e3 ? "Place saved" : "Location is on for the next delivery"); if(S.last) mark(S.last.ks); }
     paint();
   }
   /* today's places, kept on this phone for the map. The server gives no place back to any phone. */
@@ -330,7 +336,7 @@
     }, function(){ if(MAP) el.querySelector(".rtmm").innerHTML = '<p class="rtempty">The map needs internet.</p>'; });
   }
   function closeMap(){ if(!MAP) return; if(MAP.id != null) navigator.geolocation.clearWatch(MAP.id); try{ if(MAP.m) MAP.m.remove(); }catch(e){} MAP.el.remove(); document.body.style.overflow = ""; MAP = null; }
-  window.addEventListener("popstate", closeMap);
+  window.addEventListener("popstate", function(){ closeMap(); if(S.sheet){ S.sheet = null; S.noGeo = Date.now() + 20 * 60e3; paint(); } });
   document.addEventListener("visibilitychange", function(){ if(document.hidden && MAP && MAP.id != null){ navigator.geolocation.clearWatch(MAP.id); MAP.id = null; } });
   window.__hayatBusy = function(){ return !!(S.sheet || S.geoBusy || MAP || Object.keys(S.fixing).length); };   /* fresh.js waits with a new version */
 
@@ -354,7 +360,8 @@
     qGet().forEach(function(e){ var M = e.day === S.day ? S.mine : (S.past[e.day] || {}).mine; if(!M) return;
       var r = M[e.k] = Object.assign({ k: e.k, kot: e.kot, num: "", st: "" }, M[e.k]); r.q = 1;
       if(e.num != null) r.num = e.num;
-      if(e.act === "done"){ r.st = "done"; r.dat = e.t; r.rider = S.name; r.rid = S.me; }
+      if(e.act === "done" || e.act === "out"){ r.st = e.act; r.dat = e.t; r.rider = S.name; r.rid = S.me; }
+      if(e.act === "undo"){ r.st = ""; r.loc = 0; r.dat = null; }
       if(e.lat != null){ r.loc = 1; r.acc = e.acc; } });
   }
   var flushing = null, qTimer = 0;
@@ -362,12 +369,12 @@
   async function flush0(){
     var a; while((a = qGet()).length && S.tok){
       var e = a[0], j = await api("/rider/save", e).catch(function(){ return { _s: 0 }; });
-      if(!j.ok && (!j._s || j._s >= 500 || j._s === 401 || j._s === 403 || j._s === 429)) return;   /* no net / server busy / signed out: keep it */
+      if(!j.ok && (!j._s || j._s >= 500 || j._s === 401 || (j._s === 403 && e.act !== "undo") || j._s === 429)) return;   /* no net / server busy / signed out: keep it */
       if(!j.ok){ try{ var bad = JSON.parse(LS.getItem("hayat-rider-bad") || "[]"); bad.push(Object.assign({ why: j.error || "" }, e)); LS.setItem("hayat-rider-bad", JSON.stringify(bad.slice(-50))); }catch(x){} }   /* refused, but never thrown away */
       if(!j.ok && e.day !== S.day && S.past[e.day]){ delete S.past[e.day]; if(S.view === e.day) setTimeout(function(){ loadPast(e.day); }, 0); }   /* show what is really stored */
       if(!j.ok) toast("KOT " + (e.kot || e.k.slice(1)) + ": " + (j.error || "not saved"));
       qSet(qGet().filter(function(x){ return x.q !== e.q; }));
-      if(j.ok && e.day === S.day && j.row){ S.mine[e.k] = j.row; overlay(); }
+      if(j.ok && e.day === S.day && j.row){ S.mine[e.k] = j.row; overlay(); keepDay(); }
       else if(j.ok && j.row && S.past[e.day] && S.past[e.day].mine){ S.past[e.day].mine[e.k] = j.row; overlay(); if(e.act === "phone") pastSug(e.day); }
       if(j.ok && e.act === "phone" && e.day === S.day) S.sugAt = {};   /* one number less to guess from: ask again for the others */
     }
@@ -443,19 +450,28 @@
   var AWAY = 10000;
   function spotOf(f, away){ return { lat: f.lat, lng: f.lng, acc: Math.round(f.acc) + (away || km(SHOP, f) < 0.06 ? AWAY : 0) }; }
   function why(ks, day, f){ var c = f && f.err === "blocked" || S.geo === "blocked" ? -1 : navigator.geolocation ? -2 : -3; ks.forEach(function(k){ S.why[k] = c; push({ day: day, k: k, act: "phone", acc: c }); }); return c; }
-  async function delivered(k){
-    if(S.fixing[k]) return;
+  /* one tap, one order: after an accepted tap these buttons rest for 1.5 s, and the delivered card stays where it is for a moment. Before, the next
+     order slid under the finger with the same green button, and a second tap marked that one too (found 26 Dec). */
+  var REST = 0;
+  function rest(){ return Date.now() < REST; }
+  function hold(ms){ REST = Date.now() + (ms || 1500); setTimeout(softPaint, (ms || 1500) + 30); }
+  function ghost(k){ var g = S.ghost[k]; return g && g.till > Date.now() ? g : null; }
+  /* true = really kept (on this phone at least); only then the bar says "delivered" */
+  function delivered(k){
+    if((S.mine[k] || {}).st === "done") return false;
     var typed = n10(S.edit[k] || "");
-    if(typed && typed.length !== 10){ toast("The number needs 10 digits"); return; }
+    if(typed && typed.length !== 10){ S.open[k] = 1; paint(); var i = root.querySelector('[data-rtin="' + k + '"]'); if(i) i.focus(); toast("Not saved yet: the number needs 10 digits"); return false; }
     var day = S.day, t0 = Date.now(), body = Object.assign({ day: day, k: k, act: "done" }, billInfo(k));
     if(typed) body.num = typed;
     delete S.look[typed || (S.mine[k] || {}).num];   /* this order becomes his latest spot: ask afresh next time */
     delete S.edit[k]; delete S.open[k];
     if(!push(body)) toast("This phone is out of space - keep the app open until it says sent");   /* saved now; the place only follows */
-    S.fixing[k] = 1; paint();
-    var f = await spot(); delete S.fixing[k];
-    if((S.mine[k] || {}).st !== "done"){ paint(); return; }   /* undone meanwhile */
-    if(f.lat != null) saved(day, k, f, Date.now() - t0 > 75e3);   /* the phone slept in his pocket: he may be streets away by now */
+    var c = root.querySelector('.rto[data-key="' + k + '"]'); S.ghost[k] = { till: t0 + 2600, out: !!(S.wasOut && S.wasOut[k]), h: c ? c.offsetHeight : 0 }; setTimeout(function(){ hold(600); softPaint(); }, 2650);   /* same height, so nothing moves; when the card goes the list moves up once and the buttons rest again */ S.fixing[k] = t0; place(day, k, t0); return true;
+  }
+  async function place(day, k, t0){
+    var f = await spot(); if(S.fixing[k] !== t0) return;   /* taken back, or marked again: this answer belongs to the older tap */
+    delete S.fixing[k]; if((S.mine[k] || {}).st !== "done"){ paint(); return; }
+    if(f.lat != null) saved(day, k, f, Date.now() - t0 > 20e3);   /* a good reading comes within 15 s; later he may be streets away */
     else why([k], day, f);
     if(S.geo !== "ok") askSheet(day, k, t0);
     paint();
@@ -468,20 +484,20 @@
     var body = Object.assign({ day: S.day, k: k, act: "out" }, billInfo(k)); if(typed) body.num = typed;
     var j = await api("/rider/save", body).catch(function(){ return { _s: 0 }; });
     delete S.busy[k];
-    if(j.ok){ S.mine[k] = j.row; delete S.edit[k]; delete S.open[k]; toast("Out for delivery \u00b7 tap Delivered at the door"); }
+    if(j.ok){ S.mine[k] = j.row; keepDay(); delete S.edit[k]; delete S.open[k]; hold(); toast("Out for delivery \u00b7 tap Delivered at the door"); }
     else { toast(j.error || "Not saved - check the internet and tap again"); if(j._s === 409) refresh(); }
     paint();
   }
   /* everything waiting goes with him in one tap; what he leaves behind is put back from its "more" */
-  async function takeAll(){ if(S.takingAll) return; S.takingAll = 1; var ks = [].map.call(root.querySelectorAll(".rto:not(.out)"), function(e){ return e.dataset.key; }); for(var i = 0; i < ks.length; i++) await take(ks[i]); S.takingAll = 0; toast("" + ks.length + (ks.length > 1 ? " orders are" : " order is") + " with you"); paint(); }
-  async function undo(k){
-    var a = qGet(), inQ = a.some(function(e){ return e.k === k && e.day === S.day && e.act === "done"; });
-    if(inQ && !flushing){ qSet(a.filter(function(e){ return !(e.k === k && e.day === S.day && e.act !== "phone"); })); }
-    var j = await api("/rider/save", { day: S.day, k: k, act: "undo" }).catch(function(){ return {}; });
-    if(j.ok){ S.mine[k] = j.row; toast("Back in the list"); }
-    else if(inQ){ if(S.mine[k]){ S.mine[k].st = ""; S.mine[k].loc = 0; S.mine[k].dat = null; } toast("Back in the list"); }
-    else toast(j.error || "Could not undo - check the internet");
-    overlay(); paint();
+  async function takeAll(){ if(S.takingAll) return; S.takingAll = 1; var ks = [].map.call(root.querySelectorAll(".rto:not(.out)"), function(e){ return e.dataset.key; }); for(var i = 0; i < ks.length; i++) await take(ks[i]); S.takingAll = 0; var n = ks.filter(function(k){ return (S.mine[k] || {}).st === "out"; }).length; toast(n === ks.length ? n + (n > 1 ? " orders are" : " order is") + " with you" : n + " of " + ks.length + " saved. Check the internet and tap again"); paint(); }
+  /* taken back on this phone at once; the server hears it in the right order, also when a "delivered" is on its way or there is no signal */
+  function undo(k, wasOut){
+    var day = S.day, a = qGet(), d = a.filter(function(e){ return e.k === k && e.day === day && e.act === "done"; })[0]; delete S.fixing[k]; delete S.ghost[k];
+    qSet(a.filter(function(e){ return !(e.k === k && e.day === day && (e.act === "done" || e.act === "loc" || (e.act === "phone" && e.acc != null))); }));
+    if(S.mine[k]) S.mine[k] = Object.assign({}, S.mine[k], { st: "", loc: 0, dat: null });
+    if(d && d.num) push(Object.assign({ day: day, k: k, act: "phone", num: d.num }, billInfo(k)));   /* the number he typed is not lost */
+    push({ day: day, k: k, act: "undo" }); if(wasOut) push(Object.assign({ day: day, k: k, act: "out" }, billInfo(k)));
+    toast("Back in the list"); paint();
   }
   async function autoStart(){
     if(S.tok){
@@ -603,20 +619,23 @@
   function dishLines(b){ var it = (b.items || []).filter(function(i){ return i && i.n; });
     return it.slice(0, 5).map(function(i){ var t = title(i.n), m = /\b(Full|Half|Qtr|Quarter)\b/.exec(t), z = m ? m[1] : ""; if(z === "Quarter") z = "Qtr";
       return '<div class="rtodish">' + esc(t.replace(/\b(Full|Half|Qtr|Quarter)\b/, "").replace(/\s+/g, " ").trim()) + (z ? ' <i class="rtsz ' + z.toLowerCase() + '">' + z.toUpperCase() + '</i>' : "") + (i.q > 1 ? ' <b class="rtoq">\u00d7' + i.q + '</b>' : "") + '</div>'; }).join("") + (it.length > 5 ? '<div class="rtosm">+' + (it.length - 5) + ' more</div>' : ""); }
-  function payTag(b){ var m = money(b); return m.due ? '<span class="rtotag due">Collect ' + rs(m.due) + '</span>' : '<span class="rtotag ok">' + ic("check") + 'Paid, nothing to collect</span>'; }
+  function payTag(b){ var m = money(b); return m.due ? '<span class="rtotag due">Collect about ' + rs(m.due) + '</span><small class="rtobl">The paper bill is right</small>' : '<span class="rtotag ok">' + ic("check") + 'Paid, nothing to collect</span>'; }
   /* colour by age (Majid, 25 Dec): green new (15 min), plain, amber from 40 min, red from 60. From the bill, or from the wanted time for an order placed ahead */
   function age(b){ var w = wantAt(b), t0 = tms(b.dueAt) || tms(b.createdAt), m = Math.round((Date.now() - (w && w > t0 ? w : t0)) / 60e3), first = Math.round((Date.now() - t0) / 60e3);
     if(w && m < 0) return { c: first < 15 ? "new" : "ok", t: "for " + hm(w) }; return m < 15 ? { c: "new", t: "New \u00b7 " + Math.max(m, 0) + " min" } : { c: m >= 60 ? "red" : m >= 40 ? "amb" : "ok", t: (m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60 ? m % 60 + " min" : "")) }; }
   function orderRow(k, i, n){
     var b = S.bills[k] || {}, row = S.mine[k], out = !!(row && row.st === "out"), me = out && (row.rid === S.me || String(row.rider || "").toLowerCase() === String(S.name || "").toLowerCase()), busy = S.busy[k], has = row && row.num, open = S.open[k] || S.edit[k] != null || S.more[k], at = tms(b.dueAt) || tms(b.createdAt), dl = isDelivery(S.kinds[k] || b), g = age(b);
+    if(ghost(k)) return '<div class="rtcard rto gone" style="min-height:' + ghost(k).h + 'px" data-key="' + k + '"><div class="rtoage"><span>Token ' + esc(b.token || "\u2014") + '</span></div><div class="rtotop"><div class="rtodl">' + dishLines(b) + '</div></div><div class="rtdone off">' + ic("check") + 'Delivered</div></div>';
+    if(rest()) busy = busy || 1;
     return '<div class="rtcard rto a-' + g.c + (out ? " out" : "") + '" data-key="' + k + '"><div class="rtoage"><span>' + g.t + '</span>' + (out ? '<span class="me">' + ic("bike") + ' ' + (me ? "with you" : "with " + esc(row.rider || "a rider")) + '</span>' : "") + '</div><div class="rtotop"><div>' + (n > 1 ? '<span class="rtono">' + (i + 1) + '</span>' : "") + '</div><div class="rtodl">' + (dishLines(b) || "\u2014") + '</div></div>' + payTag(b) +
       '<div class="rtosm">Token <b>' + esc(b.token || "\u2014") + '</b> \u00b7 KOT ' + esc(b.kot || k.slice(1)) + ' \u00b7 bill ' + hm(at) + (wantAt(b) ? ' \u00b7 <b>for ' + hm(wantAt(b)) + '</b>' : "") + '</div>' +
       (!out && !dl && !S.extra[k] && askDl(k) ? '<div class="rtmay">Delivery? Not paid for ' + Math.round((Date.now() - tms(b.createdAt)) / 60e3) + ' min. Ask the cashier</div>' : "") +
+      (out && !me ? '<button class="rtbtn rtall2" data-rt="take" data-k="' + k + '"' + (busy ? " disabled" : "") + '>I have this one now</button></div>' :   /* it is with another rider: no green button to hit by mistake */
       '<div class="rtobtn">' + (!out && S.canOut ? '<button class="rttake" data-rt="take" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + ic("bike") + 'Take</button>' : "") + '<button class="rtdone" data-rt="done" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + ic("check") + 'Delivered</button></div>' +
       /* v767 (Majid: "what is this more / less button, no value"): nothing hidden. A saved number shows its Call and WhatsApp; none = one small link */
       (has || open ? '<div class="rtomo">' + numBlock(k, row) + '</div>' : notePhone(b) ? '<div class="rtmay" style="background:none;border:1px solid var(--line);margin-top:12px">On the bill: <b>' + notePhone(b).slice(0, 5) + ' ' + notePhone(b).slice(5) + '</b> <button class="rtbtn pri" data-rt="pick" data-k="' + k + '" data-n="' + notePhone(b) + '">Save</button></div>'
         : '<button class="rtlink rtomore" data-rt="edit" data-k="' + k + '">\uff0b customer\u2019s number</button>') +
-      (me ? '<button class="rtlink rtomore" data-rt="undo" data-k="' + k + '">not with me</button>' : "") + '</div>';
+      (me ? '<button class="rtlink rtomore" data-rt="undo" data-k="' + k + '">not with me</button>' : "") + '</div>');
   }
   /* older than 90 min and still open: most likely delivered and not tapped. One question for the lot, no location saved (he is not at the door) */
   function earlierBox(L){ if(!L.length) return "";
@@ -626,9 +645,11 @@
   }
   /* the Undo bar: a wrong tap is taken back in one tap for 30 s */
   var lastT = 0;
-  function mark(ks){ var b = S.bills[ks[0]] || {}, it = (b.items || [])[0]; S.last = { ks: ks, out: ks.filter(function(k){ return S.wasOut && S.wasOut[k]; }), at: Date.now(), t: ks.length > 1 ? ks.length + " orders" : (it ? title(it.n) : oname(b, ks[0])) }; clearTimeout(lastT); lastT = setTimeout(function(){ S.last = null; softPaint(); }, 30000); }
-  function lastBar(){ var L = S.last, b = L && L.ks.length === 1 && S.bills[L.ks[0]], m = b ? Math.round((L.at - (tms(b.dueAt) || tms(b.createdAt))) / 60e3) : 99, odd = L && m < 10 && !L.out.length;   /* 25 Dec: a Half billed 2 min before was tapped instead of the one he carried */
-    return L ? '<div class="rtlast' + (odd ? " odd" : "") + '"><span>' + (odd ? ic("warn") + " <b>" + esc(L.t) + '</b> was billed only ' + Math.max(m, 0) + ' min ago. Right order?' : ic("check") + ' <b>' + esc(L.t) + '</b> delivered' + (L.ks.length > 1 ? "" : S.fixing[L.ks[0]] ? "<small>saving this place\u2026</small>" : (S.mine[L.ks[0]] || {}).loc ? "<small>place saved</small>" : "")) + '</span><button class="rtbtn" data-rt="undolast">Undo</button></div>' : ""; }
+  function lastEnd(){ if(S.sheet){ lastT = setTimeout(lastEnd, 5000); return; } S.last = null; softPaint(); }   /* its 30 s do not run while the place question is open */
+  function mark(ks){ var b = S.bills[ks[0]] || {}, it = (b.items || [])[0]; S.last = { ks: ks, out: ks.filter(function(k){ return S.wasOut && S.wasOut[k]; }), at: Date.now(), t: ks.length > 1 ? ks.length + " orders" : (it ? title(it.n) : oname(b, ks[0])) }; clearTimeout(lastT); lastT = setTimeout(lastEnd, 30000); }
+  function oddTap(L){ var b = L.ks.length === 1 && S.bills[L.ks[0]], m = b ? Math.round((L.at - (tms(b.dueAt) || tms(b.createdAt))) / 60e3) : 99; return m < 10 && !L.out.length ? Math.max(m, 0) + 1 : 0; }   /* 25 Dec: a Half billed 2 min before was tapped instead of the one he carried */
+  function lastText(L){ var o = oddTap(L); return o ? ic("warn") + " <b>" + esc(L.t) + '</b> was billed only ' + (o - 1) + ' min ago. Right order?' : ic("check") + ' <b>' + esc(L.t) + '</b> delivered' + (L.ks.length > 1 ? "" : S.fixing[L.ks[0]] ? "<small>saving this place, keep the phone open</small>" : (S.mine[L.ks[0]] || {}).loc ? "<small>place saved</small>" : ""); }
+  function lastBar(){ var L = S.last; return L ? '<div class="rtlast' + (oddTap(L) ? " odd" : "") + '"><span>' + lastText(L) + '</span><button class="rtbtn" data-rt="undolast">Undo</button></div>' : ""; }
   function doneRow(k){
     var b = S.bills[k] || {}, r = S.mine[k] || {}, mine = r.rid === S.me;
     var canUndo = mine && Date.now() - (r.dat || 0) < 55 * 60e3;
@@ -691,6 +712,7 @@
     var todo = [], old = [], done = [], out = [];
     keys.forEach(function(k){
       var r = S.mine[k];
+      if(ghost(k)) return (ghost(k).out ? out : todo).push(k);   /* just delivered: the card stays in its place for a moment */
       if(r && r.st === "done") return done.push(k);
       if(r && r.st === "out") return out.push(k);
       var b = S.bills[k];
@@ -706,25 +728,26 @@
     out.sort(function(a, b){ return mineK(a) - mineK(b) || newer(a, b); }); todo.sort(newer); old.sort(newer);
     /* v765: Now = under 90 min, in a FIXED order: the ones with him first, then as billed; a new order joins at the bottom, so nothing moves under his
        thumb. (Newest-first pushed the order he was delivering down the list.) Earlier = the rest, asked about once. */
-    var isOut = function(k){ return S.mine[k] && S.mine[k].st === "out"; }, open = out.concat(todo), fresh = open.filter(function(k){ return Date.now() - newAt(k) < 90 * 60e3 || (wantAt(S.bills[k]) && wantAt(S.bills[k]) > Date.now() - 60 * 60e3); }), late = open.filter(function(k){ return fresh.indexOf(k) < 0; }).sort(newer);
+    var my = function(k){ var r = S.mine[k]; return !!r && (r.rid === S.me || String(r.rider || "").toLowerCase() === String(S.name || "").toLowerCase()); }, isOut = function(k){ return (S.mine[k] && S.mine[k].st === "out") || !!(ghost(k) && ghost(k).out); }, open = out.concat(todo), fresh = open.filter(function(k){ return Date.now() - newAt(k) < 90 * 60e3 || (wantAt(S.bills[k]) && wantAt(S.bills[k]) > Date.now() - 60 * 60e3); }), late = open.filter(function(k){ return fresh.indexOf(k) < 0; }).sort(newer);
     fresh.sort(function(a, b){ return (isOut(b) ? 1 : 0) - (isOut(a) ? 1 : 0) || newAt(a) - newAt(b); });
     done.sort(function(a, b){ return (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
-    var isDue = function(k){ return money(S.bills[k]).due > 0; }, pend = done.filter(isDue), doneP = done.filter(function(k){ return !isDue(k); });
+    var isDue = function(k){ return money(S.bills[k]).due > 0; }, pend = done.filter(function(k){ return isDue(k) && my(k); }), doneP = done.filter(function(k){ return pend.indexOf(k) < 0; });
     var all = keys.filter(function(k){ return isDelivery(S.kinds[k] || S.bills[k]) || (S.mine[k] && S.mine[k].st) || S.extra[k]; }).map(function(k){ return S.bills[k]; });
     var html = '<div class="rtbar"><h1>Deliveries</h1><button class="rtname" data-rt="rename">' + esc(S.name || "me") + ic("pen") + '</button></div>' +
       (S.err && S.err !== "net" ? '<div class="rtwarn">' + esc(S.err) + '</div>' : "");
     var foot = installCard() + bellCard();
     if(S.view){ root.innerHTML = html + dayBar() + pastPage() + '<button class="rtbtn rtback" data-rt="today">Back to today</button>'; return; }
     /* v766 (Majid: "when he picks up, upcoming orders are important too"): with him · waiting at the shop, all taken in one tap · wanted later */
-    var mine = fresh.filter(isOut), later = fresh.filter(function(k){ return !isOut(k) && wantAt(S.bills[k]) - Date.now() > 45 * 60e3; }), wait = fresh.filter(function(k){ return !isOut(k) && later.indexOf(k) < 0; }), N = mine.length + wait.length, num = 0, list = function(L){ return L.map(function(k){ return orderRow(k, num++, N); }).join(""); };
+    var mine = fresh.filter(function(k){ return isOut(k) && my(k); }), oth = fresh.filter(function(k){ return isOut(k) && !my(k); }), later = fresh.filter(function(k){ return !isOut(k) && wantAt(S.bills[k]) - Date.now() > 45 * 60e3; }), wait = fresh.filter(function(k){ return !isOut(k) && later.indexOf(k) < 0; }), N = mine.length + wait.length, num = 0, list = function(L){ return L.map(function(k){ return orderRow(k, num++, N); }).join(""); };
     html += stale() + (mine.length ? '<h2 class="rth3 rtnow">With you <span>' + mine.length + '</span></h2>' + list(mine) : "") +
       (wait.length ? '<h2 class="rth3 rtnow">' + (mine.length ? "Next, at the shop" : "Waiting at the shop") + ' <span>' + wait.length + '</span></h2>' + (S.canOut && wait.length > 1 ? '<button class="rttake rttakeall" data-rt="takeall">' + ic("bike") + 'I\u2019m taking ' + "all " + wait.length + '</button>' : "") + list(wait) : "") +
-      (later.length ? '<h2 class="rth3 rtnow">Later today <span>' + later.length + '</span></h2><div class="rtearl">' + later.map(function(k){ var b = S.bills[k]; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + (money(b).due ? "collect " + rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><b class="rtlt">' + hm(wantAt(b)) + '</b></div></div>'; }).join("") + '</div>' : "") +
-      (fresh.length ? "" : S.first ? '<p class="rtempty">Loading today\u2019s orders\u2026</p>' : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>') +
+      (later.length ? '<h2 class="rth3 rtnow">Later today <span>' + later.length + '</span></h2><div class="rtearl">' + later.map(function(k){ var b = S.bills[k]; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + (money(b).due ? "collect about " + rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><b class="rtlt">' + hm(wantAt(b)) + '</b></div></div>'; }).join("") + '</div>' : "") +
+      (oth.length ? '<h2 class="rth3">With another rider <span>' + oth.length + '</span></h2>' + oth.map(function(k){ return orderRow(k, 0, 1); }).join("") : "") +
+      (fresh.length ? "" : S.err === "net" ? '<p class="rtempty">No internet. Your orders show here when it is back.</p>' : S.first ? '<p class="rtempty">Loading today\u2019s orders\u2026</p>' : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>') +
       earlierBox(late) + parcelBox() +
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : "") + ' <button class="rtlink" data-rt="refresh">' + ic("again") + 'refresh</button></div>' +
       (pend.length ? '<h2 class="rth3">Money to give the cashier</h2><div class="rtpay due"><b>About ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small></div>' + '<div class="rtdone0">' + pend.map(doneRow).join("") + '</div>' : "") +
-      (doneP.length ? '<h2 class="rth2">Delivered and paid</h2>' + '<div class="rtdone0">' + doneP.map(doneRow).join("") + '</div>' : "") +
+      (doneP.length ? '<h2 class="rth2">Delivered</h2>' + '<div class="rtdone0">' + doneP.map(doneRow).join("") + '</div>' : "") +
       (done.length ? '<button class="rtbtn rtmapb" data-rt="map">' + ic("map") + 'Today on the map</button>' : "") + dayBar() + moneyBox(all) + (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") + foot +
       '<a class="rtweb" href="rider.html?web=1#/drive">Website orders \u203a</a>' + (S.sheet ? geoSheet() : lastBar());
     root.innerHTML = html;
@@ -735,21 +758,21 @@
     var t = e.target.closest("[data-rt]"); if(!t) return;
     var a = t.dataset.rt, k = t.dataset.k;
     if(a === "old"){ S.showOld = !t.parentNode.open; return; }
-    e.preventDefault();
+    e.preventDefault(); if(/^(done|take|takeall|late|lateall)$/.test(a) && rest()) return;
     if(a === "join") join();
     else if(a === "num") savePhone(k);
     else if(a === "clr") clearPhone(k);
     else if(a === "back"){ var u = UNDO[k]; if(u){ delete UNDO[k]; S.edit[k] = u.n; savePhone(k); } }
     else if(a === "shut"){ delete S.open[k]; delete S.edit[k]; paint(); }
     else if(a === "edit"){ var R0 = cx().mine[k]; S.open[k] = 1; S.edit[k] = (R0 && R0.num) || ""; paint(); var i = root.querySelector('[data-rtin="' + k + '"]'); if(i) i.focus(); }
-    else if(a === "done"){ S.wasOut = {}; S.wasOut[k] = !!(S.mine[k] && S.mine[k].st === "out"); delivered(k); mark([k]); paint(); }
-    else if(a === "late") lateDone([k]);
+    else if(a === "done"){ S.wasOut = {}; S.wasOut[k] = !!(S.mine[k] && S.mine[k].st === "out"); if(delivered(k)){ hold(); mark([k]); } paint(); }
+    else if(a === "late"){ hold(); lateDone([k]); }
     else if(a === "takeall") takeAll();
     else if(a === "lateall") lateDone([].map.call(root.querySelectorAll("[data-rt=late]"), function(e){ return e.dataset.k; }));
-    else if(a === "undolast"){ var U = S.last; S.last = null; if(U) U.ks.forEach(function(x){ Promise.resolve(undo(x)).then(function(){ if(U.out.indexOf(x) >= 0) take(x); }); }); paint(); }
+    else if(a === "undolast"){ var U = S.last; S.last = null; shutSheet(); if(U) U.ks.forEach(function(x){ undo(x, U.out.indexOf(x) >= 0); }); paint(); }
     else if(a === "pick"){ S.edit[k] = t.dataset.n; if(document.activeElement) document.activeElement.blur(); savePhone(k); }
     else if(a === "geo") askLoc();
-    else if(a === "geono"){ S.sheet = null; S.noGeo = Date.now() + 20 * 60e3; if(S.last) mark(S.last.ks); paint(); }
+    else if(a === "geono"){ S.noGeo = Date.now() + 20 * 60e3; shutSheet(); if(S.last) mark(S.last.ks); paint(); }
     else if(a === "map") openMap();
     else if(a === "take") take(k);
     else if(a === "undo") undo(k);
@@ -778,7 +801,8 @@
   window.addEventListener("hayat-offer", paint);
 
   window.RIDER_TILL = { S: S, flush: flush, qGet: qGet, refresh: refresh, paint: paint, isDelivery: isDelivery, tms: tms };
-  paint();
+  if(S.tok) lastDay();
+  paint(); if(!LOCAL && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(function(){});   /* the page itself opens without signal */
   geoPerm().then(function(p){ if(p) geoTell(); });
   if(S.tok){ flush(); refresh(); }
   autoStart();
