@@ -429,6 +429,8 @@
     else { toast(j.error || "Not saved - check the internet and tap again"); if(j._s === 409) refresh(); }
     paint();
   }
+  /* everything waiting goes with him in one tap; what he leaves behind is put back from its "more" */
+  async function takeAll(){ if(S.takingAll) return; S.takingAll = 1; var ks = [].map.call(root.querySelectorAll(".rto:not(.out)"), function(e){ return e.dataset.key; }); for(var i = 0; i < ks.length; i++) await take(ks[i]); S.takingAll = 0; toast("🛵 " + ks.length + (ks.length > 1 ? " orders are" : " order is") + " with you"); paint(); }
   async function undo(k){
     var a = qGet(), inQ = a.some(function(e){ return e.k === k && e.day === S.day && e.act === "done"; });
     if(inQ && !flushing){ qSet(a.filter(function(e){ return !(e.k === k && e.day === S.day && e.act !== "phone"); })); }
@@ -670,7 +672,12 @@
       (S.err && S.err !== "net" ? '<div class="rtwarn">' + esc(S.err) + '</div>' : "");
     var foot = installCard() + bellCard();
     if(S.view){ root.innerHTML = html + dayBar() + pastPage() + '<button class="rtbtn rtback" data-rt="today">Back to today</button>'; warmOn(false); return; }
-    html += stale() + (fresh.length ? '<h2 class="rth3 rtnow">' + (fresh.length > 1 ? fresh.length + " orders to deliver" : "To deliver") + '</h2>' + fresh.map(function(k, i){ return orderRow(k, i, fresh.length); }).join("") : S.first ? '<p class="rtempty">Loading today\u2019s orders\u2026</p>' : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>') +
+    /* v766 (Majid: "when he picks up, upcoming orders are important too"): with him · waiting at the shop, all taken in one tap · wanted later */
+    var mine = fresh.filter(isOut), later = fresh.filter(function(k){ return !isOut(k) && wantAt(S.bills[k]) - Date.now() > 45 * 60e3; }), wait = fresh.filter(function(k){ return !isOut(k) && later.indexOf(k) < 0; }), N = mine.length + wait.length, num = 0, list = function(L){ return L.map(function(k){ return orderRow(k, num++, N); }).join(""); };
+    html += stale() + (mine.length ? '<h2 class="rth3 rtnow">🛵 With you <span>' + mine.length + '</span></h2>' + list(mine) : "") +
+      (wait.length ? '<h2 class="rth3 rtnow">🏪 ' + (mine.length ? "Next, at the shop" : "Waiting at the shop") + ' <span>' + wait.length + '</span></h2>' + (S.canOut ? '<button class="rttake rttakeall" data-rt="takeall">🛵 I\u2019m taking ' + (wait.length > 1 ? "all " + wait.length : "it") + '</button>' : "") + list(wait) : "") +
+      (later.length ? '<h2 class="rth3 rtnow">🕢 Later today <span>' + later.length + '</span></h2><div class="rtearl">' + later.map(function(k){ var b = S.bills[k]; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + (money(b).due ? "collect " + rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><b class="rtlt">' + hm(wantAt(b)) + '</b></div></div>'; }).join("") + '</div>' : "") +
+      (fresh.length ? "" : S.first ? '<p class="rtempty">Loading today\u2019s orders\u2026</p>' : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>') +
       earlierBox(late) + parcelBox() +
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : "") + ' <button class="rtlink" data-rt="refresh">\u21bb refresh</button></div>' +
       (pend.length ? '<h2 class="rth3">💰 Money to give the cashier</h2><div class="rtpay due"><b>About ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small></div>' + pend.map(doneRow).join("") : "") +
@@ -696,6 +703,7 @@
     else if(a === "done"){ S.wasOut = {}; S.wasOut[k] = !!(S.mine[k] && S.mine[k].st === "out"); delivered(k); mark([k]); paint(); }
     else if(a === "more"){ if(S.more[k] || S.open[k] || S.edit[k] != null){ delete S.more[k]; delete S.open[k]; delete S.edit[k]; } else S.more[k] = 1; paint(); }
     else if(a === "late") lateDone([k]);
+    else if(a === "takeall") takeAll();
     else if(a === "lateall") lateDone([].map.call(root.querySelectorAll("[data-rt=late]"), function(e){ return e.dataset.k; }));
     else if(a === "undolast"){ var U = S.last; S.last = null; if(U) U.ks.forEach(function(x){ Promise.resolve(undo(x)).then(function(){ if(U.out.indexOf(x) >= 0) take(x); }); }); paint(); }
     else if(a === "pick"){ S.edit[k] = t.dataset.n; if(document.activeElement) document.activeElement.blur(); savePhone(k); }
