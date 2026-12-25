@@ -94,6 +94,7 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
 </header>
 <main id="main"><div class="empty">Loading…</div></main>
 <script src="nav.js"></script>
+<script src="msg-filter.js"></script>
 <script src="who.js"></script>
 <script src="talk-tools.js"></script>
 <script>
@@ -472,10 +473,15 @@ function pgFeed(kind){
   if(f.dev!==ST.dev){ f.dev=ST.dev; setTimeout(()=>feedReset(kind),0); }
   const seg=kind==='calls'?`<div class="seg" style="margin-bottom:8px"><button data-cview="feed" class="${ST.cview!=='num'?'on':''}">Every call</button><button data-cview="num" class="${ST.cview==='num'?'on':''}">By number · all phones</button></div>`:'';
   if(kind==='calls'&&ST.cview==='num') return seg+pgByNumber();
+  /* v745: what kind of SMS (msg-filter.js). Adverts and the test phone's sample texts stay out unless asked for; people are few, so older rows load by themselves until there is something to read */
+  const F=kind==='sms'&&window.MSGF, sk=ST.sk||'all', cnt={}; let rows=f.rows;
+  if(F){ const real=f.rows.filter(m=>ST.dev||!F.test(m)); real.forEach(m=>{ const k=F.sms(m); cnt[k]=(cnt[k]||0)+1; }); rows=real.filter(m=>{ const k=F.sms(m); return sk==='all'?k!=='ad':k===sk; });
+    if(sk!=='all'&&rows.length<12&&!f.busy&&!f.done&&f.rows.length&&f.rows.length<1400&&f.auto!==f.rows.length){ f.auto=f.rows.length; setTimeout(()=>feedMore('sms'),50); } }
   const one=kind==='calls'?rowCall:rowSms, title=kind==='calls'?'Calls':'SMS';
   let h=seg+(kind==='sms'?smsCompose():'')+`<div class="card"><h2>${title} <span class="sub">· ${ST.dev?esc(devName(ST.dev)):'all phones'}</span></h2>`;
+  if(F&&f.rows.length) h+=`<div class="chips">${F.KIND.map(([k,l])=>`<button data-sk="${k}" class="${sk===k?'on':''}">${l}${k==='all'?'':` <small>${cnt[k]||0}</small>`}</button>`).join('')}</div><p class="sub">Counted in the last ${Math.max(1,Math.round((Date.now()-f.rows[f.rows.length-1].at)/864e5))} days loaded so far.${sk==='all'&&cnt.ad?` ${cnt.ad} adverts hidden.`:''}</p>${rows.length?'':`<div class="empty">${f.busy||(!f.done&&f.rows.length<1400&&sk!=='all'&&f.auto===f.rows.length)?'Looking further back…':sk==='people'?'No person has sent an SMS in this time. Customers here use WhatsApp and calls.':'None in this time.'}</div>`}`;
   if(!f.rows.length){ h+=f.busy?'<div class="empty">Loading…</div>':'<div class="empty">Nothing yet.</div>'; }
-  else { let cur=''; for(const x of f.rows){ const d=biz(x.at); if(d!==cur){ cur=d; h+=`<div class="daymark">${dayLabel(d)}</div>`; } h+=one(x); } }
+  else { let cur=''; for(const x of rows){ const d=biz(x.at); if(d!==cur){ cur=d; h+=`<div class="daymark">${dayLabel(d)}</div>`; } h+=one(x); } }
   h+='</div>';
   if(f.rows.length) h+= f.done?'<div class="sub" style="text-align:center;padding:10px">— nothing older —</div>':`<div class="feedend" id="feedEnd">${f.busy?'Loading…':`<button data-more="${kind}">Show older</button>`}</div>`;
   return h+histCard();
@@ -484,7 +490,7 @@ async function feedReset(kind){ const f=FD[kind]; f.rows=[]; f.next=null; f.done
 async function feedMore(kind,reset){ const f=FD[kind]; if(f.busy||(f.done&&!reset)) return;
   f.busy=true; f.dev=ST.dev; if(feedTab()) draw();
   try{ const before=(!reset&&f.next)?f.next:Date.now()+864e5;
-    const r=await api(`/owner/feed?kind=${kind}&limit=60&before=${before}`+(ST.dev?`&dev=${encodeURIComponent(ST.dev)}`:''));
+    const r=await api(`/owner/feed?kind=${kind}&limit=${kind==='sms'&&ST.sk&&ST.sk!=='all'?200:60}&before=${before}`+(ST.dev?`&dev=${encodeURIComponent(ST.dev)}`:''));
     const seen=new Set(f.rows.map(fkey)); f.rows=f.rows.concat((r.rows||[]).filter(x=>!seen.has(fkey(x)))); f.next=r.next; f.done=!r.next;
   }catch(e){ ST.err=e.message; }
   f.busy=false; if(feedTab()) draw();
@@ -508,19 +514,19 @@ function histCard(){
 }
 
 function pgWa(){
-  const all=ST.data.notes.filter(n=>devOk(n.dev));
-  const L=ST.wa==='wa'?all.filter(n=>/whatsapp/.test(n.app)):all;
+  const F=window.MSGF, all=ST.data.notes.filter(n=>devOk(n.dev)&&(ST.dev||!F.test(n))), W=all.filter(n=>F.app(n)==='wa'), ppl=W.filter(n=>F.wa(n)==='people'), rest=W.filter(n=>F.wa(n)!=='people'), shop=all.filter(n=>F.app(n)==='shop'&&!F.shopAd(n)), v=['wa','shop','hid','all'].includes(ST.wa)?ST.wa:'wa';
+  const L=v==='wa'?ppl:v==='shop'?shop:v==='hid'?rest:all;
   const apps={}; all.forEach(n=>apps[n.app]=(apps[n.app]||0)+1);
   const nice=p=>p==='com.whatsapp'?'WhatsApp':p==='com.whatsapp.w4b'?'WA Business':p.split('.').slice(-1)[0];
   // group by chat (title)
   const G={}; L.forEach(n=>{ const k=n.app+'|'+n.title; (G[k]=G[k]||[]).push(n); });
   const chats=Object.values(G).sort((a,b)=>b[0].at-a[0].at);
   return `<div class="card"><h2>Notifications on the shop phones</h2>
-   <div class="chips"><button data-wa="wa" class="${ST.wa==='wa'?'on':''}">WhatsApp (${all.filter(n=>/whatsapp/.test(n.app)).length})</button><button data-wa="all" class="${ST.wa==='all'?'on':''}">Every app (${all.length})</button></div>
-   <p class="sub">What the phone showed: sender or group, and the message preview. WhatsApp shows only the start of long messages and nothing for photos / voice notes except "📷 Photo" / "🎤 Voice message". Read and answered state is not visible here.</p>
-   <p class="sub">WhatsApp puts a notification on a phone only when the chat is not open there, not muted, and not being read on WhatsApp Web / Desktop at that moment, so messages handled on the shop PC never show here.</p>
+   <div class="chips">${[['wa','💬 People',ppl.length],['shop','🧾 Payments & orders',shop.length],['hid','Call status & adverts',rest.length],['all','Every app',all.length]].map(([k,l,n])=>`<button data-wa="${k}" class="${v===k?'on':''}">${l} <small>${n}</small></button>`).join('')}</div>
+   <p class="sub">${{wa:'WhatsApp messages from people, this day. “Calling…”, “Checking for new messages” and company adverts are left out.',shop:'BharatPe, GPay, bank and food apps: money received, settlements, new orders.',hid:'What was left out of People.',all:'Everything the phones showed, weather and phone tips too.'}[v]}</p>
+   <details class="sub"><summary>Why is a message missing or cut?</summary>The phones send what their notification showed: the sender and the first lines, no photos or voice. A chat that is open, muted, or being read on WhatsApp Web shows no notification, so it never comes here.</details>
    ${chats.length?chats.map(g=>`<div class="row"><div class="t">${tm(g[0].at)}</div><div class="m"><b>${esc(g[0].title)}</b> <span class="tag ${/whatsapp/.test(g[0].app)?'wa':''}">${esc(nice(g[0].app))}</span>${!ST.dev?[...new Set(g.map(n=>n.dev))].map(d=>`<span class="tag ph">📱 ${esc(devName(d))}</span>`).join(''):''}${g.length>1?`<span class="tag">${g.length}</span>`:''}
-     ${g.slice(0,6).map(n=>`<div class="txt ${/missed (voice|video) call/i.test(n.text)?'bad':''}">${esc(n.text)} <span class="sub">${tm(n.at)} · ${esc(devName(n.dev))}</span></div>`).join('')}</div></div>`).join(''):'<div class="empty">Nothing yet. On each phone: Hayat Phones → "Read notifications" must be ticked.</div>'}</div>`;
+     ${g.slice(0,6).map(n=>`<div class="txt ${/missed (voice|video) call/i.test(n.text)?'bad':''}">${esc(n.text)} <span class="sub">${tm(n.at)} · ${esc(devName(n.dev))}</span></div>`).join('')}</div></div>`).join(''):`<div class="empty">${all.length?'Nothing of this kind on this day.':'Nothing yet. On each phone: Hayat Phones → "Read notifications" must be ticked.'}</div>`}</div>`;
 }
 
 function pgSms(){
@@ -835,6 +841,7 @@ async function click1(b,D){
     if(D.ctmore){ CT.show=(CT.show||200)+300; draw(); return; }
     if(D.d){ const t=Date.parse(ST.day+'T12:00:00Z')+(+D.d)*864e5; ST.day=new Date(t).toISOString().slice(0,10); load(); return; }
     if(b.id==='reload'){ load(); return; }
+    if(D.sk){ ST.sk=D.sk; draw(); return; }
     if(D.wa){ ST.wa=D.wa; draw(); return; }
     if(D.hx){ ST.hist=null; draw(); return; }
     if(D.num){ const r=await api('/owner/number?n='+encodeURIComponent(D.num)); ST.hist={num:D.num,...r}; if(ST.tab==='today'||ST.tab==='who'||ST.tab==='find') ST.tab='calls'; draw(); const h=$('histCard'); if(h) h.scrollIntoView({behavior:'smooth'}); return; }
