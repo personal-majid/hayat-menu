@@ -46,12 +46,12 @@
     if(!u || R(NOTFOOD) || R(BOTTLED)) return [];
     if(R(/MAYONNAISE/)) return ["mandi"];
     if(R(/SHAWARMA|(RUMALI|POROTTA|SAMOONI|BURGER) (ROLL|PLATE|FULL ME[AE]T)/)) return ["shawarma"];
-    var mandi = R(/MANDH?I/), fish = R(/FISH|AILA|AYALA|POMFRET|AVOLI|PRAWN|CHEMMEEN|MANDAL|CHEMBALLY|VATTA|SQUID|KOONTHAL|NEYMEEN|MATHI|SEER/);
+    var mandi = R(/MANDH?I/), fish = R(/FISH|AILA|AYALA|POMFRET|AVOLI|PRAWN|CHEMMEEN|MANDAL|CHEMBALLY|VATTA|SQUID|KO?U?O?NTHAL|NEYMEEN|MATHI|SEER/);
     var alf = !fish && (R(/ALFAHAM|ALFHAM|ALFAM|MASALAFAHAM|SHAWAYA/) || (R(/PERI ?PERI|HONEY|KANTHARI|AFGHANI|DYNAMIC|CREAMY/) && R(/MANDH?I|ONLY/)));
     if(alf) return mandi ? ["grill", "mandi"] : ["grill"];
     if(mandi) return fish ? ["fish", "mandi"] : ["mandi"];
     if(fish) return ["fish"];
-    if(R(/BROAST|FRIES|WINGS|NUGGET|STRIPS|POPCORN|FRIED CHICKEN|LOLLIPOP/)) return ["fry"];
+    if(R(/BROAST|FRIES|WINGS|NUGGET|STRIPS|POPCORN|\bPOPS\b|FRIED CHICKEN|LOLLIPOP/)) return ["fry"];
     if(R(/POROTTA|PAROTTA|CHAPATI|CHAPATHI|RUMALI|ROTT?I\b|KUBOOS|PATHARI|PATHIRI|APPAM/)) return ["bread"];
     if(R(/MEALS|BIRIYANI|BIRYANI/)) return [];   /* made once, served from the pot */
     if(R(/THOSAI|DOSA|OMELETTE|OMLETTE|^EGG$/)) return ["bread"];   /* from the porotta plate */
@@ -98,8 +98,11 @@
     var kots = ((rec && rec.kots) || []).concat((open && open.kots) || []).map(tms).filter(Boolean).sort(function(a, b){ return a - b; }), last = kots[kots.length - 1] || base, dine = rec && rec.kind ? rec.kind === "dine" : !/PARCEL/i.test(sec);
     ((rec && rec.items) || []).forEach(function(i){ var n = clean(i && i.n); if(!n) return; var q = +i.q || 1; have[n] = (have[n] || 0) + q; kit[n] = i.kit; if(dine) L.push({ n: n, q: q, t: tms(i.kotAt) || base, kit: i.kit }); });
     ((open && open.items) || []).forEach(function(i){ var n = clean(i && i.n); if(n) now[n] = (now[n] || 0) + (+i.q || 1); });
-    if(dine) Object.keys(now).forEach(function(n){ var more = now[n] - (have[n] || 0); if(more > 0) L.push({ n: n, q: more, t: last, kit: kit[n] }); });   /* a line the day log has not seen yet is from the newest KOT */
-    else { var all = {}; Object.keys(have).concat(Object.keys(now)).forEach(function(n){ all[n] = Math.max(have[n] || 0, now[n] || 0); }); var mem = x.mem || {}; remember(mem, all, base, last, x.now || Date.now()); Object.keys(all).forEach(function(n){ (mem[n] || []).forEach(function(p){ L.push({ n: n, q: p.q, t: p.t, kit: kit[n] }); }); }); }
+    var all = {}, mem = x.mem || {}; Object.keys(have).concat(Object.keys(now)).forEach(function(n){ all[n] = Math.max(have[n] || 0, now[n] || 0); }); remember(mem, all, base, last, x.now || Date.now());
+    /* A table's plates that the day log has not seen yet keep the time this screen first saw them (without a memory: the newest KOT). They all took the time of the
+       newest KOT before: with two KOTs in a minute a card already tapped got another number and came back as a new order (order 71 of 20 Dec). */
+    if(dine) Object.keys(all).forEach(function(n){ var more = all[n] - (have[n] || 0); if(x.mem) (mem[n] || []).slice().reverse().forEach(function(p){ var q = Math.min(more, p.q); if(q > 0){ more -= q; L.push({ n: n, q: q, t: p.t, kit: kit[n] }); } }); if(more > 0) L.push({ n: n, q: more, t: last, kit: kit[n] }); });
+    else { Object.keys(all).forEach(function(n){ (mem[n] || []).forEach(function(p){ L.push({ n: n, q: p.q, t: p.t, kit: kit[n] }); }); }); }
     var kind = (rec && rec.kind) || (dine ? "dine" : "counter"); if(!dine && DELIV.test(note)) kind = "delivery";
     return { kot: +kot, inv: invOf(day, kot), day: day, kind: kind, base: base, last: last, lines: L, status: (rec && rec.status) || (open && open.status) || "open", due: tms(r.dueAt), paid: tms(rec && rec.settledAt), gone: !!(rec && rec.status === "gone"), goneAt: rec && rec.status === "gone" ? tms(rec.updated) : 0,
       also: ((rec && rec.joins) || []).map(function(j){ return j && j.fromKot != null ? invOf(day, j.fromKot) : ""; }).filter(Boolean),   /* tables put together: the marks of the other order still count */
@@ -124,20 +127,25 @@
      A ticket leaves by itself, so a screen nobody taps never fills up: a table's when its bill is printed after that KOT (the food is eaten), a parcel's
      or an old one after `keep` minutes. */
   var KEEP = { dine: 75, counter: 45, delivery: 60, web: 90 }, SAME = 180e3;
+  /* the marks of one order in one kitchen: [{k, at, m}] (k = the minute the ticket began) */
+  function marksFor(marks){ var by = {}; Object.keys(marks).forEach(function(id){ var i = id.lastIndexOf("_"), k = id.slice(i + 1); if(!/^\d+b*$/.test(k)) return; var a = id.slice(0, i); (by[a] = by[a] || []).push({ k: k, at: parseInt(k, 10) * 60e3, m: marks[id] }); }); return by; }
   /* One order for ONE kitchen, cut into tickets. A waiter often sends one table's order as three or four KOTs in a row: KOTs within 3 minutes are one ticket, but only until the cook taps Start or Ready on it. What comes later is a new ticket and rings.
      Only this kitchen's own marks count: Ready of one kitchen must not take a dish away from another. Our own apps keep one card per KOT (rk). */
-  function split(o, s, marks){
-    var G = [], cur = null, has = {}, min = function(t){ return String(Math.round(t / 60e3)); }, mk = function(k){ var m = marks[s + "_" + o.inv + "_" + k]; for(var i = 0; !m && i < (o.also || []).length; i++) m = marks[s + "_" + o.also[i] + "_" + k]; return m; };
+  function split(o, s, marks, by){
+    var G = [], cur = null, has = {}, mine = [o.inv].concat(o.also || []).reduce(function(a, i){ return a.concat((by || {})[s + "_" + i] || []); }, []), min = function(t){ return String(Math.round(t / 60e3)); }, mk = function(k){ var m = marks[s + "_" + o.inv + "_" + k]; for(var i = 0; !m && i < (o.also || []).length; i++) m = marks[s + "_" + o.also[i] + "_" + k]; return m; };
     o.lines.filter(function(l){ return stationsOf(l.n, l.st, l.kit).indexOf(s) >= 0; }).sort(function(a, b){ return a.t - b.t; }).forEach(function(l){
       if(l.rk){ var g = has[l.rk]; if(!g) G.push(g = has[l.rk] = { k: l.rk, t: l.t, last: l.t, L: [] }); g.L.push(l); g.last = Math.max(g.last, l.t); return; }
       var m = cur && mk(cur.k), seen = m && (m.p || m.r) ? m.u || Math.max(m.p || 0, m.r || 0) : 0;
-      if(!cur || l.t - cur.t > SAME || (seen && l.t > seen) || (min(l.t) !== cur.k && mk(min(l.t)))){ var k = min(l.t); while(has[k]) k += "b"; cur = has[k] = { k: k, t: l.t, last: l.t, L: [] }; G.push(cur); }
+      if(!cur || l.t - cur.t > SAME || (seen && l.t > seen) || (min(l.t) !== cur.k && mk(min(l.t)))){ var k = min(l.t);
+        /* no tap under this minute, but a tap on a card that began up to 3 minutes before and already showed this dish (u = the newest KOT he saw): it is that card.
+           Its first dish was taken off, or its time came a little later from the day log; it must not come back as a new order */
+        if(!mk(k)) mine.forEach(function(x){ if(!has[x.k] && x.m.u && x.m.u >= l.t && l.t - x.at <= SAME + 60e3 && x.at - l.t <= 60e3) k = x.k; }); while(has[k]) k += "b"; cur = has[k] = { k: k, t: l.t, last: l.t, L: [] }; G.push(cur); }
       cur.L.push(l); cur.last = l.t; });
     G.forEach(function(g){ g.m = mk(g.k) || {}; }); return G; }
   function tickets(orders, st, marks, now){
-    var out = []; st = st || ALL; marks = marks || {};
+    var out = []; st = st || ALL; marks = marks || {}; var idx = marksFor(marks);
     orders.forEach(function(o){ if(o.gone) return; var by = {}, order1 = Infinity; o.lines.forEach(function(l){ if(l.t < order1) order1 = l.t; });
-      st.forEach(function(s){ split(o, s, marks).forEach(function(g){ var f = g.L[0], c = by[g.k] = by[g.k] || { t: g.t, last: g.last, st: [], M: [], L: [], items: [], hold: !!f.hold, fire: f.fire || 0, pri: f.pri || "", kn: f.kn || "", no: f.no }; c.t = Math.min(c.t, g.t); c.last = Math.max(c.last, g.last); c.st.push(s); c.M.push(g.m);
+      st.forEach(function(s){ split(o, s, marks, idx).forEach(function(g){ var f = g.L[0], c = by[g.k] = by[g.k] || { t: g.t, last: g.last, st: [], M: [], L: [], items: [], hold: !!f.hold, fire: f.fire || 0, pri: f.pri || "", kn: f.kn || "", no: f.no }; c.t = Math.min(c.t, g.t); c.last = Math.max(c.last, g.last); c.st.push(s); c.M.push(g.m);
         g.L.forEach(function(l){ if(c.L.indexOf(l) >= 0) return; c.L.push(l); var same = c.items.filter(function(i){ return i.raw === l.n && i.nt === (l.nt || ""); })[0]; if(same) same.q += l.q; else c.items.push(Object.assign({ raw: l.n, q: l.q, nt: l.nt || "", st: stationsOf(l.n, l.st, l.kit).filter(function(x){ return st.indexOf(x) >= 0; }) }, dish(l.n))); }); }); });
       Object.keys(by).forEach(function(k){ var g = by[k], S = g.st, M = g.M, ids = S.map(function(s){ return s + "_" + o.inv + "_" + k; });
         var ready = M.every(function(m){ return m.r; }), prep = M.some(function(m){ return m.p || m.r; }), from = o.want && o.want - g.t > 25 * 60e3 ? o.want - 25 * 60e3 : g.t, min = Math.max.apply(null, S.map(function(s){ return KIT[s].min; }));
@@ -177,7 +185,7 @@
     /* what the open list said last still counts for 2 1/2 minutes after an order has left it (paid), until the day log has caught up */
     function openOf(k){ var l = S.left[k]; return S.open[k] || (l && Date.now() - l.at < 150e3 && !(S.got[k] > l.at) ? l.d : null); }
     function list(){ var ks = {}, out = [], join = {}, t0 = JSON.stringify(S.tb).length; [S.open, S.recs, S.left].forEach(function(M){ Object.keys(M).forEach(function(k){ ks[k] = 1; }); });
-      Object.keys(ks).forEach(function(k){ var op = openOf(k), rc = S.recs[k]; if(!op && !rc) return; var x = order(k, rc, op, S.day, { names: S.names, mem: S.mem[k] = S.mem[k] || {}, table: S.tb[k] || "" }); if(x.kind === "dine"){ delete S.mem[k]; if(x.table) S.tb[k] = x.table; } if(x.base && x.lines.length + x.cuts.length){ x.also.forEach(function(i){ join[i] = 1; }); out.push(x); } });
+      Object.keys(ks).forEach(function(k){ var op = openOf(k), rc = S.recs[k]; if(!op && !rc) return; var x = order(k, rc, op, S.day, { names: S.names, mem: S.mem[k] = S.mem[k] || {}, table: S.tb[k] || "" }); if(x.kind === "dine" && x.table) S.tb[k] = x.table; if(x.base && x.lines.length + x.cuts.length){ x.also.forEach(function(i){ join[i] = 1; }); out.push(x); } });
       out.forEach(function(x){ x.joined = !!join[x.inv]; }); keep(); return out; }
     function emit(){ if(!stop) o.on(list(), S); }
     /* small reads, few of them (free allowance of the database): the head of the day log once a minute, sooner while something the open list showed is
@@ -187,7 +195,7 @@
         if(S.y == null){ var y = await read(["count"], bizDay(Date.now() - 864e5)); S.y = +y.count || 0; }   /* when a parcel stayed unpaid last night, VMENU goes on counting from there */
         var h = await read(["updatedAt", "count", "settled", "open", "revenue"]), sig = [h.count, h.settled, h.open, h.revenue].join("/"); S.err = ""; S.upd = h.updatedAt || S.upd;
         if(h.updatedAt && (sig !== S.sig || (S.dirty && tms(h.updatedAt) > S.dirtyAt) || Date.now() - (S.full || 0) > 6 * 60e3)){ var top = Math.max(+h.count || 0, S.n), i, P = {}; Object.keys(S.open).forEach(function(k){ P[k] = 1; if(+k > top) top = +k; }); for(i = Math.max(1, top - 40); i <= top + 6; i++) P[i] = 1; if(top < S.y) for(i = Math.max(1, S.y - 2); i <= S.y + (+h.count || 0) + 6; i++) P[i] = 1; Object.keys(S.left).forEach(function(k){ P[k] = 1; });
-          var a = (await read([].concat.apply([], Object.keys(P).map(function(k){ return ["records.k" + k + ".ver", "records.k" + k + ".createdAt", "records.k" + k + ".status"]; })))).records || {}, need = Object.keys(a).filter(function(k){ var x = a[k], n = k.slice(1); if(+n > S.n) S.n = +n; return x && x.createdAt && x.ver !== S.ver[n] && (S.open[n] || S.recs[n] || S.left[n] || Date.now() - tms(x.createdAt) < 110 * 60e3); });
+          var a = (await read([].concat.apply([], Object.keys(P).map(function(k){ return ["records.k" + k + ".ver", "records.k" + k + ".createdAt", "records.k" + k + ".status"]; })))).records || {}, need = Object.keys(a).filter(function(k){ var x = a[k], n = k.slice(1); if(+n > S.n) S.n = +n; return x && x.createdAt && (x.ver !== S.ver[n] || (x.status === "gone" && S.recs[n] && S.recs[n].status !== "gone")) /* a dropped order keeps its old stamp */ && (S.open[n] || S.recs[n] || S.left[n] || Date.now() - tms(x.createdAt) < 110 * 60e3); });
           if(need.length){ var b = (await read([].concat.apply([], need.map(function(k){ return F.map(function(f){ return "records." + k + "." + f; }); })))).records || {}; need.forEach(function(k){ var n = k.slice(1); if(b[k]){ S.recs[n] = b[k]; S.ver[n] = a[k].ver; S.got[n] = Date.now(); } }); }
           Object.keys(S.recs).forEach(function(k){ if(!S.open[k] && Date.now() - tms(S.recs[k].createdAt) > 5 * 3600e3){ delete S.recs[k]; delete S.ver[k]; delete S.mem[k]; } }); Object.keys(S.left).forEach(function(k){ if(Date.now() - S.left[k].at > 200e3) delete S.left[k]; });
           S.sig = sig; S.full = Date.now(); if(tms(h.updatedAt) > (S.dirtyAt || 0)) S.dirty = false; }

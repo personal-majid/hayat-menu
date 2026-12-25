@@ -236,7 +236,7 @@
 
   /* today's list stays on this phone: opened again at a door without signal it shows his orders, not "No delivery now" */
   function keepDay(){ try{ LS.setItem("hayat-rider-day", JSON.stringify({ day: S.day, upd: S.upd, count: S.count, kinds: S.kinds, bills: S.bills, mine: S.mine, at: S.at })); }catch(e){ try{ LS.removeItem("hayat-rider-day"); }catch(x){} } }
-  function lastDay(){ try{ var x = JSON.parse(LS.getItem("hayat-rider-day") || "null"); if(!x) return; if(x.day !== bizDay()){ LS.removeItem("hayat-rider-day"); return; } S.day = x.day; S.kinds = x.kinds || {}; S.bills = x.bills || {}; S.mine = x.mine || {}; S.at = x.at || 0; S.first = false; overlay(); }catch(e){} }
+  function lastDay(){ try{ var x = JSON.parse(LS.getItem("hayat-rider-day") || "null"); if(!x) return; if(x.day !== bizDay()){ LS.removeItem("hayat-rider-day"); return; } S.day = x.day; S.kinds = x.kinds || {}; S.bills = x.bills || {}; S.mine = x.mine || {}; S.at = x.at || 0; S.first = false; var ex = JSON.parse(LS.getItem("hayat-rider-extra") || "{}"); if(ex.day === S.day) S.extra = ex.k || {};   /* orders he added himself stay his */ overlay(); }catch(e){} }
   var timer = 0, running = false;
   async function refresh(force){
     if(running) return; running = true;
@@ -495,7 +495,7 @@
     var day = S.day, a = qGet(), d = a.filter(function(e){ return e.k === k && e.day === day && e.act === "done"; })[0]; delete S.fixing[k]; delete S.ghost[k];
     qSet(a.filter(function(e){ return !(e.k === k && e.day === day && (e.act === "done" || e.act === "loc" || (e.act === "phone" && e.acc != null))); }));
     if(S.mine[k]) S.mine[k] = Object.assign({}, S.mine[k], { st: "", loc: 0, dat: null });
-    if(d && d.num) push(Object.assign({ day: day, k: k, act: "phone", num: d.num }, billInfo(k)));   /* the number he typed is not lost */
+    if(d && d.num && !a.some(function(e){ return e.k === k && e.day === day && e.act === "phone" && e.num != null && e.t >= d.t; })) push(Object.assign({ day: day, k: k, act: "phone", num: d.num }, billInfo(k)));   /* the number he typed is not lost, and one he corrected afterwards stays */
     push({ day: day, k: k, act: "undo" }); if(wasOut) push(Object.assign({ day: day, k: k, act: "out" }, billInfo(k)));
     toast("Back in the list"); paint();
   }
@@ -707,7 +707,7 @@
     }
     var keep = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.rtin;
     var caret = keep ? document.activeElement.selectionStart : 0;
-    var keys = Object.keys(S.bills).filter(function(k){ return S.bills[k] && !gone(S.bills[k]); });
+    var keys = Object.keys(S.bills).filter(function(k){ return S.bills[k] && !gone(S.bills[k]) && !gone(S.kinds[k]); });   /* dropped in VMENU: also when he had already touched it */
     keys.sort(function(a, b){ return tms(S.bills[b].createdAt) - tms(S.bills[a].createdAt); });   /* newest order on top (Majid, 24 Dec) */
     var todo = [], old = [], done = [], out = [];
     keys.forEach(function(k){
@@ -728,7 +728,7 @@
     out.sort(function(a, b){ return mineK(a) - mineK(b) || newer(a, b); }); todo.sort(newer); old.sort(newer);
     /* v765: Now = under 90 min, in a FIXED order: the ones with him first, then as billed; a new order joins at the bottom, so nothing moves under his
        thumb. (Newest-first pushed the order he was delivering down the list.) Earlier = the rest, asked about once. */
-    var my = function(k){ var r = S.mine[k]; return !!r && (r.rid === S.me || String(r.rider || "").toLowerCase() === String(S.name || "").toLowerCase()); }, isOut = function(k){ return (S.mine[k] && S.mine[k].st === "out") || !!(ghost(k) && ghost(k).out); }, open = out.concat(todo), fresh = open.filter(function(k){ return Date.now() - newAt(k) < 90 * 60e3 || (wantAt(S.bills[k]) && wantAt(S.bills[k]) > Date.now() - 60 * 60e3); }), late = open.filter(function(k){ return fresh.indexOf(k) < 0; }).sort(newer);
+    var my = function(k){ var r = S.mine[k]; return !!r && (r.rid === S.me || String(r.rider || "").toLowerCase() === String(S.name || "").toLowerCase()); }, isOut = function(k){ return (S.mine[k] && S.mine[k].st === "out") || !!(ghost(k) && ghost(k).out); }, open = out.concat(todo), fresh = open.filter(function(k){ return Date.now() - newAt(k) < 90 * 60e3 || (wantAt(S.bills[k]) && wantAt(S.bills[k]) > Date.now() - 60 * 60e3); }), late = open.filter(function(k){ return fresh.indexOf(k) < 0; }).sort(newer), away = late.filter(function(k){ return isOut(k) && !my(k); }); late = late.filter(function(k){ return away.indexOf(k) < 0; });   /* what another rider carries is never asked from this one */
     fresh.sort(function(a, b){ return (isOut(b) ? 1 : 0) - (isOut(a) ? 1 : 0) || newAt(a) - newAt(b); });
     done.sort(function(a, b){ return (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
     var isDue = function(k){ return money(S.bills[k]).due > 0; }, pend = done.filter(function(k){ return isDue(k) && my(k); }), doneP = done.filter(function(k){ return pend.indexOf(k) < 0; });
@@ -738,7 +738,7 @@
     var foot = installCard() + bellCard();
     if(S.view){ root.innerHTML = html + dayBar() + pastPage() + '<button class="rtbtn rtback" data-rt="today">Back to today</button>'; return; }
     /* v766 (Majid: "when he picks up, upcoming orders are important too"): with him · waiting at the shop, all taken in one tap · wanted later */
-    var mine = fresh.filter(function(k){ return isOut(k) && my(k); }), oth = fresh.filter(function(k){ return isOut(k) && !my(k); }), later = fresh.filter(function(k){ return !isOut(k) && wantAt(S.bills[k]) - Date.now() > 45 * 60e3; }), wait = fresh.filter(function(k){ return !isOut(k) && later.indexOf(k) < 0; }), N = mine.length + wait.length, num = 0, list = function(L){ return L.map(function(k){ return orderRow(k, num++, N); }).join(""); };
+    var mine = fresh.filter(function(k){ return isOut(k) && my(k); }), oth = fresh.concat(away).filter(function(k){ return isOut(k) && !my(k); }), later = fresh.filter(function(k){ return !isOut(k) && wantAt(S.bills[k]) - Date.now() > 45 * 60e3; }), wait = fresh.filter(function(k){ return !isOut(k) && later.indexOf(k) < 0; }), N = mine.length + wait.length, num = 0, list = function(L){ return L.map(function(k){ return orderRow(k, num++, N); }).join(""); };
     html += stale() + (mine.length ? '<h2 class="rth3 rtnow">With you <span>' + mine.length + '</span></h2>' + list(mine) : "") +
       (wait.length ? '<h2 class="rth3 rtnow">' + (mine.length ? "Next, at the shop" : "Waiting at the shop") + ' <span>' + wait.length + '</span></h2>' + (S.canOut && wait.length > 1 ? '<button class="rttake rttakeall" data-rt="takeall">' + ic("bike") + 'I\u2019m taking ' + "all " + wait.length + '</button>' : "") + list(wait) : "") +
       (later.length ? '<h2 class="rth3 rtnow">Later today <span>' + later.length + '</span></h2><div class="rtearl">' + later.map(function(k){ var b = S.bills[k]; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + (money(b).due ? "collect about " + rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><b class="rtlt">' + hm(wantAt(b)) + '</b></div></div>'; }).join("") + '</div>' : "") +
