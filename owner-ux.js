@@ -154,7 +154,7 @@
     /* v396 (Majid, 3 Dec): on Live, Next customer leads and Demand ahead follows the last-order boxes - no arrangement moves them */
     var FIXL = { alerts: -50, nextCust: -40, fcCheck: 30, next7: 31, tmDishes: 32 };   /* v684: Forecasts fold keeps check → next 7 days → tomorrow's dishes */
     if(/(^|\/)floor$/.test(page)) list.forEach(function(c){ if(FIXL[c.__uxk] != null){ c.style.order = String(FIXL[c.__uxk]); c.classList.remove('uxmoved'); } });
-    var FIXB = { spDayCard: -50, spCheckCard: -45, drafts: -44, spendFcCard: -30, spAheadCard: -29 };   /* v677 (Majid, 23 Dec): today's spends on top of Spends, then the forecast */
+    var FIXB = { moCard: -50, spendFcCard: -30, spAheadCard: -29 };   /* v677 (Majid, 23 Dec): today's spends on top of Spends, then the forecast */
     if(/(^|\/)buy$/.test(page)) list.forEach(function(c){ if(FIXB[c.__uxk] != null){ c.style.order = String(FIXB[c.__uxk]); c.classList.remove('uxmoved'); } });
     var bar = $('uxHidBar'); if(bar) bar.remove();
     var hid = list.filter(function(c){ return c.classList.contains('uxhid'); });
