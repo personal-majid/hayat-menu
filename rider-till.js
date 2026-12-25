@@ -259,16 +259,16 @@
   }
 
   /* ---------- location: the best fix in a few seconds ---------- */
-  function fix(maxMs, good){
+  function fix(maxMs, good, asked){
     return new Promise(function(done){
       if(!navigator.geolocation) return done({ err: "This phone gives no location." });
-      var best = null, id = null, t = setTimeout(end, maxMs);
+      var best = null, id = null, t = setTimeout(end, maxMs); S._gerr = "";
       function end(){ try{ if(id != null) navigator.geolocation.clearWatch(id); }catch(e){} clearTimeout(t); done(best || { err: S._gerr || "No location yet." }); }
       try{
         id = navigator.geolocation.watchPosition(function(p){
           var c = p.coords; if(!best || c.accuracy < best.acc) best = { lat: c.latitude, lng: c.longitude, acc: Math.round(c.accuracy) };
           if(c.accuracy <= good) end();
-        }, function(e){ S._gerr = e && e.code === 1 ? "blocked" : "No location yet."; if(e && e.code === 1) end(); },
+        }, function(e){ S._gerr = e && e.code === 1 ? "blocked" : "No location yet."; if(e && e.code === 1) end(); else if(asked && e && e.code === 2) setTimeout(end, 2500); },   /* location is off in the phone: do not leave him looking at the button for 20 s */
         { enableHighAccuracy: true, maximumAge: 0, timeout: maxMs });
       }catch(e){ done({ err: "No location." }); }
     });
@@ -281,17 +281,34 @@
     if(!navigator.geolocation) return;
     if(!want){ if(WARM.id != null){ navigator.geolocation.clearWatch(WARM.id); WARM.id = null; } return; }
     if(WARM.id != null) return;
-    try{ WARM.id = navigator.geolocation.watchPosition(function(p){ var was = S.geo; S.geo = p.coords.accuracy > ROUGH ? "rough" : "ok"; WARM.f = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }; WARM.at = Date.now(); if(was !== S.geo) softPaint(); },
-      function(e){ if(e && e.code === 1){ WARM.id = null; if(S.geo !== "blocked"){ S.geo = "blocked"; softPaint(); } } }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 60000 }); }catch(e){}
+    try{ WARM.id = navigator.geolocation.watchPosition(function(p){ var was = S.geo; S.geo = p.coords.accuracy > ROUGH ? "rough" : "ok"; geoTell(); WARM.f = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }; WARM.at = Date.now(); if(was !== S.geo) softPaint(); },
+      function(e){ var was = S.geo; if(e && e.code === 1){ WARM.id = null; geoPerm().then(function(p){ S.geo = p === "prompt" ? "" : "blocked"; geoTell(); softPaint(); }); } else if(e && e.code === 2 && !WARM.f && S.perm === "granted"){ S.geo = "off"; geoTell(); if(was !== "off") softPaint(); } }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 60000 }); }catch(e){}
   }
   function warmFix(){ return WARM.f && Date.now() - WARM.at < 12000 && WARM.f.acc <= 40 ? WARM.f : null; }
-  function geoWarn(){
-    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    if(S.geo === "blocked") return '<div class="rtwarn"><b>📍 Location is blocked. Customers\u2019 spots are not being saved.</b><br>' + (ios
-      ? "iPhone Settings \u203a Privacy &amp; Security \u203a Location Services \u203a Safari Websites \u203a While Using, with Precise Location on. Then close and open this app."
-      : "Tap the lock or \u22ee next to the address \u203a Permissions \u203a Location \u203a Allow. Then open this app again.") + '</div>';
-    if(S.geo === "rough") return '<div class="rtwarn"><b>📍 Only a rough location so far.</b> ' + (ios ? "If this stays, turn on Precise Location: iPhone Settings \u203a Privacy &amp; Security \u203a Location Services \u203a Safari Websites." : "If this stays, allow Precise location for this app in the phone\u2019s settings.") + '</div>';
-    return "";
+  /* v770 (Majid, 25 Dec: "please ask him to share location"): 11 deliveries, not one spot. The phone's own question came by itself when the page
+     opened and is easily closed; now one big button asks, a closed question is asked again, and a refused one shows the way back in three steps. */
+  function geoPerm(){ try{ return navigator.permissions.query({ name: "geolocation" }).then(function(p){ if(!S.permOn){ S.permOn = 1; p.onchange = function(){ S.perm = p.state; if(p.state === "granted"){ S.geo = ""; warmOn(false); askLoc(); } else { S.geo = p.state === "denied" ? "blocked" : ""; geoTell(); softPaint(); } }; } return S.perm = p.state; }, function(){ return ""; }); }catch(e){ return Promise.resolve(""); } }
+  async function askLoc(){
+    if(S.geoBusy || !navigator.geolocation) return; S.geoBusy = 1; paint();
+    var t0 = Date.now(), f = await fix(20000, 60, true), fast = Date.now() - t0 < 600, p = await geoPerm(); S.geoBusy = 0;   /* a "no" faster than a finger = the phone itself refuses, nobody was asked */
+    if(f.lat != null){ S.geo = f.acc > ROUGH ? "rough" : "ok"; WARM.f = f; WARM.at = Date.now(); save("hayat-rider-geo", "1"); toast("📍 Location is on. Thank you!"); }
+    else S.geo = f.err === "blocked" ? (p === "prompt" && !fast ? "" : "blocked") : "off";
+    S.geoNo = f.lat == null; geoTell(); paint();
+  }
+  /* what this phone answered, without any name or place, so it can be seen from far when spots are missing */
+  function geoTell(){ var g = S.geo || S.perm || "?"; if(!S.me || g === S.geoSaid) return; S.geoSaid = g; var u = navigator.userAgent, f = { at: { integerValue: String(Date.now()) }, geo: { stringValue: g }, perm: { stringValue: S.perm || "" }, app: { booleanValue: inApp() }, page: { stringValue: document.lastModified }, phone: { stringValue: ((/Android [\d.]+|OS \d+/.exec(u) || [""])[0] + " " + (/(SamsungBrowser|OPR|EdgA|CriOS|Chrome|Version)\/\d+/.exec(u) || [""])[0] + (/; wv\)|FBAN|WhatsApp/.test(u) ? " inside another app" : "")).trim() } };
+    try{ fetch(FSB + "/" + DOCROOT + "/rider_phone/" + S.me + "?key=" + (FB.apiKey || ""), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: f }) }).catch(function(){}); }catch(e){} }
+  function inApp(){ try{ return !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches); }catch(e){ return false; } }
+  function geoCard(){
+    if(!navigator.geolocation) return "";
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent), steps = function(L){ return "<ol>" + L.map(function(x){ return "<li>" + x + "</li>"; }).join("") + "</ol>"; }, go = function(t){ return '<button class="rtdone" data-rt="geo"' + (S.geoBusy ? " disabled" : "") + '>' + (S.geoBusy ? "Looking for you\u2026" : t) + '</button>'; }, box = function(h, b){ return '<div class="rtgeo"><b>📍 ' + h + '</b>' + b + '</div>'; };
+    if(S.geo === "blocked" || S.perm === "denied") return box("Location is off for this app", steps(ios ? ["Open iPhone <b>Settings</b>", "<b>Privacy &amp; Security</b> \u203a <b>Location Services</b> \u203a <b>Safari Websites</b>", "Tap <b>While Using the App</b>"]
+      : inApp() ? ["Hold your finger on the <b>app icon</b>, tap <b>App info</b> \u24d8", "Tap <b>Permissions</b> \u203a <b>Location</b>", "Tap <b>Allow only while using the app</b>"]
+      : ["Tap the small sign <b>before the web address</b>, at the top", "Tap <b>Permissions</b> \u203a <b>Location</b>", "Tap <b>Allow</b>"]) + go("I did it \u2713"));
+    if(S.geo === "off") return box("Turn on Location in your phone", steps(ios ? ["Open iPhone <b>Settings</b> \u203a <b>Privacy &amp; Security</b>", "Turn on <b>Location Services</b>"] : ["Pull down from the top of the screen", "Tap <b>Location</b>"]) + go("I did it \u2713"));
+    if(S.geo === "rough") return box("Only a rough location", "<p>" + (ios ? "iPhone Settings \u203a Privacy &amp; Security \u203a Location Services \u203a Safari Websites \u203a turn on <b>Precise Location</b>." : "In the phone\u2019s location question choose <b>Precise</b>.") + "</p>" + go("Try again"));
+    if(S.geo === "ok" || S.perm === "granted" || (!S.perm && LS.getItem("hayat-rider-geo"))) return "";
+    return box("Share your location", "<p>" + (S.geoNo ? "Please tap <b>Allow</b> when the phone asks." : "So the way to every house is saved for next time. When the phone asks, tap <b>Allow</b>.") + "</p>" + go("📍 Share location"));
   }
 
   /* ---------- actions ---------- */
@@ -603,7 +620,7 @@
         (S.fixing[k] ? "📍 finding the spot\u2026" : r.loc ? (r.acc >= AWAY ? "📍 location saved, not at the door" : "📍 location saved" + (r.acc ? " (\u00b1" + r.acc + " m)" : "")) : S.why[k] === -1 ? "no location: blocked on this phone" : S.why[k] ? "no location found" : "no location") +
         (r.num ? "" : " \u00b7 no number") + " " + (S.open[k] ? "" : num) + (r.q ? "<br>⏳ kept on this phone, sending when the internet is back" : "") + '</small>' + (r.num && !S.open[k] ? reach(r.num, k) : "") + '</div>' +
       '<div class="rtdb">' + (r.num ? '<a class="rtbtn" target="_blank" rel="noopener" href="' + esc(reviewLink(r.num)) + '">📲 Ask for a review</a>' : "") +
-        (canUndo ? '<button class="rtlink" data-rt="undo" data-k="' + k + '">undo</button>' : "") + '</div></div>' + (S.open[k] ? numBlock(k, r) : "") + '</div>';
+        '</div></div>' + (S.open[k] ? numBlock(k, r) + (canUndo ? '<button class="rtlink rtalt" data-rt="undo" data-k="' + k + '">Not delivered yet? Put it back in the list</button>' : "") : "") + '</div>';   /* v770: a small "undo" right under the number buttons was hit by mistake (25 Dec, 10:21 PM) */
   }
   /* v764: new orders as phone notifications, also with the app closed. Shown only when the server can send them. On an iPhone it works only
      from the home-screen app (Apple's rule), so there the install card comes first. */
@@ -682,7 +699,7 @@
     if(S.view){ root.innerHTML = html + dayBar() + pastPage() + '<button class="rtbtn rtback" data-rt="today">Back to today</button>'; warmOn(false); return; }
     /* v766 (Majid: "when he picks up, upcoming orders are important too"): with him · waiting at the shop, all taken in one tap · wanted later */
     var mine = fresh.filter(isOut), later = fresh.filter(function(k){ return !isOut(k) && wantAt(S.bills[k]) - Date.now() > 45 * 60e3; }), wait = fresh.filter(function(k){ return !isOut(k) && later.indexOf(k) < 0; }), N = mine.length + wait.length, num = 0, list = function(L){ return L.map(function(k){ return orderRow(k, num++, N); }).join(""); };
-    html += (S.geo === "blocked" ? geoWarn() : "") + stale() + (mine.length ? '<h2 class="rth3 rtnow">🛵 With you <span>' + mine.length + '</span></h2>' + list(mine) : "") +
+    html += geoCard() + stale() + (mine.length ? '<h2 class="rth3 rtnow">🛵 With you <span>' + mine.length + '</span></h2>' + list(mine) : "") +
       (wait.length ? '<h2 class="rth3 rtnow">🏪 ' + (mine.length ? "Next, at the shop" : "Waiting at the shop") + ' <span>' + wait.length + '</span></h2>' + (S.canOut && wait.length > 1 ? '<button class="rttake rttakeall" data-rt="takeall">🛵 I\u2019m taking ' + "all " + wait.length + '</button>' : "") + list(wait) : "") +
       (later.length ? '<h2 class="rth3 rtnow">🕢 Later today <span>' + later.length + '</span></h2><div class="rtearl">' + later.map(function(k){ var b = S.bills[k]; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + (money(b).due ? "collect " + rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><b class="rtlt">' + hm(wantAt(b)) + '</b></div></div>'; }).join("") + '</div>' : "") +
       (fresh.length ? "" : S.first ? '<p class="rtempty">Loading today\u2019s orders\u2026</p>' : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>') +
@@ -690,7 +707,7 @@
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : "") + ' <button class="rtlink" data-rt="refresh">\u21bb refresh</button></div>' +
       (pend.length ? '<h2 class="rth3">💰 Money to give the cashier</h2><div class="rtpay due"><b>About ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small></div>' + pend.map(doneRow).join("") : "") +
       (doneP.length ? '<h2 class="rth2">Delivered and paid</h2>' + doneP.map(doneRow).join("") : "") +
-      dayBar() + moneyBox(all) + (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") + (S.geo === "blocked" ? "" : geoWarn()) + foot +
+      dayBar() + moneyBox(all) + (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") + foot +
       '<a class="rtweb" href="rider.html?web=1#/drive">Website orders \u203a</a>' + lastBar();
     root.innerHTML = html;
     warmOn(document.visibilityState === "visible" && fresh.length > 0);
@@ -714,6 +731,7 @@
     else if(a === "lateall") lateDone([].map.call(root.querySelectorAll("[data-rt=late]"), function(e){ return e.dataset.k; }));
     else if(a === "undolast"){ var U = S.last; S.last = null; if(U) U.ks.forEach(function(x){ Promise.resolve(undo(x)).then(function(){ if(U.out.indexOf(x) >= 0) take(x); }); }); paint(); }
     else if(a === "pick"){ S.edit[k] = t.dataset.n; if(document.activeElement) document.activeElement.blur(); savePhone(k); }
+    else if(a === "geo") askLoc();
     else if(a === "take") take(k);
     else if(a === "undo") undo(k);
     else if(a === "refresh"){ S.at = 0; paint(); refresh(); }
@@ -742,6 +760,7 @@
 
   window.RIDER_TILL = { S: S, flush: flush, qGet: qGet, refresh: refresh, paint: paint, isDelivery: isDelivery, tms: tms };
   paint();
+  geoPerm().then(function(p){ if(p) { if(p === "denied") S.geo = "blocked"; geoTell(); softPaint(); } });
   if(S.tok){ flush(); refresh(); }
   autoStart();
   window.addEventListener("online", function(){ if(!S.tok) autoStart(); });
