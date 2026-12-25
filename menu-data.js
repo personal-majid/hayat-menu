@@ -67,39 +67,39 @@ window.MENU = [
 
   { id:"af-regular", name:"Regular Alfaham", desc:"Traditional flavour with a perfect smoky finish.",
     img:"photos/af-regular.jpg", icon:"grill", ig:[],
-    matrix:{cols:QHF,rows:[["Without Mandi",[130,240,450]],["With Mandi",[210,330,620]]]} },
+    matrix:{cols:QHF,rows:[["Without Mandi",[130,240,450]],["With Mandi",[210,330,720]]]} },
 
   { id:"af-green", name:"Green Chillies Alfaham", tags:["hot"],
     desc:"Fresh green chillies, herbs and bold notes.",
     img:"photos/af-green.jpg", icon:"grill", tint:"#7FA83C", ig:[],
-    matrix:{cols:QHF,rows:[["Without Mandi",[140,250,460]],["With Mandi",[220,350,650]]]} },
+    matrix:{cols:QHF,rows:[["Without Mandi",[140,250,460]],["With Mandi",[220,350,720]]]} },
 
   { id:"af-pepper", name:"Pepper Alfaham", tags:["hot"],
     desc:"Coarse black pepper — aromatic and spicy.",
     img:"photos/af-pepper.jpg", icon:"grill", tint:"#5E4230", ig:[],
-    matrix:{cols:QHF,rows:[["Without Mandi",[140,250,460]],["With Mandi",[220,350,650]]]} },
+    matrix:{cols:QHF,rows:[["Without Mandi",[140,250,460]],["With Mandi",[220,350,720]]]} },
 
   { id:"af-curry", name:"Curry Leaves Alfaham",
     desc:"Infused with curry leaves, garlic and ginger.",
     img:"photos/af-curry.jpg", icon:"grill", tint:"#6E8F35", ig:[],
-    matrix:{cols:QHF,rows:[["Without Mandi",[140,250,460]],["With Mandi",[220,350,650]]]} },
+    matrix:{cols:QHF,rows:[["Without Mandi",[140,250,460]],["With Mandi",[220,350,720]]]} },
 
   { id:"af-masala", name:"Masala Alfaham",
     desc:"Signature masala blend — rich and flavourful.",
     img:"photos/af-masala.jpg", icon:"grill", tint:"#A8461F", ig:[],
-    matrix:{cols:QHF,rows:[["Without Mandi",[150,260,470]],["With Mandi",[230,370,670]]]} },
+    matrix:{cols:QHF,rows:[["Without Mandi",[150,260,470]],["With Mandi",[230,370,720]]]} },
 
   { id:"af-peri", name:"Peri Peri Alfaham", sub:"Fiery. Smoky. Unforgettable.", tags:["hot","star"],
     desc:"Marinated in a bold blend of African peri peri spices and grilled over coals "+
          "for a smoky, juicy, properly spicy bite. Served with lemon, salad and dip.",
     img:"photos/af-peri.jpg", icon:"grill", tint:"#C4361C", ig:[],
     photos:[{src:"photos/posters/af-peri.jpg", caption:"Peri Peri Chicken Al Faham"}],
-    matrix:{cols:QHF,rows:[["Without Mandi",[150,260,470]],["With Mandi",[230,370,670]]]} },
+    matrix:{cols:QHF,rows:[["Without Mandi",[150,260,470]],["With Mandi",[230,370,720]]]} },
 
   { id:"af-afghani", name:"Afghani Alfaham",
     desc:"Creamy marinade with mild spices and herbs.",
     img:"photos/af-afghani.jpg", icon:"grill", tint:"#D8C79A", ig:[],
-    matrix:{cols:QHF,rows:[["Without Mandi",[160,250,490]],["With Mandi",[240,380,690]]]} },
+    matrix:{cols:QHF,rows:[["Without Mandi",[160,250,490]],["With Mandi",[240,380,720]]]} },
 
   { id:"af-cheesy", name:"Cheesy Cheesy Alfaham", sub:"Chef’s pick", tags:["star"],
     desc:"Rich creamy marinade with layers of cheese for an indulgent finish.",
@@ -108,7 +108,7 @@ window.MENU = [
              caption:"Straight off the grill, sauce still moving"},
             {src:"gallery/videos/creamy-2.mp4", poster:"gallery/videos/creamy-2.jpg",
              caption:"The finish — herbs on top, served hot"}],
-    matrix:{cols:QHF,rows:[["Without Mandi",[170,280,510]],["With Mandi",[250,400,740]]]} }
+    matrix:{cols:QHF,rows:[["Without Mandi",[170,280,510]],["With Mandi",[250,400,720]]]} }
 ]},
 
 { id:"shawaya", ic:"\u{1F356}", name:"Shawaya", tagline:"Tender, juicy, char-grilled — led by our Masala Shawaya",
@@ -183,7 +183,7 @@ window.MENU = [
   { id:"br-chicken", name:"Chicken Biryani", icon:"mandi", tint:"#C9873A", img:"photos/br-chicken.jpg", ig:[],
     desc:"Classic Malabar dum biryani — short-grain kaima rice, fried onion, roasted cashew and raisin.",
     photos:[{src:"banners/biryani-3.jpg", caption:"Fragrant. Authentic. Irresistible."}],
-    matrix:{cols:QHF,rows:[["Price",[null,null,180]]]} },
+    matrix:{cols:QHF,rows:[["Price",[null,null,150]]]} },
 
   { id:"br-beef", name:"Beef Biryani", icon:"mandi", tint:"#8E4A22", img:"photos/br-beef.jpg", ig:[],
     desc:"Slow-cooked beef layered with spiced rice. Heavier, richer, the local favourite.",
