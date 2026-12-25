@@ -13,7 +13,7 @@ var A=[
  ['wait',   'sell', '⏳', 'Waitlist',         'Guests waiting, quoted time, WhatsApp',           './waitlist.html',  'office captain'],
  ['riders', 'sell', '🏍', 'Riders',           'Delivery riders and their trips',                 './#/admin/riders', 'office'],
  ['rider',  'sell', '🛵', 'Rider app',        'For the riders\' own phones',                     './rider.html',     'rider office'],
- ['kds',    'kitchen','🍳','Kitchen screen',   'Orders for each kitchen, Accept → Ready',         './kds.html',       'office kitchen captain'],
+ ['kds',    'kitchen','🍳','Kitchen orders',   'What each kitchen has to make now: In queue → Preparing → Ready', './kds.html', 'office kitchen captain'],
  ['print',  'kitchen','🖨','Printing',         'Kitchen + bill printers, KOT split',              './#/admin/print',  'office'],
  ['kchat',  'kitchen','💬','Kitchen chat',     'Masters: need tomorrow, closing stock, received, wastage → WhatsApp', './kitchen.html', 'office kitchen captain'],
  ['clean',  'kitchen','🧹','Cleaning',         'Tables to clean, overdue, cleaners',              './clean.html',     'office cleaner waiter kitchen'],

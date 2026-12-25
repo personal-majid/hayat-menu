@@ -1,6 +1,10 @@
 /* One look for the shop's own pages (v771; Majid, 25 Dec: "UI and colours should be state of the art"): rider, kitchen orders and the pages that
    follow. Quiet white and grey, ONE action colour, status told by soft tints, one set of line icons instead of emoji.
    A page takes the colours by class: <html class="look"> (add "dark" for a screen on a wall). */
+@font-face{font-family:"Manrope";font-weight:400;font-display:swap;src:url(fonts/manrope-400.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-weight:600;font-display:swap;src:url(fonts/manrope-600.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-weight:800;font-display:swap;src:url(fonts/manrope-800.woff2) format("woff2")}
+@font-face{font-family:"NotoML";font-weight:400;font-display:swap;src:url(fonts/noto-malayalam-400.woff2) format("woff2");unicode-range:U+0D00-0D7F}
 html.look{--bg:#F4F5F7;--card:#FFFFFF;--ink:#0E1420;--muted:#5B6675;--line:#E7EAEF;--line2:#D9DEE6;--soft:#EEF1F5;
   --ac:#0A7A5C;--ac2:#E2F4ED;--act:#075E47;--dark:#141B29;--ondark:#FFFFFF;
   --red:#C2321F;--red2:#FDECE9;--redt:#9A2314;--amb:#F2A41F;--amb2:#FFF2DD;--ambt:#7F4300;--blue:#2457D6;--blue2:#E9EFFE;--bluet:#1B43A8;
@@ -34,3 +38,7 @@ html.look.dark{--bg:#0B0F16;--card:#151B25;--ink:#F3F5F8;--muted:#9AA6B6;--line:
 .ic-queue{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6h16M4 12h16M4 18h10'/></svg>")}
 .ic-up{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 19V5M5 12l7-7 7 7'/></svg>")}
 .ic-down{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 5v14M19 12l-7 7-7-7'/></svg>")}
+.ic-chev{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>")}
+.ic-more{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 7h10M18 7h2M4 17h2M10 17h10'/><circle cx='16' cy='7' r='2.2'/><circle cx='8' cy='17' r='2.2'/></svg>")}
+.ic-mute{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M9 5.2A6 6 0 0 1 18 8c0 3.6.8 5.8 1.6 7.2M17 17H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0M2 2l20 20'/></svg>")}
+.ic-spark{--i:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 17l5.5-6 4 4L21 6'/><path d='M15.5 6H21v5.5'/></svg>")}

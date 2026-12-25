@@ -1770,28 +1770,11 @@ function kotState(o, k){
   if(done) return { s:'cooking', txt:'✅ ' + done + ' of ' + L.length + ' ready' };
   return { s:'?', txt:'' };
 }
-/* COPY of kds.html station() / kdsSt() / SCREENS - which kitchen screens a KOT reaches. Keep the two identical. */
-var KDS_SCREENS = { mandi:['mandi','grill','bread'], main:['meals'], juice:['juice','tea','shawaya','fish','gravy'] };
-var KDS_ST = ['mandi','grill','fish','gravy','meals','bread','juice','tea','shawaya'];
-function kdsStation(n){ n = String(n || '').toUpperCase();
-  if(/PARCEL|PAPER PLATE|PAPER GLASS|BILL ZERO/.test(n)) return [];
-  if(/MAYONNAISE/.test(n)) return ['mandi'];
-  if(/MANDI|ALFAHAM|ALFHAM|ALFAM|MASALAFAHAM/.test(n)){ if(/KING FISH/.test(n)) return ['mandi','fish']; if(/SHAWAYA/.test(n)) return ['mandi','shawaya'];
-    var s = []; if(/MANDI/.test(n)) s.push('mandi'); if(/ALFAHAM|ALFHAM|ALFAM|MASALAFAHAM/.test(n)) s.push('grill'); return s; }
-  if(/SHAWAYA|SHAWARMA/.test(n)) return ['shawaya'];
-  if(/POROTTA|CHAPATI|RUMALI|KUBOOS/.test(n)) return ['bread'];
-  if(/MEALS|BIRIYANI|THOSAI|OMELETTE/.test(n)) return ['meals'];
-  if(/AILA|KING FISH|PRAWNS|MANDAL|POMFRET|FISH/.test(n)) return ['fish'];
-  if(/BUTTER CHICKEN|KADAI CHICKEN|PANEER|KORMA|PEPPER CHICKEN|HYDERABADI|MUSHROOM MASALA|VEG CURRY|VEG KADAI/.test(n)) return ['meals'];
-  if(/FRIED RICE|NOODLE|NOODEL|CHILLI(?! SODA)|MANCHURIAN|CHICKEN 65|GARLIC|DRAGON|LOLLIPOP|KONDATTAM|BROAST|BEEF|SOUP|GHEE|FRENCH|SALAD(?! WITH)/.test(n)) return ['gravy'];
-  if(/JUICE|MOJITO|LIME|AVILMILK|SHAKE|SCOOP|SCOTCH|FRUIT SALAD|TENDER|CHICCKU/.test(n)) return ['juice'];
-  if(/TEA|COFFE|MILK|BOOST/.test(n)) return ['tea'];
-  return null; }
-function kdsSt(n, st){ var s = kdsStation(n); if(s) return s; if(DR_SOFT.test(n)) return []; st = String(st || '').toLowerCase();   /* kds.html BOTTLED = DR_SOFT */
-  if(KDS_ST.indexOf(st) >= 0) return [st]; if(Object.prototype.hasOwnProperty.call(KDS_SCREENS, st)) return [KDS_SCREENS[st][0]]; return [KDS_SCREENS.main[0]]; }
-function kotScreens(k){ var out = {}, skip = k.skip || [];
-  (k.lines || []).forEach(function(l){ if(l.station === 'none' || skip.indexOf(l.station) >= 0) return; var lb = l.note && l.base != null ? l.base : l.label, st = kdsSt(esc(l.name + (lb ? ' (' + lb + ')' : '')), l.station);
-    Object.keys(KDS_SCREENS).forEach(function(s){ if(KDS_SCREENS[s].some(function(x){ return st.indexOf(x) >= 0; })) out[s] = 1; }); });
+/* which kitchens a KOT reaches: the kitchen screen's own list (kitchen-orders.js, v772 - this used to be a copy and had drifted). kds ids start with
+   the kitchen, so "n of m ready" counts kitchens. */
+function kotScreens(k){ var out = {}, skip = k.skip || [], KO = window.KitchenOrders; if(!KO) return [];
+  (k.lines || []).forEach(function(l){ if(l.station === 'none' || skip.indexOf(l.station) >= 0) return; var lb = l.note && l.base != null ? l.base : l.label;
+    KO.stationsOf(l.name + (lb ? ' (' + lb + ')' : ''), l.station).forEach(function(s){ out[s] = 1; }); });
   return Object.keys(out); }
 function kdsWatch(){
   var since = Date.now() - 14 * 3600e3, F = S.F;
@@ -1799,7 +1782,7 @@ function kdsWatch(){
     var fresh = []; sn.forEach(function(d){ var x = d.data(); if(!KDS.done[d.id] && KDS.seen) fresh.push(Object.assign({ id:d.id }, x)); KDS.done[d.id] = x; });
     KDS.seen = true;
     fresh.forEach(function(x){ var o = Object.values(S.orders).filter(function(z){ return 'w' + z.id === String(x.inv); })[0]; if(!o || closed(o)) return;
-      if(S.me && (o.crew === S.me.id || S.me.role === 'office' || S.me.role === 'runner')){ beep(); vib([60, 40, 60]); toast('🍽️ ' + esc(o.table || '') + ' · ready to serve', 'good', esc(x.screen || 'kitchen') + ' · ' + esc((x.items || []).slice(0, 3).join(', '))); ux('ready', { tb:o.tableId, screen:x.screen }); } });
+      if(S.me && (o.crew === S.me.id || S.me.role === 'office' || S.me.role === 'runner')){ beep(); vib([60, 40, 60]); toast('🍽️ ' + esc(o.table || '') + ' · ready to serve', 'good', esc(((window.KitchenOrders && KitchenOrders.KIT[x.screen]) || {}).n || 'kitchen') + ' · ' + esc((x.items || []).slice(0, 3).join(', '))); ux('ready', { tb:o.tableId, screen:x.screen }); } });
     softRender(); }, function(){});
   F.onSnapshot(F.query(col('kds_state'), F.where('at', '>=', since)), function(sn){ sn.forEach(function(d){ KDS.st[d.id] = d.data(); }); softRender(); }, function(){});
   F.onSnapshot(ref('settings', 'stock'), function(d){ STOCK = d.exists() ? d.data() : { day:'', off:{} }; softRender(); }, function(){});

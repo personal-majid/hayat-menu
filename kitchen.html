@@ -16,6 +16,7 @@ window.__kOffer=null; window.addEventListener('beforeinstallprompt',function(e){
 <script src="hayat-ui.js" onerror="0"></script>
 <script src="hayat-auth.js" onerror="0"></script>
 <script src="fresh.js" onerror="0"></script>
+<script src="kitchen-orders.js" onerror="0"></script>
 <script src="stock-read.js" onerror="0"></script>
 <script src="kitchen-seed.js" onerror="window.KSEED={hist:[]}"></script>
 <style>
@@ -532,7 +533,7 @@ function demoDay(id){ const d=new Date(id+'T12:00:00'), w=d.getDay(), k=(w===5||
   return {records:{b:{status:'settled',kind:'delivery',items:[it('CHICKEN MANDI FULL',3)]},a:{status:'settled',kind:'dine',items:[it('ALFAHAM FULL',9),it('ALFAHAM HALF',14),it('MASALA SHAWAYA QTR',10),it('CHICKEN MANDI FULL',6),it('CHICKEN MANDI HALF',12),it('BEEF MANDI HALF',5),it('CHICKEN SHAWARMA',30),it('JUMBO SHAWARMA',8),it('CHILLI CHICKEN',7),it('BEEF FRY',6),it('BROASTED CHICKEN HALF',8),it('CHICKEN WINGS',4),it('MEALS',25),it('FISH MEALS',6)]}}}; }
 function deep(a,b){ if(Array.isArray(b)||typeof b!=='object'||b===null) return b; const o=Object.assign({},a&&typeof a==='object'&&!Array.isArray(a)?a:{}); Object.keys(b).forEach(k=>o[k]=deep(o[k],b[k])); return o; }
 async function fireDB(){ const C=await HayatAuth.start({cache:true}); const fs=C.fs, db=C.db;
-  return {name:'fire',
+  return {name:'fire',raw:{fs,db},
     msgs:f=>fs.onSnapshot(fs.query(fs.collection(db,'kchat_msgs'),fs.where('day','>=',dayAdd(bizDay(),-40))),q=>f(q.docs.map(d=>Object.assign({id:d.id},d.data()))),e=>{toast(t('d_off'));}),
     cfg:f=>fs.onSnapshot(fs.doc(db,'kchat_cfg','main'),d=>f(d.exists()?d.data():{}),()=>f({})),
     stock:f=>fs.onSnapshot(fs.doc(db,'settings','stock_items'),d=>{const x=d.exists()?d.data():{};f({items:x.items||{},sup:x.sup||{}});},()=>{}),
@@ -1157,11 +1158,20 @@ function otherGate(m){ const w=whoAmI(); if(!w||isOffice()||w.id===m.id||ASFOR[m
     <div class="btns" style="flex-direction:column;gap:10px">
     <button class="btn wide" data-iam="${esc(m.id)}" style="font-size:17px">${esc(m.emo)} I'm ${esc(m.n)}</button>
     <button class="btn wide ghost" data-asfor="${esc(m.id)}">${esc(me.emo)} ${f(me)}, entering for ${f(m)}</button></div></div></div>`; }
+/* v772 (Majid, 25 Dec: "start showing them the order and allow them to mark preparing or queue"): one slim line on the master's page, the orders
+   themselves are on their own page (kds.html). Reads start only when a master's page is open. */
+const ORDL={L:null,M:{},on:false,W:{en:['orders now','late','Open'],hi:['\u0911\u0930\u094d\u0921\u0930 \u0905\u092d\u0940','\u0932\u0947\u091f','\u0916\u094b\u0932\u094b'],ml:['\u0d13\u0d7c\u0d21\u0d7c \u0d07\u0d2a\u0d4d\u0d2a\u0d4b\u0d7e','\u0d35\u0d48\u0d15\u0d3f','\u0d24\u0d41\u0d31\u0d15\u0d4d\u0d15\u0d41\u0d15']}};
+function ordStart(){ if(ORDL.on||!window.KitchenOrders||!DB||!DB.raw) return; ORDL.on=true; const {fs,db}=DB.raw, since=Date.now()-12*3600e3, docs=q=>(q&&q.docs)||[], put=()=>{ const el=$('ordl'); if(el) el.outerHTML=ordLine(el.dataset.m); };
+  KitchenOrders.watch({fs,db,cfg:(window.CONFIG||{}).firebase||{},on:(L,S)=>{ if(S.at||S.openAt) ORDL.L=L; put(); }}); const D={}, K={}, mk=()=>{ ORDL.M={}; Object.keys(K).forEach(i=>ORDL.M[i]={p:+K[i].prepAt||0}); Object.keys(D).forEach(i=>(ORDL.M[i]=ORDL.M[i]||{}).r=+D[i].r||KitchenOrders.tms(D[i].doneAt)||1); put(); };
+  fs.onSnapshot(fs.query(fs.collection(db,'kds'),fs.where('doneAt','>=',new Date(since))),q=>{ Object.keys(D).forEach(k=>delete D[k]); docs(q).forEach(d=>D[d.id]=d.data()); mk(); },()=>{}); fs.onSnapshot(fs.query(fs.collection(db,'kds_state'),fs.where('at','>=',since)),q=>{ Object.keys(K).forEach(k=>delete K[k]); docs(q).forEach(d=>K[d.id]=d.data()); mk(); },()=>{}); setInterval(put,60e3); }
+function ordLine(id){ const KO=window.KitchenOrders, k=KO&&KO.MASTER[id]; if(!k||!DB||!DB.raw) return ''; ordStart(); const T=ORDL.L?KO.tickets(ORDL.L,KO.SCREENS[k].st,ORDL.M,Date.now()).filter(t=>t.state!=='ready'&&!t.later):[], late=T.filter(t=>t.lvl==='red').length, W=ORDL.W[LANG]||ORDL.W.en;
+  return `<a id="ordl" data-m="${esc(id)}" href="./kds.html?k=${k}&lang=${LANG}" style="display:flex;align-items:center;gap:10px;margin:8px 16px;padding:13px 16px;border-radius:18px;background:var(--surf);box-shadow:var(--e1);color:var(--ink);text-decoration:none;font-weight:700"><b style="font-size:20px">${ORDL.L?T.length:'\u2026'}</b> ${T.length===1&&W===ORDL.W.en?'order now':W[0]}${late?` <span style="background:var(--badbg);color:var(--bad);border-radius:99px;padding:3px 10px;font-size:14px">${late} ${W[1]}</span>`:''}<span style="margin-left:auto;color:var(--acc2)">${W[2]} \u203a</span></a>`; }
 function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); { const g=otherGate(m); if(g) return g; } P.set('me',m.id);
   const w0=whoAmI(), forOther=w0&&w0.id!==m.id&&ASFOR[m.id];
   let h=hd(avm(m,40), esc(m.n), (forOther?'✍ '+esc(w0.n)+' entering for '+esc(m.n.split(' ')[0])+' · ':'')+esc(m.role)+' · '+esc(dayTalk(d)), `<button class="ib ghost" data-menu aria-label="Menu">⋯</button>`);
   h+=langBar(m.id); h+=installCard();
   const due=dueFor(m.id), hot=due.length?due[0].k:'';
+  h+=ordLine(m.id);
   const n=KORDER.filter(k=>t0[k]).length;
   h+=`<div class="prog">${ring(n,4,'#00a884',56)}<div><b>${esc(n===4?t('all4'):n?t('nof4',{n}):t('none'))}</b><small>${esc(t('savedb'))}</small></div></div>`;
   due.forEach(x=>h+=`<div class="wait" data-act="${x.k}"${x.y?` data-cday="${x.y}"`:''} style="cursor:pointer">⏰ ${esc(x.t)} <b style="margin-left:auto;white-space:nowrap">${esc(t('open'))}</b></div>${x.k==='need'?`<div style="padding:0 16px 8px"><button class="btn wide" data-noneed style="width:100%;min-height:46px">✓ ${esc(t('no_need'))}</button></div>`:''}`);   /* v752 (25 Dec: a master who needed nothing sent nothing, and nobody could tell the two apart) */
