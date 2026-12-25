@@ -14,6 +14,7 @@
 <script src="watch-now.js"></script>
 <script src="spend-next.js"></script>
 <script src="money-out.js"></script>
+<script src="business.js"></script>
 <script>if(/[?&]sample\b/.test(location.search)) document.write('<script src="owner-sample.js"><\/script>');</script>
 <script src="assets/qr.js"></script>
 <style>
@@ -706,7 +707,10 @@ body:has(.sheetwrap) #alerts .alclr{display:none}
 .cd{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:#9aa0a6}.cd.ok{background:#1E7A3C}.cd.warn{background:#d9a13b}.cd.bad{background:#c0392b}.cd.off{background:#b9bec4}
 .connr{display:grid;grid-template-columns:14px 120px 1fr;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.connr span{color:var(--muted)}
 .nline{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 8px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:13.5px;color:var(--ink);text-align:left;cursor:pointer;min-height:42px}
-.nline span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nline em{font-style:normal;color:var(--muted);flex:none}.nline.ok{color:var(--muted)}.nline.bad{border-color:#c0392b;background:color-mix(in srgb,#c0392b 6%,var(--card))}
+.nline span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nline em{font-style:normal;color:var(--muted);flex:none}.nline.ok{color:var(--muted)}
+.bizc p{margin:8px 0 0;font-size:15px;line-height:1.45}.bizc small{color:var(--muted)}.bizw{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.bizw b{font-size:26px;letter-spacing:-.01em}.bizw span{color:var(--muted);font-size:14.5px}.bizw.up b{color:var(--k-up)}.bizw.down b{color:var(--k-dn)}
+.bizb{display:flex;align-items:flex-end;gap:5px;height:92px;margin-top:26px;border-bottom:1px solid var(--line2)}.bizb i{flex:1;position:relative;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--c-sales) 34%,var(--card))}.bizb i.on{background:var(--c-sales)}.bizb u{position:absolute;left:50%;top:-18px;transform:translateX(-50%);text-decoration:none;font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}.bizb i.on u{color:var(--ink);font-weight:700}.bizx{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.bizc details{margin-top:10px}.bizc summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:36px;display:flex;align-items:center}.bizt{width:100%;border-collapse:collapse;font-size:14px}.bizt td{padding:6px 0;border-top:1px solid var(--line)}.bizt td+td{text-align:right;font-variant-numeric:tabular-nums}.nline.bad{border-color:#c0392b;background:color-mix(in srgb,#c0392b 6%,var(--card))}
  .grid>.wide>.bigb{margin:0}
 .dsheet .dsch{margin:2px 0 10px}
 .dskp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 6px}
@@ -1262,7 +1266,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v778';
+const BOARD='v779';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -1434,8 +1438,8 @@ function kpis(part){
   const tables=FLOOR?FLOOR.tables.filter(t=>t.active):[]; const busy=new Set(open.filter(r=>r.kind==='dine').map(r=>r.table));
   const seats=tables.reduce((n,t)=>n+(t.chairs||0),0), seatsBusy=tables.filter(t=>busy.has(t.name)).reduce((n,t)=>n+(t.chairs||0),0);
   if(part!=='more'&&CLASSIC&&TAB==='floor') return `${staleBar()}${SAFE(liveStrip,'liveStrip')()}${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`;   /* v390 (Majid, 3 Dec): big bills, forecast check and More numbers are on Sales - not twice */
-  if(part!=='more') return CLASSIC?`${staleBar()}${TAB==='sales'?SAFE(needsLine,'needsLine')()+SAFE(dayBrief,'dayBrief')():''}${todayBox()}${SAFE(callCard,'callCard')()}${SAFE(bigBills,'bigBills')()}${SAFE(fcCheck,'fcCheck')()}
-  ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`+kpis('more'):`${staleBar()}${TAB==='floor'?SAFE(liveStrip,'liveStrip')():SAFE(needsLine,'needsLine')()+SAFE(dayBrief,'dayBrief')()+todayBox()+SAFE(callCard,'callCard')()}${TAB==='floor'&&live?alerts():''}
+  if(part!=='more') return CLASSIC?`${staleBar()}${TAB==='sales'?SAFE(needsLine,'needsLine')()+SAFE(dayBrief,'dayBrief')():''}${todayBox()}${SAFE(callCard,'callCard')()}${SAFE(bizCard,'bizCard')()}${SAFE(bigBills,'bigBills')()}${SAFE(fcCheck,'fcCheck')()}
+  ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`+kpis('more'):`${staleBar()}${TAB==='floor'?SAFE(liveStrip,'liveStrip')():SAFE(needsLine,'needsLine')()+SAFE(dayBrief,'dayBrief')()+todayBox()+SAFE(callCard,'callCard')()+SAFE(bizCard,'bizCard')()}${TAB==='floor'&&live?alerts():''}
   ${live&&FCSET.open?`<div class="fcset">${scnBar()}</div>`:''}${live?`<div class="fcline">${trfHint()}</div>`:''}`;
   const spf=live?spendFc(DAY):null;
   return `${TAB==='floor'||!CLASSIC?'':avgStrip()}<details class="moreg kmore" data-mg="kpi2"${MOREG.kpi2!==false?' open':''}><summary><b>More numbers</b><small>seats · table time · cash / card · paid out</small></summary><div class="kpis">
@@ -1542,10 +1546,35 @@ function dayBriefLines(){ const R=recs().filter(r=>(r.status==='settled'||r.stat
 document.addEventListener('click',e=>{ const s=e.target.closest&&e.target.closest('[data-dbshare],[data-dbcopy]'); if(!s) return; e.preventDefault(); const L=dayBriefLines(); if(!L) return; const txt='Hayat · '+L.join('\n');
   if(s.dataset.dbcopy!=null){ try{ navigator.clipboard.writeText(txt); s.textContent='Copied ✓'; }catch(x){} return; }
   if(navigator.share) navigator.share({text:txt}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); });
-function needsLine(){ if(DAY!==bizToday()) return ''; let n=0, top=''; try{ const L=alertList().map(a=>a.b); n=L.length; top=L[0]||''; }catch(e){}
+function needsLine(){ if(DAY!==bizToday()) return ''; let n=0, top='', red=false;
+  /* v779: only what he can act on from far away. "Kitchen running late" is a guess by the clock and tripped on 5 of 6 tables, so this line was nearly always red;
+     bills count once they are really late. Replay of 57 evenings: on about 1 hour in 6. The full list stays on Live. */
+  try{ const L=alertList().filter(a=>!a.over&&(a.bad||a.ago==null)).sort((a,b)=>(b.bad?1:0)-(a.bad?1:0)); n=L.length; top=(L[0]||{}).b||''; red=L.some(a=>a.bad); }catch(e){}
   const C=connList(), cb=C.filter(x=>x.st==='bad'||x.st==='warn');
   if(!n&&!cb.length) return `<button type="button" class="nline ok" data-tab="floor" data-ck="needsLine"><span>✓ Nothing waiting · 🔌 all connected</span><em>Live ›</em></button>`;
-  return `<button type="button" class="nline${n||cb.some(x=>x.st==='bad')?' bad':''}" data-tab="floor" data-ck="needsLine"><span>⚠ ${n?`<b>${n} need${n===1?'s':''} you</b> · ${esc(top)}`:''}${n&&cb.length?' · ':''}${cb.length?'🔌 '+cb.map(x=>esc(x.l)).join(', '):''}</span><em>Live ›</em></button>`; }
+  return `<button type="button" class="nline${red||cb.some(x=>x.st==='bad')?' bad':''}" data-tab="floor" data-ck="needsLine"><span>⚠ ${n?`<b>${n} need${n===1?'s':''} you</b> · ${esc(top)}`:''}${n&&cb.length?' · ':''}${cb.length?'🔌 '+cb.map(x=>esc(x.l)).join(', '):''}</span><em>Live ›</em></button>`; }
+/* v779 (Majid, 25 Dec: "most importantly is it's how business fairing now trending or not like upcoming trends"): one word, one rule (business.js), what is weak
+   and what is coming. Finished days only, pre-booked bulk orders out. Compared with the best finished month too, so a slow slide is not called normal. */
+let BIZ_M=null;
+function bizData(){ const t=bizToday(), D=Object.keys(INDEX).filter(d=>d<t).sort(), k=t+'|'+D.length+'|'+Math.round(D.slice(-60).reduce((n,d)=>n+cnrev(d),0))+'|'+Object.keys(CAL||{}).length; if(BIZ_M&&BIZ_M.k===k) return BIZ_M.v;
+  const hol={}; try{ calList().filter(e=>!e.off&&(e.kind==='festival'||e.kind==='public')).forEach(e=>{ hol[e.d0]=1; }); }catch(e){}
+  const first=D.find(d=>cnrev(d)>0), rows=D.filter(d=>d>=first).map(d=>({d,s:cnrev(d)})), X=window.Business&&rows.length?Business.look(rows,{hol}):{ok:false}; if(X.ok){
+    const from=addDays(X.last,-27), av=(L,f)=>L.reduce((n,d)=>n+f(d),0)/Math.max(1,L.length), M={}; D.forEach(d=>{ if(cnrev(d)>0) (M[d.slice(0,7)]=M[d.slice(0,7)]||[]).push(d); });
+    const mons=Object.keys(M).sort().slice(-7).filter(m=>M[m].length>=25&&m<t.slice(0,7)).map(m=>({m,v:av(M[m],cnrev),L:M[m]})), best=mons.slice().sort((a,b)=>b.v-a.v)[0], now=D.filter(d=>d>=from&&cnrev(d)>0);
+    X.best=best&&X.now<best.v*.95?{m:best.m,v:best.v,p:1-X.now/best.v}:null; X.like=mons.filter(x=>x!==best&&x.L[x.L.length-1]<from&&Math.abs(x.v/X.now-1)<=.05).pop()||null; X.none=!best;
+    if(best){ const ses=(L,k)=>av(L,d=>psSes(d)[k]); X.parts=[['Lunch','L'],['Evening','E']].map(([n,k])=>{ const a=ses(now,k), b=ses(best.L,k); return {n,a,b,p:b?1-a/b:0}; }); }
+    let w=1; for(let i=X.words.length-2;i>=0&&X.words[i].w===X.word;i--) w++; X.wk=w; }
+  BIZ_M={k,v:X}; return X; }
+const bizMon=m=>['January','February','March','April','May','June','July','August','September','October','November','December'][+m.slice(5,7)-1];
+function bizCard(){ if(MODE!=='day'||DAY!==bizToday()) return ''; const X=bizData(); if(!X.ok) return ''; const r0=v=>'₹'+(Math.round(v/100)*100).toLocaleString('en-IN'), lk=v=>(v/1e5).toFixed(1), pc=v=>Math.round(v*100)+'%', t=bizToday();
+  const W=X.weeks.slice(-12), mx=Math.max(...W.map(w=>w.v)), word={up:'Going up',down:'Going down',flat:'Steady'}[X.word];
+  const cmp=[X.like?`about like ${bizMon(X.like.m)}`:'', X.best?`${pc(X.best.p)} below ${bizMon(X.best.m)}, the best month`:X.none?'':'as good as the best month'].filter(Boolean).join(', ');
+  const P=(X.parts||[]).slice().sort((a,b)=>b.p-a.p), weak=X.best&&P[0]&&P[0].p>=.12?(P[1].p>=P[0].p-.05?`Lunch and evening are both lower than in ${bizMon(X.best.m)}.`:`<b>${P[0].n}</b> is the weak spot: ${r0(P[0].a)} a day, ${pc(P[0].p)} below ${bizMon(X.best.m)}. ${P[1].n}: ${Math.abs(P[1].p)<.05?'about the same':pc(Math.abs(P[1].p))+(P[1].p>0?' below':' above')}.`):'';
+  let soon=[], ram=''; try{ const C=calList().filter(e=>!e.off&&(e.d1||e.d0)>=t), dn=d=>Math.round((Date.parse(d)-Date.parse(t))/864e5); soon=C.filter(e=>(e.kind==='festival'||e.kind==='public')&&e.d0<=addDays(t,9)).sort((a,b)=>a.d0<b.d0?-1:1).slice(0,2).map(e=>`${esc(e.name)} ${dn(e.d0)?'on '+rpName(e.d0):'today'}`); const r=C.filter(e=>e.kind==='ramadan').sort((a,b)=>a.d0<b.d0?-1:1)[0]; if(r&&dn(r.d0)<=75) ram=dn(r.d0)>0?`<b>Ramadan in ${dn(r.d0)} days.</b> Lunch goes quiet, plan early. <a href="#" data-ramplan>Plan ›</a>`:`<b>It is Ramadan.</b> <a href="#" data-ramplan>Plan ›</a>`; }catch(e){}
+  return `<div class="card wide bizc" data-ck="bizCard"><h2>How is business</h2><div class="bizw ${X.word}"><b>${word}</b><span>${r0(X.now)} a day, last 4 weeks</span></div><p>${X.word==='flat'?X.wk<9&&X.words.length>X.wk?`No clear rise or fall for ${X.wk} week${X.wk>1?'s':''}, before that it was going ${X.words[X.words.length-1-X.wk].w}.`:'No clear rise or fall.':`${pc(Math.abs(X.change))} ${X.word==='up'?'more':'less'} than the month before${X.wk>1?', '+X.wk+' weeks now':''}.`}${cmp?' '+cmp[0].toUpperCase()+cmp.slice(1)+'.':''}</p>
+    <div class="bizb" role="img" aria-label="Sales a day, week by week, ${W.length} weeks">${W.map((w,i)=>`<i class="${i===W.length-1?'on':''}" style="height:${Math.max(6,Math.round(w.v/mx*100))}%">${i===0||i===W.length-1||w.v===mx?`<u>${Math.round(w.v/1000)}K</u>`:''}</i>`).join('')}</div><div class="bizx"><span>week to ${esc(rpName(W[0].d))}</span><span>last week</span></div>
+    ${weak?`<p>${weak}</p>`:''}<p>Next 7 days: about <b>₹${lk(X.week.total)} lakh</b> <small>(${lk(X.week.lo)} to ${lk(X.week.hi)})</small>${soon.length?'. '+soon.join(', '):''}.</p>${ram?`<p>${ram}</p>`:''}
+    <details><summary>Week by week</summary><table class="bizt">${W.slice().reverse().map((w,i,A)=>`<tr><td>to ${esc(rpName(w.d))}</td><td>${r0(w.v)} a day</td><td>${A[i+1]?(w.v>=A[i+1].v?'+':'−')+pc(Math.abs(w.v/A[i+1].v-1)):''}</td></tr>`).join('')}</table><p class="note">The word is made fresh every Monday: the last 14 days against the 28 before. Under 9% it is called steady, because weeks swing that much by themselves. Pre-booked bulk orders are left out.</p></details></div>`; }
 /* v686: ONE rule set for every "Needs you" (Live card, Sales line, simple view, counts). alertList() was a second, shorter copy
    without kitchen-late and not-dispatched rows. ago = minutes (number) or null; agoTxt for display. */
 let DLV_DISP=false;
