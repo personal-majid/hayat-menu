@@ -25,3 +25,16 @@
     const M={}; Object.entries(V).forEach(([k,o])=>{ const s=Object.entries(o).sort((a,b)=>b[1]-a[1]), t=s.reduce((n,x)=>n+x[1],0); M[k]={n:s[0][0],sure:s[0][1]>=1&&s[0][1]/t>=.6,w:s[0][1]}; }); return M; }
   const api={likely,learn,key,add,med}; if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.SpendNext=api;
 })(typeof window!=='undefined'?window:this);
+/* Card swipes: a bill saved as GPay / card with no bank message of its money is a card-machine swipe; BharatPe pays it next morning
+   in one lump, less 1-3 %. bills [{a,c,t}] (amount, made, paid), ins [{t,amt}] UPI credits of the day. Order: same rupees; one bill
+   paid in 2-3 parts; two bills paid together; a slightly different amount at the same minute (rounding, tip). What is left = swiped. */
+(function(root){
+  function swipes(bills,ins){ const C=ins.map(x=>({t:x.t,a:x.amt})).sort((a,b)=>a.t-b.t), B=bills.filter(b=>b.a>0&&b.t).map(b=>Object.assign({},b)).sort((a,b)=>a.t-b.t);
+    const near=(b,c,after)=>c.t>=Math.min(b.c||b.t,b.t)-10*6e4&&c.t<=b.t+(after||90)*6e4;
+    B.forEach(b=>{ let k=null; C.forEach(c=>{ if(!c.u&&Math.abs(c.a-b.a)<=1&&near(b,c)&&(!k||Math.abs(c.t-b.t)<Math.abs(k.t-b.t))) k=c; }); if(k){ k.u=1; b.u=1; } });
+    B.filter(b=>!b.u).forEach(b=>{ const F=C.filter(c=>!c.u&&c.a<b.a&&(near(b,c,30)||b.a>=5000)).slice(-14); for(let i=0;i<F.length&&!b.u;i++) for(let j=i+1;j<F.length&&!b.u;j++){ const s=F[i].a+F[j].a; if(Math.abs(s-b.a)<=1){ F[i].u=F[j].u=b.u=1; break; } for(let k=j+1;k<F.length;k++) if(Math.abs(s+F[k].a-b.a)<=1){ F[i].u=F[j].u=F[k].u=b.u=1; break; } } });
+    const L=B.filter(b=>!b.u); for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ if(L[i].u||L[j].u) continue; const c=C.find(c=>!c.u&&Math.abs(c.a-L[i].a-L[j].a)<=1&&(near(L[i],c)||near(L[j],c))); if(c) c.u=L[i].u=L[j].u=1; }
+    B.filter(b=>!b.u).forEach(b=>{ let k=null; C.forEach(c=>{ const d=Math.abs(c.a-b.a); if(!c.u&&Math.abs(c.t-b.t)<=20*6e4&&d<=Math.max(20,b.a*.08)&&(!k||d<Math.abs(k.a-b.a))) k=c; }); if(k){ k.u=1; b.u=1; } });
+    return B.filter(b=>!b.u); }
+  const api={swipes}; if(typeof module!=='undefined'&&module.exports) Object.assign(module.exports,api); else Object.assign(root.SpendNext,api);
+})(typeof window!=='undefined'?window:this);

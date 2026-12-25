@@ -392,7 +392,7 @@ export default {
 
       // ---------- v751: the cashier page (cash.html): GPay payments going out, so a spend is added with one tap ----------
       // The page makes its own key and asks once; the owner allows it in the owner app (Spends). Until then it gets nothing.
-      // It sees amount, time and payee of money OUT only, never who paid the shop. Payees the owner tagged staff / family / owner are left out.
+      // It sees amount, time and payee of money OUT only, and amounts in without any name. Payees the owner tagged staff / family / owner are left out.
       if (p === '/cash/pays' && req.method === 'POST') {
         const tok = bearer(req); if (!/^c_[0-9a-f]{40}$/.test(tok)) return json(req, { error: 'key' }, 401);
         const id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tok)))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 24);
@@ -407,7 +407,8 @@ export default {
         const hide = Object.keys(T).filter(k => ['staff', 'family', 'owner'].includes(T[k].rel)).map(nk);
         const rows = R.filter(r => r.dir === 'out' && !hide.some(k => { const n = nk(r.to); return n && (n === k || (n.length >= 8 && k.startsWith(n)) || (k.length >= 8 && n.startsWith(k))); })).map(r => ({ t: r.bt || r.at, amt: r.amt, to: r.to || '' }));
         const z = bankChain(R).slice(-1)[0];
-        return json(req, { rows, bal: z && z.after != null ? { v: z.after, t: z.bt || z.at } : null });
+        const ins = R.filter(r => r.dir === 'in').map(r => { const t = r.bt || r.at; return { t, amt: r.amt, st: new Date(t + 5.5 * 3600e3).getUTCHours() < 12 && (r.via === 'NEFT' || /bharat ?pe|resilient/i.test(r.from || '')) ? 1 : 0, cdm: r.via === 'CDM' ? 1 : 0 }; });   // v753: amounts in, no names: to tell which bills were card swipes and when that money landed
+        return json(req, { rows, ins, bal: z && z.after != null ? { v: z.after, t: z.bt || z.at } : null });
       }
 
       // ---------- the owner ----------

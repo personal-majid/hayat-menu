@@ -586,6 +586,7 @@ const TX={
  sub_need:['what you need tomorrow','कल क्या चाहिए','നാളെ എന്ത് വേണം'], sub_close:['update anytime','कभी भी बदलें','എപ്പോഴും മാറ്റാം'], sub_recv:['weight + photo','वज़न + फोटो','തൂക്കം + ഫോട്ടോ'], sub_waste:['spoiled / thrown','खराब / फेंका','കേടായത് / കളഞ്ഞത്'],
  all4:['All 4 sent today','आज चारों भेज दिए','ഇന്ന് നാലും അയച്ചു'], nof4:['{n} of 4 sent today','आज 4 में से {n} भेजे','ഇന്ന് 4-ൽ {n} അയച്ചു'], none:['Nothing sent yet today','आज अभी कुछ नहीं भेजा','ഇന്ന് ഒന്നും അയച്ചിട്ടില്ല'],
  savedb:['Saved to the database the moment you tap Save','सेव दबाते ही सेव हो जाता है','സേവ് അമർത്തിയാൽ ഉടൻ സേവ് ആകും'],
+ due_close_m:['Last night\'s stock was not sent. Send it now','कल रात का स्टॉक नहीं भेजा। अभी भेजें','ഇന്നലെ രാത്രിയിലെ സ്റ്റോക്ക് അയച്ചില്ല. ഇപ്പോൾ അയയ്ക്കുക'],
  no_need:['Nothing needed for tomorrow','कल के लिए कुछ नहीं चाहिए','നാളത്തേക്ക് ഒന്നും വേണ്ട'],
  due_close:['Stock update is due tonight','आज रात स्टॉक अपडेट करना है','ഇന്ന് രാത്രി സ്റ്റോക്ക് അപ്ഡേറ്റ് ചെയ്യണം'], due_need:['Tomorrow\'s request is due tonight','आज रात कल का सामान भेजना है','ഇന്ന് രാത്രി നാളത്തെ ആവശ്യം അയക്കണം'], due_recv:['Log what came today (weight + photo)','आज जो माल आया लिखें (वज़न + फोटो)','ഇന്ന് വന്ന സാധനം രേഖപ്പെടുത്തുക (തൂക്കം + ഫോട്ടോ)'],
  open:['Open ›','खोलें ›','തുറക്കുക ›'], remind:['⏰ Add a daily reminder to my phone','⏰ फोन में रोज़ का रिमाइंडर लगाएं','⏰ ഫോണിൽ ദിവസേന റിമൈൻഡർ ഇടുക'], recent:['Your recent entries','आपकी पिछली एंट्री','നിങ്ങളുടെ പഴയ എൻട്രികൾ'],
@@ -1043,8 +1044,9 @@ function stChips(mid){ const t=todayOf(mid); const bad=0;   /* v552: staff never
   return `<span class="sts">${t.need?'<span class="sc ok">🛒 ✓</span>':'<span class="sc">🛒</span>'}${t.close?(bad?`<span class="sc bad">📦 ⚠${bad}</span>`:'<span class="sc ok">📦 ✓</span>'):'<span class="sc">📦</span>'}</span>`; }
 /* reminders: what is due now for one master (in-app) */
 function dueFor(mid){ const td=todayOf(mid), h=new Date().getHours(), o=[]; const L=k=>listOf(mid,k).length;
-  if((h>=21||h<4)&&!td.close&&L('close')) o.push({k:'close',t:t('due_close')});
-  if((h>=20||h<4)&&!td.need&&L('need')) o.push({k:'need',t:t('due_need')});
+  const y=dayAdd(bizDay(),-1); if(h>=5&&h<13&&!td.close&&L('close')&&!msgs().some(x=>x.m===mid&&x.kind==='close'&&x.day===y)) o.push({k:'close',y,t:t('due_close_m')});   /* v753 (Majid): morning, only when last night was missed; saved as last night's */
+  if((h>=21||h<5)&&!td.close&&L('close')) o.push({k:'close',t:t('due_close')});
+  if((h>=20||h<5)&&!td.need&&L('need')) o.push({k:'need',t:t('due_need')});
   if(h>=10&&h<20&&!td.recv&&needsOf(dayAdd(bizDay(),-1)).some(x=>x.m===mid)) o.push({k:'recv',t:t('due_recv')});
   return o; }
 /* v750 REMIND (Majid, 25 Dec: "UI is not clear when we wanna remind; it also sends a stock reminder for Nijam, however he did update stock yesterday").
@@ -1053,8 +1055,8 @@ function dueFor(mid){ const td=todayOf(mid), h=new Date().getHours(), o=[]; cons
 const dueNow=kind=>{ const h=new Date().getHours(); return h<5||h>=(kind==='close'?21:20); };
 function lastOf(mid,kind){ return msgs().filter(x=>x.m===mid&&x.kind===kind).sort((a,b)=>(a.day<b.day?-1:a.day>b.day?1:(a.at||0)-(b.at||0))).pop()||null; }
 function sentState(m,kind){ const today=bizDay(), L=lastOf(m.id,kind), sent=!!(L&&L.day===today), yday=!!(L&&L.day===dayAdd(today,-1)), due=dueNow(kind), from=kind==='close'?'9 PM':'8 PM';
-  const behind=!sent&&kind==='close'&&!yday;   /* missed last night too */
-  const txt=sent?'✓ sent '+hm(L.at):(kind==='close'?(yday?'Last night ✓ '+hm(L.at):L?'Last sent '+dayName(L.day):'Never sent'):(yday?'Sent last night ✓':L?'Nothing sent last night, last was '+dayName(L.day):'Never sent'))+(due?' · not sent yet':' · due from '+from);
+  const hr=new Date().getHours(), behind=!sent&&kind==='close'&&!yday&&hr>=5&&hr<13;   /* missed last night: said in the morning only (Majid, 25 Dec) */
+  const txt=sent?'✓ sent '+hm(L.at):(kind==='close'?(yday?'Last night ✓ '+hm(L.at):L?'Last sent '+dayName(L.day):'Never sent'):(L?'Last sent '+(yday?'last night':dayName(L.day)):'Never sent'))+(due?' · not sent yet':' · due from '+from);
   return {m,kind,sent,due,behind,late:!sent&&(due||behind),L,txt}; }
 const nudgeRows=kind=>activeMs().filter(m=>listOf(m.id,kind).length).map(m=>sentState(m,kind));
 let NUDGE=null;
@@ -1070,9 +1072,9 @@ function nudgeSheet(kind){ const C=nudgeRows('close'), N=nudgeRows('need'); NUDG
     el.querySelector('.ndw').scrollTop=y; $('bx').onclick=close; el.querySelectorAll('[data-nk]').forEach(b=>b.onclick=()=>{ NUDGE[b.dataset.nk]=!NUDGE[b.dataset.nk]; paint(); }); $('ndgo').onclick=()=>{ const t=nudgeText(); close(); shareTxt(t); }; };
   paint(); sc.onclick=close; ovPush(); }
 /* the line on the Order and Stock pages */
-function nudgeBar(kind){ const R=nudgeRows(kind), late=R.filter(x=>x.late), sent=R.filter(x=>x.sent), nx=R.filter(x=>!x.sent&&!x.late); if(!R.length||sent.length===R.length) return '';
-  const what=kind==='close'?'Closing stock tonight':'Requests for '+dayName(dayAdd(bizDay(),1)), F=L=>L.map(x=>esc(x.m.n.split(' ')[0])).join(', ');
-  return `<div class="wait ndb${late.length?'':' calm'}"><div style="flex:1;min-width:0"><b>${late.length?'⏳':'🕘'} ${esc(what)}: ${sent.length} of ${R.length} sent</b>${late.length?`<small>${late.map(x=>esc(x.m.n)+': '+esc(x.behind&&!x.due?x.txt.split(' · ')[0].replace(/^L/,'l').replace(/^N/,'n'):'not sent yet')).join('<br>')}</small>`:''}${nx.length?`<small>${F(nx)}: ${kind==='close'?'sent last night, tonight’s is':''} due from ${kind==='close'?'9 PM':'8 PM'}</small>`:''}</div><button class="btn" data-nudge="${kind}" style="flex:none;align-self:center">📣 Remind</button></div>`; }
+function nudgeBar(kind){ const R=nudgeRows(kind), late=R.filter(x=>x.late), sent=R.filter(x=>x.sent), nx=R.filter(x=>!x.sent&&!x.late); if(!R.length||sent.length===R.length||(!late.length&&!dueNow(kind))) return '';
+  const what=kind==='close'?(dueNow('close')?'Closing stock tonight':'Last night’s stock missed'):'Requests for '+dayName(dayAdd(bizDay(),1)), F=L=>L.map(x=>esc(x.m.n.split(' ')[0])).join(', ');
+  return `<div class="wait ndb${late.length?'':' calm'}"><div style="flex:1;min-width:0"><b>${late.length?'⏳':'🕘'} ${esc(what)}: ${dueNow(kind)?sent.length+' of '+R.length+' sent':late.length+' of '+R.length}</b>${late.length?`<small>${late.map(x=>esc(x.m.n)+': '+esc(x.behind&&!x.due?x.txt.split(' · ')[0].replace(/^L/,'l').replace(/^N/,'n'):'not sent yet')).join('<br>')}</small>`:''}${nx.length?`<small>${F(nx)}: ${kind==='close'?'sent last night, tonight’s is':''} due from ${kind==='close'?'9 PM':'8 PM'}</small>`:''}</div><button class="btn" data-nudge="${kind}" style="flex:none;align-self:center">📣 Remind</button></div>`; }
 function icsFor(mid){ const m=M(mid), u=APPURL()+'#/m/'+encodeURIComponent(mid), d=bizDay();
   const ev=(id,hh,mm,sum,desc)=>['BEGIN:VEVENT','UID:hayat-'+mid+'-'+id+'@hayat-kitchen','DTSTAMP:'+d+'T000000Z','DTSTART:'+d+'T'+hh+mm+'00','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:'+sum,'DESCRIPTION:'+desc+' '+u,'URL:'+u,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+sum,'TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n');
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hayat//Kitchen//EN',ev('recv','10','30','Hayat: log what came (weight + photo)','Open Hayat Kitchen and tap Received.'),ev('close','21','30','Hayat: closing stock + tomorrow\'s request','Open Hayat Kitchen and tap Closing stock, then Request.'),'END:VCALENDAR'].join('\r\n'); }
@@ -1161,7 +1163,7 @@ function masterView(){ const m=M(VIEW.id), d=bizDay(), t0=todayOf(m.id); { const
   const due=dueFor(m.id), hot=due.length?due[0].k:'';
   const n=KORDER.filter(k=>t0[k]).length;
   h+=`<div class="prog">${ring(n,4,'#00a884',56)}<div><b>${esc(n===4?t('all4'):n?t('nof4',{n}):t('none'))}</b><small>${esc(t('savedb'))}</small></div></div>`;
-  due.forEach(x=>h+=`<div class="wait" data-act="${x.k}" style="cursor:pointer">⏰ ${esc(x.t)} <b style="margin-left:auto;white-space:nowrap">${esc(t('open'))}</b></div>${x.k==='need'?`<div style="padding:0 16px 8px"><button class="btn wide" data-noneed style="width:100%;min-height:46px">✓ ${esc(t('no_need'))}</button></div>`:''}`);   /* v752 (25 Dec: a master who needed nothing sent nothing, and nobody could tell the two apart) */
+  due.forEach(x=>h+=`<div class="wait" data-act="${x.k}"${x.y?` data-cday="${x.y}"`:''} style="cursor:pointer">⏰ ${esc(x.t)} <b style="margin-left:auto;white-space:nowrap">${esc(t('open'))}</b></div>${x.k==='need'?`<div style="padding:0 16px 8px"><button class="btn wide" data-noneed style="width:100%;min-height:46px">✓ ${esc(t('no_need'))}</button></div>`:''}`);   /* v752 (25 Dec: a master who needed nothing sent nothing, and nobody could tell the two apart) */
   h+='<div class="big4">'+KORDER.map(k=>{ const x=t0[k], kk=KINDS[k]; return `<button class="bt ${KC[k]}${hot===k?' hot':''}${x?' sent':''}" data-act="${k}"><i>${kk.ic}</i><span>${esc(lbl(k))}</span><small>${x?(k==='need'&&!x.lines.length?'✓ '+esc(t('no_need')):esc(t('sent_at',{t:hm(x.at),n:x.lines.length})))+(k==='need'||k==='close'?' · '+esc(t('tapEdit')):''):esc(t('sub_'+k))}</small>${x?'<em>✓</em>':''}</button>`; }).join('')+'</div>';
   if(m.id==='mandi'){ const ob=openBatchOf(d), nb=mbatches(d).filter(x=>!x.end).length;
     h+=`<div class="big4" style="padding-top:0${ob?'':';grid-template-columns:1fr'}"><button class="bt k-close${nb?' sent':''}" data-mb="start" style="min-height:104px"><i>🍚</i><span>${esc(t('mb_start'))}</span><small>${nb?esc(t('mb_count',{n:nb})):esc(t('mb_sub'))}</small></button>${ob?`<button class="bt k-waste" data-mb="end" style="min-height:104px"><i>🌙</i><span>${esc(t('mb_end'))}</span><small>${esc(t('mb_endsub'))}</small></button>`:''}</div>`+mandiPanel(d,true); }
@@ -1407,7 +1409,7 @@ function drawSheet(){ let el=$('sheet'); if(!SH){ if(el) el.remove(); const s=$(
   if(!el){ document.body.insertAdjacentHTML('beforeend','<div class="scrim" id="scrim"></div><div class="sheet" id="sheet"></div>'); el=$('sheet'); $('scrim').onclick=closeSheet; ovPush(); } el.className='sheet '+(KC[kind]||'');
   const keepF=document.activeElement&&document.activeElement.id; const its=el.querySelector('.its'), sc=its?its.scrollTop:0;
   const U=SH.U; const nUs=on.length;
-  let h=`<div class="grab"></div><div class="sh"><div class="ki">${KINDS[kind].ic}</div><h2>${SH.ed?'✏️ ':''}${esc(m==='store'?t({recv:'s_recv',issue:'s_issue',scount:'s_count'}[kind]||'x'):lbl(kind))}<small>${esc(mm.n)} · ${kind==='need'?esc(t('forTomorrow'))+', '+esc(dayName(dayAdd(bizDay(),1))):esc(dayTalk(bizDay()))}</small></h2><button class="ib" data-close aria-label="Close">✕</button></div>`;
+  let h=`<div class="grab"></div><div class="sh"><div class="ki">${KINDS[kind].ic}</div><h2>${SH.ed?'✏️ ':''}${esc(m==='store'?t({recv:'s_recv',issue:'s_issue',scount:'s_count'}[kind]||'x'):lbl(kind))}<small>${esc(mm.n)} · ${kind==='need'?esc(t('forTomorrow'))+', '+esc(dayName(dayAdd(bizDay(),1))):esc(dayTalk(SH.day||bizDay()))}</small></h2><button class="ib" data-close aria-label="Close">✕</button></div>`;
   if(SH.adding) h+=addForm(); else {
   h+=`<div class="tools"><input class="find" id="find" placeholder="${esc(t('find'))}" value="${esc(SH.find)}">${kind==='recv'&&Object.values(SH.rows).some(r=>r.ask&&!(r.got>=r.ask))?'<button class="pill" data-allcame style="background:#008069;color:#fff">'+esc(t('r_all'))+'</button>':U.last?'<button class="pill" data-same>'+esc(t('same'))+'</button>':''}<button class="pill" data-clear>${esc(t('clear'))}</button></div>`;
   if(m==='waster') h+=`<div class="tools"><b style="font-size:14px">${esc(t('w_from'))}:</b>${masters().map(x=>`<button class="pill sm${SH.to===x.id?' on':''}" data-to="${esc(x.id)}">${esc(x.emo+' '+x.n.split(' ')[0])}</button>`).join('')}</div>`;
@@ -1476,7 +1478,7 @@ function sendSheet(){ if(!SH||SH.sending) return; const {m,kind}=SH; const lines
   if(kind==='need'&&!SH.asked){ const F=askFlags(m,lines,old), ask=F.filter(f=>!f.keep); if(ask.length){ openAsk(ask,w=>{ if(!SH) return; SH.asked={w,F}; sendSheet(); }); return; } SH.asked={w:null,F}; }
   if(SH.asked) SH.asked.F.forEach(f=>{ const l=lines.find(l=>l.k===f.k); if(l) l.ask=f.keep||{u:f.usual,why:SH.asked.w}; });
   SH.sending=true;
-  const x={id:old?old.id:newId(m,kind),m,kind,lines,text}; if(SH.to) x.to=SH.to; const ph=SH.photos.slice();
+  const x={id:old?old.id:newId(m,kind),m,kind,lines,text}; if(!old&&SH.day) x.day=SH.day; if(SH.to) x.to=SH.to; const ph=SH.photos.slice();
   if(old){ x.edited=true; x.firstAt=old.firstAt||old.at; if(old.mergedFrom&&old.mergedFrom.length) x.replaces=old.mergedFrom.slice(); x.day=old.day; if(old.to&&!x.to) x.to=old.to; x.photos=(old.photos||[]).slice(); }
   P.set('draft-'+m+'-'+kind,null); SH=null; drawSheet(); send(x,ph); }
 
@@ -1629,7 +1631,7 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-kbq]').forEach(b=>b.onclick=async()=>{ const v=+b.dataset.kbq; CFG.calc=Object.assign({},CFG.calc||{},{kbq:v}); bump(); draw(); try{ await DB.mergeCfg({calc:{kbq:v}}); toast('Saved for every phone'); }catch(e){ toast(t('d_off')); } });
   A.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{ const k=b.dataset.ver, d=ORD.ver||{}; ORD=deep(ORD,{ver:{[k]:!d[k]}}); draw(); DB.mergeOrd(SUPDAY,{ver:{[k]:!!ORD.ver[k]},at:Date.now()}).catch(()=>toast('Could not save')); });
   A.querySelectorAll('[data-noneed]').forEach(b=>b.onclick=()=>{ b.disabled=true; send({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),m:VIEW.id,kind:'need',lines:[],text:t('no_need')},[]); });
-  A.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>b.dataset.act==='waste'?openWaste(VIEW.id):openSheet(VIEW.id,b.dataset.act));
+  A.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>b.dataset.act==='waste'?openWaste(VIEW.id):(openSheet(VIEW.id,b.dataset.act),b.dataset.cday&&SH&&(SH.day=b.dataset.cday,Object.values(SH.rows).forEach(r=>{ r.e=null; r.auto=false; r.q=null; }),drawSheet())));
   A.querySelectorAll('[data-ph]').forEach(b=>b.onclick=async()=>{ const d=await DB.photo(b.dataset.ph); if(!d){ toast('Photo not found'); return; } const z=document.createElement('div'); z.className='big'; z.innerHTML='<img src="'+d+'">'; z.onclick=()=>z.remove(); document.body.appendChild(z); });
   A.querySelectorAll('[data-msg]').forEach(b=>b.onclick=e=>{ if(e.target.closest('[data-ph]')) return; msgMenu(b.dataset.msg); });
   /* supervisor */

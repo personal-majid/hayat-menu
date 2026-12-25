@@ -4,7 +4,7 @@
 <link rel="manifest" href="today.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png">
 <!-- v752 (Majid, 25 Dec: "we need an abstract owner dashboard as a separate app, a naive person managing it": important numbers and things
      to act on, nothing else). One page, no tabs, no settings. The full analysis stays in owner.html. Money = day-money.js, the same code as
-     the cashier page. Reads only: this page never writes to the database. -->
+     the cashier page. The only write is autoMark in day-money.js (a known GPay payment becomes a spend). -->
 <script src="config.js" onerror="window.CONFIG=window.CONFIG||null"></script>
 <script src="nav.js" onerror="0"></script>
 <script src="hayat-auth.js"></script>
@@ -40,8 +40,9 @@ const T=s=>s?Date.parse(String(s).replace(' ','T')+'+05:30'):0, H12=t=>new Date(
 const ist=()=>new Date(Date.now()+5.5*3600e3), hourNow=()=>ist().getUTCHours(), kf=v=>v>=1e5?'₹'+(v/1e5).toFixed(1)+' L':'₹'+Math.round(v/1000)+'k';
 let KIT=null, CALLS=null, HIDE={}; try{ const h=JSON.parse(localStorage.getItem('hayat-today-done')||'{}'); if(h.day===bizDay()) HIDE=h.k||{}; }catch(e){}
 
-/* when the shop computer last sent the bills. Older than 20 min in opening hours = everything about "now" stops at that time and says so */
-function feed(){ const t=bizDay(), at=T(VDOC&&VDOC.day===t&&VDOC.updatedAt)||T((IDX[t]||{}).updatedAt)||0, h=hourNow(), old=at?Math.round((Date.now()-at)/6e4):0; return {at,old,stale:!!at&&old>20&&(h>=12||h<1)}; }
+/* is the billing computer alive? Its own check-in (vm_meta/health, every 5 min), NOT the last bill: a quiet hour has no new bills. */
+let HEALTH=null;
+function feed(){ const at=HEALTH&&HEALTH.at?T(HEALTH.at):0, t=HEALTH&&(HEALTH.tasks||{})['Hayat Day Log'], old=at?Math.round((Date.now()-at)/6e4):0, bad=!!at&&(old>15||!!(t&&(t.ok===false||t.logAge>15))), h=hourNow(), last=T(VDOC&&VDOC.day===bizDay()&&VDOC.updatedAt)||at; return {at:old>15?at:last,old,stale:bad&&(h>=12||h<1)}; }
 /* sales now against the same weekday: hours[0] = 5 AM */
 function salesNow(){ const t=bizDay(), x=IDX[t]||{}, rev=+x.rev||0, F=feed(), n=F.stale?new Date(F.at+5.5*3600e3):ist(), p=((n.getUTCHours()-5+24)%24)+n.getUTCMinutes()/60, U=[];
   for(let w=1;w<=6&&U.length<4;w++){ const y=IDX[addD(t,-7*w)]; if(y&&y.hours&&+y.rev>0){ let a=0; y.hours.forEach((v,i)=>{ if(i+1<=p) a+=+v||0; else if(i<p) a+=(+v||0)*(p-i); }); U.push({a,f:+y.rev}); } }
@@ -58,9 +59,9 @@ function todo(){ const L=[], t=bizDay(), y=addD(t,-1), h=hourNow(), Y=IDX[y]||{}
   const B=book(t); if(B.pend.length) add('gp'+B.pend.map(p=>p.id).join(),50,'📱',`${B.pend.length} GPay payment${B.pend.length>1?'s':''} not written as a spend`,rs(B.pt)+' · one tap each',link('cash.html','Add'));
   if(+Y.rev>0){ const c=countOf(y), o=offOf(y); if(!(+Y.paidOut>0)) add('nosp'+y,70,'🧾','Yesterday’s spends are not entered','Ask the cashier to enter them in VMENU',''); else if(!c&&(h>=11||h<5)) add('nocount'+y,70,'💵','Yesterday’s money was not counted','Ask the cashier for the closing count',link('cash.html?day='+y,'Open')); else if(o!=null&&Math.abs(o)>1000) add('off'+y,75,'💵',`Yesterday’s money was ${o<0?'short':'extra'} ${rs(Math.abs(o))}`,'Counted money does not match sales and spends',link('cash.html?day='+y,'See')); }
   (KIT||[]).forEach(m=>{ const n=esc(m.n.split(' ')[0]), late=h>=20||h<5, night=h>=21||h<5, wa=x=>`<a class="bt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(x+'\n'+location.href.replace(/today\.html.*/,'kitchen.html'))}">Remind</a>`;
-    if(late){ if(!m.need[t]) add('need'+m.id+t,45,'🛒',`${n} has not sent tomorrow’s request`,'What the kitchen needs to buy',wa(`Hayat kitchen: please send tomorrow's request, ${m.n}.`)); }
-    else if(!m.need[y]) add('noreq'+m.id+t,40,'🛒',`${n} did not request anything last night`,'Ask if the kitchen has everything for today',wa(`Hayat kitchen: ${m.n}, no request came last night. Is anything needed for today?`));
-    if(night?!m.close[t]&&!m.close[y]:!m.close[y]) add('close'+m.id+t,42,'📦',`${n} did not send closing stock ${night?'last night or tonight':'last night'}`,m.lastClose?'Last sent '+dshort(m.lastClose):'Not sent yet',wa(`Hayat kitchen: ${m.n}, please send the closing stock tonight.`)); });
+/* Majid, 25 Dec: reminders in the evening; in the morning only for stock that was missed last night. No request = leave it. */
+    if(late&&!m.need[t]) add('need'+m.id+t,45,'🛒',`${n} has not sent tomorrow’s request`,'What the kitchen needs to buy',wa(`Hayat kitchen: please send tomorrow's request, ${m.n}. If nothing is needed, tap "Nothing needed".`));
+    if(night?!m.close[t]:h<13&&!m.close[y]) add('close'+m.id+t+(night?'n':'m'),42,'📦',night?`${n} has not sent tonight’s stock`:`${n} missed last night’s stock`,m.lastClose?'Last sent '+dshort(m.lastClose):'Not sent yet',wa(`Hayat kitchen: ${m.n}, please send ${night?'tonight':'last night'}'s stock.`)); });
   return L.filter(x=>!HIDE[x.id]).sort((a,b)=>b.w-a.w); }
 
 function render(){ const t=bizDay(); $('when').textContent=nice(t); if(!Object.keys(IDX).length) return; const S=salesNow(), y=addD(t,-1), Y=IDX[y]||{}, pc=S.a>0?S.rev/S.a:null, dif=S.rev-S.a, h=hourNow();
@@ -69,7 +70,7 @@ function render(){ const t=bizDay(); $('when').textContent=nice(t); if(!Object.k
   const W=[]; for(let i=7;i>=1;i--){ const d=addD(t,-i); W.push([d,+(IDX[d]||{}).rev||0]); } const mx=Math.max(1,...W.map(x=>x[1])), yo=offOf(y);
   $('app').innerHTML=`<section class="c"><p class="n">Sales today, bills paid</p><div class="big">${rs(S.rev)}</div><div class="vd ${v[0]}">${v[1]}</div>${S.f>0?`<div class="pb" role="img" aria-label="${Math.round(100*S.rev/S.f)} percent of a usual full day"><i style="width:${Math.min(100,100*S.rev/S.f).toFixed(1)}%"></i>${S.a>0?`<u style="left:${Math.min(99,100*S.a/S.f).toFixed(1)}%"></u>`:''}</div><p class="n">Black mark: a usual ${new Date(t+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long'})} by ${F.stale?H12(F.at):'now'}, ${rs(S.a)}. Full day ${rs(S.f)}.</p>`:''}${O.length?`<p class="n">${O.length} more bill${O.length>1?'s':''} open now, ${rs(ov)}.</p>`:''}</section>
   ${D.length?`<section class="c"><h2>To do now</h2>${show.map(x=>`<div class="do"><i>${x.ic}</i><span><b>${x.b}</b><small>${x.s}</small></span><span>${x.btn||`<button class="bt o" data-done="${esc(x.id)}">Done</button>`}</span></div>`).join('')}${D.length>show.length?`<button class="bt o" data-more>${D.length-show.length} more</button>`:''}</section>`:'<section class="c ok">✓ Nothing needs you now</section>'}
-  <section class="c"><h2>Money</h2><div class="t2"><div><small>💵 Cash with us</small><b>${M?rs(M.cash):'…'}</b></div><div><small>📱 In the bank</small><b>${fresh?rs(BANKBAL.v):M?'≈ '+rs(M.gpay):'…'}</b></div></div><div class="ln"><span>Spent today</span><b>${rs(sp)}</b></div>${B.cash===0?'<p class="n">Cash spends are entered at night, so the cash goes down then.</p>':''}</section>
+  <section class="c"><h2>Money</h2><div class="t2"><div><small>💵 Cash with us</small><b>${M?rs(M.cash):'…'}</b></div><div><small>📱 In the bank</small><b>${fresh?rs(BANKBAL.v):M?'≈ '+rs(M.gpay):'…'}</b></div></div>${M&&M.cB&&M.cB.v>0?`<div class="ln"><span>💳 Card money, comes tomorrow morning</span><b>${rs(M.cB.v)}</b></div>`:''}<div class="ln"><span>Spent today</span><b>${rs(sp)}</b></div>${B.cash===0?'<p class="n">Cash spends are entered at night, so the cash goes down then.</p>':''}</section>
   <section class="c"><h2>Yesterday</h2><div class="t2"><div><small>Sales</small><b>${rs(Y.rev)}</b></div><div><small>Spent</small><b>${Y.paidOut!=null?rs(Y.paidOut):'—'}</b></div></div><div class="ln"><span>${(+Y.rev||0)-(+Y.paidOut||0)>=0?'Left over':'Spent more than sold'}</span><b class="${(+Y.rev||0)-(+Y.paidOut||0)>=0?'g':'b'}">${rs(Math.abs((+Y.rev||0)-(+Y.paidOut||0)))}</b></div><div class="ln"><span>Money counted</span><b class="${yo==null?'n':Math.abs(yo)<=1000?'g':'b'}">${yo==null?'not yet':Math.abs(yo)<=100?'✓ matches':Math.abs(yo)<=1000?'✓ almost ('+(yo<0?'−':'+')+rs(Math.abs(yo))+')':(yo<0?'short ':'extra ')+rs(Math.abs(yo))}</b></div></section>
   <section class="c"><h2>Last 7 days, sales</h2><div class="wk">${W.map(([d,r])=>`<div><b>${r?kf(r):'—'}</b><i style="height:${Math.max(4,Math.round(64*r/mx))}px"></i>${new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'})}</div>`).join('')}</div></section>
   <nav class="ap"><a href="cash.html"><i>💵</i>Cashier</a><a href="kitchen.html"><i>👨‍🍳</i>Kitchen</a><a href="rider.html"><i>🛵</i>Rider</a></nav><p class="ft"><a href="owner.html">Full owner app ›</a></p>`; }
@@ -85,6 +86,6 @@ async function loadCalls(){ const tok=localStorage.getItem('hayat-phones-own'); 
   try{ const j=await fetch(PAPI+`/owner/data?from=${from}&to=${from+864e5}`,{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); if(!j.calls) return; const C=j.calls.slice().sort((a,b)=>a.at-b.at), o={}; C.forEach(c=>{ const k=n10(c.num); if(!/^[6-9]/.test(k)) return; if(c.type==='missed'||c.type==='rejected') o[k]={num:k,name:c.name||(o[k]||{}).name||'',at:c.at}; else if(c.type==='out'||(c.type==='in'&&c.dur>0)) delete o[k]; }); CALLS=Object.values(o).filter(c=>Date.now()-c.at>10*6e4).sort((a,b)=>b.at-a.at); render(); }catch(e){} }
 
 (async()=>{ try{ CTX=await HayatAuth.start({cache:true}); }catch(e){ $('app').innerHTML='<div class="c"><p class="n">'+esc(e.message||e)+'</p></div>'; return; }
-  const go=()=>{ startMoney(); const slow=()=>{ if(!document.hidden){ loadKit(); loadCalls(); } }; slow(); setInterval(slow,4*6e4); setInterval(()=>{ if(!document.hidden) render(); },6e4); };
+  const go=()=>{ startMoney(); CTX.fs.onSnapshot(CTX.fs.doc(CTX.db,'vm_meta','health'),d=>{ HEALTH=d.exists()?d.data():null; render(); },()=>{}); const slow=()=>{ if(!document.hidden){ loadKit(); loadCalls(); } }; slow(); setInterval(slow,4*6e4); setInterval(()=>{ if(!document.hidden) render(); },6e4); };
   if(CTX.role==='office') go(); else { $('when').textContent='sign in'; HayatAuth.form($('app'),CTX,['office'],()=>go(),'For the owner or manager. Once per phone.'); } })();
 </script></body></html>

@@ -82,6 +82,8 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 .units{display:flex;gap:5px;flex-wrap:wrap} .units button{padding:8px 12px;min-height:40px}
 
 /* v751 one simple page */
+.dc th{font-size:15.5px;color:var(--ink);font-weight:600;white-space:nowrap} .dc td{text-align:right;font-weight:600;font-size:clamp(15px,4.5vw,19px);white-space:nowrap;padding:9px 0 9px 6px} .dc thead th{text-align:right;color:var(--muted);font-size:13.5px} .dc thead td,.dc thead th{border-top:0;padding:0 0 2px 6px} .dc tbody th{padding:9px 0} .dc td:nth-child(2){color:var(--muted)} .dc .tt2 th,.dc .tt2 td{border-top:2px solid var(--ink);font-weight:700;color:var(--ink)}
+.ck{margin:0;font-size:15px} .ck.up,.ck.dn{font-weight:600} .hw{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:15px} .hw b{text-align:right;white-space:nowrap}
 .toast{bottom:auto;top:calc(66px + env(safe-area-inset-top));width:max-content} .fm{scroll-margin:74px 0 90px}
 .wrap{grid-template-columns:minmax(0,1fr)} .card{min-width:0}
 .hrow2{display:flex;justify-content:space-between;align-items:baseline;gap:10px} .hrow2 h2{min-width:0} .hrow2>b{white-space:nowrap} .tt{font-size:22px}
@@ -163,12 +165,32 @@ function form(){ const known=EF.at!=='new'&&EF.at.slice(0,2)!=='e:'&&EF.vm, k=NK
 const tHM=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).toUpperCase();
 
 /* ---------- today / one day ---------- */
-function moneyCard(B){ const td=DAY===bizDay(), c=countOf(DAY), f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), M=money(DAY,f); needDays(DAY); if(!M&&!c) return `<div class="card"><h2>Money</h2><p class="note">Loading…</p></div>`;
-  const z=M&&M.est?'≈ ':''; if(c&&(!td||c.src==='vm')){ const o=offOf(DAY);
-    return `<div class="card"><div class="hrow2"><h2>Money at closing</h2><b>${offTxt(o)}</b></div><div class="m2"><div><small>💵 Cash</small><b>${rs(c.cash)}</b></div><div><small>📱 GPay / bank</small><b>${rs(c.gpay)}</b></div></div><p class="note">${c.src==='vm'?'As counted in VMENU that night.':'As counted on this page.'}</p></div>`; }
-  if(!M) return ''; const fresh=td&&BANKBAL&&istDay(BANKBAL.t)>=addD(DAY,-1), g=fresh?BANKBAL.v:M.gpay;
-  return `<div class="card"><h2>${td?'Money with us now':'Money, should be'}</h2><div class="m2"><div><small>💵 Cash${td?'':' should be'}</small><b>${z}${rs(M.cash)}</b></div><div><small>📱 GPay / bank</small><b>${fresh?'':z}${rs(g)}</b></div></div>
-    <p class="note">${fresh?`Bank: its own message, ${tHM(BANKBAL.t)}. `:''}Cash: ${rs(M.pc.cash)} counted ${M.pc.d===addD(bizDay(),-1)&&td?'last night':'on '+esc(dshort(M.pc.d))} + bills − cash spends${M.gap.length?` <b>(${M.gap.length} day${M.gap.length>1?'s':''} not counted between)</b>`:''}.</p></div>`; }
+/* the day close, v753 (Majid, 25 Dec: "yesterday's day close numbers and today till now, and the card payments to come"):
+   two columns, three rows. Bank = the bank's own message when this phone has it. Card = swipes that land next morning. */
+let CLOSE=false;
+function dayClose(B){ const td=DAY===bizDay(), c=countOf(DAY), f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), M=money(DAY,f); needDays(DAY); if(!M) return `<div class="card"><h2>Day close</h2><p class="note">${Object.keys(IDX).length?'No earlier count to start from yet.':'Loading…'}</p></div>`;
+  const pc=M.pc, A=M.cA, C=M.cB, done=c&&(!td||c.src==='vm'), fresh=td&&!done&&BANKBAL&&istDay(BANKBAL.t)>=addD(DAY,-1), z=M.est?'≈ ':'', bank=done?c.gpay:fresh?Math.round(BANKBAL.v):M.gpay, cash=done?c.cash:M.cash, tA=pc.cash+pc.gpay+(A?A.v:0), tB=cash+bank+(C?C.v:0);
+  const should=M.cash+M.gpay+(C?C.v:0), off=done?tB-should:null, bd=fresh?bank-M.gpay:null, ny=pc.d===addD(DAY,-1);
+  const tr=(l,a,b,k)=>`<tr${k?` class="${k}"`:''}><th scope="row">${l}</th><td>${a}</td><td>${b}</td></tr>`, cn=x=>!x?'—':x.v?rs(x.v):x.late&&x.S.length?'—':'₹0';
+  const L=[]; if(done) L.push([Math.abs(off)<=100?'up':off<0?'dn':'up',Math.abs(off)<=100?'✓ The count matches sales and spends':`${off<0?'Short':'Extra'} ${rs(Math.abs(off))}`]);
+  if(done){ const dc=cash-M.cash, db=bank-M.gpay, a=Math.min(Math.abs(dc),Math.abs(db)); if(dc*db<0&&a>300) L.push(['',dc<0?`Cash is ${rs(-dc)} less and the bank ${rs(db)} more: some customers paid by GPay but the bill was saved as cash.`:`Cash is ${rs(dc)} more and the bank ${rs(-db)} less: some customers paid cash but the bill was saved as GPay.`]); }
+  if(bd!=null) L.push(Math.abs(bd)<=100?['up','✓ The bank agrees with the bills']:bd>0?['',`Bank has ${rs(bd)} more than the bills. Usually a customer paid and the bill is not closed yet.`]:['dn',`Bank has ${rs(-bd)} less than the bills say.`]);
+  if(td&&A&&A.ok) L.push(['',`💳 Last night’s card money came: ${rs(A.v)} at ${tHM(A.t)}`]); else if(td&&A&&A.v>0) L.push(['',`💳 ${rs(A.v)} card money from last night is on its way`]);
+  const who=x=>x.S.slice(0,3).map(b=>`${rs(b.a)} (${esc(b.n)}, ${tHM(b.t)})`).join(', ')+(x.S.length>3?` and ${x.S.length-3} more`:'');
+  if(C&&C.v>0&&!C.ok) L.push(['',`💳 Card, comes ${td?'tomorrow':'next'} morning: ${who(C)}`]); if(C&&C.ok&&!td) L.push(['',`💳 Card money ${rs(C.v)} came next morning, ${tHM(C.t)}`]);
+  const X=td?A:C, miss=X&&X.late?X.S.filter(b=>b.a>=300):[]; if(miss.length) L.push(['dn',`${td?'Last night: marked':'Marked'} GPay or card, but no money reached the bank. Maybe paid in cash: ${miss.slice(0,3).map(b=>`${rs(b.a)} (${esc(b.n)}, ${tHM(b.t)})`).join(', ')}`]);
+  return `<div class="card" id="cl"><div class="hrow2"><h2>Day close</h2>${done?`<b class="up">✓ Counted${c.src==='vm'?' in VMENU':''}</b>`:td&&CB[DAY]&&CB[DAY].cash!=null&&!DRAFT[DAY]?`<b class="up">✓ Saved ${tHM(CB[DAY].at||Date.now())}</b>`:''}</div>
+    <table class="dc"><thead><tr><td></td><th scope="col">${ny?(td?'Last night':'Night before'):esc(dshort(pc.d))}</th><th scope="col">${done?'That night':td?'Now':'Should be'}</th></tr></thead><tbody>${tr('💵 Cash',rs(pc.cash),(done?'':z)+rs(cash))}${tr('📱 Bank',rs(pc.gpay),(done||fresh?'':'≈ ')+rs(bank))}${A||C?tr('💳 Card, to come',cn(A),cn(C)):''}${tr('Total',rs(tA),(done?'':z)+rs(tB),'tt2')}</tbody></table>
+    ${L.map(([k,t])=>`<p class="ck ${k}">${t}</p>`).join('')}
+    <details class="mo"><summary>How it adds up</summary><div class="hw"><span>${ny?(td?'Last night':'Night before'):esc(dshort(pc.d))}</span><b>${rs(tA)}</b><span>＋ Sales${M.gap.length?` (${M.gap.length+1} days)`:''}</span><b>${rs(M.sales)}</b><span>− Spends${B.pt?' (with GPay not added yet)':''}</span><b>${rs(M.out)}</b><span>Should be</span><b>${rs(should)}</b></div>${!done?`<p class="note">Cash is worked out from last night. ${B.cash===0&&td?'Cash spends are not entered yet, so it goes down when they are.':''}</p>`:''}</details>
+    ${c&&c.src==='vm'?'':countBox(f,M)}</div>`; }
+function countBox(f,M){ const td=DAY===bizDay(), h=new Date(Date.now()+5.5*3600e3).getUTCHours(), v=k=>f[k]==null?'':esc(f[k]), done=CB[DAY]&&CB[DAY].cash!=null, open=CLOSE||!!DRAFT[DAY]||(td&&(h>=22||h<5)&&!done);
+  if(!open) return `<button class="btn" data-count style="min-height:50px">${done?'✎ Change the count':'🌙 Count the money'}</button>`; const A=audit(DAY,f), t=x=>x==null?'&nbsp;':offTxt(x);
+  return `<div class="fm"><b>🌙 Count the money</b><div class="g2"><label class="f">💵 Cash in hand<input inputmode="decimal" data-f="cash" value="${v('cash')}" placeholder="0"><small>${t(A.dc)}</small></label><label class="f">📱 Bank balance<input inputmode="decimal" data-f="gpay" value="${v('gpay')}" placeholder="0"><small>${A.dg!=null?t(A.dg):td&&BANKBAL?`<a href="#" data-usebank="${Math.round(BANKBAL.v)}">use ${rs(BANKBAL.v)}</a>`:'&nbsp;'}</small></label></div>
+    ${A.diff!=null?`<div class="res ${cls(A.diff)}">${Math.abs(A.diff)<=100?'✓ All matches':(A.diff<0?'Short ':'Extra ')+rs(Math.abs(A.diff))}</div>`:''}
+    <details class="mo"${f.banked||PHOTO?' open':''}><summary>Cash put in the bank, photo of the page</summary><label class="f">🏦 Cash put in the bank today<input inputmode="decimal" data-f="banked" value="${v('banked')}" placeholder="0"></label>
+      <div class="shot"><label>📷 Photo<input type="file" accept="image/*" capture="environment" id="ph"></label>${PHOTO?`<img src="${PHOTO}" alt="page">`:''}</div></details>
+    <div class="row"><button class="btn pri" id="save" style="flex:2;padding:14px;font-size:17px">✓ Save</button><button class="btn wa" id="wa" style="flex:1;padding:14px">WhatsApp</button></div><p class="note">Not needed when it is counted in VMENU.</p>${PEND.close&&PEND.close[DAY]?'<p class="note">⏳ On this phone · sends when the signal comes back.</p>':''}</div>`; }
 const row=(ic,t,s,right,btn)=>`<div class="sr"><i>${ic}</i><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span>${right?`<strong>${right}</strong>`:''}${btn||''}</div>`;
 function pendCard(B){ if(!B.pend.length||DAY<addD(bizDay(),-3)) return ''; const K=B.pend.filter(p=>(PMAP[NK(p.to)]||{}).sure);
   return `<div class="card hot"><div class="hrow2"><h2>📱 Paid by GPay · not added yet</h2><b>${rs(B.pt)}</b></div>${B.pend.map(p=>{ const g=PMAP[NK(p.to)], ok=g&&g.sure, open=EF.at==='b:'+p.id;
@@ -188,17 +210,9 @@ function listCard(B){ const L=B.L.slice().sort((a,b)=>(b.at||0)-(a.at||0)||b.a-a
     ${B.L.length?`<p class="note">💵 Cash ${rs(B.cash)} · 📱 GPay ${rs(B.gpay)}</p>`:''}
     ${EF.at==='new'?form():`<button class="btn add" data-new>＋ Add a spend</button>`}
     ${L.map(x=>{ if(x.id&&EF.at==='e:'+x.id) return `<div class="sr"><i>${icon(x.n)}</i><span><b>${esc(nm(x.n))}</b></span></div>`+form(); const l=x.l||{}, m=x.mode==='split'?`💵 ${rs(l.cash||0)} + 📱 ${rs(l.gpay||0)}`:MI[x.mode]||(PAYS&&x.vm?'💵 cash':'');
-      return row(icon(x.n),esc(nm(x.n)),[m,+l.q>0?`${l.q} ${esc(l.unit||'')} × ${rs(l.amt/l.q)}`:'',l.n?esc(l.n):'',x.vm?(x.typed?'typed in VMENU, not saved':'in VMENU'):x.out?'<b class="dn">not in VMENU</b>':'',(l.hist||[]).length?'was '+rs(l.hist[l.hist.length-1].amt):'',PEND.exp&&PEND.exp[x.id]?'⏳ sending':''].filter(Boolean).join(' · '),rs(x.a),x.id?`<button class="x" data-edit="${esc(x.id)}" aria-label="Change">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Remove">✕</button>`:''); }).join('')||'<p class="note">Nothing yet.</p>'}</div>`; }
-function closeCard(){ const c=countOf(DAY), td=DAY===bizDay(); if(c&&c.src==='vm') return ''; const f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), A=audit(DAY,f), v=k=>f[k]==null?'':esc(f[k]), done=CB[DAY]&&CB[DAY].cash!=null, dirty=!!DRAFT[DAY]&&Object.keys(DRAFT[DAY]).length;
-  const t=(x)=>x==null?'':Math.abs(x)<=100?'<span class="up">✓ matches</span>':`<span class="${x<0?'dn':'up'}">${x<0?'short':'extra'} ${rs(Math.abs(x))}</span>`;
-  return `<div class="card" id="cl"><div class="hrow2"><h2>🌙 Close the day</h2>${done&&!dirty?`<b class="up">✓ Saved ${tHM(CB[DAY].at||Date.now())}</b>`:''}</div><p class="note">Count the money at the end of the night. Skip this if you count it in VMENU.</p>
-    <div class="g2"><label class="f">💵 Cash counted<input inputmode="decimal" data-f="cash" value="${v('cash')}" placeholder="0"><small>${t(A.dc)||'&nbsp;'}</small></label><label class="f">📱 GPay / bank<input inputmode="decimal" data-f="gpay" value="${v('gpay')}" placeholder="0"><small>${t(A.dg)||(td&&BANKBAL&&!v('gpay')?`<a href="#" data-usebank="${Math.round(BANKBAL.v)}">use ${rs(BANKBAL.v)}</a>`:'&nbsp;')}</small></label></div>
-    ${A.diff!=null?`<div class="res ${cls(A.diff)}">${Math.abs(A.diff)<=100?'✓ All matches':(A.diff<0?'Short ':'Extra ')+rs(Math.abs(A.diff))}<small>should be ${rs(A.exp)} · you have ${rs(A.real)}</small></div>`:''}
-    <details class="mo"${f.banked||f.card||PHOTO?' open':''}><summary>Bank deposit, card swipes, photo of the page</summary><div class="g2"><label class="f">🏦 Cash put in bank<input inputmode="decimal" data-f="banked" value="${v('banked')}" placeholder="0"></label><label class="f">💳 Card swipes<input inputmode="decimal" data-f="card" value="${v('card')}" placeholder="0"></label></div>
-      <div class="shot"><label>📷 Photo<input type="file" accept="image/*" capture="environment" id="ph"></label>${PHOTO?`<img src="${PHOTO}" alt="page">`:''}</div></details>
-    <div class="row"><button class="btn pri" id="save" style="flex:2;padding:14px;font-size:17px">✓ Save</button><button class="btn wa" id="wa" style="flex:1;padding:14px">WhatsApp</button></div>${PEND.close&&PEND.close[DAY]?'<p class="note">⏳ On this phone · sends when the signal comes back.</p>':''}</div>`; }
+      return row(icon(x.n),esc(nm(x.n)),[m,+l.q>0?`${l.q} ${esc(l.unit||'')} × ${rs(l.amt/l.q)}`:'',l.n?esc(l.n):'',x.vm?(x.typed?'typed in VMENU, not saved':'in VMENU'):l.auto?'added by itself, '+tHM(l.at):x.out?'<b class="dn">not in VMENU</b>':'',(l.hist||[]).length?'was '+rs(l.hist[l.hist.length-1].amt):'',PEND.exp&&PEND.exp[x.id]?'⏳ sending':''].filter(Boolean).join(' · '),rs(x.a),x.id?`<button class="x" data-edit="${esc(x.id)}" aria-label="Change">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Remove">✕</button>`:''); }).join('')||'<p class="note">Nothing yet.</p>'}</div>`; }
 function dayTab(){ if(EF.at.slice(0,2)==='s:'&&DAY!==bizDay()) EF.at=''; const B=book(DAY), past=DAY!==bizDay();
-  return `${past?`<div class="warn">You are looking at ${esc(nice(DAY))}. <a href="#" data-go="${bizDay()}">Go to today</a></div>`:''}${moneyCard(B)}${pendCard(B)}${listCard(B)}${usualCard(B)}${closeCard()}
+  return `${past?`<div class="warn">You are looking at ${esc(nice(DAY))}. <a href="#" data-go="${bizDay()}">Go to today</a></div>`:''}${dayClose(B)}${pendCard(B)}${listCard(B)}${usualCard(B)}
     ${PWAIT&&CTX.role==='office'?'<p class="note">To see GPay payments here, the owner allows this phone once in the owner app (Spends).</p>':''}`; }
 
 /* ---------- past days ---------- */
@@ -235,7 +249,7 @@ async function save(){ const fs=CTX.fs, db=CTX.db, f=Object.assign({},DRAFT[DAY]
   if($('save')) $('save').disabled=true;
   try{ const r=await sendSoft(fs.setDoc(fs.doc(db,'cashbook',DAY),out,{merge:true}),'close',DAY);
     if(PHOTO&&PHOTO!==(CB[DAY]||{}).__img) fs.setDoc(fs.doc(db,'cashbook_img',DAY),{img:PHOTO,day:DAY,by:out.by,at:Date.now()}).catch(()=>{});
-    CB[DAY]=Object.assign({},CB[DAY]||{},out); delete DRAFT[DAY]; saveDraft(); render(); toast((r==='later'?'⏳ Saved on this phone · ':'Saved · ')+(A.diff==null?'':Math.abs(A.diff)<=100?'matches':(A.diff<0?'short ':'extra ')+rs(Math.abs(A.diff))));
+    CB[DAY]=Object.assign({},CB[DAY]||{},out); CLOSE=false; delete DRAFT[DAY]; saveDraft(); render(); toast((r==='later'?'⏳ Saved on this phone · ':'Saved · ')+(A.diff==null?'':Math.abs(A.diff)<=100?'matches':(A.diff<0?'short ':'extra ')+rs(Math.abs(A.diff))));
   }catch(e){ toast('Could not save — check the signal and try again'); }
   if($('save')) $('save').disabled=false; }
 
@@ -273,11 +287,13 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('button,a[
   else if(D.bopen){ const p=payOf(D.bopen); blank('b:'+p.id,{amt:String(p.amt),mode:'gpay',modeSet:true,bk:p.id,pid:'b'+p.id}); render(); focusForm('evm'); }
   else if(D.sadd){ oneTap(b,[{vm:D.sadd,amt:+D.v,mode:modeOf(D.sadd),q:0}]); }
   else if(D.sopen){ blank('s:'+D.sopen,{vm:D.sopen,unit:unitFor(D.sopen),mode:modeOf(D.sopen),hint:+D.v}); render(); focusForm('eamt'); }
+  else if('count' in D){ CLOSE=true; render(); setTimeout(()=>{ const x=document.querySelector('[data-f=cash]'); if(x) x.focus(); },30); }
   else if(D.usebank){ (DRAFT[DAY]=DRAFT[DAY]||{}).gpay=D.usebank; saveDraft(); render(); }
   else if(D.edit){ const l=((EXP[DAY]||{}).lines||{})[D.edit]; if(!l) return; blank('e:'+D.edit,{edit:D.edit,vm:l.vm||l.vendor||'',q:l.q!=null?String(l.q):'',unit:l.unit||unitFor(l.vm||l.vendor||''),amt:String(l.amt||''),rate:+l.q>0?String(Math.round(l.amt/l.q*100)/100):'',mode:l.mode||'cash',cashp:l.cash!=null?String(l.cash):'',gpayp:l.gpay!=null?String(l.gpay):'',n:l.n||'',modeSet:true}); render(); focusForm('eamt'); }
   else if(D.del){ if(!confirm('Remove this spend?')) return; const fs=CTX.fs, gone=((EXP[DAY]||{}).lines||{})[D.del]; try{ await fs.updateDoc(fs.doc(CTX.db,'cash_exp',DAY),Object.assign({['lines.'+D.del]:fs.deleteField()},gone?{['removed.'+D.del]:Object.assign({},gone,{delBy:CTX.name||CTX.role,delAt:Date.now()})}:{})); if(EXP[DAY]&&EXP[DAY].lines) delete EXP[DAY].lines[D.del]; blank(); render(); }catch(err){ toast('Could not remove'); } }
   else if(b.id==='save') save(); else if(b.id==='wa') share();
   else if(b.id==='eadd'){ const sp=EF.mode==='split', c=num(EF.cashp)||0, g=num(EF.gpayp)||0, amt=sp?c+g:num(EF.amt); if(!EF.vm.trim()){ toast('What did you pay for?'); focusForm('evm'); return; } if(!(amt>0)){ toast(sp?'Type the cash and GPay parts':'Type the total'); focusForm('eamt'); return; }
+    if(!EF.edit&&!EF.bk&&EF.mode==='gpay'&&book(DAY).L.some(x=>x.bank&&Math.abs(x.a-amt)<=1)&&!confirm(rs(amt)+' by GPay is already in the list. Add it again?')) return;
     if(!EF.pid) EF.pid='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); oneTap(b,[{at:EF.at,edit:EF.edit,pid:EF.pid,vm:EF.vm,amt,mode:EF.mode,cash:c,gpay:g,q:num(EF.q)||0,unit:EF.unit,n:EF.n,bk:EF.bk}]); }
 });
 document.addEventListener('input',e=>{ const t=e.target;
