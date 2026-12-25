@@ -1114,6 +1114,7 @@ details.moreg>.grid,details.moreg>.kpis{padding:10px 10px 12px}
 .lbheat{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px} .lbheat div{border-radius:10px;padding:10px 0;text-align:center;position:relative;overflow:hidden;background:var(--soft)} .lbheat i{position:absolute;inset:0;background:var(--lf)} .lbheat small,.lbheat b{position:relative} .lbheat .hard{box-shadow:inset 0 0 0 2px var(--ink)} .lbheat small{display:block;font-size:13px;color:var(--ink)} .lbheat b{font-size:16px;font-weight:800}
 .lbef{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px} .lbef small{font-size:13px;color:var(--muted);white-space:nowrap} .lbef b{font-size:16px;font-weight:800} .lbef .tk{grid-column:1/-1;height:10px;position:relative;background:var(--soft);border-radius:5px} .lbef .tk::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--line2)} .lbef .tk i{position:absolute;top:0;bottom:0} .lbef .p{left:50%;background:var(--lf);border-radius:0 4px 4px 0} .lbef .m{right:50%;background:var(--lr);border-radius:4px 0 0 4px}
 .lbms{padding:12px 0;border-top:1px solid var(--line)} .lbms .bb{display:grid;grid-template-columns:62px 1fr 58px;gap:8px;align-items:center;font-size:14px;margin-top:6px} .lbms .bb span{color:var(--muted)} .lbms .bb b{text-align:right} .lbms .bb u{height:12px;text-decoration:none} .lbms .bb i{display:block;height:100%;border-radius:0 4px 4px 0} .lbms .bb .r{background:var(--ink)} .lbms .bb .f{background:var(--lf)} .lbms .ft{margin-top:8px} .lbms .ft small{font-size:13px;color:var(--muted)} .lbms .ft .chip{flex:0 0 auto;white-space:nowrap}
+.spverd{margin:10px 0;padding:10px 14px;border-radius:12px;background:var(--soft);border-left:5px solid #2E7D4F;display:grid;gap:3px;font-size:15px;line-height:1.4} .spverd.r{border-left-color:#C0882C} .spverd small{font-size:13.5px;color:var(--muted)} .spprog{position:relative;height:12px;border-radius:6px;background:var(--soft2);margin:10px 0 6px} .spprog i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:#2f6fb0} .spprog u{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink)} .spacc .lbef>small{grid-column:1/-1} .spacc{margin:14px 0}
 .lbnum>summary{cursor:pointer;font-size:16px;font-weight:750} .lbnum table{font-size:14px} .lbnum ul{font-size:14px;padding-left:18px}
 </style>
 <style id="owner-shell-2026-12">
@@ -1255,7 +1256,7 @@ const bizToday=()=>{ const d=new Date(); if(d.getHours()<DAYSTART) d.setDate(d.g
 /* which of OUR kitchens cooks a VMENU item: same words the office KOT split uses */
 const station=it=>{ const s=((it.cat||'')+' '+(it.n||'')).toLowerCase(); if(/fried rice|juice|lime|water|tea|coffee|shake|mojito|salad|gravy|curry|fish|shawarma|shawaya|broast|dessert|ice/.test(s)) return 'front'; if(/mandi|alfaham|bread|parotta|kuboos|chapati|meal|biryani|beef|rice/.test(s)) return 'main'; return 'front'; };
 
-const BOARD='v739';
+const BOARD='v740';
 setTimeout(()=>{ const v=document.getElementById('verTag'); if(v) v.textContent=BOARD; },0);
 let ESS=false, DOCWAIT=true, DOCSLOW=false, WD_FIRST=Promise.resolve(); let FB=null, DOC=null, YDOC=null, FLOOR=null, DAY=bizToday(), NOW=Date.now(), TAB='sales', Q='', DAYS=[], INDEX={};
 try{ const q=new URLSearchParams(location.search).get('tab'); if(q&&/^[a-z]+$/.test(q)) TAB=q; }catch(e){}   /* v629: owner.html?tab=buy opens a page directly (links, checks) */
@@ -3855,7 +3856,7 @@ function spTodayStrip(){ const t=bizToday(); if(DAY!==t) return ''; const doc=DO
   cxLoad(t); const L=Object.values(((CXD[t]||{}).x||{}).lines||{}), gp=L.map(l=>Math.round(l.mode==='split'?+l.gpay||0:l.mode==='gpay'?+l.amt||0:0)).filter(a=>a>0);
   const feed=!!(localStorage.getItem('hayat-phones-own')&&BNK.rows), deb=feed?(BNK.rows||[]).filter(r=>r.dir==='out'&&+r.amt>0&&bnkDay(bnkTOf(r))===t).map(r=>Math.round(+r.amt)):[];
   let bad=0; if(feed) gp.forEach(a=>{ const i=deb.findIndex(x=>Math.abs(x-a)<=1); if(i<0) bad++; else deb.splice(i,1); });
-  return `<div class="card wide vndstrip" data-ck="spTodayStrip"><button type="button" data-tab="buy"><span>💸 Spent today:</span> <b>${rs(saved)}</b> saved in VMENU${typed?` · <b class="vamb">${rs(typed)}</b> typed, not saved`:''}${bad?` · <b class="dn">⚠ ${bad} GPay with no bank debit</b>`:''} <span class="n">· tap to check →</span></button></div>`; }
+  return `<div class="card wide vndstrip" data-ck="spTodayStrip"><button type="button" data-tab="buy"><span>💸 Spent today:</span> <b>${rs(saved)}</b> saved in VMENU${typed?` · <b class="vamb">${rs(typed)}</b> typed, not saved`:''}${(()=>{ try{ const F=spendFc(t); return F&&F.exp?` · <span class="n">about ${kfmt(F.exp)} likely today</span>`:''; }catch(e){ return ''; } })()}${bad?` · <b class="dn">⚠ ${bad} GPay with no bank debit</b>`:''} <span class="n">· tap to check →</span></button></div>`; }
 function daySpendCard(doc,d){ const P=SAFE(spPaidBy,'spPaidBy')(d), L=spRows(doc).map((x,i)=>P&&typeof P==='object'?Object.assign({},x,{pb:P.paid[i]||null}):x); const t={purchase:0,salary:0,expense:0}; L.forEach(x=>t[x.g]+=x.amount); const all=t.purchase+t.salary+t.expense;
   const pp=P&&typeof P==='object'&&all>0?`<div class="spaid">🏦 Paid from the bank (GPay) <b>${rs(P.bank)}</b> · 💵 cash <b>${rs(Math.max(0,all-P.bank))}</b> <small class="n">· ${P.n} of ${L.length} lines match a bank SMS debit${P.ok?'':' (still loading)'}</small></div>`:'';
   return `<div class="card wide expcard"><h2>Spends · ${esc(rpName(d))} <span class="n">${L.length} line${L.length===1?'':'s'} · ${rs(all)}</span></h2>
@@ -6240,27 +6241,30 @@ async function sugDay(day){ const tok=localStorage.getItem('hayat-phones-own'), 
     (j.calls||[]).forEach(c=>{ const n=n10o(c.num); if(!okNo(n)||SUGOWN.has(n)) return; if(c.saved&&c.name) by[c.name.trim().toLowerCase()]=n; if((c.type==='in'||c.type==='out')&&(c.dur||0)>=8) E.push({n,at:c.at,src:'call',name:c.saved?c.name||'':''}); });
     (j.notes||[]).forEach(w=>{ if(!/^com\.whatsapp/.test(w.app||'')||/^Hello ,\s+BEWARE/i.test(w.text||'')) return; const t=String(w.title||'').replace(/\s*\(\d+ messages?\)\s*$/i,'').trim(), nm=/[A-Za-z\u0D00-\u0D7F]/.test(t), n=nm?by[t.toLowerCase()]:n10o(t); if(okNo(n)&&!SUGOWN.has(n)) E.push({n,at:w.at,src:/call/i.test(w.text||'')?'wacall':'wa',name:nm?t:''}); });
     N.E=E; }catch(e){ N.err=true; }
-  try{ const y=await fetch(SHP_API+'/owner/suggest?day='+day+'&m=',H); if(y.ok) N.saved=(await y.json()).saved||{}; }catch(e){}
+  /* v740: the server matches all the day's orders together (cloudflare/phones/match.js), the same answer the rider sees. The rule in sugGet below is only for an older server */
+  try{ const m=day===DAY?recs().filter(r=>r.kind==='delivery'&&r.createdAt&&!billPhone(r)&&/^k\d+$/.test(r.key)&&!((N.saved||{})[r.key]||{}).num).slice(-40).map(r=>r.key+':'+T(r.createdAt).getTime()).join(','):'';
+    const y=await fetch(SHP_API+'/owner/suggest?day='+day+'&m='+m,H); if(y.ok){ const j=await y.json(); N.saved=j.saved||{}; if(j.v>=2) N.sug=j.sug||{}; } }catch(e){}
   N.busy=false; N.at=Date.now(); return !N.err; }
 function sugGet(r,day){ const D=SUGD[day||DAY]; if(!D||!r.createdAt||r.kind!=='delivery') return null; const t=T(r.createdAt).getTime(), G={}, used=new Set(Object.entries(D.saved||{}).filter(([k])=>k!==r.key).map(([k,v])=>v.num));
+  if(D.sug) return {t,v:2,L:D.sug[r.key]||[],saved:(D.saved||{})[r.key]||null};
   D.E.forEach(e=>{ const m=(t-e.at)/6e4; if(m<-3||m>45) return; const c=Math.max(m,0)+(e.name?15:0)+(used.has(e.n)?25:0); if(!G[e.n]||c<G[e.n].c) G[e.n]=Object.assign({c},e); });
   return {t,L:Object.values(G).sort((a,b)=>a.c-b.c).slice(0,3),saved:(D.saved||{})[r.key]||null}; }
 async function sugLoad(r){ return r.kind==='delivery'&&!billPhone(r)?sugDay(DAY):false; }
 /* the short line on a delivery in the bills list */
-function sugTag(r){ if(r.kind!=='delivery') return ''; const b=billPhone(r); if(b) return `📞 <b>${b}</b>`; const G=sugGet(r); if(!G) return ''; if(G.saved) return `📞 <b>${G.saved.num}</b> <small class="n">saved by ${esc(G.saved.rider||'the rider')}</small>`; const x=G.L[0]; if(!x) return SUGD[DAY].busy?'':'<small class="n">📞 no call or WhatsApp in the 45 min before</small>';
-  const m=Math.floor((G.t-x.at)/6e4); return `📞 likely <b>${x.n}</b> <small class="n">${x.name?esc(x.name)+' · ':''}${x.src==='call'?'called':'WhatsApp'} ${m>0?m+' min before':'with the order'}${G.L.length>1?' · +'+(G.L.length-1)+' more':''}</small>`; }
-function sugLine(G,skip){ const L=G.L.filter(x=>x.n!==skip).slice(0,3); if(!L.length) return ''; return `📞 <b>${skip?'Also possible':'Likely customer'}:</b> `+L.map(x=>{ const m=Math.floor((G.t-x.at)/60e3); return `<span style="white-space:nowrap"><a href="tel:+91${x.n}"><b>${x.n}</b></a> <small class="n">${x.name?esc(x.name)+' · ':''}${x.src==='call'?'called':x.src==='wacall'?'WhatsApp call':'WhatsApp message'} ${m>0?m+' min before':'with the order'}${x.del?' · delivered before':''}</small></span>`; }).join('<br>'); }
+function sugTag(r){ if(r.kind!=='delivery') return ''; const b=billPhone(r); if(b) return `📞 <b>${b}</b>`; const G=sugGet(r); if(!G) return ''; if(G.saved) return `📞 <b>${G.saved.num}</b> <small class="n">saved by ${esc(G.saved.rider||'the rider')}</small>`; const x=G.L[0]; if(!x||x.p==='lo') return x?'<small class="n">📞 no clear caller</small>':SUGD[DAY].busy?'':'<small class="n">📞 no call or WhatsApp in the 45 min before</small>';
+  const m=Math.floor((G.t-x.at)/6e4); return `📞 ${x.p==='hi'?'most likely':x.p?'maybe':'likely'} <b>${x.n}</b> <small class="n">${x.name?esc(x.name)+' · ':''}${x.src==='call'?'called':'WhatsApp'} ${m>0?m+' min before':'with the order'}${G.L.length>1?' · +'+(G.L.length-1)+' more':''}</small>`; }
+function sugLine(G,skip){ const L=G.L.filter(x=>x.n!==skip).slice(0,3); if(!L.length) return ''; return `📞 <b>${skip?'Also possible':L[0].p==='hi'?'Most likely':L[0].p==='lo'?'No clear caller. Nearest':'Maybe'}:</b> `+L.map(x=>{ const m=Math.floor((G.t-x.at)/60e3); return `<span style="white-space:nowrap"><a href="tel:+91${x.n}"><b>${x.n}</b></a> <small class="n">${x.name?esc(x.name)+' · ':''}${x.src==='call'?'called':x.src==='missed'?'missed call':x.src==='wacall'?'WhatsApp call':'WhatsApp message'} ${m>0?m+' min before':'with the order'}${x.del?' · delivered before':''}</small></span>`; }).join('<br>'); }
 function custBlock(r){
   const box=(t,sm)=>`<div class="ncchk"><b>👤 Customer</b>${sm?` <small class="n">${sm}</small>`:''}<p class="note">${t}</p></div>`;
   const nm=r.customer&&r.customer.name&&String(r.customer.name).toLowerCase()!=='null'?String(r.customer.name).trim():'';
   const tok=localStorage.getItem('hayat-phones-own'), dm=ms=>new Date(ms+5.5*3600e3).toISOString().slice(5,10).split('-').reverse().join('/');
-  const SG=sugGet(r), rid=SG&&SG.saved, typed=billPhone(r)||(rid?rid.num:''), guess=!typed&&tok?callGuess(r):null; let p=typed||(guess?guess.p:''); const L=[], how=[];
+  const SG=sugGet(r), rid=SG&&SG.saved, typed=billPhone(r)||(rid?rid.num:''), s0=SG&&SG.v&&SG.L[0]&&SG.L[0].p!=='lo'?SG.L[0]:null, guess=typed||!tok?null:SG&&SG.v?(s0?{p:s0.n,name:s0.name,at:s0.at,hi:s0.p==='hi'}:null):callGuess(r); let p=typed||(guess?guess.p:''); const L=[], how=[];
   let m=null; try{ const A=BNK.rows?payAlloc(DAY):null; m=A&&A.by[r.key]; }catch(e){}
   const ks=m&&m.kind!=='none'?[...new Set(m.parts.map(x=>x.k).filter(Boolean))].slice(0,4):[], LK=custLinks(), payers=m&&m.kind!=='none'?ks.length+(m.parts.some(x=>!x.k)?1:0):0, shared=payers>1;
   if(ks.length===1&&!shared&&m.kind!=='part'&&!nmCommon(ks[0])){ if(typed) custLinkSet(ks[0],typed,true,DAY); else if(guess) custLinkSet(ks[0],guess.p,false,DAY); }   /* one sender + one number on the same bill = one customer */
   if(!p&&ks.length===1&&!shared&&LK[ks[0]]){ p=LK[ks[0]].p; how.push(LK[ks[0]].s?'number from an earlier bill of this sender':'number likely (an earlier phone order)'); }
   if(p){ const cl=(SHP.callers||{})[p], past=[]; Object.keys(CACHE).forEach(d=>{ const doc=CACHE[d]; if(!doc||!doc.records) return; Object.values(doc.records).forEach(x=>{ if(x.status==='void'||x.status==='cancelled'||(d===DAY&&x.key===r.key)) return; if(billPhone(x)===p) past.push({d,x}); }); }); past.sort((a,b)=>a.d<b.d?1:-1);
-    if(typed) how.push(rid&&!billPhone(r)?'number saved by '+esc(rid.rider||'the rider'):'number on the bill'); else if(guess) how.push('guess: the call just before this order');
+    if(typed) how.push(rid&&!billPhone(r)?'number saved by '+esc(rid.rider||'the rider'):'number on the bill'); else if(guess) how.push(guess.hi?'most likely: the call that fits this order best':'a guess: the call just before this order');
     L.push(`${nm?'<b>'+esc(nm)+'</b> · ':''}${guess&&guess.name?'<b>'+esc(guess.name)+'</b> · ':''}<a href="tel:+91${p}"><b>${p}</b></a> · <a href="https://wa.me/91${p}" target="_blank" rel="noopener">WhatsApp</a>${guess?` · called ${bnkT(guess.at)}`:''}`);
     if(cl) L.push(`↻ <b>Repeat caller:</b> ${cl.c} calls in 14 days · first ${dm(cl.first)} · last ${dm(cl.last)}`);
     if(past.length) L.push(`↻ <b>${past.length} earlier bill${past.length>1?'s':''}</b> with this number · ${rs(past.reduce((n,o)=>n+sum(o.x),0))} · ${past.slice(0,4).map(o=>esc(rpName(o.d))+' '+rs(sum(o.x))).join(' · ')}`);
@@ -6441,7 +6445,8 @@ function custTags(){ if(CU.tags) return CU.tags; try{ CU.tags=JSON.parse(localSt
 function custTagSet(k,v){ const T=custTags(); if(v) T[k]=v; else delete T[k]; try{ localStorage.setItem('hayat-custtag',JSON.stringify(T)); }catch(e){} CU.bAt=-1; CU.tagV=(CU.tagV||0)+1; }
 function custLinks(){ if(CU.links) return CU.links; try{ CU.links=JSON.parse(localStorage.getItem('hayat-custlink')||'{}')||{}; }catch(e){ CU.links={}; } return CU.links; }
 function custLinkSet(k,p,sure,d){ if(!k||!p) return; const L=custLinks(), o=L[k]; if(o&&((o.p===p&&(o.s||!sure))||(o.s&&!sure))) return; L[k]={p,s:sure===2?2:sure?1:0,d}; try{ localStorage.setItem('hayat-custlink',JSON.stringify(L)); }catch(e){} CU.bAt=-1; }
-function callGuess(r){ if(DAY!==bizToday()||!SHP.calls||r.kind!=='delivery'||!r.createdAt) return null; const n10=s=>String(s||'').replace(/\D/g,'').slice(-10), t0=T(r.createdAt).getTime(); let bd=15*60e3+1, g=null;
+function callGuess(r){ { const D=SUGD[DAY]; if(D&&D.sug){ const x=(D.sug[r&&r.key]||[])[0]; return x&&x.p==='hi'?{p:x.n,name:x.name,at:x.at,hi:true}:null; } }   /* v740: the shared matcher decides */
+  if(DAY!==bizToday()||!SHP.calls||r.kind!=='delivery'||!r.createdAt) return null; const n10=s=>String(s||'').replace(/\D/g,'').slice(-10), t0=T(r.createdAt).getTime(); let bd=15*60e3+1, g=null;
   SHP.calls.forEach(c=>{ if(c.type!=='in'||n10(c.num).length<10) return; const d=t0-c.at; if(d>=-2*60e3&&d<bd){ bd=d; g=c; } }); return g?{p:n10(g.num),at:g.at,name:g.name&&!/^\d+$/.test(g.name)?g.name:''}:null; }
 function custLinkScan(){ if(!BNK.rows) return; const sig=bsig()+'|'+Object.keys(CACHE).length+'|'+((DOC&&DOC.updatedAt)||'')+'|'+((SHP.calls||[]).length); if(CU.lsig===sig) return; CU.lsig=sig; const SH={}, KD={};
   Object.keys(CACHE).forEach(d=>{ const doc=d===DAY&&DOC?DOC:CACHE[d]; if(!doc||!doc.records) return; let A=null; try{ A=payAlloc(d); }catch(e){} if(!A) return;
@@ -8534,7 +8539,7 @@ function spendFc(day){
   let grand=0, lumpTot=0; const due=[], salBy=[0,0,0,0,0,0,0]; let salT=0;
   Object.values(items).forEach(it=>{
     const occ=Object.keys(it.by).sort(), amts=occ.map(d=>it.by[d]), total=amts.reduce((a,b)=>a+b,0); grand+=total;
-    if(it.g==='salary'){ occ.forEach(d=>salBy[wdOf(d)]+=it.by[d]); salT+=total; lumpTot+=total; return; }   /* salaries are entered under many names (staff, bata, advance…) so they are handled as a group, by the weekday they are really paid; never left in the goods pool */
+    if(it.g==='salary'){ occ.forEach(d=>salBy[wdOf(d)]+=it.by[d]); salT+=total; it.lump=1; lumpTot+=total; return; }   /* salaries are entered under many names (staff, bata, advance…) so they are handled as a group, by the weekday they are really paid; never left in the goods pool */
     const cnt=occ.length, avg=med(amts), share=cnt/nDays; if(cnt<3||avg<1500||share>=0.4) return;
     const gaps=[]; for(let i=1;i<occ.length;i++) gaps.push((new Date(occ[i]+'T12:00:00')-new Date(occ[i-1]+'T12:00:00'))/86400000);
     const mg=med(gaps)||99, perMonth=cnt/monthsN; if(mg<=3) return;
@@ -8545,12 +8550,14 @@ function spendFc(day){
     else if(mg>=8&&mg<=28){ const before=occ.filter(d=>d<day), last=before.length?before[before.length-1]:null, since=last?((new Date(day+'T12:00:00')-new Date(last+'T12:00:00'))/86400000):999;
       isDue=!!last&&since>=Math.round(mg*0.8)&&since<=Math.round(mg*1.7); why='about every '+Math.round(mg)+' days'+(last?` (last ${Math.round(since)} days ago)`:''); }   /* every N days, e.g. gas */
     else return;                                                                                                            /* irregular \u2192 stays in the pool */
-    lumpTot+=total; if(isDue) due.push({n:it.n,v:Math.round(avg),g:it.g,why});
+    it.lump=1; lumpTot+=total; if(isDue) due.push({n:it.n,v:Math.round(avg),g:it.g,why});
   });
   if(salT>0){ const weeks=Math.max(1,nDays/7), salShare=salBy.map(v=>v/salT), salToday=Math.round(salT/weeks*salShare[wd]);
     const salDays=salBy.map((v,i)=>[i,v/salT]).filter(x=>x[1]>=0.2).map(x=>WN[x[0]]);
     if(salToday>=1000) due.push({n:'Salary',v:salToday,g:'salary',why:'usually on '+(salDays.join(', ')||WN[wd])}); }
-  const poolDay=Math.max(0,grand-lumpTot)/nDays;                                     /* the everyday goods pool, averaged per day */
+  /* the everyday goods pool, averaged per day. v740: a day 3 weeks ago counts half as much as yesterday (100 past days replayed: typical miss 11.3K -> 10.8K, inside the range 60 -> 63) */
+  const dv={}; Object.values(items).forEach(it=>{ if(!it.lump) for(const d in it.by) dv[d]=(dv[d]||0)+it.by[d]; });
+  let pw=0,pv=0; const e0=new Date(end+'T12:00:00').getTime(); days.forEach(d=>{ const k=Math.pow(.5,(e0-new Date(d+'T12:00:00').getTime())/864e5/21); pw+=k; pv+=k*(dv[d]||0); }); const poolDay=pw?pv/pw:0;
   const sWd=[[],[],[],[],[],[],[]]; let sAll=0,sN=0; days.forEach(d=>{ const s=nrev(d); if(s>0){ sWd[wdOf(d)].push(s); sAll+=s; sN++; } });
   const avgS=sN?sAll/sN:0, sf=(avgS&&sWd[wd].length)?Math.max(0.5,Math.min(1.8,(sWd[wd].reduce((a,b)=>a+b,0)/sWd[wd].length)/avgS)):1;   /* busier weekday buys more */
   const goods=Math.round(poolDay*sf);
@@ -8560,9 +8567,41 @@ function spendFc(day){
   const wdTot=[]; days.forEach(d=>{ if(wdOf(d)!==wd) return; const S=MS[d.slice(0,7)], L=S&&S.spend?(S.spend.byDay||{})[d]||[]:[]; wdTot.push(L.reduce((n,x)=>n+(+x.v||0),0)); });
   wdTot.sort((a,b)=>a-b); const pc=p=>wdTot.length?wdTot[Math.min(wdTot.length-1,Math.floor(p*wdTot.length))]:0;
   const live=day===td&&DAY===day&&DOC, sofar=live?((+DOC.paidOut||0)+(+DOC.draftTotal||0)):(+(INDEX[day]||{}).paidOut||0);
-  return {exp,lo:Math.max(0,exp-band),hi:exp+band,goods,due,dueTotal,salary,sofar,still:Math.max(0,exp-sofar),draft:live?(+DOC.draftTotal||0):0,
+  const use={}; Object.entries(items).forEach(([k,it])=>{ if(!it.lump) use[k]=Object.values(it.by).reduce((a,b)=>a+b,0)/nDays; });
+  return {use,exp,lo:Math.max(0,exp-band),hi:exp+band,goods,due,dueTotal,salary,sofar,still:Math.max(0,exp-sofar),draft:live?(+DOC.draftTotal||0):0,
     n:wdTot.length,lowS:pc(0.25),hiS:pc(0.75),wd,weeks:Math.round(nDays/7)};
 }
+/* v740 WAS THE SPEND PREDICTION RIGHT? (Majid, 25 Dec: "if the likely spend matches give some indication and how much off it was, run this
+   from day 1"). Every finished day is predicted again from ONLY the days before it (spendFc does that for a past day), then set against what
+   VMENU has for that day. Day 1 = the first day with two weeks of spends behind it. */
+let SPFH={k:'',L:[]}, SPFS={span:28,sel:null};
+function spfActual(d){ const S=mspGet(d.slice(0,7)); return S&&S.spend?(S.spend.byDay||{})[d]||[]:[]; }
+function spfVerdict(F,a){ const e=a-F.exp, p=F.exp?Math.round(100*Math.abs(e)/F.exp):0, ok=a>=F.lo&&a<=F.hi; return {e,p,ok,c:ok?'g':'r',t:Math.abs(e)<500?'spot on':`${rs(Math.abs(Math.round(e)))} ${e>0?'more':'less'} than predicted (${p}%)`}; }
+/* the lines that explain a miss: bills we expected that were not entered, and the buys furthest above their usual */
+function spfWhy(F,L,e){ const have=new Set(L.map(x=>String(x.n||'').trim().toUpperCase())), sal=L.filter(x=>(x.g||spGrp(x.n,x.cat))==='salary').reduce((n,x)=>n+(+x.v||0),0), out=[];
+  if(e<0) F.due.forEach(x=>{ if(x.g==='salary'?sal<x.v*.4:!have.has(x.n.toUpperCase())) out.push(`expected ${esc(tcase(x.n))} ${rs(x.v)}, ${x.g==='salary'?(sal?'only '+rs(sal)+' entered':'none entered'):'not entered'}`); });
+  else { const due=new Set(F.due.map(x=>x.n.toUpperCase())), by={}; L.forEach(x=>{ const k=String(x.n||'').trim().toUpperCase(); if((x.g||spGrp(x.n,x.cat))!=='salary') by[k]=(by[k]||0)+(+x.v||0); });
+    const ds=F.due.filter(x=>x.g==='salary').reduce((n,x)=>n+x.v,0); if(sal-ds>=3000) out.push(`salaries ${rs(sal)}${ds?', expected '+rs(ds):''}`);
+    Object.entries(by).filter(([k])=>!due.has(k)).map(([k,v])=>[k,v,v-((F.use||{})[k]||0)]).sort((a,b)=>b[2]-a[2]).slice(0,2).forEach(x=>{ if(x[2]>=3000) out.push(`${esc(tcase(x[0]))} ${rs(x[1])}${(F.use||{})[x[0]]>=300?', usually about '+rs(Math.round(F.use[x[0]]))+' a day':', not a regular buy'}`); }); }
+  return out.slice(0,3); }
+function spfHist(){ const ds=Object.keys(INDEX).filter(d=>d<bizToday()).sort(), ms=[...new Set(ds.map(d=>d.slice(0,7)))]; let miss=0; ms.forEach(m=>{ if(!mspGet(m)) miss++; });
+  const k=ds.length+'|'+ds[ds.length-1]+'|'+ms.map(m=>(MSP[m]||{}).at||0).join(','); if(SPFH.k===k) return SPFH; if(miss) return {L:SPFH.L,wait:1};
+  const L=[]; ds.forEach(d=>{ if(d<'2026-08-25') return; const A=spfActual(d), a=A.reduce((n,x)=>n+(+x.v||0),0); if(!(a>0)) return; const F=spendFc(d); if(!F||F.few||F.loading) return; L.push({d,a,F,v:spfVerdict(F,a)}); });
+  return SPFH={k,L}; }
+function spAccCard(){ const H=spfHist(), A=H.L; if(!A.length) return H.wait?`<div class="card wide lb"><h2>🎯 Was the spend prediction right?</h2><p class="note">Loading past spends…</p></div>`:'';
+  const L=SPFS.span?A.slice(-SPFS.span):A, ok=L.filter(x=>x.v.ok).length, off=Math.round(L.reduce((n,x)=>n+Math.abs(x.v.e),0)/L.length/100)*100, mid=L.map(x=>Math.abs(x.v.e)).sort((a,b)=>a-b)[Math.floor(L.length/2)], lean=L.reduce((n,x)=>n+x.v.e,0)/L.length;
+  const Y=yscale(Math.max(...L.map(x=>Math.max(x.a,x.F.exp)))), cur=L.find(x=>x.d===SPFS.sel);
+  const M={}; A.forEach(x=>{ const m=x.d.slice(0,7), o=M[m]||(M[m]={n:0,ok:0,e:0,a:0,p:0}); o.n++; o.ok+=x.v.ok?1:0; o.e+=Math.abs(x.v.e); o.a+=x.a; o.p+=x.F.exp; });
+  const why=cur?spfWhy(cur.F,spfActual(cur.d),cur.v.e):[];
+  return `<div class="card wide lb"><h2>🎯 Was the spend prediction right?</h2><div class="lbseg">${[[28,'4 weeks'],[56,'8 weeks'],[0,'From day 1']].map(v=>`<button type="button" class="${SPFS.span===v[0]?'on':''}" data-spaspan="${v[0]}">${v[1]}</button>`).join('')}</div>
+    <p class="lbsay"><b>${ok} of ${L.length} days</b> landed inside the likely range. On a typical day it is off by <b>${rs(Math.round(mid/100)*100)}</b>${Math.abs(lean)>=1500?`, and leans ${lean<0?'too high':'too low'}`:''}.</p>
+    <div class="bars axed labbars" style="grid-template-columns:repeat(${L.length},1fr)">${Y.html}${L.map(x=>`<div class="bc${cur===x?' on':''}" data-spad="${x.d}"><div class="bar ${x.v.c}" style="height:${Math.max(2,100*x.a/Y.top)}%" data-t="${x.d} spent ${rs(x.a)} · predicted ${rs(x.F.exp)}"></div><i class="fcl" style="bottom:${Math.min(100,100*x.F.exp/Y.top)}%"></i></div>`).join('')}</div>
+    <div class="lbdates"><span>${esc(rpName(L[0].d))}</span><span>${esc(rpName(L[L.length-1].d))}</span></div>
+    <div class="lbkey"><span><i class="g"></i>inside the likely range</span><span><i class="x"></i>outside it</span><span>black line = predicted</span></div>
+    ${cur?`<div class="lbbox"><div class="lbbig"><span>${esc(rpName(cur.d))}</span><b>${rs(cur.a)}</b></div><p>Predicted ${rs(cur.F.exp)} · ${cur.v.ok?'✅':'⚠️'} ${cur.v.t}</p>${why.length?`<p>${why.join('<br>')}</p>`:''}<button type="button" class="chip" data-day="${cur.d}">Open this day</button></div>`:'<p class="note">Tap a column to see that day and why it was off.</p>'}
+    <h3>Month by month</h3>${Object.keys(M).sort().reverse().map(m=>{ const o=M[m]; return `<div class="lbef"><span>${new Date(m+'-15T12:00:00').toLocaleDateString('en-IN',{month:'long'})} <small>${o.ok} of ${o.n} days inside</small></span><b>${rs(Math.round(o.e/o.n/100)*100)} off</b><small>spent ${kfmt(o.a)} · predicted ${kfmt(o.p)}</small></div>`; }).join('')}
+    <p class="note">Each day is predicted using only the days before it. ${rs(off)} is the average miss here; a few very big days pull it up.</p></div>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-spaspan],[data-spad]'); if(!t) return; if(t.dataset.spaspan!=null){ SPFS.span=+t.dataset.spaspan; SPFS.sel=null; } else SPFS.sel=SPFS.sel===t.dataset.spad?null:t.dataset.spad; renderNow(); });
 function spendFcCard(day){
   const F=spendFc(day); if(!F||F.few) return '';
   if(F.loading) return `<div class="card wide" data-ck="spendFcCard"><h2>&#128302; Spend forecast</h2><p class="note">&#9203; Loading past spends&hellip;</p></div>`;
@@ -8572,7 +8611,9 @@ function spendFcCard(day){
     <div class="mnow"><b>Likely to spend ${live?'today':'that day'}</b> <span class="mnv">${rs(F.exp)}</span> <small>usually ${rs(F.lo)}&ndash;${rs(F.hi)}</small></div>
     <div class="mnsub">Everyday goods &amp; running ~<b>${rs(F.goods)}</b>${F.dueTotal?` &middot; bills likely ${live?'today':'that day'} <b>${rs(F.dueTotal)}</b>`:''}.</div>
     ${dueHtml}
-    <div class="mnsub">${F.draft?`<b>${rs(F.draft)}</b> being entered in VMENU now &middot; `:''}${F.sofar>0?`<b>${rs(F.sofar)}</b> ${live?'in so far':'entered'} &middot; `:''}<b class="${F.still>0?'':'up'}">${F.still>0?'likely still to come ~'+rs(F.still):'already past the usual '+wn+' spend'}</b>.</div>
+    ${(()=>{ if(live) return ''; const L=spfActual(day), a=L.reduce((n,x)=>n+(+x.v||0),0); if(!(a>0)) return ''; const V=spfVerdict(F,a), W=spfWhy(F,L,V.e); return `<div class="spverd ${V.c}"><b>${V.ok?'✅ As predicted':'⚠️ Outside the likely range'}</b><span>Spent ${rs(a)}: ${V.t}.</span>${!V.ok&&W.length?`<small>${W.join('<br>')}</small>`:''}</div>`; })()}
+    ${live&&F.sofar>0?`<div class="spprog" aria-hidden="true"><i style="width:${Math.min(100,100*F.sofar/Math.max(1,F.hi))}%"></i><u style="left:${Math.min(100,100*F.exp/Math.max(1,F.hi))}%"></u></div>`:''}
+    <div class="mnsub"${live?'':' hidden'}>${F.draft?`<b>${rs(F.draft)}</b> being entered in VMENU now &middot; `:''}${F.sofar>0?`<b>${rs(F.sofar)}</b> ${live?'in so far':'entered'} &middot; `:''}<b class="${F.still>0?'':'up'}">${F.still>0?'likely still to come ~'+rs(F.still):'already past the usual '+wn+' spend'}</b>.</div>
     ${F.lowS||F.hiS?`<div class="note" style="margin-top:4px">Recent ${esc(wn)}s actually spent ${rs(F.lowS)}&ndash;${rs(F.hiS)} (${F.n} ${esc(wn)}s). Everyday goods scale with how busy the day is; rent, power, gas, salary and other bills are predicted on the days they usually fall.</div>`:''}
   </div>`;
 }
@@ -10492,7 +10533,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='kitchen'?kitchenEmbed():
      TAB==='phones'?phonesEmbed():
      TAB==='bills'?`<div class="grid">${bills()}</div>`:
-     TAB==='buy'?`<div class="grid">${SAFE(spDayCard,'spDayCard')(DAY)}${SAFE(spCheckCard,'spCheckCard')(DAY)}${DAY===bizToday()&&tdDoc()&&+tdDoc().draftTotal>0?drafts():''}</div>${SAFE(spTop,'spTop')()}<div class="grid">${SAFE(spendFcCard,'spendFcCard')(DAY)}${SAFE(spAheadCard,'spAheadCard')()}${SAFE(vndCard,'vndCard')()}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${SAFE(spHistCard,'spHistCard')()}</div>${moreG('spmore','More on spends · tap to open','finder · salaries & break-even · raw material · till · days not entered · paid out by party',SAFE(spFinder,'spFinder')()+SAFE(fvCard,'fvCard')()+SAFE(consumeCard,'consumeCard')(spPer())+SAFE(tillCard,'tillCard')(DOC)+SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)+payments(),1)}`:
+     TAB==='buy'?`<div class="grid">${SAFE(spDayCard,'spDayCard')(DAY)}${SAFE(spCheckCard,'spCheckCard')(DAY)}${DAY===bizToday()&&tdDoc()&&+tdDoc().draftTotal>0?drafts():''}</div>${SAFE(spTop,'spTop')()}<div class="grid">${SAFE(spendFcCard,'spendFcCard')(DAY)}${SAFE(spAheadCard,'spAheadCard')()}${SAFE(vndCard,'vndCard')()}${SAFE(sddCard,'sddCard')(DAY)}${SAFE(spMonthCards,'spMonthCards')(spPer().to)}${SAFE(spHistCard,'spHistCard')()}</div><div class="lab2 spacc">${SAFE(spAccCard,'spAccCard')()}</div>${moreG('spmore','More on spends · tap to open','finder · salaries & break-even · raw material · till · days not entered · paid out by party',SAFE(spFinder,'spFinder')()+SAFE(fvCard,'fvCard')()+SAFE(consumeCard,'consumeCard')(spPer())+SAFE(tillCard,'tillCard')(DOC)+SAFE(spMissCard,'spMissCard')(spPer().from,spPer().to)+payments(),1)}`:
      TAB==='patterns'?patterns():
      TAB==='lab'?SAFE(lab,'lab')():
      TAB==='similar'?`<div class="grid">${similar()}</div>`:

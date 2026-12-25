@@ -1,3 +1,4 @@
+import { matchCalls } from './match.js';
 // hayat-phones — private store for the shop phones (calls, SMS, notifications,
 // table-side talk). Nothing here is readable without a token:
 //   owner token  -> made once by "Make this browser the owner" (only while no owner exists),
@@ -178,6 +179,18 @@ export default {
         if (ipr.until > now) return json(req, { error: 'Too many wrong tries. This device is blocked for a while — try again later.' }, 429);
         const miss = async (msg, status) => { const n = (ipr.n || 0) + 1, until = n >= 10 ? now + 36e5 : 0; await kvSet(db, ik, { n, until }); return json(req, { error: until ? 'Too many wrong tries. Blocked for one hour.' : msg }, until ? 429 : status); };
         if (!env.PHONELOG_PIN) return json(req, { error: 'The phone-log PIN is not set up yet. Set it on Cloudflare first.' }, 503);
+        if (!PIN_ONLY) {   // name + code + PIN, as it was live before v736
+        const b = await req.json().catch(() => ({})), crew = s(b.crew, 40), code = s(b.code, 12), pin = s(b.pin, 8);
+        if (!crew || !/^\d{3,8}$/.test(code)) return json(req, { error: 'Pick your name and type your code.' }, 400);
+        if (!pin) return json(req, { error: 'Type the 4-digit PIN.' }, 400);   // v706: no PIN sent (old auto sign-in) is not a wrong try
+        if (!/^\d{4}$/.test(pin) || pin !== String(env.PHONELOG_PIN)) return miss('Wrong PIN.', 403);
+        const c = await crewDoc(crew);
+        if (!c || c.off || c.role !== 'office' || String(c.code || '') !== code) return miss(c && c.role !== 'office' ? 'Only office staff can open the phone logs.' : 'Wrong name or code.', 403);
+        await kvSet(db, ik, { n: 0, until: 0 });
+        const tok = 'o_' + rnd(24);
+        await db.prepare('INSERT INTO owners(tok,name,at) VALUES(?,?,?)').bind(tok, s(c.name || crew, 40) + ' (sign-in)', Date.now()).run();
+        return json(req, { tok, name: c.name || crew });
+        }
         /* v736 (Majid, 25 Dec: "just pin is enough right"): the PIN alone opens it. The office code added nothing: it is readable in the open
            database. In its place a day-wide guard: every try from anywhere is counted first (one atomic write, so parallel guesses
            count too); 40 wrong in a day stops new sign-ins until the next day. Signed-in browsers and one-time codes keep working. */
@@ -304,7 +317,7 @@ export default {
           const day = s(url.searchParams.get('day'), 10);
           if (day !== today && day !== yday) {   // v723: an earlier day in the rider app: who delivered what and when; customers' numbers only on a phone the owner approved, never spots
             const old = /^\d{4}-\d\d-\d\d$/.test(day) && day < today && day >= istDay(now - 61 * 864e5) ? (await db.prepare((await riderSees(db, rd.id)) ? "SELECT k,kot,num,rider,rid,st,dat FROM deliv WHERE day=?" : "SELECT k,kot,rider,rid,st,dat FROM deliv WHERE day=? AND st='done'").bind(day).all()).results : [];
-            return json(req, { rows: old, me: { id: rd.id, name: rd.name }, out: 1 });
+            return json(req, { rows: old, me: { id: rd.id, name: rd.name }, out: 1, nd: 60 });   // v740: nd = a number can be saved on orders this many days back
           }
           const rows = (await db.prepare('SELECT k,kot,num,cname,rider,rid,st,(lat IS NOT NULL) loc,acc,dat,upd FROM deliv WHERE day=?').bind(day).all()).results;
           if (day === yday && !(await riderSees(db, rd.id))) rows.forEach(r => { if (r.rid !== rd.id) r.num = ''; });   // v726: yesterday's numbers only for an approved phone (or the rider who typed them)
@@ -329,14 +342,16 @@ export default {
         }
         if (p === '/rider/lookup') {   // only for a number the rider already typed: how often we delivered there, and the last spot
           const num = n10(url.searchParams.get('num')); if (num.length !== 10) return json(req, { n: 0, loc: null });
-          const c = await db.prepare("SELECT COUNT(*) n FROM deliv WHERE num=? AND st='done'").bind(num).first();
+          const c = await db.prepare("SELECT COUNT(*) n FROM deliv WHERE num=? AND (st='done' OR day<?)").bind(num, today).first();
           const loc = await db.prepare('SELECT lat,lng,acc,dat,cname FROM deliv WHERE num=? AND lat IS NOT NULL AND COALESCE(acc,0)<=300 ORDER BY dat DESC LIMIT 1').bind(num).first();
           return json(req, { n: c ? c.n : 0, loc: loc || null });
         }
         if (p === '/rider/save' && req.method === 'POST') {
           const day = s(b.day, 10), k = s(b.k, 8), act = s(b.act, 8);
           const late = !!b.q && /^\d{4}-\d\d-\d\d$/.test(day) && day < today && day >= istDay(now - 7 * 864e5);   // v720: a tap kept on a phone without signal may arrive days later
-          if (day !== today && day !== yday && !late) return json(req, { error: 'That day is closed now.' }, 400);
+          /* v740 (Majid, 25 Dec: "allow the rider to assign the phone to customer even for historical orders") */
+          const older = act === 'phone' && /^\d{4}-\d\d-\d\d$/.test(day) && day < today && day >= istDay(now - 61 * 864e5) && await riderSees(db, rd.id);
+          if (day !== today && day !== yday && !late && !older) return json(req, { error: 'That day is closed now.' }, 400);
           if (!/^k\d{1,6}$/.test(k)) return json(req, { error: 'Unknown order.' }, 400);
           const ex = await db.prepare('SELECT * FROM deliv WHERE day=? AND k=?').bind(day, k).first() || {};
           const r = { kot: i(b.kot) || ex.kot || 0, tok: i(b.tok) || ex.tok || 0, amt: i(b.amt) || ex.amt || 0, items: s(b.items, 300) || ex.items || '', made: i(b.made) || ex.made || 0,
@@ -393,7 +408,7 @@ export default {
         if (p === '/owner/suggest') {   // v726: the likely customer of a bill of any day; num = the number a rider or cashier saved on it
           const day = s(url.searchParams.get('day'), 10), sug = await numSuggest(db, url.searchParams.get('m'), await ownNums(db), 0), saved = {};
           for (const r of (await db.prepare("SELECT k,num,rider FROM deliv WHERE day=? AND num<>''").bind(day).all()).results) saved[r.k] = { num: r.num, rider: r.rider };
-          return json(req, { sug, saved });
+          return json(req, { sug, saved, v: 2 });
         }
         if (p === '/owner/deliv') {   // v708: every till delivery a rider touched (number, spot), and the rider phones
           const from = s(url.searchParams.get('from'), 10) || '2000-01-01', to = s(url.searchParams.get('to'), 10) || '2999-12-31';
@@ -831,32 +846,29 @@ const n10 = x => String(x || '').replace(/\D/g, '').slice(-10);
    true = every phone that opens the rider page sees the likely customers' numbers. Set to false when the rider login comes: then only
    phones the owner approved (kv rok:<id>, "Show callers' numbers" in the owner app) get them. */
 const RIDER_OPEN = true;
+/* v736: false = Phones opens with office name + code + PIN (Majid, 25 Dec: "let the code stay now"). true = the PIN alone. Ask Majid before changing it. */
+const PIN_ONLY = false;
 const riderSees = async (db, id) => RIDER_OPEN || !!(await kvGet(db, 'rok:' + id, 0));
 /* the shop's own SIM numbers: never a customer */
 async function ownNums(db) { const own = new Set(); for (const d of (await db.prepare('SELECT hb,cfg FROM devices').all()).results) { try { const h = JSON.parse(d.hb || '{}'), c = JSON.parse(d.cfg || '{}'); [h.num, ...Object.values(c.simnum || {})].forEach(x => { const n = n10(x); if (n.length === 10) own.add(n); }); } catch (e) {} } return own; }
-/* v725/v726: m = "k38:<order time ms>,…" (orders of one day) -> {k38:[{n, at, src call|wacall|wa, dur, name, del}]}, the likely customer first.
-   Who called (≥ 8 s, in or out) or wrote / called on WhatsApp from 45 min before to 3 min after the order; nearest first, a saved contact
-   +15 min, a number already on another order that day +25, delivered before −10. Used by the rider page and the owner's bill. */
+/* v740: m = "k38:<order time ms>,…" (orders of one day) -> {k38:[{n, at, src call|missed|wacall|wa, dur, name, del, p hi|mid|lo}]}, the likely
+   customer first (match.js). Send ALL of the day's orders without a number: they are matched together, one call per order. */
 async function numSuggest(db, mm, own, since) {
   const good = /^[6-9]\d{9}$/, M = String(mm || '').split(',').slice(0, 40).map(x => x.split(':')).filter(x => /^k\d{1,6}$/.test(x[0]) && +x[1] > since && +x[1] <= Date.now() + 6e5).map(x => [x[0], +x[1]]);
   if (!M.length) return {};
   const t0 = Math.min(...M.map(x => x[1])), t1 = Math.max(...M.map(x => x[1])); if (t1 - t0 > 30 * 3600e3) return {};   // one business day at a time
-  const lo = t0 - 45 * 6e4, hi = t1 + 3 * 6e4, E = [];
-  for (const c of (await db.prepare("SELECT num,name,saved,at,dur FROM calls WHERE at>=? AND at<=? AND type IN ('in','out') AND dur>=8").bind(lo, hi).all()).results) { const n = n10(c.num); if (good.test(n)) E.push({ n, at: c.at, src: 'call', dur: c.dur, name: c.saved ? c.name || '' : '' }); }
+  const lo = t0 - 60 * 6e4, hi = t1 + 4 * 6e4, E = [];
+  for (const c of (await db.prepare("SELECT num,name,saved,at,dur,type FROM calls WHERE at>=? AND at<=? AND (type='missed' OR (type IN ('in','out') AND dur>=8))").bind(lo, hi).all()).results) { const n = n10(c.num); if (good.test(n)) E.push({ n, at: c.at, src: c.type === 'missed' ? 'missed' : 'call', dur: c.type === 'missed' ? 0 : c.dur, name: c.saved ? c.name || '' : '' }); }
   const wa = (await db.prepare("SELECT title,text,at FROM notes WHERE at>=? AND at<=? AND app LIKE 'com.whatsapp%'").bind(lo, hi).all()).results.filter(w => !/^Hello ,\s+BEWARE/i.test(w.text || ''));
   if (wa.length) {   // WhatsApp shows the number when it is not saved, else the saved name: the phones' contact lists give its number
     const tt = w => String(w.title || '').replace(/\s*\(\d+ messages?\)\s*$/i, '').trim(), names = [...new Set(wa.map(tt).filter(t => /[A-Za-z\u0D00-\u0D7F]/.test(t)))].slice(0, 60), by = {};
-    for (const nm of names) { const c = await db.prepare('SELECT num FROM contacts WHERE name=? LIMIT 1').bind(nm).first(); if (c) by[nm] = n10(c.num); }
+    if (names.length) for (const c of (await db.prepare(`SELECT name,MIN(num) num FROM contacts WHERE name IN (${names.map(() => '?').join(',')}) GROUP BY name HAVING COUNT(DISTINCT substr(num,-10))=1`).bind(...names).all()).results) by[c.name] = n10(c.num);   // a name two people share says nothing
     for (const w of wa) { const t = tt(w), n = by[t] || (/[A-Za-z\u0D00-\u0D7F]/.test(t) ? '' : n10(t)); if (good.test(n)) E.push({ n, at: w.at, src: /call/i.test(w.text || '') ? 'wacall' : 'wa', dur: 0, name: by[t] ? t : '' }); }
   }
   const used = {}; for (const r of (await db.prepare("SELECT k,num FROM deliv WHERE num<>'' AND made>=? AND made<=?").bind(t0 - 20 * 3600e3, t1 + 20 * 3600e3).all()).results) used[r.num] = r.k;
-  const nums = [...new Set(E.map(e => e.n))].slice(0, 90), rep = {};
-  if (nums.length) for (const r of (await db.prepare(`SELECT num,COUNT(*) c FROM deliv WHERE st='done' AND num IN (${nums.map(() => '?').join(',')}) GROUP BY num`).bind(...nums).all()).results) rep[r.num] = r.c;
-  const sug = {};
-  for (const [k, t] of M) { const G = {};
-    for (const e of E) { const mb = (t - e.at) / 6e4; if (mb < -3 || mb > 45 || own.has(e.n)) continue; const sc = Math.max(mb, 0) + (e.name ? 15 : 0) + (used[e.n] && used[e.n] !== k ? 25 : 0) - (rep[e.n] ? 10 : 0); if (!G[e.n] || sc < G[e.n].sc) G[e.n] = { ...e, sc, del: rep[e.n] || 0 }; }
-    sug[k] = Object.values(G).sort((a, b) => a.sc - b.sc).slice(0, 3).map(({ sc, ...e }) => e); }
-  return sug;
+  const nums = [...new Set(E.map(e => e.n))], rep = {}, td = istDay(Date.now());   // a number saved on another day's order = a known customer
+  for (let q = 0; q < nums.length; q += 80) { const P = nums.slice(q, q + 80); for (const r of (await db.prepare(`SELECT num,COUNT(*) c FROM deliv WHERE (st='done' OR day<?) AND num IN (${P.map(() => '?').join(',')}) GROUP BY num`).bind(td, ...P).all()).results) rep[r.num] = r.c; }
+  return matchCalls(M, E, used, rep, own);
 }
 /* v457: read a payment / bank SMS. Returns the amount, whether money came IN or went OUT, the UPI reference,
    the payer's UPI id, and who it was from — so "money received" texts can be lined up with bill payments.
