@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#F5F4EF"><title>Hayat Today</title>
+<link rel="manifest" href="today.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png">
+<!-- v752 (Majid, 25 Dec: "we need an abstract owner dashboard as a separate app, a naive person managing it": important numbers and things
+     to act on, nothing else). One page, no tabs, no settings. The full analysis stays in owner.html. Money = day-money.js, the same code as
+     the cashier page. Reads only: this page never writes to the database. -->
+<script src="config.js" onerror="window.CONFIG=window.CONFIG||null"></script>
+<script src="nav.js" onerror="0"></script>
+<script src="hayat-auth.js"></script>
+<script src="spend-next.js"></script>
+<script src="day-money.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#F5F4EF;--card:#FFF;--ink:#1F2328;--muted:#5F6770;--line:#DDDAD2;--soft:#ECEAE3;--accent:#2F5A74;--good:#23704F;--warn:#8A5F00;--bad:#B52F26}
+@media (prefers-color-scheme:dark){:root{--bg:#121518;--card:#1B1F23;--ink:#E7E5E0;--muted:#A3ABB3;--line:#2E343A;--soft:#242A2F;--accent:#8DB8D3;--good:#6CC29A;--warn:#DDB566;--bad:#EC8A81}}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.4 "Jost",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 18px 4px;max-width:620px;margin:0 auto} header h1{margin:0;font:600 28px "Cormorant Garamond",Georgia,serif;flex:1} header span{color:var(--muted);font-size:14px}
+main{max-width:620px;margin:0 auto;padding:8px 14px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px;min-width:0} h2{margin:0;font-size:18px;font-weight:600}
+.big{font-size:clamp(38px,13vw,54px);font-weight:700;line-height:1} .vd{font-size:19px;font-weight:600} .g{color:var(--good)} .w{color:var(--warn)} .b{color:var(--bad)} .n{color:var(--muted);font-size:14.5px;margin:0}
+.pb{height:10px;border-radius:6px;background:var(--soft);position:relative;overflow:hidden} .pb i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:6px} .pb u{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+.t2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .t2>div{background:var(--soft);border-radius:14px;padding:11px 13px;min-width:0} .t2 small{display:block;color:var(--muted);font-size:14px} .t2 b{font-size:clamp(19px,6vw,26px);white-space:nowrap}
+.do{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px 10px;align-items:center;border-top:1px solid var(--line);padding-top:12px} .do i{font-style:normal;font-size:23px;text-align:center} .do b{display:block;font-weight:600;line-height:1.25} .do small{color:var(--muted);font-size:14.5px;display:block}
+.bt{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border-radius:12px;border:0;background:var(--accent);color:#fff;font:600 16px "Jost",sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap} .bt.o{background:transparent;border:1px solid var(--line);color:var(--ink)}
+@media (prefers-color-scheme:dark){.bt{color:#10202b}.bt.o{color:var(--ink)}}
+.ok{background:#e3f1e6;color:#145c2c;border-color:transparent;font-weight:600;font-size:18px} @media (prefers-color-scheme:dark){.ok{background:#17301f;color:#8fd6a8}}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end} .wk div{text-align:center;font-size:12.5px;color:var(--muted);min-width:0} .wk i{display:block;background:var(--accent);opacity:.55;border-radius:6px 6px 3px 3px;margin-bottom:4px} .wk div:last-child i{opacity:1} .wk b{display:block;color:var(--ink);font-size:13px;font-weight:600}
+.ln{display:flex;justify-content:space-between;gap:10px} .ln b{white-space:nowrap}
+.ap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .ap a{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 4px;text-align:center;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px} .ap i{display:block;font-style:normal;font-size:25px}
+.ft{text-align:center} .ft a{color:var(--muted);display:inline-block;padding:10px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style></head><body>
+<header><h1>Hayat today</h1><span id="when"></span></header>
+<main id="app"><div class="c"><p class="n">Loading…</p></div></main>
+<script>
+const $=id=>document.getElementById(id), esc=HayatAuth.esc, typing=()=>false;
+const T=s=>s?Date.parse(String(s).replace(' ','T')+'+05:30'):0, H12=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).toUpperCase(), ago=m=>m<60?m+' min':Math.floor(m/60)+' h '+(m%60?Math.round(m%60)+' min':'');
+const ist=()=>new Date(Date.now()+5.5*3600e3), hourNow=()=>ist().getUTCHours(), kf=v=>v>=1e5?'₹'+(v/1e5).toFixed(1)+' L':'₹'+Math.round(v/1000)+'k';
+let KIT=null, CALLS=null, HIDE={}; try{ const h=JSON.parse(localStorage.getItem('hayat-today-done')||'{}'); if(h.day===bizDay()) HIDE=h.k||{}; }catch(e){}
+
+/* when the shop computer last sent the bills. Older than 20 min in opening hours = everything about "now" stops at that time and says so */
+function feed(){ const t=bizDay(), at=T(VDOC&&VDOC.day===t&&VDOC.updatedAt)||T((IDX[t]||{}).updatedAt)||0, h=hourNow(), old=at?Math.round((Date.now()-at)/6e4):0; return {at,old,stale:!!at&&old>20&&(h>=12||h<1)}; }
+/* sales now against the same weekday: hours[0] = 5 AM */
+function salesNow(){ const t=bizDay(), x=IDX[t]||{}, rev=+x.rev||0, F=feed(), n=F.stale?new Date(F.at+5.5*3600e3):ist(), p=((n.getUTCHours()-5+24)%24)+n.getUTCMinutes()/60, U=[];
+  for(let w=1;w<=6&&U.length<4;w++){ const y=IDX[addD(t,-7*w)]; if(y&&y.hours&&+y.rev>0){ let a=0; y.hours.forEach((v,i)=>{ if(i+1<=p) a+=+v||0; else if(i<p) a+=(+v||0)*(p-i); }); U.push({a,f:+y.rev}); } }
+  const a=SpendNext.med(U.map(u=>u.a)), f=SpendNext.med(U.map(u=>u.f)); return {rev,a,f,n:U.length}; }
+function openBills(){ return Object.values((VDOC&&VDOC.day===bizDay()&&VDOC.records)||{}).filter(r=>(r.status==='open'||r.status==='due')&&r.kind!=='staff').map(r=>Object.assign({v:(r.items||[]).reduce((n,i)=>n+(+i.a||0),0),age:Math.max(0,Math.round((Date.now()-T(r.createdAt))/6e4)),due:r.dueAt?Math.round((Date.now()-T(r.dueAt))/6e4):0},r)); }
+
+/* the short list: only what a person can do something about now. Each has one button. */
+function todo(){ const L=[], t=bizDay(), y=addD(t,-1), h=hourNow(), Y=IDX[y]||{}, F=feed(), add=(id,w,ic,b,s,btn)=>L.push({id,w,ic,b,s,btn}), link=(u,l)=>`<a class="bt" href="${u}">${l}</a>`;
+  if(F.stale) add('feed',100,'🖥️','The billing computer stopped sending',`Nothing new since ${H12(F.at)}. Ask the shop to check that the computer and internet are on.`,'');
+  const O=F.stale?[]:openBills(); O.filter(r=>r.kind!=='delivery'&&r.status==='due'&&r.due>25).sort((a,b)=>b.due-a.due).slice(0,2).forEach(r=>add('due'+r.key,80,'🧾',`${esc(r.table?'Table '+r.table:'Order '+r.kot)} has not paid`,`${rs(r.v)} · bill printed ${ago(r.due)} ago`,''));
+  O.filter(r=>r.kind==='dine'&&r.status==='open'&&r.age>110).slice(0,2).forEach(r=>add('sit'+r.key,60,'🍽️',`Table ${esc(r.table)} is open for ${ago(r.age)}`,`${rs(r.v)} · ask the waiter if they need the bill`,''));
+  const D=O.filter(r=>r.kind==='delivery'&&r.age>120); if(D.length) add('dlv'+D.length,55,'🛵',`${D.length} deliver${D.length>1?'ies':'y'} not marked paid`,`${rs(D.reduce((n,r)=>n+r.v,0))} · the cashier closes them when the rider brings the money`,'');
+  if(CALLS&&CALLS.length) add('call'+CALLS[0].num,CALLS.length>2?85:65,'📞',`${CALLS.length} missed call${CALLS.length>1?'s':''}, nobody called back`,`Latest ${CALLS[0].name?esc(CALLS[0].name)+', ':''}${H12(CALLS[0].at)}`,`<a class="bt" href="tel:+91${CALLS[0].num}">Call</a>`);
+  const B=book(t); if(B.pend.length) add('gp'+B.pend.map(p=>p.id).join(),50,'📱',`${B.pend.length} GPay payment${B.pend.length>1?'s':''} not written as a spend`,rs(B.pt)+' · one tap each',link('cash.html','Add'));
+  if(+Y.rev>0){ const c=countOf(y), o=offOf(y); if(!(+Y.paidOut>0)) add('nosp'+y,70,'🧾','Yesterday’s spends are not entered','Ask the cashier to enter them in VMENU',''); else if(!c&&(h>=11||h<5)) add('nocount'+y,70,'💵','Yesterday’s money was not counted','Ask the cashier for the closing count',link('cash.html?day='+y,'Open')); else if(o!=null&&Math.abs(o)>1000) add('off'+y,75,'💵',`Yesterday’s money was ${o<0?'short':'extra'} ${rs(Math.abs(o))}`,'Counted money does not match sales and spends',link('cash.html?day='+y,'See')); }
+  (KIT||[]).forEach(m=>{ const n=esc(m.n.split(' ')[0]), late=h>=20||h<5, night=h>=21||h<5, wa=x=>`<a class="bt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(x+'\n'+location.href.replace(/today\.html.*/,'kitchen.html'))}">Remind</a>`;
+    if(late){ if(!m.need[t]) add('need'+m.id+t,45,'🛒',`${n} has not sent tomorrow’s request`,'What the kitchen needs to buy',wa(`Hayat kitchen: please send tomorrow's request, ${m.n}.`)); }
+    else if(!m.need[y]) add('noreq'+m.id+t,40,'🛒',`${n} did not request anything last night`,'Ask if the kitchen has everything for today',wa(`Hayat kitchen: ${m.n}, no request came last night. Is anything needed for today?`));
+    if(night?!m.close[t]&&!m.close[y]:!m.close[y]) add('close'+m.id+t,42,'📦',`${n} did not send closing stock ${night?'last night or tonight':'last night'}`,m.lastClose?'Last sent '+dshort(m.lastClose):'Not sent yet',wa(`Hayat kitchen: ${m.n}, please send the closing stock tonight.`)); });
+  return L.filter(x=>!HIDE[x.id]).sort((a,b)=>b.w-a.w); }
+
+function render(){ const t=bizDay(); $('when').textContent=nice(t); if(!Object.keys(IDX).length) return; const S=salesNow(), y=addD(t,-1), Y=IDX[y]||{}, pc=S.a>0?S.rev/S.a:null, dif=S.rev-S.a, h=hourNow();
+  const F=feed(), early=S.a<3000||h===12&&S.rev<2000, v=F.stale?['w','Not updated since '+H12(F.at)]:S.n<2||early?['n',S.rev?'The day has started':'No bills yet']:pc>=1.1?['g',`Better than usual by ${rs(dif)}`]:pc<=.9?['b',`Slower than usual by ${rs(-dif)}`]:['g','A normal day'];
+  const M=money(t,{}), B=book(t), sp=B.tot+B.pt, fresh=BANKBAL&&istDay(BANKBAL.t)>=y, D=todo(), show=D.slice(0,MORE?99:5), O=openBills(), ov=O.reduce((n,r)=>n+r.v,0); needDays(t);
+  const W=[]; for(let i=7;i>=1;i--){ const d=addD(t,-i); W.push([d,+(IDX[d]||{}).rev||0]); } const mx=Math.max(1,...W.map(x=>x[1])), yo=offOf(y);
+  $('app').innerHTML=`<section class="c"><p class="n">Sales today, bills paid</p><div class="big">${rs(S.rev)}</div><div class="vd ${v[0]}">${v[1]}</div>${S.f>0?`<div class="pb" role="img" aria-label="${Math.round(100*S.rev/S.f)} percent of a usual full day"><i style="width:${Math.min(100,100*S.rev/S.f).toFixed(1)}%"></i>${S.a>0?`<u style="left:${Math.min(99,100*S.a/S.f).toFixed(1)}%"></u>`:''}</div><p class="n">Black mark: a usual ${new Date(t+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long'})} by ${F.stale?H12(F.at):'now'}, ${rs(S.a)}. Full day ${rs(S.f)}.</p>`:''}${O.length?`<p class="n">${O.length} more bill${O.length>1?'s':''} open now, ${rs(ov)}.</p>`:''}</section>
+  ${D.length?`<section class="c"><h2>To do now</h2>${show.map(x=>`<div class="do"><i>${x.ic}</i><span><b>${x.b}</b><small>${x.s}</small></span><span>${x.btn||`<button class="bt o" data-done="${esc(x.id)}">Done</button>`}</span></div>`).join('')}${D.length>show.length?`<button class="bt o" data-more>${D.length-show.length} more</button>`:''}</section>`:'<section class="c ok">✓ Nothing needs you now</section>'}
+  <section class="c"><h2>Money</h2><div class="t2"><div><small>💵 Cash with us</small><b>${M?rs(M.cash):'…'}</b></div><div><small>📱 In the bank</small><b>${fresh?rs(BANKBAL.v):M?'≈ '+rs(M.gpay):'…'}</b></div></div><div class="ln"><span>Spent today</span><b>${rs(sp)}</b></div>${B.cash===0?'<p class="n">Cash spends are entered at night, so the cash goes down then.</p>':''}</section>
+  <section class="c"><h2>Yesterday</h2><div class="t2"><div><small>Sales</small><b>${rs(Y.rev)}</b></div><div><small>Spent</small><b>${Y.paidOut!=null?rs(Y.paidOut):'—'}</b></div></div><div class="ln"><span>${(+Y.rev||0)-(+Y.paidOut||0)>=0?'Left over':'Spent more than sold'}</span><b class="${(+Y.rev||0)-(+Y.paidOut||0)>=0?'g':'b'}">${rs(Math.abs((+Y.rev||0)-(+Y.paidOut||0)))}</b></div><div class="ln"><span>Money counted</span><b class="${yo==null?'n':Math.abs(yo)<=1000?'g':'b'}">${yo==null?'not yet':Math.abs(yo)<=100?'✓ matches':Math.abs(yo)<=1000?'✓ almost ('+(yo<0?'−':'+')+rs(Math.abs(yo))+')':(yo<0?'short ':'extra ')+rs(Math.abs(yo))}</b></div></section>
+  <section class="c"><h2>Last 7 days, sales</h2><div class="wk">${W.map(([d,r])=>`<div><b>${r?kf(r):'—'}</b><i style="height:${Math.max(4,Math.round(64*r/mx))}px"></i>${new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short'})}</div>`).join('')}</div></section>
+  <nav class="ap"><a href="cash.html"><i>💵</i>Cashier</a><a href="kitchen.html"><i>👨‍🍳</i>Kitchen</a><a href="rider.html"><i>🛵</i>Rider</a></nav><p class="ft"><a href="owner.html">Full owner app ›</a></p>`; }
+let MORE=false;
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-done],[data-more]'); if(!b) return; if('more' in b.dataset) MORE=true; else { HIDE[b.dataset.done]=1; try{ localStorage.setItem('hayat-today-done',JSON.stringify({day:bizDay(),k:HIDE})); }catch(x){} } render(); });
+
+/* which kitchen masters sent what (same rule as the kitchen app: on leave or never started = not asked) */
+async function loadKit(){ const fs=CTX.fs, k=d=>d.replace(/-/g,''), lo=addD(bizDay(),-21); try{ const [c,q]=await Promise.all([fs.getDoc(fs.doc(CTX.db,'kchat_cfg','main')),fs.getDocs(fs.query(fs.collection(CTX.db,'kchat_msgs'),fs.where('day','>=',k(lo))))]), C=(c.exists()&&c.data().masters)||{}, m={};
+    q.docs.forEach(x=>{ const d=x.data(); if(d.src==='wa'||!d.m||!['need','close','recv'].includes(d.kind)||['store','waster'].includes(d.m)) return; const o=m[d.m]=m[d.m]||{id:d.m,n:(C[d.m]||{}).n||d.mn||d.m,need:{},close:{},lastClose:''}, y=d.day.slice(0,4)+'-'+d.day.slice(4,6)+'-'+d.day.slice(6); if(o[d.kind]) o[d.kind][y]=1; if(d.kind==='close'&&y>o.lastClose) o.lastClose=y; });
+    KIT=Object.values(m).filter(x=>{ const c=C[x.id]||{}; return !c.off&&!(c.leave&&c.leave.from); }); render(); }catch(e){} }
+/* missed calls nobody returned today: only on a phone signed in to Phones */
+async function loadCalls(){ const tok=localStorage.getItem('hayat-phones-own'); if(!tok) return; const from=T(bizDay()+' 05:00:00'), n10=x=>{ const d=String(x||'').replace(/\D/g,''); return d.length>=10?d.slice(-10):''; };
+  try{ const j=await fetch(PAPI+`/owner/data?from=${from}&to=${from+864e5}`,{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); if(!j.calls) return; const C=j.calls.slice().sort((a,b)=>a.at-b.at), o={}; C.forEach(c=>{ const k=n10(c.num); if(!/^[6-9]/.test(k)) return; if(c.type==='missed'||c.type==='rejected') o[k]={num:k,name:c.name||(o[k]||{}).name||'',at:c.at}; else if(c.type==='out'||(c.type==='in'&&c.dur>0)) delete o[k]; }); CALLS=Object.values(o).filter(c=>Date.now()-c.at>10*6e4).sort((a,b)=>b.at-a.at); render(); }catch(e){} }
+
+(async()=>{ try{ CTX=await HayatAuth.start({cache:true}); }catch(e){ $('app').innerHTML='<div class="c"><p class="n">'+esc(e.message||e)+'</p></div>'; return; }
+  const go=()=>{ startMoney(); const slow=()=>{ if(!document.hidden){ loadKit(); loadCalls(); } }; slow(); setInterval(slow,4*6e4); setInterval(()=>{ if(!document.hidden) render(); },6e4); };
+  if(CTX.role==='office') go(); else { $('when').textContent='sign in'; HayatAuth.form($('app'),CTX,['office'],()=>go(),'For the owner or manager. Once per phone.'); } })();
+</script></body></html>

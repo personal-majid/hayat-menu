@@ -17,6 +17,7 @@ var A=[
  ['print',  'kitchen','🖨','Printing',         'Kitchen + bill printers, KOT split',              './#/admin/print',  'office'],
  ['kchat',  'kitchen','💬','Kitchen chat',     'Masters: need tomorrow, closing stock, received, wastage → WhatsApp', './kitchen.html', 'office kitchen captain'],
  ['clean',  'kitchen','🧹','Cleaning',         'Tables to clean, overdue, cleaners',              './clean.html',     'office cleaner waiter kitchen'],
+ ['today',  'money','☀️', 'Hayat today',      'The simple owner app: sales, money, what to do now', './today.html', 'office'],
  ['owner',  'money','📊', 'Owner board',      'Live sales, forecast, spends, replay',            './owner.html',     'office'],
  ['cash',   'money','💵', 'Drawer',           'Float, cash in / out, close the day',             './#/admin/cash',   'office'],
  ['dayclose','money','📒', 'Cashier',          'Money now, spends with one tap, day close', './cash.html', 'office cashier'],
