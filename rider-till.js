@@ -35,7 +35,7 @@
   var root = document.getElementById("till");
   var LS = window.localStorage;
 
-  var S = { park: {}, more: {},
+  var S = { park: {}, more: {}, why: {},
     tok: LS.getItem("hayat-rider-tok") || "",
     name: LS.getItem("hayat-rider-name") || "",
     me: LS.getItem("hayat-rider-id") || "",
@@ -397,6 +397,12 @@
     return '<div class="rtreach"><a class="rtcall" href="tel:+91' + n + '"' + at + '>📞 Call' + (ed ? "" : " " + n.slice(0, 5) + " " + n.slice(5)) + '</a><a class="rtwa" href="https://wa.me/91' + n + '" target="_blank" rel="noopener"' + at + '>💬 WhatsApp</a></div>'; }
   function typed(k, row){ var n = n10(S.edit[k] || ""), len = String(S.edit[k] || "").replace(/\D/g, "").length; return len >= 10 && /^[6-9]\d{9}$/.test(n) ? reach(n, k, !(row && row.num === n)) : ""; }
   function hints(){ root.querySelectorAll("[data-rthint]").forEach(function(e){ var k = e.dataset.rthint; var R = cx().mine[k]; e.innerHTML = typed(k, R) + prevBlock(n10(S.edit[k] || ""), R) + sugBlock(k, R); }); }
+  /* v768 test (Majid, 25 Dec: "we get locations even not at door for now to test"): the spot is saved wherever he taps. One taken at the shop or for
+     "were these delivered?" gets AWAY added to its accuracy: the map and "been here before" only use 300 m or better, so it is never taken for a
+     customer's house. No spot = the reason goes to the server's log instead (accuracy -1 blocked, -2 not found in time, -3 phone has none). */
+  var AWAY = 10000;
+  function spotOf(f, away){ return { lat: f.lat, lng: f.lng, acc: Math.round(f.acc) + (away || km(SHOP, f) < 0.06 ? AWAY : 0) }; }
+  function why(ks, day, f){ var c = f && f.err === "blocked" || S.geo === "blocked" ? -1 : navigator.geolocation ? -2 : -3; ks.forEach(function(k){ S.why[k] = c; push({ day: day, k: k, act: "phone", acc: c }); }); return c; }
   async function delivered(k){
     if(S.fixing[k]) return;
     var typed = n10(S.edit[k] || "");
@@ -405,16 +411,16 @@
     var body = Object.assign({ day: day, k: k, act: "done" }, billInfo(k));
     if(typed) body.num = typed;
     delete S.look[typed || (S.mine[k] || {}).num];   /* this order becomes his latest spot: ask afresh next time */
-    if(f && !near){ body.lat = f.lat; body.lng = f.lng; body.acc = f.acc; }
+    if(f) Object.assign(body, spotOf(f));
     delete S.edit[k]; delete S.open[k];
     var kept = push(body);   /* saved now; a slow GPS only adds the spot afterwards */
     if(!kept) toast("This phone is out of space - keep the app open until it says sent");
-    if(f){ toast(near ? "Delivered \u00b7 you are at the shop, so the spot was not saved" : "Delivered \u2713 spot saved (\u00b1" + f.acc + " m)"); paint(); return; }
-    S.fixing[k] = 1; paint(); toast("Delivered \u2713 finding the spot\u2026 keep the app open");
+    if(f){ toast("Delivered \u2713 location saved" + (near ? " (at the shop)" : "")); paint(); return; }
+    S.fixing[k] = 1; paint(); toast("Delivered \u2713 finding the location\u2026 keep the app open");
     f = await fix(15000, 25); if(f.lat == null && f.err !== "blocked") f = await fix(30000, 60);
     delete S.fixing[k];
-    if(f.lat != null && km(SHOP, f) >= 0.06){ push({ day: day, k: k, act: "loc", lat: f.lat, lng: f.lng, acc: f.acc }); toast("Spot saved (\u00b1" + f.acc + " m)"); }
-    else toast(f.lat != null ? "You are at the shop, so the spot was not saved" : f.err === "blocked" ? "Delivered, but location is blocked: no spot saved" : "Delivered, but no location was found");
+    if(f.lat != null){ push(Object.assign({ day: day, k: k, act: "loc" }, spotOf(f))); toast("Location saved" + (km(SHOP, f) < 0.06 ? " (at the shop)" : "")); }
+    else toast(why([k], day, f) === -1 ? "Delivered, but location is blocked on this phone" : "Delivered, but no location was found");
     paint();
   }
   async function take(k){   /* the parcel is with this rider: it moves to "Out for delivery" on every rider phone */
@@ -581,7 +587,8 @@
   function earlierBox(L){ if(!L.length) return "";
     return '<div class="rtearl"><b>Earlier orders. Were these delivered?</b>' + L.map(function(k){ var b = S.bills[k] || {}; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + hm(tms(b.dueAt) || tms(b.createdAt)) + ' \u00b7 ' + (money(b).due ? rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><button class="rtbtn" data-rt="late" data-k="' + k + '">Yes ✓</button></div></div>'; }).join("") +
       (L.length > 1 ? '<button class="rtbtn rtall2" data-rt="lateall">✓ All ' + L.length + ' were delivered</button>' : "") + '</div>'; }
-  function lateDone(ks){ S.wasOut = {}; ks.forEach(function(k){ push(Object.assign({ day: S.day, k: k, act: "done" }, billInfo(k))); }); mark(ks); paint(); }
+  async function lateDone(ks){ S.wasOut = {}; var day = S.day; ks.forEach(function(k){ push(Object.assign({ day: day, k: k, act: "done" }, billInfo(k))); }); mark(ks); paint();
+    var f = warmFix() || await fix(15000, 40); if(f.lat != null) ks.forEach(function(k){ if((S.mine[k] || {}).st === "done") push(Object.assign({ day: day, k: k, act: "loc" }, spotOf(f, true))); }); else why(ks, day, f); paint(); }
   /* the Undo bar: a wrong tap is taken back in one tap for 30 s */
   var lastT = 0;
   function mark(ks){ var b = S.bills[ks[0]] || {}, it = (b.items || [])[0]; S.last = { ks: ks, out: ks.filter(function(k){ return S.wasOut && S.wasOut[k]; }), at: Date.now(), t: ks.length > 1 ? ks.length + " orders" : (it ? title(it.n) : oname(b, ks[0])) }; clearTimeout(lastT); lastT = setTimeout(function(){ S.last = null; softPaint(); }, 30000); }
@@ -593,7 +600,7 @@
     var num = '<button class="rtlink" data-rt="edit" data-k="' + k + '">' + (r.num ? "Change" : "\uff0b add number") + '</button>' + (r.num ? '<button class="rtlink rtrm" data-rt="clr" data-k="' + k + '">\u2715 Remove</button>' : undoLink(k));
     return '<div class="rtdwrap' + (money(b).due ? " pend" : "") + '"><div class="rtdrow"><div class="rtdl"><b>' + esc(oname(b, k)) + '</b>' + (b.token ? ' <small style="display:inline">KOT ' + esc(b.kot || k.slice(1)) + '</small>' : "") + ' \u00b7 ' + hm(r.dat) + ' \u00b7 ' + esc(r.rider || "") +
         (amount(b) ? '<br><small>' + rs(amount(b)) + ' \u00b7 ' + how(b) + '</small>' : "") + '<br><small>' +
-        (S.fixing[k] ? "📍 finding the spot\u2026" : r.loc ? "📍 spot saved" + (r.acc ? " (\u00b1" + r.acc + " m)" : "") : "no spot saved") +
+        (S.fixing[k] ? "📍 finding the spot\u2026" : r.loc ? (r.acc >= AWAY ? "📍 location saved, not at the door" : "📍 location saved" + (r.acc ? " (\u00b1" + r.acc + " m)" : "")) : S.why[k] === -1 ? "no location: blocked on this phone" : S.why[k] ? "no location found" : "no location") +
         (r.num ? "" : " \u00b7 no number") + " " + (S.open[k] ? "" : num) + (r.q ? "<br>⏳ kept on this phone, sending when the internet is back" : "") + '</small>' + (r.num && !S.open[k] ? reach(r.num, k) : "") + '</div>' +
       '<div class="rtdb">' + (r.num ? '<a class="rtbtn" target="_blank" rel="noopener" href="' + esc(reviewLink(r.num)) + '">📲 Ask for a review</a>' : "") +
         (canUndo ? '<button class="rtlink" data-rt="undo" data-k="' + k + '">undo</button>' : "") + '</div></div>' + (S.open[k] ? numBlock(k, r) : "") + '</div>';
@@ -675,7 +682,7 @@
     if(S.view){ root.innerHTML = html + dayBar() + pastPage() + '<button class="rtbtn rtback" data-rt="today">Back to today</button>'; warmOn(false); return; }
     /* v766 (Majid: "when he picks up, upcoming orders are important too"): with him · waiting at the shop, all taken in one tap · wanted later */
     var mine = fresh.filter(isOut), later = fresh.filter(function(k){ return !isOut(k) && wantAt(S.bills[k]) - Date.now() > 45 * 60e3; }), wait = fresh.filter(function(k){ return !isOut(k) && later.indexOf(k) < 0; }), N = mine.length + wait.length, num = 0, list = function(L){ return L.map(function(k){ return orderRow(k, num++, N); }).join(""); };
-    html += stale() + (mine.length ? '<h2 class="rth3 rtnow">🛵 With you <span>' + mine.length + '</span></h2>' + list(mine) : "") +
+    html += (S.geo === "blocked" ? geoWarn() : "") + stale() + (mine.length ? '<h2 class="rth3 rtnow">🛵 With you <span>' + mine.length + '</span></h2>' + list(mine) : "") +
       (wait.length ? '<h2 class="rth3 rtnow">🏪 ' + (mine.length ? "Next, at the shop" : "Waiting at the shop") + ' <span>' + wait.length + '</span></h2>' + (S.canOut && wait.length > 1 ? '<button class="rttake rttakeall" data-rt="takeall">🛵 I\u2019m taking ' + "all " + wait.length + '</button>' : "") + list(wait) : "") +
       (later.length ? '<h2 class="rth3 rtnow">🕢 Later today <span>' + later.length + '</span></h2><div class="rtearl">' + later.map(function(k){ var b = S.bills[k]; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + (money(b).due ? "collect " + rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><b class="rtlt">' + hm(wantAt(b)) + '</b></div></div>'; }).join("") + '</div>' : "") +
       (fresh.length ? "" : S.first ? '<p class="rtempty">Loading today\u2019s orders\u2026</p>' : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>') +
@@ -683,7 +690,7 @@
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : "") + ' <button class="rtlink" data-rt="refresh">\u21bb refresh</button></div>' +
       (pend.length ? '<h2 class="rth3">💰 Money to give the cashier</h2><div class="rtpay due"><b>About ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small></div>' + pend.map(doneRow).join("") : "") +
       (doneP.length ? '<h2 class="rth2">Delivered and paid</h2>' + doneP.map(doneRow).join("") : "") +
-      dayBar() + moneyBox(all) + (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") + geoWarn() + foot +
+      dayBar() + moneyBox(all) + (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") + (S.geo === "blocked" ? "" : geoWarn()) + foot +
       '<a class="rtweb" href="rider.html?web=1#/drive">Website orders \u203a</a>' + lastBar();
     root.innerHTML = html;
     warmOn(document.visibilityState === "visible" && fresh.length > 0);
