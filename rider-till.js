@@ -35,7 +35,7 @@
   var root = document.getElementById("till");
   var LS = window.localStorage;
 
-  var S = {
+  var S = { park: {},
     tok: LS.getItem("hayat-rider-tok") || "",
     name: LS.getItem("hayat-rider-name") || "",
     me: LS.getItem("hayat-rider-id") || "",
@@ -146,7 +146,7 @@
     var dl = want.filter(function(k){ return isDelivery(kinds[k]); });
     if(S.seen && dl.some(function(k){ return !S.seen[k]; })) ding();
     S.seen = {}; dl.forEach(function(k){ S.seen[k] = 1; });
-    S.kinds = kinds;
+    S.kinds = kinds; if(S.ask) loadParcels();
   }
 
   /* an earlier day, only to look at: its delivery bills and how they were paid */
@@ -176,13 +176,29 @@
     var t = bizDay(), d = addDay(S.view || t, n); if(d > t || d < addDay(t, -60)) return;
     S.edit = {}; S.open = {}; S.view = d === t ? "" : d; if(S.view) loadPast(d); paint(); window.scrollTo(0, 0);
   }
-  function addKot(){
-    var v = prompt("KOT number on the bill"); if(v == null) return; var n = +String(v).replace(/\D/g, ""), k = "k" + n, x = S.kinds[k];
-    if(!n) return;
+  /* v757 (25 Dec, a rider was out with an order that was not on his list): the cashier had billed it as a plain parcel, without "dm".
+     The recent parcels are listed here to tap; no pop-up question (a phone can block those) and no need to know the number. */
+  var ORDERW = /^(co|c\/o|c\.o|cnt|cntr|counter|parcel|take ?away|ta|pack\w*|online)\b/i;
+  function parcels(){ return Object.keys(S.kinds).filter(function(k){ var x = S.kinds[k], n = String(x.remarks || "").trim(), t = tms(x.createdAt);
+      return x.kind !== "dine" && x.kind !== "staff" && !gone(x) && !isDelivery(x) && !S.extra[k] && !(S.mine[k] && S.mine[k].st) && t && Date.now() - t < 3 * 3600e3 && (!n || n === "null" || ORDERW.test(n) || /\d/.test(n)); })
+    .sort(function(a, b){ return tms(S.kinds[b].createdAt) - tms(S.kinds[a].createdAt); }).slice(0, 8); }
+  function loadParcels(){ var need = parcels().filter(function(k){ return !(S.park[k] && S.park[k].ver === S.kinds[k].ver); }); if(!need.length || !S.day) return;
+    var paths = []; need.forEach(function(k){ DETAIL.forEach(function(f){ paths.push("records." + k + "." + f); }); });
+    getMasked(S.day, paths).then(function(d){ var r = (d && d.records) || {}; need.forEach(function(k){ if(r[k]) S.park[k] = r[k]; }); softPaint(); }).catch(function(){}); }
+  function parcelBox(){
+    if(!S.ask) return '<button class="rtbtn rtall2" data-rt="kot">Order not here? Find it</button>';
+    var L = parcels();
+    return '<div class="rtask"><b>Which order do you have?</b>' + (L.length ? L.map(function(k){ var b = S.park[k] || {}, x = S.kinds[k];
+      return '<div class="rtdrow"><div class="rtdl"><b>KOT ' + k.slice(1) + '</b> \u00b7 ' + hm(tms(x.createdAt)) + '<br><small>' + (b.items ? esc(billItems(b)) + ' \u00b7 ' + rs(amount(b)) : "Loading\u2026") + '</small></div><div class="rtdb"><button class="rtbtn pri" data-rt="mine" data-k="' + k + '">This one</button></div></div>'; }).join("") : '<small>No other parcel in the last 3 hours.</small>') +
+      '<div class="rtnum in"><input class="rtin" id="rtKot" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="or type the KOT number" value="' + esc(S.kotv || "") + '"><button class="rtbtn" data-rt="kotgo">Add</button></div><button class="rtlink" data-rt="kot">close</button></div>';
+  }
+  function addKot(v){
+    var n = +String(v || "").replace(/\D/g, ""), k = "k" + n, x = S.kinds[k];
+    if(!n){ toast("Type the KOT number"); return; }
     if(!x || gone(x)){ toast("KOT " + n + " is not found. Wait one minute and try again."); return; }
     if(x.kind === "dine"){ toast("KOT " + n + " is a table order"); return; }
     if(isDelivery(x)){ toast("KOT " + n + " is already here"); return; }
-    S.extra[k] = 1; save("hayat-rider-extra", JSON.stringify({ day: S.day, k: S.extra })); toast("KOT " + n + " added"); refresh();
+    S.extra[k] = 1; save("hayat-rider-extra", JSON.stringify({ day: S.day, k: S.extra })); S.ask = 0; S.kotv = ""; if(S.park[k]) S.bills[k] = S.park[k]; toast("KOT " + n + " added"); paint(); refresh();
   }
 
   async function loadMine(){
@@ -590,7 +606,7 @@
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : S.first ? "Loading today\u2019s orders\u2026" : "") +
         ' <button class="rtlink" data-rt="refresh">\u21bb refresh</button></div>' +
       (todo.length || out.length ? sec("🛵 Out for delivery", out) + sec("🛵 To deliver", todo) : (S.first ? "" : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>')) +
-      '<button class="rtlink rtall" data-rt="kot">Order not here? Type the KOT number</button>' +
+      parcelBox() +
       (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") +
       (pend.length ? '<h2 class="rth3">⏳ Delivered, payment pending <span>' + pend.length + '</span></h2><div class="rtpay due"><b>💰 Give to the cashier: about ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small></div>' + pend.map(doneRow).join("") : "") +
       (doneP.length ? '<h2 class="rth2">Delivered today</h2>' + doneP.map(doneRow).join("") : "") +
@@ -616,7 +632,9 @@
     else if(a === "take") take(k);
     else if(a === "undo") undo(k);
     else if(a === "refresh"){ S.at = 0; paint(); refresh(); }
-    else if(a === "kot") addKot();
+    else if(a === "kot"){ S.ask = !S.ask; paint(); if(S.ask) loadParcels(); }
+    else if(a === "mine") addKot(k.slice(1));
+    else if(a === "kotgo") addKot(S.kotv);
     else if(a === "prev") goDay(-1);
     else if(a === "next") goDay(1);
     else if(a === "today"){ S.edit = {}; S.open = {}; S.view = ""; paint(); window.scrollTo(0, 0); }
@@ -626,10 +644,11 @@
   });
   /* Call / WhatsApp on a number not saved yet: let the phone open first, then save it */
   root && root.addEventListener("click", function(e){ var t = e.target.closest("[data-keep]"); if(t){ var k = t.dataset.keep; setTimeout(function(){ if(n10(S.edit[k] || "").length === 10) savePhone(k); }, 400); } });
-  root && root.addEventListener("input", function(e){ var k = e.target.dataset && e.target.dataset.rtin; if(!k) return; S.edit[k] = e.target.value; var n = n10(S.edit[k]); if(/^[6-9]\d{9}$/.test(n) && !S.look[n]) lookup(n); find(String(S.edit[k]).replace(/\D/g, "").slice(0, 10)); hints(); });
+  root && root.addEventListener("input", function(e){ if(e.target.id === "rtKot"){ S.kotv = e.target.value; return; } var k = e.target.dataset && e.target.dataset.rtin; if(!k) return; S.edit[k] = e.target.value; var n = n10(S.edit[k]); if(/^[6-9]\d{9}$/.test(n) && !S.look[n]) lookup(n); find(String(S.edit[k]).replace(/\D/g, "").slice(0, 10)); hints(); });
   root && root.addEventListener("keydown", function(e){
     if(e.key !== "Enter") return;
     if(e.target.id === "rtName") join();
+    else if(e.target.id === "rtKot") addKot(S.kotv);
     else if(e.target.dataset && e.target.dataset.rtin) savePhone(e.target.dataset.rtin);
   });
   window.addEventListener("hayat-offer", paint);
