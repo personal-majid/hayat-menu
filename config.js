@@ -232,6 +232,12 @@ window.CONFIG = {
      seeing the payment on their own phone. */
   upi: { id: "", name: "Hayat Fish and Mandi" },
 
+  /* The rider's QR: the customer pays the shop directly at the door. The shop's UPI id
+     stands HERE and not in the database, because the database can be written by anyone who
+     finds it, and a changed id would send customers' money to a stranger. Empty = no QR
+     button in the rider app. name = what the customer's phone shows as the receiver. */
+  riderUpi: { id: "", name: "Hayat Fish and Mandi" },
+
   /* ---- THE SHARED ADMIN CODE -------------------------------
      The way in when no crew list exists yet, or when the
      internet does not. Anyone who views the page source can
