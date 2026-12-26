@@ -93,6 +93,7 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
 .phs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .phc{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:1.2;padding:2px 8px;border-radius:999px;border:1px solid var(--pc);color:var(--pc);background:color-mix(in srgb,var(--pc) 9%,transparent);white-space:nowrap}
 .phc i{font-style:normal;opacity:.8}
+.nh{margin:16px 4px 6px;font-size:16px}.nh2{margin:0 4px 8px}.mr .nf{display:flex;gap:8px;align-items:center;background:none;padding:0;margin-top:8px}.mr .nf input{flex:1 1 auto;width:auto;min-width:0;min-height:44px;margin:0}.mr .nf button{flex:0 0 auto;width:auto;min-height:44px;margin:0;padding:0 20px}.mr[data-nrow] .mb{gap:6px}.mr[data-nrow] .mb>*{padding-left:11px;padding-right:11px;font-size:14px}.nl{justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid var(--line,#ddd)}.nl button{min-width:40px;min-height:36px}
 </style>
 </head>
 <body>
@@ -120,7 +121,7 @@ let TOK=localStorage.getItem('hayat-phones-own')||'';
 const EMBED=/[?&]embed=1/.test(location.search);   /* v699: shown as a page inside the owner app */
 const ST={lv:{dev:"",until:0,rows:{}},tab:localStorage.getItem('hayat-phones-tab')||'today',day:biz(Date.now()),dev:'',devs:[],data:null,err:'',code:null,wa:'wa',busy:false,mins:0,cap:240,hist:null,typing:false,rsel:'',rcmds:null,rpath:'',rbusy:false,shot:null,rlive:0,rdown:null,cview:localStorage.getItem('hayat-phones-cview')||'feed'};
 /* v443: one clean menu — 6 items with icons; WhatsApp + SMS live together under Messages */
-const TABS=[['today','Today','◷'],['calls','Calls','✆'],['who','Who?','🔎'],['missed','Missed','📵'],['contacts','Contacts','📇'],['msg','Messages','✉'],['talk','Listen','🎙'],['photos','Photos','📷'],['remote','Control','📱'],['phones','Phones','⚙']];
+const TABS=[['today','Today','◷'],['calls','Calls','✆'],['who','Who?','🔎'],['missed','Missed','📵'],['names','Names','🏷'],['contacts','Contacts','📇'],['msg','Messages','✉'],['talk','Listen','🎙'],['photos','Photos','📷'],['remote','Control','📱'],['phones','Phones','⚙']];
 const DAYTABS={today:1,msg:1,talk:1,photos:1};   /* v457: Calls + SMS are endless feeds, no date-pick */
 const FD={calls:{rows:[],next:null,done:false,busy:false,dev:undefined},sms:{rows:[],next:null,done:false,busy:false,dev:undefined}};
 function feedTab(){ return ST.tab==='calls'||(ST.tab==='msg'&&ST.msg==='sms'); }
@@ -234,7 +235,7 @@ function draw(){
   if(TOK&&ST.liveTo&&Date.now()<ST.liveTo){ const d=ST.devs.find(x=>x.id===ST.liveId); h+=`<div class="sub ok" style="background:#e5f4ea;padding:7px 10px;border-radius:9px;margin-bottom:8px">● Live: ${esc(d?d.name:'phone')} checks in every ~6 s · last check-in ${d?ago(d.seen):'—'} · page refreshes every 10 s · ${Math.ceil((ST.liveTo-Date.now())/60e3)} min left</div>`; }
   if(!TOK) h+=setupOwner();
   else if(!ST.data) h+='<div class="empty">Loading…</div>';
-  else h+=({today:pgToday,find:()=>window.FIND?FIND.page():'<div class="empty">Loading…</div>',who:()=>window.WHO?WHO.page():'<div class="empty">Loading…</div>',calls:()=>pgFeed('calls'),missed:()=>window.MISS?MISS.page()+(ST.mold?pgMissed():'')+`<div class="feedend"><button data-mold="1">${ST.mold?'Hide':'Per phone, this month, other dates'}</button></div>`:pgMissed(),contacts:pgContacts,msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,photos:pgPhotos,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
+  else h+=({today:pgToday,find:()=>window.FIND?FIND.page():'<div class="empty">Loading…</div>',who:()=>window.WHO?WHO.page():'<div class="empty">Loading…</div>',calls:()=>pgFeed('calls'),names:()=>window.MISS?MISS.names():'<div class="empty">Loading…</div>',missed:()=>window.MISS?MISS.page()+(ST.mold?pgMissed():'')+`<div class="feedend"><button data-mold="1">${ST.mold?'Hide':'Per phone, this month, other dates'}</button></div>`:pgMissed(),contacts:pgContacts,msg:pgMsg,wa:pgWa,sms:pgSms,talk:pgTalk,photos:pgPhotos,remote:pgRemote,phones:pgPhones}[ST.tab]||pgToday)();
   if(h!==LASTMAIN&&!PDOWN){ $('main').innerHTML=h; LASTMAIN=h; feedObserve(); } else if(PDOWN) REDRAW=true;   // v446b: no redraw while a finger / mouse is down, and none when nothing changed (taps were lost)
 }
 let LASTMAIN='', PDOWN=false, REDRAW=false;

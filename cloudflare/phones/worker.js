@@ -594,6 +594,7 @@ export default {
           const limit = Math.max(1, Math.min(200, i(url.searchParams.get('limit')) || 60));
           let rows = (await db.prepare(`SELECT * FROM ${kind} WHERE at<?${dev ? ' AND dev=?' : ''} ORDER BY at DESC LIMIT ${limit}`).bind(...(dev ? [before, dev] : [before])).all()).results;
           if (kind === 'sms' && url.searchParams.get('chat') !== '0') rows = await withChats(db, rows, dev, before, limit);
+          if (kind === 'calls') { const D = ((await kvGet(db, 'nm:list', null)) || {}).done || {}; rows.forEach(c => { const x = !c.saved && D[n10(c.num)]; if (x) { c.name = x.n; c.own = 1; } }); }   // v804: our own name for a number nobody saved
           return json(req, { rows, kind, next: rows.length === limit ? rows[rows.length - 1].at : 0 });
         }
         if (p === '/owner/pay') {   // v491: "money received" from BOTH bank SMS and GPay/PhonePe/Paytm notifications, deduped
@@ -741,7 +742,7 @@ export default {
           const C = (await db.prepare("SELECT num,saved,type,at FROM calls WHERE at>=? AND type IN ('in','out','missed','rejected','elsewhere')").bind(from).all()).results;   // v517: count dialed calls too
           const map = {};
           for (const c of C) { const k = n10(c.num); if (k.length < 6) continue; const e = map[k] || (map[k] = { c: 0, miss: 0, first: Infinity, last: 0, saved: 0 }); e.c++; if (c.type === 'missed' || c.type === 'rejected') e.miss++; e.first = Math.min(e.first, c.at); e.last = Math.max(e.last, c.at); if (c.saved) e.saved = 1; }
-          const out = {}; for (const [k, e] of Object.entries(map)) if (e.c >= 2) out[k] = e;   // only repeats
+          const D = ((await kvGet(db, 'nm:list', null)) || {}).done || {}, out = {}; for (const [k, e] of Object.entries(map)) if (e.c >= 2) { out[k] = e; if (D[k]) e.nm = D[k].n; }   // only repeats; v804: with our own name
           return json(req, { callers: out, days });
         }
         if (p === '/owner/callback') {   // v506/v509: missed-call analysis across ALL phones — pass ?days= or ?from=&to= (ms)
@@ -779,9 +780,14 @@ export default {
           if (!have) return json(req, { error: 'That phone is not connected.' }, 404);
           return json(req, { queued: people.length, total: await queueSave(env, db, id, people) });
         }
-        if (p === '/owner/autosave') {   // v804: callers' names save themselves: on / off, and what was saved
-          const A = await kvGet(db, 'nm:auto', { on: 1, done: {} }); if (b.on != null) { A.on = b.on ? 1 : 0; await kvSet(db, 'nm:auto', A); }
-          return json(req, { on: !!A.on, list: Object.entries(A.done).map(([num, x]) => ({ num, name: x.n, at: x.t })).sort((x, y) => y.at - x.at).slice(0, 200) });
+        if (p === '/owner/callnames') {   // v804: our own list of callers' names. {num, name} writes one ('' takes it away), {ph} = also save them on the cashier phones
+          const kv = { get: k => kvGet(db, k, null), set: (k, v) => kvSet(db, k, v) }, A = await NM.list(kv), n = n10(b.num), nm = s(b.name, 60).trim(); let ch = 0;
+          const phones = async L => { if (L.length) for (const d of (await db.prepare("SELECT id FROM devices WHERE COALESCE(del,0)=0 AND role='cashier'").all()).results) await queueSave(env, db, d.id, L); };
+          if (b.num != null) { if (!/^[6-9]\d{9}$/.test(n)) return json(req, { error: 'That is not a mobile number.' }, 400); if (nm) A.done[n] = { n: nm, t: Date.now(), by: 'you' }; else delete A.done[n]; ch = 1; if (nm && A.ph) await phones([{ num: n, name: nm }]); }
+          if (b.ph != null) { const was = A.ph; A.ph = b.ph ? 1 : 0; ch = 1; if (A.ph && !was) await phones(Object.entries(A.done).map(([num, x]) => ({ num, name: x.n })).slice(0, 500)); }
+          if (ch) await NM.keep(kv, A);
+          const rid = (await db.prepare("SELECT substr(num,-10) num, MAX(cname) name FROM deliv WHERE num!='' AND cname!='' GROUP BY 1").all()).results;
+          return json(req, { ph: A.ph, names: A.done, rider: Object.fromEntries(rid.map(x => [n10(x.num), x.name])) });
         }
         if (p === '/owner/contacts') {   // v509: the address books of all phones, merged by number (which phones hold each)
           const dev = s(url.searchParams.get('dev'), 20);

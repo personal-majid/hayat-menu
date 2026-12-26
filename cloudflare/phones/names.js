@@ -1,6 +1,7 @@
 /* v804 NAMES OF CALLERS BY THEMSELVES (Majid, 26 Dec: "all I need is to automatically save names against our incoming calls").
    India's networks send the registered name with a call (CNAP). A Samsung phone writes it in its missed-call notification, not in the call log. This file joins the two by phone and
-   time, and lets the shop phones save the name in their own contacts. No outside service is asked and no number leaves the shop.
+   time and keeps the name in our own list (kv nm:list {ph, done:{num:{n,t,by}}}); every page of the owner shows it. by = net (came with the call) or you (typed or chosen by the owner).
+   Nothing is asked from the staff and nothing changes on their phones, unless the owner turns ph on (Majid: "nothing on phone, those staff get upset"). No outside service is asked.
      pair()  pure: notifications + calls -> the calls that get a name. Two different callers in the same minute and a half = no name, never a guess.
      fresh() pure: which numbers may be saved: a mobile number nobody has in the contacts, one name only, not spam, not saved by itself before. */
 const n10 = x => String(x || '').replace(/\D/g, '').slice(-10), DIAL = /dialer|incallui|telecom|^com\.android\.phone$/;
@@ -15,6 +16,8 @@ export function pair(notes, calls) { const out = [];
   return out; }
 export function fresh(named, book, done) { const by = {}; for (const x of named) { const n = n10(x.num), t = nameIn(x.name); if (/^[6-9]\d{9}$/.test(n) && t) (by[n] = by[n] || new Set()).add(t.toLowerCase().replace(/\s+/g, ' ')), by[n].t = t; }
   return Object.keys(by).filter(n => by[n].size === 1 && !book.has(n) && !done[n]).map(n => ({ num: n, name: nice(by[n].t) })); }
+export async function list(kv) { return (await kv.get('nm:list')) || { ph: 0, done: {} }; }
+export async function keep(kv, A) { const K = Object.keys(A.done); if (K.length > 4000) K.sort((a, b) => A.done[a].t - A.done[b].t).slice(0, K.length - 4000).forEach(k => delete A.done[k]); await kv.set('nm:list', A); }
 /* after a phone checked in with calls or call notifications: look at the last 40 minutes (the very first time: at 60 days) */
 export async function run(db, kv, save, now = Date.now()) {
   const first = !(await kv.get('nm:back')), from = now - (first ? 60 * 864e5 : 40 * 6e4);
@@ -23,9 +26,8 @@ export async function run(db, kv, save, now = Date.now()) {
   const sv = notes.length ? (await db.prepare("SELECT dev,cid,num,name,saved,type,at FROM calls WHERE at>=? AND saved=1 AND type IN ('missed','rejected')").bind(from - 9e4).all()).results : [];
   const P = pair(notes, calls.concat(sv)); for (let k = 0; k < P.length; k += 80) await db.batch(P.slice(k, k + 80).map(x => db.prepare('UPDATE calls SET name=? WHERE dev=? AND cid=? AND saved=0').bind(x.name, x.dev, x.cid)));
   if (first) await kv.set('nm:back', now);
-  const A = (await kv.get('nm:auto')) || { on: 1, done: {} }; if (!A.on) return { named: P.length, saved: 0 };
-  const cand = calls.filter(c => nameIn(c.name)).concat(P); if (!cand.length) return { named: 0, saved: 0 };
+  const A = await list(kv), cand = calls.filter(c => nameIn(c.name)).concat(P); if (!cand.length) return { named: P.length, kept: 0 };
   const nums = [...new Set(cand.map(c => n10(c.num)))], book = new Set(); for (let k = 0; k < nums.length; k += 80) (await db.prepare(`SELECT num FROM contacts WHERE substr(num,-10) IN (${nums.slice(k, k + 80).map(() => '?').join(',')})`).bind(...nums.slice(k, k + 80)).all()).results.forEach(r => book.add(n10(r.num)));
-  const F = fresh(cand, book, A.done).slice(0, 60); if (!F.length) return { named: P.length, saved: 0 };
-  await save(F); F.forEach(x => { A.done[x.num] = { n: x.name, t: now }; }); const K = Object.keys(A.done); if (K.length > 3000) K.sort((a, b) => A.done[a].t - A.done[b].t).slice(0, K.length - 3000).forEach(k => delete A.done[k]); await kv.set('nm:auto', A);
-  return { named: P.length, saved: F.length }; }
+  const F = fresh(cand, book, A.done).slice(0, 200); if (!F.length) return { named: P.length, kept: 0 };
+  F.forEach(x => { A.done[x.num] = { n: x.name, t: now, by: 'net' }; }); await keep(kv, A); if (A.ph) await save(F);
+  return { named: P.length, kept: F.length }; }
