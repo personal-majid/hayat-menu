@@ -25,7 +25,7 @@ function countOf(d){ const b=(IDX[d]||{}).bal; if(b&&b.counted!=null) return {d,
   const c=CB[d]; return c&&c.cash!=null?{d,cash:+c.cash||0,gpay:+c.gpay||0,src:'page'}:null; }
 function prevClose(d){ for(let k=1;k<=60;k++){ const c=countOf(addD(d,-k)); if(c) return c; } return null; }
 /* a missing day figure has a best guess (v589): VMENU bills of that day, else the usual for that weekday. Guesses show ≈ */
-let DLE={}, BY={}, PAYS=null, PMAP={}, GSH={}, BANKBAL=null, PWAIT=false, INS=null, EXPOK=false, DAYOK=false;
+let DLE={}, BY={}, PAYS=null, GSH={}, BANKBAL=null, PWAIT=false, INS=null, EXPOK=false, DAYOK=false;
 /* the spend lines of one VMENU day document: saved purchases, other payments out, and lines typed but not saved yet */
 function itemsOf(doc){ const out=[], P=Object.values((doc&&doc.purchases)||{}).filter(p=>p&&!p.deleted), val=i=>+i.total||((+i.q||0)*(+i.cost||0));
   P.forEach(p=>(p.items||[]).forEach(i=>{ const v=Math.round(val(i)); if(v>0) out.push([String(i.n||'').trim(),v]); }));
@@ -66,7 +66,7 @@ function vmLines(d){ if(d===bizDay()&&VLD&&VLD.day===d) return VLD.items||[]; re
 function vmTotal(d){ if(d===bizDay()&&VLD&&VLD.day===d) return (+VLD.paidOut||0)+(+VLD.draftTotal||0); const v=(IDX[d]||{}).paidOut; return v==null?null:+v||0; }
 function book(d){ const E=(EXP[d]||{}).lines||{}, vl=vmLines(d), L=SpendNext.join(vl,Object.entries(E).map(([id,l])=>({id,l})));
   const s=vl.reduce((n,x)=>n+x[1],0), vt=vmTotal(d); if(vt!=null&&vt-s>1) L.push({n:vl.length?'Other in VMENU':'Spends in VMENU',a:Math.round(vt-s),vm:1,mode:''});
-  const gone=(EXP[d]||{}).removed||{}; let pend=[]; (PAYS||[]).filter(p=>p.day===d&&!gone['b'+p.id]).forEach(p=>{ const g=PMAP[NK(p.to)]; let x=L.find(y=>!y.bank&&y.l&&y.l.bk===p.id);
+  const gone=(EXP[d]||{}).removed||{}; let pend=[]; (PAYS||[]).filter(p=>p.day===d&&!gone['b'+p.id]).forEach(p=>{ const g=guess(p); let x=L.find(y=>!y.bank&&y.l&&y.l.bk===p.id);
     if(!x) x=L.find(y=>!y.bank&&Math.abs(y.a-p.amt)<=1&&g&&NK(y.n)===g.n)||L.find(y=>!y.bank&&Math.abs(y.a-p.amt)<=1&&p.amt>=50&&y.mode!=='cash');
     if(x){ x.bank=p; x.mode=x.l&&x.l.mode==='split'?'split':'gpay'; } else pend.push(p); });
   /* one payment for two lines; or written in VMENU on the day before / after */
@@ -75,7 +75,7 @@ function book(d){ const E=(EXP[d]||{}).lines||{}, vl=vmLines(d), L=SpendNext.joi
   /* two payments for one line, or a part in cash: one account per supplier (SpendNext.account) */
   let odd=0; const free=()=>L.filter(y=>!y.bank&&y.mode!=='cash'&&y.mode!=='split'), put=a=>{ let left=a.sp; a.V.forEach(y=>{ y.gp=Math.min(left,y.a); left-=y.gp; y.bank=a.P[0]; y.parts=a.P.length; y.mode='gpay'; });
     pend=pend.filter(p=>!a.P.includes(p)); if(a.more) pend.push(Object.assign({},a.P[a.P.length-1],{amt:Math.round(a.more),part:a.sp,line:a.sv})); else odd+=a.odd; };
-  SpendNext.sums(free(),pend).forEach(put); SpendNext.account(free(),pend,p=>{ const l=Object.values(E).find(l=>l.bk===p.id), g=PMAP[NK(p.to)]; return l?NK(l.vm||l.vendor):g&&g.sure&&g.w>=2?g.n:''; }).forEach(put);
+  SpendNext.sums(free(),pend).forEach(put); SpendNext.account(free(),pend,p=>{ const l=Object.values(E).find(l=>l.bk===p.id), g=guess(p); return l?NK(l.vm||l.vendor):g&&g.sure&&g.w>=2?g.n:''; }).forEach(put);
   const closed=!!((IDX[d]||{}).bal&&IDX[d].bal.counted!=null); let cash=0,gpay=odd;
   L.forEach(x=>{ if(closed&&!x.vm){ x.out=1; return; } if(x.gp!=null){ gpay+=x.gp; cash+=x.a-x.gp; } else if(x.mode==='split'){ gpay+=+x.l.gpay||0; cash+=x.a-(+x.l.gpay||0); } else if(x.mode==='gpay'||x.mode==='card') gpay+=x.a; else cash+=x.a; });
   const pt=pend.reduce((n,p)=>n+p.amt,0); return {L,pend,cash,gpay,pt,tot:cash+gpay,closed}; }
@@ -129,12 +129,17 @@ async function loadPays(){ if(DEMO){ PAYS=demoPays(); INS=demoIns(); BANKBAL=nul
    twice is written as a spend by itself. Same id on every phone, read again just before writing, never twice, never after someone removed it. */
 let AUTOB=false;
 async function autoMark(){ if(AUTOB||!PAYS||!EXPOK||Object.keys(BY).length<10||!Object.keys(IDX).length||!DAYOK) return; AUTOB=true; const fs=CTX.fs;
-  try{ for(const d of [bizDay(),addD(bizDay(),-1)]){ if(countOf(d)&&countOf(d).src==='vm') continue; const K=book(d).pend.filter(p=>{ const g=PMAP[NK(p.to)]; return !p.part&&g&&g.sure&&g.w>=2; }); if(!K.length) continue;
-      const x=await fs.getDoc(fs.doc(CTX.db,'cash_exp',d)), cur=x.exists()?x.data():{}, add={}; K.forEach(p=>{ const id='b'+p.id, n=PMAP[NK(p.to)].n; if((cur.lines||{})[id]||(cur.removed||{})[id]||Object.values(cur.lines||{}).some(l=>l.bk===p.id)) return; add[id]={cat:vcat(n),vendor:n,vm:n,vmId:null,n:'',amt:p.amt,mode:'gpay',cash:null,gpay:null,q:null,unit:null,by:'bank message',at:p.t,bk:p.id,auto:1}; });
+  try{ for(const d of [bizDay(),addD(bizDay(),-1)]){ if(countOf(d)&&countOf(d).src==='vm') continue; const K=book(d).pend.filter(p=>{ const g=guess(p); return !p.part&&!g.own&&g.lv===3; }); if(!K.length) continue;
+      const x=await fs.getDoc(fs.doc(CTX.db,'cash_exp',d)), cur=x.exists()?x.data():{}, add={}; K.forEach(p=>{ const id='b'+p.id, n=guess(p).n; if((cur.lines||{})[id]||(cur.removed||{})[id]||Object.values(cur.lines||{}).some(l=>l.bk===p.id)) return; add[id]={cat:vcat(n),vendor:n,vm:n,vmId:null,n:'',amt:p.amt,mode:'gpay',cash:null,gpay:null,q:null,unit:null,by:'bank message',at:p.t,bk:p.id,auto:1}; });
       if(cur.lines||cur.removed) EXP[d]=Object.assign({},EXP[d],cur); if(!Object.keys(add).length) continue; await Promise.race([fs.setDoc(fs.doc(CTX.db,'cash_exp',d),{day:d,lines:add},{merge:true}),new Promise(z=>setTimeout(z,6000))]);
       EXP[d]=Object.assign({day:d},EXP[d],{lines:Object.assign({},(EXP[d]||{}).lines,add)}); if(!typing()) render(); } }catch(e){} AUTOB=false; }
-/* who each payee is (same rupees, same day, in VMENU before) and which items go by GPay */
-function relearn(){ if(!PAYS) return; PMAP=SpendNext.learn(PAYS,BY); const n={}, g={}, first=PAYS.length?PAYS.reduce((a,p)=>p.day<a?p.day:a,'9'):'9';
+/* ONE engine for the name of a payment (Majid, 26 Dec: "ensure there is single engine for all those apps"): MoneyOut, the one of the owner app's Spends and of
+   Hayat Today, with what the owner said about a payee (settings/vendor_alias). lv 3 = always this, 2 = most likely, 1 = maybe, 0 = not known.
+   sure = one tap adds it; own = not a shop spend or a staff payment: counted as money out, never asked about here. */
+let LRN={}, GUESS={}, PALIAS={};
+function guess(p){ if(GUESS[p.id]) return GUESS[p.id]; const L=LRN[p.day]=LRN[p.day]||MoneyOut.learn(PAYS||[],BY,p.day), x=MoneyOut.name(p,L,PALIAS); return GUESS[p.id]={n:NK(x.n),lv:x.sure,sure:x.sure>=2,w:x.sure===3?2:1,own:!!x.own||(x.how==='told'&&x.n==='Staff')}; }
+/* who each payee is and which items go by GPay */
+function relearn(){ if(!PAYS) return; LRN={}; GUESS={}; const n={}, g={}, first=PAYS.length?PAYS.reduce((a,p)=>p.day<a?p.day:a,'9'):'9';
   Object.keys(BY).filter(d=>d>=first&&d>=addD(bizDay(),-30)).forEach(d=>BY[d].forEach(l=>{ const k=NK(l[0]); n[k]=(n[k]||0)+1; if(PAYS.some(p=>p.day===d&&Math.abs(p.amt-l[1])<=1)) g[k]=(g[k]||0)+1; })); GSH={}; Object.keys(n).forEach(k=>GSH[k]=(g[k]||0)/n[k]); }
 const modeOf=n=>{ const k=NK(n); return GSH[k]!=null?(GSH[k]>=.5?'gpay':'cash'):/Chicken|Fish|Meat|Dairy|Drinks|packing/.test(vcat(k))||/GAS\b|CHARCO|OIL|TRADERS|STORE/.test(k)?'gpay':'cash'; };
 
@@ -150,4 +155,5 @@ function startMoney(){ const fs=CTX.fs, db=CTX.db, since=addD(bizDay(),-120);
       poll(true); setInterval(()=>poll(false),30e3); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(true); }); }
     fs.onSnapshot(fs.doc(db,'settings','cashbook'),d=>{ CFG=Object.assign({card:'in'},d.exists()?d.data():{}); if(!typing()) render(); },()=>{});
     fs.onSnapshot(fs.doc(db,'settings','cash_vendors'),d=>{ VENDORS=(d.exists()&&d.data().v)||{}; if(!typing()) render(); },()=>{});
+    fs.onSnapshot(fs.doc(db,'settings','vendor_alias'),d=>{ PALIAS=(d.exists()&&d.data())||{}; GUESS={}; if(!typing()) render(); },()=>{});
     loadBY(); }

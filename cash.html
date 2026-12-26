@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="286af22a" data-v="791"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="b5c6d521" data-v="799"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2F5A74"><title>Hayat Cashier</title>
 <!-- v450 (Majid, 16 Dec): the cashier's day close on the phone.
      Close: cash in hand + GPay balance + card swipes + photo of the handwritten page -> checked at once against VMENU
@@ -13,7 +13,8 @@
 <script src="db-count.js?v=fb8ca4bd"></script>
 <script src="hayat-auth.js?v=55e6daac"></script>
 <script src="spend-next.js?v=978ff234"></script>
-<script src="day-money.js?v=53a013a3"></script>
+<script src="money-out.js?v=f40c050c"></script>
+<script src="day-money.js?v=26525e51"></script>
 <script src="fresh.js?v=62fb91a6"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600;700&display=swap">
@@ -88,6 +89,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--soft)}
 .ck{margin:0;font-size:15px} .ck.up,.ck.dn{font-weight:600} .hw{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:15px} .hw b{text-align:right;white-space:nowrap}
 .toast{bottom:auto;top:calc(66px + env(safe-area-inset-top));width:max-content} .fm{scroll-margin:74px 0 90px}
 .wrap{grid-template-columns:minmax(0,1fr)} .card{min-width:0}
+.b2{display:flex;flex-direction:column;gap:6px} .mb{font-style:normal;font-size:.72em;font-weight:700;background:#FCEBD3;color:#7F4300;border-radius:99px;padding:2px 9px;margin-left:4px;vertical-align:middle}
 .hrow2{display:flex;justify-content:space-between;align-items:baseline;gap:10px} .hrow2 h2{min-width:0} .hrow2>b{white-space:nowrap} .tt{font-size:22px}
 h2{letter-spacing:0;text-transform:none;font-size:17px;color:var(--ink)}
 .m2,.m3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .m3{grid-template-columns:repeat(3,minmax(0,1fr))} .m2>div,.m3>div{background:var(--soft);border-radius:12px;padding:10px 12px;min-width:0} .m2 small,.m3 small{display:block;color:var(--muted);font-size:13px} .m2 b{font-size:clamp(18px,5.8vw,26px);white-space:nowrap} .m3 b{font-size:clamp(13px,4vw,20px);white-space:nowrap}
@@ -194,11 +196,11 @@ function countBox(f,M){ const td=DAY===bizDay(), h=new Date(Date.now()+5.5*3600e
       <div class="shot"><label>📷 Photo<input type="file" accept="image/*" capture="environment" id="ph"></label>${PHOTO?`<img src="${PHOTO}" alt="page">`:''}</div></details>
     <div class="row"><button class="btn pri" id="save" style="flex:2;padding:14px;font-size:17px">✓ Save</button><button class="btn wa" id="wa" style="flex:1;padding:14px">WhatsApp</button></div><p class="note">Not needed when it is counted in VMENU.</p>${PEND.close&&PEND.close[DAY]?'<p class="note">⏳ On this phone · sends when the signal comes back.</p>':''}</div>`; }
 const row=(ic,t,s,right,btn)=>`<div class="sr"><i>${ic}</i><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span>${right?`<strong>${right}</strong>`:''}${btn||''}</div>`;
-function pendCard(B){ if(!B.pend.length||DAY<addD(bizDay(),-3)) return ''; const K=B.pend.filter(p=>!p.part&&(PMAP[NK(p.to)]||{}).sure);
-  return `<div class="card hot"><div class="hrow2"><h2>📱 Paid by GPay · not added yet</h2><b>${rs(B.pt)}</b></div>${B.pend.map(p=>{ const g=PMAP[NK(p.to)], ok=g&&g.sure, open=EF.at==='b:'+p.id; if(p.part) return row(icon(g?g.n:''),esc(nm(g?g.n:p.to)),`${rs(p.part)} went out by GPay today, ${rs(p.line)} is written`,rs(p.amt));
-      return row(ok?icon(g.n):'❔',ok?esc(nm(g.n)):'What was this for?',`${esc(nm(p.to)||'GPay')} · ${tHM(p.t)}`,rs(p.amt),open?'':ok?`<button class="btn pri sm" data-badd="${p.id}">＋ Add</button>`:`<button class="btn sm" data-bopen="${p.id}">Choose</button>`)+(open?form():''); }).join('')}
+function pendCard(B){ const W=B.pend.filter(p=>!guess(p).own); if(!W.length||DAY<addD(bizDay(),-3)) return ''; const K=W.filter(p=>!p.part&&guess(p).sure);
+  return `<div class="card hot"><div class="hrow2"><h2>📱 Paid by GPay · not added yet</h2><b>${rs(W.reduce((n,p)=>n+p.amt,0))}</b></div>${W.map(p=>{ const g=guess(p), ok=!!g.n, open=EF.at==='b:'+p.id; if(p.part) return row(icon(g.n),esc(nm(g.n||p.to)),`${rs(p.part)} went out by GPay today, ${rs(p.line)} is written`,rs(p.amt));
+      return row(ok?icon(g.n):'❔',ok?esc(nm(g.n))+(g.lv===1?' <em class="mb">maybe</em>':''):'What was this for?',`${esc(nm(p.to)||'GPay')} · ${tHM(p.t)}`,rs(p.amt),open?'':ok?`<span class="b2"><button class="btn pri sm" data-badd="${p.id}">＋ Add</button><button class="btn sm" data-bopen="${p.id}">Change</button></span>`:`<button class="btn sm" data-bopen="${p.id}">Choose</button>`)+(open?form():''); }).join('')}
     ${K.length>1?`<button class="btn pri" data-ball>＋ Add all ${K.length} · ${rs(K.reduce((n,p)=>n+p.amt,0))}</button>`:''}</div>`; }
-function usualCard(B){ if(DAY!==bizDay()||Object.keys(BY).length<10) return ''; const have=new Set(B.L.map(x=>NK(x.n)).concat(B.pend.map(p=>(PMAP[NK(p.to)]||{}).n))), A=SpendNext.likely(BY,DAY).filter(x=>x.p>=.4&&!have.has(x.n));
+function usualCard(B){ if(DAY!==bizDay()||Object.keys(BY).length<10) return ''; const have=new Set(B.L.map(x=>NK(x.n)).concat(B.pend.map(p=>guess(p).n))), A=SpendNext.likely(BY,DAY).filter(x=>x.p>=.4&&!have.has(x.n));
   const later=PAYS?A.filter(x=>modeOf(x.n)==='gpay'):[], now=A.filter(x=>!later.includes(x)).sort((a,b)=>b.p-a.p); if(!A.length) return '';
   return `<div class="card"><h2>Usually paid on a ${new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long'})}</h2>${now.map(x=>{ const open=EF.at==='s:'+x.n;
       return row(icon(x.n),esc(nm(x.n)),x.fixed?'same every time':'about '+rs(x.v),'',open?'':x.fixed?`<button class="btn sm" data-sadd="${esc(x.n)}" data-v="${x.v}">＋ ${rs(x.v)}</button>`:`<button class="btn sm" data-sopen="${esc(x.n)}" data-v="${x.v}">＋ Add</button>`)+(open?form():''); }).join('')}
@@ -216,7 +218,7 @@ function listCard(B){ const L=B.L.slice().sort((a,b)=>(b.at||0)-(a.at||0)||b.a-a
       return row(icon(x.n),esc(nm(x.n)),[m,+l.q>0?`${l.q} ${esc(l.unit||'')} × ${rs(l.amt/l.q)}`:'',l.n?esc(l.n):'',x.parts>1?`paid in ${x.parts} parts`:x.gp!=null&&x.a-x.gp>1?`${rs(x.gp)} by GPay`:'',x.was&&Math.abs(x.was-x.a)>1?`here it was ${rs(x.was)}`:'',x.vm?(x.typed?'typed in VMENU, not saved':'in VMENU'):l.auto?'added by itself, '+tHM(l.at):x.out?'<b class="dn">not in VMENU</b>':'',(l.hist||[]).length?'was '+rs(l.hist[l.hist.length-1].amt):'',PEND.exp&&PEND.exp[x.id]?'⏳ sending':''].filter(Boolean).join(' · '),rs(x.a),x.id?`<button class="x" data-edit="${esc(x.id)}" aria-label="Change">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Remove">✕</button>`:''); }).join('')||'<p class="note">Nothing yet.</p>'}</div>`; }
 function dayTab(){ if(EF.at.slice(0,2)==='s:'&&DAY!==bizDay()) EF.at=''; const B=book(DAY), past=DAY!==bizDay();
   return `${past?`<div class="warn">You are looking at ${esc(nice(DAY))}. <a href="#" data-go="${bizDay()}">Go to today</a></div>`:''}${dayClose(B)}${pendCard(B)}${listCard(B)}${usualCard(B)}
-    ${PWAIT&&CTX.role==='office'?'<p class="note">To see GPay payments here, the owner allows this phone once in the owner app (Spends).</p>':''}`; }
+    ${PWAIT?'<div class="warn">GPay payments show here by themselves after the owner allows this phone once: owner app › Money › Spends › Allow.</div>':''}`; }
 
 /* ---------- past days ---------- */
 function balanceTab(){ const t=bizDay(), ds=[]; for(let i=1;i<=45;i++){ const d=addD(t,-i); if(countOf(d)||(IDX[d]||{}).rev!=null) ds.push(d); }
@@ -285,8 +287,8 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('button,a[
   else if(D.name){ EF.vm=D.name; EF.unit=unitFor(D.name); if(!EF.modeSet&&!EF.bk) EF.mode=modeOf(D.name); const h=SpendNext.likely(BY,DAY).find(x=>x.n===NK(D.name)); EF.hint=h?h.v:0; render(); focusForm(EF.bk?'eq':'eamt'); }
   else if(D.amt){ EF.amt=D.amt; EF.last='amt'; const q=num(EF.q); if(q>0) EF.rate=String(Math.round(num(EF.amt)/q*100)/100); render(); }
   else if(D.pm){ EF.mode=D.pm; EF.modeSet=true; render(); }
-  else if(D.badd){ const p=payOf(D.badd); oneTap(b,[bankLine(p,PMAP[NK(p.to)].n)]); }
-  else if('ball' in D){ oneTap(b,book(DAY).pend.filter(p=>!p.part&&(PMAP[NK(p.to)]||{}).sure).map(p=>bankLine(p,PMAP[NK(p.to)].n))); }
+  else if(D.badd){ const p=payOf(D.badd); oneTap(b,[bankLine(p,guess(p).n)]); }
+  else if('ball' in D){ oneTap(b,book(DAY).pend.filter(p=>!p.part&&!guess(p).own&&guess(p).sure).map(p=>bankLine(p,guess(p).n))); }
   else if(D.bopen){ const p=payOf(D.bopen); blank('b:'+p.id,{amt:String(p.amt),mode:'gpay',modeSet:true,bk:p.id,pid:'b'+p.id}); render(); focusForm('evm'); }
   else if(D.sadd){ oneTap(b,[{vm:D.sadd,amt:+D.v,mode:modeOf(D.sadd),q:0}]); }
   else if(D.sopen){ blank('s:'+D.sopen,{vm:D.sopen,unit:unitFor(D.sopen),mode:modeOf(D.sopen),hint:+D.v}); render(); focusForm('eamt'); }

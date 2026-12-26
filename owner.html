@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="41003be3" data-v="796">
+<meta charset="utf-8"><meta name="hayat-v" content="b9e35454" data-v="799">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -99,7 +99,7 @@ select,button.tb{font:inherit;padding:6px 10px;border:1px solid var(--line);bord
 }
 .card h2{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
 .card h2 .n{margin-left:auto;font-weight:700;color:var(--ink);letter-spacing:0;text-transform:none;font-size:12px}
-.alerts{display:grid;gap:6px}
+.alerts{display:grid;gap:6px} .al.go{cursor:pointer;min-height:44px} .al.go:active{filter:brightness(.96)} .al .ago i{font-style:normal;font-size:18px;color:var(--muted)}
 .al{display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:2px;align-items:baseline;padding:8px 10px;border-radius:8px;border-left:3px solid var(--warn);background:var(--soft)}.al b{grid-column:1}.al small{grid-column:1/-1;grid-row:2}.al .ago{grid-column:2;grid-row:1}   /* v699: title on its own line, detail under it (long titles were squeezed on phones) */
 .rvnew{padding:7px 10px;border-radius:8px;background:var(--soft);font-size:13px;margin:0 0 6px}.rvnew.bad{border-left:3px solid var(--warn)}
 .rvcats{display:grid;gap:7px}.rvcat{font-size:13px}.rvex{margin:3px 0 0 4px;padding-left:7px;border-left:2px solid var(--line);font-size:12.5px;line-height:1.45}
@@ -1405,7 +1405,7 @@ function todayBox(){
 let VIEW='full'; try{ if(!localStorage.getItem('hayat-view-v298')){ localStorage.setItem('hayat-view-v298','1'); localStorage.setItem('hayat-view','full'); } VIEW=localStorage.getItem('hayat-view')||'full'; }catch(e){}   /* v298: Majid wants every graph back - full is the default again; Simple stays one tap away in More */
 function setView(v){ VIEW=v; try{ localStorage.setItem('hayat-view',v); }catch(e){} document.body.classList.toggle('simple',v==='simple'); }
 function needsYou(){ if(DAY!==bizToday()) return ''; const L=alertList(), show=L.slice(0,4);
-  return `<div class="card sny"><h2>Needs you <span class="n">${L.length?L.length:'✓ all calm'}</span></h2>${show.length?show.map(a=>`<div class="nyr${a.bad?' bad':''}"><i></i><span>${esc(a.b)}</span><b>${a.a?rs(a.a):''}</b><small>${a.ago!=null?a.ago+' min':''}</small></div>`).join('')+(L.length>4?`<div class="note">+${L.length-4} more · <a href="#" data-full="floor">see all</a></div>`:''):'<div class="note">Nothing waiting too long.</div>'}</div>`; }
+  return `<div class="card sny"><h2>Needs you <span class="n">${L.length?L.length:'✓ all calm'}</span></h2>${show.length?show.map(a=>`<div class="nyr${a.bad?' bad':''}"${a.go?` data-need="${esc(a.go)}" role="button" tabindex="0" style="cursor:pointer"`:''}><i></i><span>${esc(a.b)}</span><b>${a.a?rs(a.a):''}</b><small>${a.ago!=null?a.ago+' min':''}</small></div>`).join('')+(L.length>4?`<div class="note">+${L.length-4} more · <a href="#" data-full="floor">see all</a></div>`:''):'<div class="note">Nothing waiting too long.</div>'}</div>`; }
 function topDishes(n){ const R=Object.values(itemsOf(recs())).sort((x,y)=>y.v-x.v), T=R.reduce((a,r)=>a+r.v,0); if(!R.length) return ''; const top=R.slice(0,n), rest=R.slice(n).reduce((a,r)=>a+r.v,0), mx=top[0].v||1;
   return `<div class="card sdish"><h2>Top dishes <span class="n">${R.length} sold · ${kfmt(T)}</span></h2>${top.map((r,i)=>`<div class="sdr"><span class="rk">${i+1}</span><span class="nm">${esc(r.n)}<small>${Math.round(r.q)} sold</small></span><span class="bw"><i style="width:${(100*r.v/mx).toFixed(1)}%"></i></span><b>${kfmt(r.v)}</b><small class="pc">${Math.round(100*r.v/T)}%</small></div>`).join('')}${rest?`<div class="sdr oth"><span class="rk"></span><span class="nm">Others<small>${R.length-n} dishes</small></span><span class="bw"></span><b>${kfmt(rest)}</b><small class="pc">${Math.round(100*rest/T)}%</small></div>`:''}</div>`; }
 function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(addDays(td,-i));
@@ -1521,13 +1521,13 @@ window.__SLOW={at:slowAt,cfg:SLOW,replay:async function(o){ Object.assign(SLOW,o
   R.pRestLowGivenFire=R.fires?+(R.closeLow/R.fires).toFixed(3):null; R.pRestLowBase=+(R.closeLowBase/Math.max(1,R.baseN)).toFixed(3); return R; }};
 /* extra problems for Needs you (live day): phones quiet, missed calls never called back, payment gaps to match, slow last hour */
 function needsMore(){ const out=[]; if(DAY!==bizToday()) return out; const shut=shopShut();
-  if(!shut&&localStorage.getItem('hayat-phones-own')){ shpLoad(); if(SHP.devs&&SHP.devs.length){ const q=SHP.devs.filter(d=>!d.seen||Date.now()-d.seen>15*60000); if(q.length) out.push({bad:q.length===SHP.devs.length,b:`${q.length===1?q[0].name+' is':q.length+' shop phones are'} quiet`,s:'no check-in for 15 min · calls and payments from it will not show · 📞 Phones › wake it',ago:''}); }
+  if(!shut&&localStorage.getItem('hayat-phones-own')){ shpLoad(); if(SHP.devs&&SHP.devs.length){ const q=SHP.devs.filter(d=>!d.seen||Date.now()-d.seen>15*60000); if(q.length) out.push({go:'tab:phones',bad:q.length===SHP.devs.length,b:`${q.length===1?q[0].name+' is':q.length+' shop phones are'} quiet`,s:'no check-in for 15 min · calls and payments from it will not show · 📞 Phones › wake it',ago:''}); }
     const C=(SHP.calls||[]).slice().sort((a,b)=>a.at-b.at), nv={}; C.forEach((c,i)=>{ if(c.type!=='missed'&&c.type!=='rejected') return; const k=n10g(c.num); if(!k) return; for(let j=i+1;j<C.length;j++){ const x=C[j]; if(n10g(x.num)!==k) continue; if(x.type==='out'||(x.type==='in'&&x.dur>0)) return; } if(Date.now()-c.at>10*60000&&(!nv[k]||nv[k].at<c.at)) nv[k]=c; });
-    const L=Object.values(nv); if(L.length) out.push({bad:L.length>=3,b:`${L.length} missed call${L.length>1?'s':''} not called back`,s:'oldest '+Math.round((Date.now()-Math.min(...L.map(c=>c.at)))/60000)+' min ago · 📞 Phones › Missed',ago:''}); }
+    const L=Object.values(nv); if(L.length) out.push({go:'tab:phones',bad:L.length>=3,b:`${L.length} missed call${L.length>1?'s':''} not called back`,s:'oldest '+Math.round((Date.now()-Math.min(...L.map(c=>c.at)))/60000)+' min ago · 📞 Phones › Missed',ago:''}); }
   try{ const D=GAPS.doc||{}, N=D.notes||{}, y=addDays(bizToday(),-1), I=Object.entries(D.items||{}).filter(([id,x])=>!N[id]&&x.d>=y&&['card','short','nobill','cashg'].includes(x.k)&&x.st!=='waiting'&&Math.abs(x.k==='short'?(x.a||0)-(x.c||0):(x.a||0))>=50);
-    if(I.length) out.push({bad:I.length>=4,b:`${I.length} payment gap${I.length>1?'s':''} to match (today and yesterday)`,s:'bank vs bills · Sales › Payment gaps',ago:''}); }catch(e){}
-  let sl=null; try{ sl=slowNow(); }catch(e){} if(sl) out.push({bad:sl.t<0.35*sl.u,b:`Last 2 hours slow: ${kfmt(sl.t)} vs usual ${kfmt(sl.u)}`,s:`customer bills made in the last 2 hours vs the same 2 hours on the last ${esc(sl.lab)} · ${Math.round(100*(sl.t-sl.u)/sl.u)}% · in past days a spell like this went on into the next hour about half the time`,ago:''});
-  try{ if(!REV.d) revLoad(); const bad=revBadNew(); if(bad.length) out.push({bad:bad.length>=2,b:`${bad.length} new low Google review${bad.length>1?'s':''}`,s:(bad[0].t?'“'+bad[0].t.slice(0,70)+'” · ':'')+'reply calmly · Around › ⭐ reviews',ago:null}); }catch(e){}   /* v737 */
+    if(I.length) out.push({go:'card:sales:gapsCard',bad:I.length>=4,b:`${I.length} payment gap${I.length>1?'s':''} to match (today and yesterday)`,s:'bank vs bills · Sales › Payment gaps',ago:''}); }catch(e){}
+  let sl=null; try{ sl=slowNow(); }catch(e){} if(sl) out.push({go:'card:sales:hourly',bad:sl.t<0.35*sl.u,b:`Last 2 hours slow: ${kfmt(sl.t)} vs usual ${kfmt(sl.u)}`,s:`customer bills made in the last 2 hours vs the same 2 hours on the last ${esc(sl.lab)} · ${Math.round(100*(sl.t-sl.u)/sl.u)}% · in past days a spell like this went on into the next hour about half the time`,ago:''});
+  try{ if(!REV.d) revLoad(); const bad=revBadNew(); if(bad.length) out.push({go:'card:around:reviewsCard',bad:bad.length>=2,b:`${bad.length} new low Google review${bad.length>1?'s':''}`,s:(bad[0].t?'“'+bad[0].t.slice(0,70)+'” · ':'')+'reply calmly · Around › ⭐ reviews',ago:null}); }catch(e){}   /* v737 */
   return out; }
 /* Sales: one line, tap = Live with the full card */
 /* v694 CLOSE-OF-DAY BRIEF (roadmap #19): after closing, one card with the day in a few lines and tomorrow's plan, shareable as text
@@ -1596,34 +1596,39 @@ function bizCard(){ if(MODE!=='day') return ''; const X=bizKeep(); if(!X.ok) ret
    without kitchen-late and not-dispatched rows. ago = minutes (number) or null; agoTxt for display. */
 let DLV_DISP=false;
 function alertRows(){
-  const R=recs(), out=[]; DLV_DISP=R.some(r=>r.kind==='delivery'&&(r.dispatchAt||r.rider));
+  const R=recs(), out=[]; const bill=r=>'drill:'+r.key; DLV_DISP=R.some(r=>r.kind==='delivery'&&(r.dispatchAt||r.rider));
   R.filter(r=>(r.status==='open'||r.status==='due')&&r.kind!=='staff').forEach(r=>{
     const age=mins(r.createdAt, tsNow()), sinceDue=r.dueAt?mins(r.dueAt,tsNow()):null;
     /* a delivery bill is settled when the rider is back - or at the end of the day; never an alert */
     const note=r.remarks?' · “'+r.remarks+'”':'';
-    if(r.status==='due'&&sinceDue>10&&r.kind!=='delivery') out.push({bad:sinceDue>25,b:`${r.table||'Token '+(r.token||'')} · bill printed, not paid`,s:`${r.waiter||''} · ${rs(sum(r))}${note}`,a:sum(r),ago:sinceDue});
-    else if(r.kind==='dine'&&age>75) out.push({bad:age>110,b:`${r.table} · seated a long time`,s:`${r.waiter||''} · ${r.kotCount} KOT · ${rs(sum(r))}`,a:sum(r),ago:age});
-    else if(r.kind==='counter'&&age>15) out.push({bad:age>30,b:`Token ${r.token||r.kot} · waiting at counter`,s:(r.remarks?'“'+r.remarks+'” · ':'')+(r.items||[]).map(i=>i.q+'× '+i.n).join(', ').slice(0,60),a:sum(r),ago:age});
+    if(r.status==='due'&&sinceDue>10&&r.kind!=='delivery') out.push({go:bill(r),bad:sinceDue>25,b:`${r.table||'Token '+(r.token||'')} · bill printed, not paid`,s:`${r.waiter||''} · ${rs(sum(r))}${note}`,a:sum(r),ago:sinceDue});
+    else if(r.kind==='dine'&&age>75) out.push({go:bill(r),bad:age>110,b:`${r.table} · seated a long time`,s:`${r.waiter||''} · ${r.kotCount} KOT · ${rs(sum(r))}`,a:sum(r),ago:age});
+    else if(r.kind==='counter'&&age>15) out.push({go:bill(r),bad:age>30,b:`Token ${r.token||r.kot} · waiting at counter`,s:(r.remarks?'“'+r.remarks+'” · ':'')+(r.items||[]).map(i=>i.q+'× '+i.n).join(', ').slice(0,60),a:sum(r),ago:age});
     /* a delivery takes longer by nature: cooking + the road + the rider coming back before it can be settled */
     /* v699: VMENU writes the word "null" as the customer name and never records a rider or a dispatch time (0 of 54 deliveries,
        20–23 Dec), so "no rider · not dispatched" was on every delivery. Now: KOT, what it is, the amount, and the real question
        (payment not entered yet). The not-dispatched alert only runs on a day that has dispatch data at all. */
-    else if(r.kind==='delivery'&&age>90) out.push({bad:age>150,b:`Delivery ${nz(r.customer&&r.customer.name)?r.customer.name:r.token?'token '+r.token:'KOT '+r.kot} · ${r.status==='due'?'bill printed, ':''}payment not entered`,s:`${rs(sum(r))} · ${(r.items||[]).slice(0,3).map(i=>(i.q>1?i.q+'× ':'')+String(i.n||'').toLowerCase()).join(', ')}${(r.items||[]).length>3?' …':''}${r.rider?' · rider '+r.rider:''}${r.dispatchAt?' · left '+hm(r.dispatchAt):''} · made ${hm(r.createdAt)} · rider back? enter the payment`,ago:age});
-    else if(DLV_DISP&&r.kind==='delivery'&&!r.viaNote&&!r.dispatchAt&&age>35) out.push({bad:age>60,b:`Delivery ${nz(r.customer&&r.customer.name)?r.customer.name:r.token?'token '+r.token:'KOT '+r.kot} · not dispatched`,s:(r.rider?'rider '+r.rider:'no rider')+' · '+rs(sum(r)),ago:age});
-    const lateLines=(r.items||[]).filter(i=>lineState(i,r)==='late'); if(lateLines.length){ const worst=Math.max(...lateLines.map(i=>(i.kotAt?mins(i.kotAt,tsNow()):0)-prepMin(i))); out.push({bad:worst>10,b:`${r.table||'Token '+(r.token||r.kot)} · kitchen running late`,s:lateLines.map(i=>i.q+'× '+i.n).join(', ').slice(0,60),a:sum(r),ago:worst,over:1}); }
+    else if(r.kind==='delivery'&&age>90) out.push({go:bill(r),bad:age>150,b:`Delivery ${nz(r.customer&&r.customer.name)?r.customer.name:r.token?'token '+r.token:'KOT '+r.kot} · ${r.status==='due'?'bill printed, ':''}payment not entered`,s:`${rs(sum(r))} · ${(r.items||[]).slice(0,3).map(i=>(i.q>1?i.q+'× ':'')+String(i.n||'').toLowerCase()).join(', ')}${(r.items||[]).length>3?' …':''}${r.rider?' · rider '+r.rider:''}${r.dispatchAt?' · left '+hm(r.dispatchAt):''} · made ${hm(r.createdAt)} · rider back? enter the payment`,ago:age});
+    else if(DLV_DISP&&r.kind==='delivery'&&!r.viaNote&&!r.dispatchAt&&age>35) out.push({go:bill(r),bad:age>60,b:`Delivery ${nz(r.customer&&r.customer.name)?r.customer.name:r.token?'token '+r.token:'KOT '+r.kot} · not dispatched`,s:(r.rider?'rider '+r.rider:'no rider')+' · '+rs(sum(r)),ago:age});
+    const lateLines=(r.items||[]).filter(i=>lineState(i,r)==='late'); if(lateLines.length){ const worst=Math.max(...lateLines.map(i=>(i.kotAt?mins(i.kotAt,tsNow()):0)-prepMin(i))); out.push({go:bill(r),bad:worst>10,b:`${r.table||'Token '+(r.token||r.kot)} · kitchen running late`,s:lateLines.map(i=>i.q+'× '+i.n).join(', ').slice(0,60),a:sum(r),ago:worst,over:1}); }
   });
-  try{ const t=bizToday(), M=spMissData(t.slice(0,8)+'01',t); if(M.none.length) out.push({bad:M.none.length>=3,b:`Spends not entered for ${M.none.length} day${M.none.length>1?'s':''} this month`,s:M.none.map(r=>+r.d.slice(8)).join(', ')+' · Spends tab has a message for the cashier',a:0,ago:null}); }catch(e){}
+  try{ const t=bizToday(), M=spMissData(t.slice(0,8)+'01',t); if(M.none.length) out.push({go:'tab:buy',bad:M.none.length>=3,b:`Spends not entered for ${M.none.length} day${M.none.length>1?'s':''} this month`,s:M.none.map(r=>+r.d.slice(8)).join(', ')+' · Spends tab has a message for the cashier',a:0,ago:null}); }catch(e){}
   try{ needsMore().forEach(a=>out.push(Object.assign({a:0},a,{ago:null}))); }catch(e){}   /* v685 */
-  { const w=dbuWarn(); if(w) out.push(w); }
-  try{ catLoad(); catNeeds().forEach(a=>out.push(Object.assign({a:0},a))); }catch(e){}   /* v692 */
+  { const w=dbuWarn(); if(w) out.push(Object.assign({go:'dbuse'},w)); }
+  try{ cpgLoad(); if(CPG.L.length) out.push({go:'card:buy:cpgCard',bad:false,b:'Cashier page asks to see GPay payments',s:CPG.L.map(x=>x.name||'Someone').join(', ')+' · tap to allow or refuse',a:0,ago:null}); }catch(e){}
+  try{ catLoad(); catNeeds().forEach(a=>out.push(Object.assign({a:0,go:'tab:pre'},a))); }catch(e){}   /* v692 */
   return out.sort((a,b)=>(b.ago||0)-(a.ago||0)); }
 function alertList(){ return DAY===bizToday()?alertRows():[]; }
+/* tap a line in Needs you = the thing itself: the bill, or the card that deals with it (Majid, 26 Dec) */
+function needGo(g){ const [w,a,b]=String(g||'').split(':'); if(w==='drill') return drill(g.slice(6)); if(w==='dbuse') return dbuSheet(); if(w!=='tab'&&w!=='card') return; MODE='day'; TAB=a; Q=''; window.scrollTo(0,0); render(); if(b){ let n=0; const t=setInterval(()=>{ const c=document.querySelector('#main [data-ck="'+b+'"]'); if(c||++n>12){ clearInterval(t); if(c) c.scrollIntoView({block:'start',behavior:'smooth'}); } },250); } }
+document.addEventListener('click',e=>{ const n=e.target.closest&&e.target.closest('[data-need]'); if(n){ e.preventDefault(); needGo(n.dataset.need); } });
+document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.need){ e.preventDefault(); needGo(e.target.dataset.need); } });
 function alerts(){
   const R=recs(), out=alertRows();
   const voids=R.reduce((n,r)=>n+(r.edits||[]).length,0);
   const fd=feedRows(), ag=a=>a.ago==null?'':a.ago+(a.over?' min over':' min');
   return `<div class="card wide needs"><h2>Needs you <span class="n">${out.length?out.length:'all calm'}${voids?' · '+voids+' edits/voids today':''}</span></h2>`+
-    connLine()+fd+(out.length?`<div class="alerts">${out.map(a=>`<div class="al${a.bad?' bad':''}"><b>${esc(a.b)}</b><small>${esc(a.s)}</small><span class="ago">${esc(ag(a))}</span></div>`).join('')}</div>`:'<div class="note">Nothing waiting too long.</div>')+'</div>';
+    connLine()+fd+(out.length?`<div class="alerts">${out.map(a=>`<div class="al${a.bad?' bad':''}${a.go?' go':''}"${a.go?` data-need="${esc(a.go)}" role="button" tabindex="0"`:''}><b>${esc(a.b)}</b><small>${esc(a.s)}</small><span class="ago">${esc(ag(a))}${a.go?' <i>›</i>':''}</span></div>`).join('')}</div>`:'<div class="note">Nothing waiting too long.</div>')+'</div>';
 }
 function sum(r){ return r.total!=null?r.total:(r.items||[]).reduce((n,i)=>n+(i.a||0),0); }
 function discOf(r){ const menu=(r.items||[]).reduce((n,i)=>n+(i.a||0),0); const off=r.status==='settled'&&r.total!=null&&menu?Math.round(menu-r.total):0; return Math.max(r.discount||0,off>0?off:0); }
