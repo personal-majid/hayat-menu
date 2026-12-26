@@ -22,7 +22,11 @@ function demoPays(){ const L=[], at=(d,h)=>Date.parse(d+'T'+h+':00+05:30'); Obje
    The count = VMENU's own till count of that night (vm_meta/days bal, typed by the cashier in VMENU), else a close saved on this page.
    Money now = last count + paid bills − spends, cash and GPay apart. Same sum as the owner page's balance sheet. ---------- */
 function countOf(d){ const b=(IDX[d]||{}).bal; if(b&&b.counted!=null) return {d,cash:+b.cash||0,gpay:+b.card||0,src:'vm'};
+  const h=(TILLH||{})[d]; if(h&&h.close&&!h.open&&+h.counted>0) return {d,cash:+h.cash||0,gpay:+h.card||0,src:'vm'};
   const c=CB[d]; return c&&c.cash!=null?{d,cash:+c.cash||0,gpay:+c.gpay||0,src:'page'}:null; }
+/* VMENU's record of every till close. The short day index has no count for some days in November; this has them all. One read, only when past days are looked at. */
+var TILLH=null, TILLT=0;
+async function loadTill(){ if(TILLH||Date.now()-TILLT<6e4||DEMO||!CTX||!CTX.fs) return; TILLT=Date.now(); try{ const x=await CTX.fs.getDoc(CTX.fs.doc(CTX.db,'vm_meta','tillhist')); if(x.exists()) TILLH=x.data().d||{}; }catch(e){} if(TILLH&&!typing()) render(); }
 function prevClose(d){ for(let k=1;k<=60;k++){ const c=countOf(addD(d,-k)); if(c) return c; } return null; }
 /* a missing day figure has a best guess (v589): VMENU bills of that day, else the usual for that weekday. Guesses show ≈ */
 let DLE={}, BY={}, PAYS=null, GSH={}, BANKBAL=null, PWAIT=false, INS=null, EXPOK=false, DAYOK=false;
@@ -77,7 +81,7 @@ function book(d){ const E=(EXP[d]||{}).lines||{}, vl=vmLines(d), L=SpendNext.joi
   let odd=0; const free=()=>L.filter(y=>!y.bank&&y.mode!=='cash'&&y.mode!=='split'), put=a=>{ let left=a.sp; a.V.forEach(y=>{ y.gp=Math.min(left,y.a); left-=y.gp; y.bank=a.P[0]; y.parts=a.P.length; y.mode='gpay'; });
     pend=pend.filter(p=>!a.P.includes(p)); if(a.more) pend.push(Object.assign({},a.P[a.P.length-1],{amt:Math.round(a.more),part:a.sp,line:a.sv})); else odd+=a.odd; };
   SpendNext.sums(free(),pend).forEach(put); SpendNext.account(free(),pend,p=>{ const l=Object.values(E).find(l=>l.bk===p.id), g=guess(p); return l?NK(l.vm||l.vendor):g&&g.sure&&g.w>=2?g.n:''; }).forEach(put);
-  const closed=!!((IDX[d]||{}).bal&&IDX[d].bal.counted!=null); let cash=0,gpay=odd;
+  const closed=(countOf(d)||{}).src==='vm'; let cash=0,gpay=odd;
   L.forEach(x=>{ if(closed&&!x.vm){ x.out=1; return; } if(x.gp!=null){ gpay+=x.gp; cash+=x.a-x.gp; } else if(x.mode==='split'){ gpay+=+x.l.gpay||0; cash+=x.a-(+x.l.gpay||0); } else if(x.mode==='gpay'||x.mode==='card') gpay+=x.a; else cash+=x.a; });
   const pt=pend.reduce((n,p)=>n+p.amt,0); return {L,pend,cash,gpay,pt,tot:cash+gpay,closed}; }
 /* card-machine money. A swipe gives no bank message; BharatPe pays the day's swipes in one lump next morning, less a small fee.
@@ -99,7 +103,10 @@ function needDays(d){ const pc=prevClose(d), N=(pc?gapDays(pc.d,d):[]).concat([d
 function audit(d,f){ const M=money(d,f), cash=num((f||{}).cash), gpay=num((f||{}).gpay), real=cash!=null&&gpay!=null?cash+gpay:null, exp=M?M.cash+M.gpay:null;
   return {M,sales:M?M.sales:null,spend:M?M.out:null,exp,real,diff:exp!=null&&real!=null?real-exp:null,dc:M&&cash!=null?cash-M.cash:null,dg:M&&gpay!=null?gpay-M.gpay:null}; }
 /* the balance list needs totals only: counted total against the count before + sales − spends */
-function offOf(d){ const c=countOf(d), pc=prevClose(d); if(!c||!pc) return null; let s=0; for(const x of gapDays(pc.d,d).concat([d])){ const i=IDX[x]||{}; if(i.rev==null) return null; s+=(+i.rev||0)-(+i.paidOut||0); } const a=comeOf(pc.d), b=comeOf(d);
+/* a day with sales and no spends written: its spends were entered on another day, so it is counted together with the next day */
+const noSp=d=>+(IDX[d]||{}).rev>0&&!(+(IDX[d]||{}).paidOut>0);
+function offFrom(d){ let pc=prevClose(d), n=0; while(pc&&noSp(pc.d)&&n++<7) pc=prevClose(pc.d); return pc; }
+function offOf(d){ const c=countOf(d), pc=offFrom(d); if(!c||!pc) return null; let s=0; for(const x of gapDays(pc.d,d).concat([d])){ const i=IDX[x]||{}; if(i.rev==null) return null; s+=(+i.rev||0)-(+i.paidOut||0); } const a=comeOf(pc.d), b=comeOf(d);
   return Math.round(c.cash+c.gpay+(b?b.v:0)-(pc.cash+pc.gpay+(a?a.v:0)+s)); }
 const offTxt=v=>v==null?'':Math.abs(v)<=100?'<span class="up">✓ matches</span>':`<span class="${v<0?'dn':'up'}">${v<0?'short':'extra'} ${rs(Math.abs(v))}</span>`;
 
@@ -122,9 +129,9 @@ const PAPI='https://hayat-phones.majidkhn.workers.dev', istDay=ms=>new Date(ms+.
 const isSettle=r=>{ const h=new Date((r.bt||r.at)+5.5*3600e3).getUTCHours(); return h<12&&(r.via==='NEFT'||/bharat ?pe|resilient/i.test(r.from||'')); };
 async function loadPays(){ if(DEMO){ PAYS=demoPays(); INS=demoIns(); BANKBAL=null; relearn(); autoMark(); return; } let R=null, bal=null, I=null; const own=localStorage.getItem('hayat-phones-own');
   try{ if(own){ const h={headers:{authorization:'Bearer '+own}}, [a,b]=await Promise.all([fetch(PAPI+'/owner/bank?from='+(Date.now()-45*864e5),h).then(r=>r.json()),fetch(PAPI+'/owner/tags',h).then(r=>r.json())]);
-      if(a&&a.rows&&b&&b.tags){ const T=Object.keys(b.tags).filter(k=>/staff|family|owner/.test(b.tags[k].rel)); const tagOf=to=>T.find(k=>{ const p=NK(to); return p&&(p===NK(k)||(p.length>=8&&NK(k).startsWith(p))||(k.length>=8&&p.startsWith(NK(k)))); }), all=a.rows.filter(r=>r.dir==='out').map(r=>({t:r.bt||r.at,amt:+r.amt,to:r.to||'',via:r.via||''})); R=all.filter(r=>!tagOf(r.to)); TAGGED=all.filter(r=>tagOf(r.to)).map(r=>({t:r.t,amt:Math.round(r.amt),to:r.to,day:istDay(r.t),rel:b.tags[tagOf(r.to)].rel})); const z=a.rows[a.rows.length-1]; if(z&&z.after!=null) bal={v:+z.after,t:z.bt||z.at}; I=a.rows.filter(r=>r.dir==='in').map(r=>({t:r.bt||r.at,amt:+r.amt,st:isSettle(r)?1:0,cdm:r.via==='CDM'?1:0})); } }
+      if(a&&a.rows) SpendNext.bankYear(a.rows); if(a&&a.rows&&b&&b.tags){ const T=Object.keys(b.tags).filter(k=>/staff|family|owner/.test(b.tags[k].rel)); const tagOf=to=>T.find(k=>{ const p=NK(to); return p&&(p===NK(k)||(p.length>=8&&NK(k).startsWith(p))||(k.length>=8&&p.startsWith(NK(k)))); }), all=a.rows.filter(r=>r.dir==='out').map(r=>({t:r.bt||r.at,amt:+r.amt,to:r.to||'',via:r.via||''})); R=all.filter(r=>!tagOf(r.to)); TAGGED=all.filter(r=>tagOf(r.to)).map(r=>({t:r.t,amt:Math.round(r.amt),to:r.to,day:istDay(r.t),rel:b.tags[tagOf(r.to)].rel})); const z=a.rows[a.rows.length-1]; if(z&&z.after!=null) bal={v:+z.after,t:z.bt||z.at}; I=a.rows.filter(r=>r.dir==='in').map(r=>({t:r.bt||r.at,amt:+r.amt,st:isSettle(r)?1:0,cdm:r.via==='CDM'?1:0})); } }
     if(!R&&CTX&&CTX.role){ let k=localStorage.getItem('hayat-cash-key'); if(!k){ k='c_'+[...crypto.getRandomValues(new Uint8Array(20))].map(x=>x.toString(16).padStart(2,'0')).join(''); localStorage.setItem('hayat-cash-key',k); }
-      const j=await fetch(PAPI+'/cash/pays',{method:'POST',headers:{authorization:'Bearer '+k,'content-type':'application/json'},body:JSON.stringify({name:CTX.name||CTX.role})}).then(r=>r.json()); PWAIT=!!j.wait; if(j.rows){ R=j.rows; bal=j.bal||null; I=j.ins||null; } } }catch(e){}
+      const j=await fetch(PAPI+'/cash/pays',{method:'POST',headers:{authorization:'Bearer '+k,'content-type':'application/json'},body:JSON.stringify({name:CTX.name||CTX.role})}).then(r=>r.json()); PWAIT=!!j.wait; if(j.rows){ R=SpendNext.bankYear(j.rows); bal=j.bal?SpendNext.bankYear([j.bal])[0]:null; I=j.ins?SpendNext.bankYear(j.ins):null; } } }catch(e){}
   if(R){ PAYS=R.map(r=>({t:r.t,amt:Math.round(r.amt),to:r.to,via:r.via||'',day:istDay(r.t),id:Math.round(r.t/1000).toString(36)})); BANKBAL=bal; if(I) INS=I.map(x=>({t:x.t,amt:x.amt,st:x.st,cdm:x.cdm,day:istDay(x.t)})).sort((a,b)=>a.t-b.t); relearn(); if(!typing()) render(); autoMark(); } }
 /* v753 (Majid, 25 Dec: "when we detect the GPay payment we should mark it down too"): a payment to a payee matched with VMENU spends at least
    twice is written as a spend by itself. Same id on every phone, read again just before writing, never twice, never after someone removed it. */

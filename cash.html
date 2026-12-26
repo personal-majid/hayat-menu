@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="e708a3b6" data-v="809"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="c2ba18ce" data-v="810"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2F5A74"><title>Hayat Cashier</title>
 <!-- v450 (Majid, 16 Dec): the cashier's day close on the phone.
      Close: cash in hand + GPay balance + card swipes + photo of the handwritten page -> checked at once against VMENU
@@ -12,10 +12,10 @@
 <script src="hayat-ui.js?v=42595740" onerror="0"></script>
 <script src="db-count.js?v=fb8ca4bd"></script>
 <script src="hayat-auth.js?v=55e6daac"></script>
-<script src="spend-next.js?v=978ff234"></script>
+<script src="spend-next.js?v=2cf73845"></script>
 <script src="money-out.js?v=f40c050c"></script>
 <script src="order-kind.js?v=0"></script>
-<script src="day-money.js?v=42c791bd"></script>
+<script src="day-money.js?v=a638e1b2"></script>
 <script src="fresh.js?v=62fb91a6"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600;700&display=swap">
@@ -247,11 +247,11 @@ function dayTab(){ if(EF.at.slice(0,2)==='s:'&&DAY!==bizDay()) EF.at=''; const B
     ${PWAIT&&!B.L.length?'<div class="warn">GPay payments show here by themselves after the owner allows this phone once: owner app › Needs you › Allow.</div>':''}`; }
 
 /* ---------- past days ---------- */
-function balanceTab(){ const t=bizDay(), ds=[]; for(let i=1;i<=45;i++){ const d=addD(t,-i); if(countOf(d)||(IDX[d]||{}).rev!=null) ds.push(d); }
+function balanceTab(){ loadTill(); const t=bizDay(), ds=[]; for(let i=1;i<=45;i++){ const d=addD(t,-i); if(countOf(d)||(IDX[d]||{}).rev!=null) ds.push(d); }
   const sp=d=>{ const x=IDX[d]; return x&&x.paidOut!=null?+x.paidOut:Object.values((EXP[d]||{}).lines||{}).reduce((a,l)=>a+(+l.amt||0),0); }, mo=t.slice(0,7), lm=addD(mo+'-01',-1).slice(0,7), sum=f=>Object.keys(IDX).filter(f).reduce((a,d)=>a+sp(d),0);
   return `<div class="card"><h2>Spent</h2><div class="m3"><div><small>Last 7 days</small><b>${rs(sum(d=>d>=addD(t,-7)&&d<t))}</b></div><div><small>This month</small><b>${rs(sum(d=>d.slice(0,7)===mo))}</b></div><div><small>Last month</small><b>${rs(sum(d=>d.slice(0,7)===lm))}</b></div></div></div>
-    <div class="card"><h2>Money at closing, day by day</h2>${ds.map(d=>{ const c=countOf(d); return `<button class="dr" data-go="${d}"><span><b>${esc(nice(d))}</b><small>${c?`💵 ${rs(c.cash)} · 📱 ${rs(c.gpay)}`:'not counted'}</small></span><span class="r"><b>${c?rs(c.cash+c.gpay):'—'}</b><small>${c?offTxt(offOf(d)):''}</small></span></button>`; }).join('')||'<p class="note">Loading…</p>'}
-    <p class="note">Short or extra = counted money against the day before + sales − spends.</p></div>`; }
+    <div class="card"><h2>Money at closing, day by day</h2>${ds.map(d=>{ const c=countOf(d); return `<button class="dr" data-go="${d}"><span><b>${esc(nice(d))}</b><small>${c?`💵 ${rs(c.cash)} · 📱 ${rs(c.gpay)}`:'not counted'}</small></span><span class="r"><b>${c?rs(c.cash+c.gpay):'—'}</b><small>${!c?'':noSp(d)?'spends not written':offTxt(offOf(d))+(noSp(addD(d,-1))?', 2 days':'')}</small></span></button>`; }).join('')||'<p class="note">Loading…</p>'}
+    <p class="note">Short or extra = counted money against the day before + sales − spends. A day with no spends written is counted together with the next day.</p></div>`; }
 
 function dayBar(){ if(!window.HUI) return; if(TAB!=='exp'){ HUI.hide(); return; }
   HUI.onDay(d=>{ if(d>bizDay()) return; openDay(d); }); HUI.day({day:DAY,max:bizDay(),today:bizDay(),marks:[]}); HUI.lift(0); }

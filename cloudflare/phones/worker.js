@@ -981,7 +981,7 @@ function bankInfo(body) {
 /* every credit / debit text of the account, oldest first; the same SMS arrives under several phone ids after a reinstall: one row per text */
 async function bankRows(db, acct, from, to) {
   const L = (await db.prepare('SELECT at,body FROM sms WHERE at>=? AND at<? AND body LIKE ? ORDER BY at DESC LIMIT 20000').bind(from, to, '%' + acct + '%').all()).results.reverse(), seen = new Set(), rows = [];
-  for (const m of L) { const k = String(m.body || '').replace(/\s+/g, ' ').trim(); if (seen.has(k)) continue; seen.add(k); const b = bankInfo(k); if (b && b.acct === acct) rows.push({ at: m.at, ...b }); }
+  for (const m of L) { const k = String(m.body || '').replace(/\s+/g, ' ').trim(); if (seen.has(k)) continue; seen.add(k); const b = bankInfo(k); if (b && b.bt > m.at + 2 * 864e5) b.bt = m.at - b.bt < -300 * 864e5 ? b.bt - 365 * 864e5 : 0; /* the bank writes next year's number in the last days of December ("27Dec27" on 27 Dec 2026) */ if (b && b.acct === acct) rows.push({ at: m.at, ...b }); }
   return rows;
 }
 /* v511: put bank messages in the order that makes the balances add up (texts arrive out of order, debits carry only the minute),

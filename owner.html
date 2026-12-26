@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="93dc5b09" data-v="808">
+<meta charset="utf-8"><meta name="hayat-v" content="d63c1582" data-v="810">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -15,7 +15,7 @@
 <script src="hayat-auth.js?v=55e6daac"></script>
 <script src="order-kind.js?v=0"></script>
 <script src="watch-now.js?v=80cf1b7d"></script>
-<script src="spend-next.js?v=978ff234"></script>
+<script src="spend-next.js?v=2cf73845"></script>
 <script src="money-out.js?v=f40c050c"></script>
 <script src="flow-card.js?v=0"></script>
 <script src="places.js?v=796bebc6"></script>
@@ -6527,7 +6527,7 @@ const CU_SORT={recent:['Most recent',(a,b)=>b.lastAt-a.lastAt],freq:['Most frequ
 const CU_FROM=Date.UTC(2026,11,12,18,30);
 async function cuLoad(force){ const tok=localStorage.getItem('hayat-phones-own'); if(!tok||CU.busy) return; if(!force&&CU.rows&&Date.now()-CU.at<600000) return; CU.busy=true;
   try{ const get=p=>fetch(SHP_API+p,{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); const [b,c]=await Promise.all([get('/owner/bank?from='+Math.max(Date.now()-400*864e5,CU_FROM)),get('/owner/callers?days=120').catch(()=>({callers:{}}))]);
-    if(!b||b.error) throw new Error((b&&b.error)||'no answer'); CU.rows=b.rows||[]; CU.callers=(c&&c.callers)||{}; CU.err=''; }catch(e){ CU.err=String(e.message||e); }
+    if(!b||b.error) throw new Error((b&&b.error)||'no answer'); CU.rows=SpendNext.bankYear(b.rows||[]); CU.callers=(c&&c.callers)||{}; CU.err=''; }catch(e){ CU.err=String(e.message||e); }
   CU.at=Date.now(); CU.busy=false; if(TAB==='cust') render(); }
 /* v664 ONE CUSTOMER = UPI sender + phone when a bill ties them (Majid: "if phone and UPI map we shall map it to single customer").
    A tie is made only when the bill's money came from ONE sender name: sure = the number is typed on that bill; likely = today's
@@ -8050,7 +8050,7 @@ function balDiffTxt(v,big){ if(v==null) return '<span class="n">&mdash;</span>';
    money in lined up with GPay/card bills (amount ±₹1, ≤15 min), money out lined up with the cashier's GPay spends (cash_exp). */
 let BNK={at:0,rows:null,err:'',busy:false,open:{}};
 async function bnkLoad(force){ const tok=localStorage.getItem('hayat-phones-own'); if(!tok||BNK.busy) return; if(!force&&Date.now()-BNK.at<(BNK.rows?120000:60000)) return; BNK.busy=true;   /* v672: after a FAILED read wait 60 s too - before, an empty BNK.rows was asked again by every redraw (2 requests a second + a full redraw each, for as long as the Worker refused the token or the phone was offline) */
-  try{ const r=await fetch(SHP_API+'/owner/bank?from='+(Date.now()-45*864e5),{headers:{authorization:'Bearer '+tok}}), j=await r.json().catch(()=>({error:'HTTP '+r.status})); if(j.error) throw new Error(j.error); BNK.rows=j.rows||[]; BNK.acct=j.acct; BNK.err=''; }
+  try{ const r=await fetch(SHP_API+'/owner/bank?from='+(Date.now()-45*864e5),{headers:{authorization:'Bearer '+tok}}), j=await r.json().catch(()=>({error:'HTTP '+r.status})); if(j.error) throw new Error(j.error); BNK.rows=SpendNext.bankYear(j.rows||[]); BNK.acct=j.acct; BNK.err=''; }
   catch(e){ BNK.err=String(e.message||e); }
   BNK.at=Date.now(); BNK.busy=false; render(); }
 const bnkDay=ms=>new Date(ms+0.5*3600e3).toISOString().slice(0,10);   /* IST minus the 05:00 business-day cut = UTC + 0.5 h */
@@ -11831,7 +11831,7 @@ async function audTags(force){ const tok=audTok(); if(!tok||AUD.tBusy) return; i
   try{ const j=await fetch(SHP_API+'/owner/tags',{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); if(j.error) throw new Error(j.error); AUD.tags=j.tags||{}; }catch(e){ AUD.err=String(e.message||e); }
   AUD.tAt=Date.now(); AUD.tBusy=false; render(); }
 async function audHist(force){ const tok=audTok(); if(!tok||AUD.busy) return; if(!force&&Date.now()-AUD.at<(AUD.rows?30*60e3:60e3)) return; AUD.busy=true; render();
-  try{ const j=await fetch(SHP_API+'/owner/bank?from='+Date.parse('2026-07-01T00:00:00+05:30'),{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); if(j.error) throw new Error(j.error); AUD.rows=j.rows||[]; AUD.err=''; }
+  try{ const j=await fetch(SHP_API+'/owner/bank?from='+Date.parse('2026-07-01T00:00:00+05:30'),{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); if(j.error) throw new Error(j.error); AUD.rows=SpendNext.bankYear(j.rows||[]); AUD.err=''; }
   catch(e){ AUD.err=String(e.message||e); }
   AUD.at=Date.now(); AUD.busy=false; render(); }
 const audNm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -12693,13 +12693,14 @@ function areaCard(doc, P){
   const pc = g => g && g.usual >= 8 ? Math.round(100 * (g.now - g.usual) / g.usual) : null, areas = [...new Set(Object.values(P).map(o => o.area))].sort((a, b) => (AREA_ORD.indexOf(a) + 1 || 99) - (AREA_ORD.indexOf(b) + 1 || 99)), main = AR.kind === 'all' || AR.kind === 'food' ? 'food' : AR.kind, side = AR.kind === 'all' ? ['bus', 'shop'] : [];
   const w = p => p == null ? '' : Math.abs(p) < 8 ? 'as usual' : (p > 0 ? '▲ ' : '▼ ') + (p > 300 ? 'over 300' : Math.abs(p)) + '%', col = p => p == null ? C_NA : p >= 8 ? C_UP : p <= -8 ? C_DN : '#c9a227';
   const bar = p => { const v = Math.min(100, Math.abs(p || 0)) / 2; return `<span class="arb"><i style="${(p || 0) >= 0 ? 'left:50%' : 'right:50%'};width:${v}%;background:${col(p)}"></i></span>`; };
-  const line = (nm, g, G, cls) => { const p = pc(g); return `<li class="${cls || ''}"><b>${nm}</b>${g ? bar(p) : '<span class="arb no"></span>'}<em style="color:${p == null || Math.abs(p) < 8 ? 'inherit' : col(p)}">${g ? w(p) || 'busy ' + Math.round(g.now) : 'no reading'}</em>${G.length ? `<small>${G.join(' &nbsp; ')}</small>` : ''}</li>`; };
-  const rows = areas.map(a => { const f = k => group(doc, P, AR.h, o => o.area === a && o.k === k && !o.hy), g = f(main), G = side.map(k => [k, f(k)]).filter(x => x[1]).map(([k, x]) => `${KI[k]} ${w(pc(x)) || 'busy ' + Math.round(x.now)}`); return g || G.length ? line(esc(a), g, G) : ''; }).join('');
+  const line = (nm, g, G, cls) => { const p = pc(g); return `<li class="${cls || ''}"><b>${nm}</b>${g ? bar(p) : '<span class="arb no"></span>'}<em style="color:${p == null || Math.abs(p) < 8 || g.few ? 'inherit' : col(p)}">${g ? (g.few ? 'very few' : w(p)) || 'busy ' + Math.round(g.now) : 'no reading'}</em>${G.length ? `<small>${G.join(' &nbsp; ')}</small>` : ''}</li>`; };
+  const rows = areas.map(a => { const f = k => group(doc, P, AR.h, o => o.area === a && o.k === k && !o.hy && !o.nahl), g = f(main), G = side.map(k => [k, f(k)]).filter(x => x[1]).map(([k, x]) => `${KI[k]} ${w(pc(x)) || 'busy ' + Math.round(x.now)}`); return g || G.length ? line(esc(a), g, G) : ''; }).join('');
+  const nl = Object.values(P).find(o => o.nahl && !o.off) || Object.values(P).find(o => o.nahl), nr = nl && rd(doc, nl.id, AR.h);   /* v811 (Majid, 27 Dec: "why don't we add Nahl here"): its own line under Hayat, and not a second time inside its area */
   const hy = rd(doc, HAYAT_PID, AR.h), h = hy && hy.usual != null ? pc(hy) : null, all = group(doc, P, AR.h, o => o.k === main && !o.hy), o = pc(all), few = hy && +hy.now === 0, us = few ? 'Google saw almost nobody at Hayat' : h == null ? '' : Math.abs(h) < 8 ? 'Hayat is as busy as usual' : `Hayat is ${Math.abs(h)}% ${h > 0 ? 'busier' : 'quieter'} than usual`, them = o == null ? '' : Math.abs(o) < 8 ? 'as usual' : `${Math.abs(o)}% ${o > 0 ? 'busier' : 'quieter'} than usual`;
   const why = h == null || o == null ? '' : h <= -8 && o <= -8 ? 'It is quiet everywhere, not only here.' : h <= -8 ? 'So people are out, but not with us.' : h >= 8 && o < 8 ? 'We are doing better than the others.' : h >= 8 ? 'It is a busy hour for everybody.' : o >= 8 ? 'The others gained more than we did.' : o <= -8 ? 'We hold up better than the others.' : 'A normal hour.';
   return `<div class="card" data-ck="arArea"><h2>Busy or quiet at ${hl(AR.h)}?</h2>
     ${us || them ? `<p class="arsay">${us ? us + (them ? `. The other ${main === 'food' ? 'restaurants' : KN[main].toLowerCase()} together are <b>${them}</b>.` : '.') : `No live figure for Hayat. The others are <b>${them}</b>.`} ${why}</p>` : ''}
-    ${rows || hy ? `<ul class="arli">${hy ? line('★ Hayat', { now: hy.now, usual: hy.usual }, [], 'hy') : ''}${rows}</ul><p class="note">Left = quieter, right = busier than that area's own usual for this hour. From Google phones, not a head count. Google often misses our rush, so trust our bills for Hayat.</p>` : '<p class="note">No readings at this hour.</p>'}</div>`;
+    ${rows || hy ? `<ul class="arli">${hy ? line('★ Hayat', { now: hy.now, usual: hy.usual, few: +hy.now === 0 }, [], 'hy') : ''}${nl ? line('Nahl', nr ? { now: nr.now, usual: nr.usual, few: +nr.now === 0 } : null, []) : ''}${rows}</ul><p class="note">Left = quieter, right = busier than that area's own usual for this hour. From Google phones, not a head count. Google often misses our rush, so trust our bills for Hayat.</p>` : '<p class="note">No readings at this hour.</p>'}</div>`;
 }
 
 /* 3. Hayat vs others + our sales; 4. town demand; 5. roads */

@@ -62,5 +62,9 @@
     const L=B.filter(b=>!b.u); for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ if(L[i].u||L[j].u) continue; const c=C.find(c=>!c.u&&Math.abs(c.a-L[i].a-L[j].a)<=1&&(near(L[i],c)||near(L[j],c))); if(c) c.u=L[i].u=L[j].u=1; }
     B.filter(b=>!b.u).forEach(b=>{ let k=null; C.forEach(c=>{ const d=Math.abs(c.a-b.a); if(!c.u&&Math.abs(c.t-b.t)<=20*6e4&&d<=Math.max(20,b.a*.08)&&(!k||d<Math.abs(k.a-b.a))) k=c; }); if(k){ k.u=1; b.u=1; } });
     return B.filter(b=>!b.u); }
-  const api={swipes}; if(typeof module!=='undefined'&&module.exports) Object.assign(module.exports,api); else Object.assign(root.SpendNext,api);
+  /* The bank writes the wrong year in the last days of December ("27Dec27" in an SMS that came on 27 Dec 2026). The day and the clock are right, so the
+     year is taken from when the message came. rows [{at?,bt?} or {t}], changed in place; no time of arrival = nothing can be from the future. */
+  function bankYear(rows,now){ const Y=365*864e5, lim=(now||Date.now())+2*864e5, fix=(t,at)=>{ const top=at?at+2*864e5:lim; let n=0; while(t>top&&n++<3) t-=Y; return t; };
+    (rows||[]).forEach(r=>{ if(r.bt) r.bt=fix(r.bt,r.at); if(r.t) r.t=fix(r.t,0); }); return rows; }
+  const api={swipes,bankYear}; if(typeof module!=='undefined'&&module.exports) Object.assign(module.exports,api); else Object.assign(root.SpendNext,api);
 })(typeof window!=='undefined'?window:this);
