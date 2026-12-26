@@ -1093,6 +1093,12 @@ def till_history(cfg, src, m, db, force=False):
     return True
 
 
+def days_online(db, since, today):
+    """The saved days from since to today, one read each. The whole collection was read before: every hour, one more day each day."""
+    refs = [db.collection("vm_daylog").document((since + dt.timedelta(days=i)).strftime("%Y-%m-%d")) for i in range((today - since).days + 1)]
+    return {d.id: d.to_dict() for d in db.get_all(refs, field_paths=["settled", "revenue", "paymentCount"], timeout=60) if d.exists}
+
+
 def run_commands(cfg, src, db):
     """Read-only remote queries from the owner app (the "ping from anywhere" tool).
     A query is dropped into Firestore svc_cmd/{id} = {sql, token, limit, status:'new'};
@@ -1291,7 +1297,7 @@ def main(argv):
             # only the days that are missing or differ online - plus today
             since = dt.datetime.strptime(a.since or a.arg or "2026-07-01", "%Y-%m-%d").date()
             today = dt.datetime.strptime(today_business(start_hour), "%Y-%m-%d").date()
-            online = {d.id: d.to_dict() for d in db.collection("vm_daylog").stream(timeout=60)} if db is not None else {}
+            online = days_online(db, since, today) if db is not None else {}
             idx = db.collection("vm_meta").document("days").get(timeout=30) if db is not None else None
             idx = (idx.to_dict() or {}).get("days", {}) if idx is not None and idx.exists else {}
             d, todo, fine = since, [], 0
