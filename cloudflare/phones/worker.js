@@ -403,7 +403,7 @@ export default {
           const fin = x => x != null && Number.isFinite(Number(x)) ? Number(x) : null;
           await db.batch([db.prepare('INSERT OR REPLACE INTO deliv(day,k,kot,tok,amt,items,made,kind,num,cname,rider,rid,st,lat,lng,acc,dat,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
             .bind(day, k, r.kot, r.tok, r.amt, r.items, r.made, r.kind, r.num, r.cname, r.rider, r.rid, r.st, r.lat, r.lng, r.acc, r.dat, now),
-            db.prepare('INSERT INTO deliv_log(at,day,k,act,rid,rider,num,lat,lng,acc,t) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(now, day, k, act, rd.id, rd.name, r.num, fin(b.lat), fin(b.lng), fin(b.acc), fin(b.t))]);
+            db.prepare('INSERT INTO deliv_log(at,day,k,act,rid,rider,num,lat,lng,acc,t) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(now, day, k, act === 'phone' && b.num && b.how === 'tap' ? 'phone:tap' : act, rd.id, rd.name, r.num, fin(b.lat), fin(b.lng), fin(b.acc), fin(b.t))]);
           return json(req, { ok: true, row: { k, kot: r.kot, num: r.num, cname: r.cname, rider: r.rider, rid: r.rid, st: r.st, loc: r.lat != null ? 1 : 0, acc: r.acc, dat: r.dat, upd: now } });
         }
         return json(req, { error: 'not found' }, 404);
@@ -444,6 +444,14 @@ export default {
         if (p === '/owner/devices') {
           const r = await db.prepare('SELECT id,name,role,at,seen,hb,cfg,fp FROM devices WHERE COALESCE(del,0)=0 ORDER BY role,name').all();
           return json(req, { devices: r.results.map(d => ({ ...d, hb: JSON.parse(d.hb || '{}'), cfg: JSON.parse(d.cfg || '{}') })), mins: await kvGet(db, 'min:' + istDay(Date.now()), 0), cap: DAY_MIN });
+        }
+        if (p === '/owner/flow') {   // v804: one day's deliveries from the call to the door, with the guess made again without the answer
+          const day = s(url.searchParams.get('day'), 10), m = url.searchParams.get('m') || '', own = await ownNums(db), sug = await numSuggest(db, m, own, 0, day), T = {}; m.split(',').forEach(x => { const [k, t] = x.split(':'); if (+t) T[k] = +t; });
+          const ts = Object.values(T); if (!ts.length) return json(req, { rows: {} }); const lo = Math.min(...ts) - 3 * 36e5, hi = Math.max(...ts) + 2 * 36e5, D = (await db.prepare('SELECT k,num,rider,st,dat FROM deliv WHERE day=?').bind(day).all()).results, LG = (await db.prepare('SELECT k,act,num,at,t FROM deliv_log WHERE day=? ORDER BY at').bind(day).all()).results, C = {}, out = {};
+          for (const c of (await db.prepare("SELECT num,at,dur,type,dev FROM calls WHERE at>=? AND at<=? AND type IN ('in','out','missed','rejected') ORDER BY at").bind(lo, hi).all()).results) { const n = n10(c.num); (C[n] = C[n] || []).push({ at: c.at, dur: c.dur || 0, type: c.type === 'rejected' ? 'missed' : c.type, dev: c.dev }); }
+          for (const k of Object.keys(T)) { const d = D.find(x => x.k === k) || {}, L = LG.filter(x => x.k === k), O = L.filter(x => x.act === 'out').pop(), W = L.filter(x => /^phone/.test(x.act) && x.num && x.num === d.num)[0], cs = (d.num && C[d.num]) || [], before = cs.filter(c => c.at <= T[k] + 3 * 6e4 && (c.type === 'missed' || c.dur >= 8)).pop();
+            out[k] = { guess: (sug[k] || []).map(x => ({ n: x.n, p: x.p, at: x.at, src: x.src, dur: x.dur })), num: d.num || '', how: W ? (W.act === 'phone:tap' ? 'tap' : 'typed') : '', rider: d.rider || '', done: d.st === 'done' ? d.dat || 0 : 0, out: O ? O.t || O.at : 0, call: before || null, late: before ? null : cs.filter(c => c.at > T[k])[0] || null }; }
+          return json(req, { rows: out });
         }
         if (p === '/owner/suggest') {   // v726: the likely customer of a bill of any day; num = the number a rider or cashier saved on it
           const day = s(url.searchParams.get('day'), 10), sug = await numSuggest(db, url.searchParams.get('m'), await ownNums(db), 0), saved = {};
@@ -912,7 +920,7 @@ const riderSees = async (db, id) => RIDER_OPEN || !!(await kvGet(db, 'rok:' + id
 async function ownNums(db) { const own = new Set(); for (const d of (await db.prepare('SELECT hb,cfg FROM devices').all()).results) { try { const h = JSON.parse(d.hb || '{}'), c = JSON.parse(d.cfg || '{}'); [h.num, ...Object.values(c.simnum || {})].forEach(x => { const n = n10(x); if (n.length === 10) own.add(n); }); } catch (e) {} } return own; }
 /* v740: m = "k38:<order time ms>,…" (orders of one day) -> {k38:[{n, at, src call|missed|wacall|wa, dur, name, del, p hi|mid|lo}]}, the likely
    customer first (match.js). Send ALL of the day's orders without a number: they are matched together, one call per order. */
-async function numSuggest(db, mm, own, since) {
+async function numSuggest(db, mm, own, since, blind) {   // blind = the day itself: the numbers saved on that day are not looked at, so the guess can be checked against them
   const good = /^[6-9]\d{9}$/, M = String(mm || '').split(',').slice(0, 40).map(x => x.split(':')).filter(x => /^k\d{1,6}$/.test(x[0]) && +x[1] > since && +x[1] <= Date.now() + 6e5).map(x => [x[0], +x[1]]);
   if (!M.length) return {};
   const t0 = Math.min(...M.map(x => x[1])), t1 = Math.max(...M.map(x => x[1])); if (t1 - t0 > 30 * 3600e3) return {};   // one business day at a time
@@ -924,9 +932,9 @@ async function numSuggest(db, mm, own, since) {
     if (names.length) for (const c of (await db.prepare(`SELECT name,MIN(num) num FROM contacts WHERE name IN (${names.map(() => '?').join(',')}) GROUP BY name HAVING COUNT(DISTINCT substr(num,-10))=1`).bind(...names).all()).results) by[c.name] = n10(c.num);   // a name two people share says nothing
     for (const w of wa) { const t = tt(w), n = by[t] || (/[A-Za-z\u0D00-\u0D7F]/.test(t) ? '' : n10(t)); if (good.test(n)) E.push({ n, at: w.at, src: /call/i.test(w.text || '') ? 'wacall' : 'wa', dur: 0, name: by[t] ? t : '' }); }
   }
-  const used = {}; for (const r of (await db.prepare("SELECT k,num FROM deliv WHERE num<>'' AND made>=? AND made<=?").bind(t0 - 20 * 3600e3, t1 + 20 * 3600e3).all()).results) used[r.num] = r.k;
+  const used = {}; for (const r of (await db.prepare("SELECT k,num FROM deliv WHERE num<>'' AND made>=? AND made<=?").bind(t0 - 20 * 3600e3, t1 + 20 * 3600e3).all()).results) if (!blind) used[r.num] = r.k;
   const nums = [...new Set(E.map(e => e.n))], rep = {}, td = istDay(Date.now());   // a number saved on another day's order = a known customer
-  for (let q = 0; q < nums.length; q += 80) { const P = nums.slice(q, q + 80); for (const r of (await db.prepare(`SELECT num,COUNT(*) c FROM deliv WHERE (st='done' OR day<?) AND num IN (${P.map(() => '?').join(',')}) GROUP BY num`).bind(td, ...P).all()).results) rep[r.num] = r.c; }
+  for (let q = 0; q < nums.length; q += 80) { const P = nums.slice(q, q + 80); for (const r of (await db.prepare(`SELECT num,COUNT(*) c FROM deliv WHERE (${blind ? '' : "st='done' OR "}day<?) AND num IN (${P.map(() => '?').join(',')}) GROUP BY num`).bind(blind || td, ...P).all()).results) rep[r.num] = r.c; }
   return matchCalls(M, E, used, rep, own);
 }
 /* v457: read a payment / bank SMS. Returns the amount, whether money came IN or went OUT, the UPI reference,

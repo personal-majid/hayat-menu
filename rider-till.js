@@ -421,11 +421,11 @@
   }
   window.addEventListener("online", function(){ flush(); });
 
-  function savePhone(k){
+  function savePhone(k, how){
     var n = n10(S.edit[k] || "");
     if(n.length !== 10){ toast("Type the 10-digit number"); return; }
     delete S.edit[k]; delete S.open[k];
-    push(Object.assign({ day: cx().day, k: k, act: "phone", num: n }, billInfo(k)));
+    push(Object.assign({ day: cx().day, k: k, act: "phone", num: n, how: how || "typed" }, billInfo(k)));   /* tap = he chose one of our guesses: the owner's "guess right" tells the two apart */
     lookup(n); toast("Number saved"); paint();
   }
   /* v756: no "are you sure" pop-up: a phone that blocks pop-ups made the button do nothing. It goes at once, and Put back undoes it. */
@@ -696,6 +696,17 @@
       (ask.length ? '<div class="rtearl"><b>Were these delivered?</b>' + ask.map(function(k){ var b = S.bills[k] || {}; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + hm(tms(b.dueAt) || tms(b.createdAt)) + ' \u00b7 ' + (money(b).due ? rs(money(b).due) + '</small><small class="rtnp">Payment not entered by the cashier yet' : rs(amount(b)) + ' paid') + '</small></div><div class="rtdb"><button class="rtbtn rtyes" data-rt="late" data-k="' + k + '">Yes</button></div></div>'; }).join("") +
         (ask.length > 1 ? '<button class="rtbtn rtall2" data-rt="lateall">' + ic("check") + 'All ' + ask.length + ' were delivered</button>' : "") + '</div>' : "") +
       (inc.length ? '<div class="rtearl rtinc"><b>Delivered, but something is missing</b>' + inc.map(finRow).join("") + '</div>' : "") + '</section>'; }
+  /* v804 RING (Majid, 26 Dec: "when the new order arrives does the rider get a loud notification"): with the page open a new order rings like a phone for 15 seconds, or until he
+     touches the screen. A browser allows sound only after the first touch of the day; the notification (bellCard) is for when the page is closed. */
+  var AC = null, RING = null, KNOWN = null;
+  function wake(){ try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === "suspended") AC.resume(); }catch(e){} hush(); }
+  function hush(){ if(!RING) return; var r = RING; RING = null; try{ r.o.stop(); }catch(e){} try{ navigator.vibrate && navigator.vibrate(0); }catch(e){} }
+  function ringNow(){ hush(); try{ navigator.vibrate && navigator.vibrate([600, 250, 600, 250, 600, 900, 600, 250, 600, 250, 600]); }catch(e){} if(!AC || AC.state !== "running") return false;
+    var o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = "square"; g.gain.value = 0; for(var i = 0; i < 60; i++){ o.frequency.setValueAtTime(i % 2 ? 1175 : 932, t + i * .125); } for(var j = 0; j < 8; j++){ g.gain.setValueAtTime(.55, t + j * 1.9); g.gain.setValueAtTime(0, t + j * 1.9 + 1); for(var q = 0; q < 8; q++) o.frequency.setValueAtTime(q % 2 ? 1175 : 932, t + j * 1.9 + q * .125); }
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(t + 15.2); RING = { o: o }; o.onended = function(){ if(RING && RING.o === o) RING = null; }; return true; }
+  function newOnes(L){ var day = S.day; if(S.first || !day) return; if(!KNOWN || KNOWN.day !== day){ KNOWN = { day: day, k: {} }; L.forEach(function(k){ KNOWN.k[k] = 1; }); return; } var N = L.filter(function(k){ return !KNOWN.k[k]; }); N.forEach(function(k){ KNOWN.k[k] = 1; });
+    if(N.some(function(k){ return Date.now() - (tms((S.bills[k] || {}).createdAt) || 0) < 20 * 60e3; })){ S.rang = (S.rang || 0) + 1; ringNow(); } }
+  document.addEventListener("pointerdown", wake, true);
   function finRow(k){ var b = S.bills[k] || {}, r = S.mine[k] || {}, x = lacks(k), it = (b.items || []).filter(function(i){ return i && i.n; });
     return '<div class="rtfrow" data-fin="' + k + '"><div class="rtfh"><b>' + esc(oname(b, k)) + '</b><span>' + (it.length ? esc(title(it[0].n)) + (it.length > 1 ? " +" + (it.length - 1) : "") + ' \u00b7 ' : "") + hm(r.dat) + (amount(b) ? ' \u00b7 ' + rs(amount(b)) : "") + '</span></div>' +
       (S.open[k] ? numBlock(k, r) : '<div class="rtfb">' + (x.num ? '<button class="rtbtn rtmiss" data-rt="tnum" data-k="' + k + '">' + ic("phone") + 'Add number</button>' : "") + (x.loc ? '<button class="rtbtn rtmiss" data-rt="plask" data-k="' + k + '">' + ic("pin") + 'Add place</button>' : "") + undoLink(k) + '</div>') + '</div>'; }
@@ -797,6 +808,7 @@
     if(S.view){ root.innerHTML = html + dayBar() + pastPage() + '<button class="rtbtn rtback" data-rt="today">Back to today</button>'; return; }
     /* v766 (Majid: "when he picks up, upcoming orders are important too"): with him · waiting at the shop, all taken in one tap · wanted later */
     var mine = fresh.filter(function(k){ return isOut(k) && my(k); }), oth = fresh.concat(away).filter(function(k){ return isOut(k) && !my(k); }), later = fresh.filter(function(k){ return !isOut(k) && wantAt(S.bills[k]) - Date.now() > 45 * 60e3; }), wait = fresh.filter(function(k){ return !isOut(k) && later.indexOf(k) < 0; }), N = mine.length + wait.length, num = 0, list = function(L){ return L.map(function(k){ return orderRow(k, num++, N); }).join(""); };
+    if(!S.view) newOnes(wait.concat(later));
     var secMine = mine.length ? '<h2 class="rth3 rtnow">With you <span>' + mine.length + '</span></h2>' + list(mine) : "",
       secWait = wait.length ? '<h2 class="rth3 rtnow">' + (mine.length ? "New, at the shop" : "Waiting at the shop") + ' <span>' + wait.length + '</span></h2>' + (S.canOut && wait.length > 1 ? '<button class="rttake rttakeall" data-rt="takeall">' + ic("bike") + 'I\u2019m taking ' + "all " + wait.length + '</button>' : "") + list(wait) : "",
       ask = late.concat(old), inc = done.filter(function(k){ return my(k) && (lacks(k).num || lacks(k).loc); }), full = function(k){ return inc.indexOf(k) < 0; }, hero = dayCount(all, done, old), newTop = wait.length && (!mine.length || newAt(wait[0]) >= newAt(mine[0]));
@@ -833,7 +845,7 @@
     else if(a === "takeall") takeAll();
     else if(a === "lateall") lateDone([].map.call(root.querySelectorAll("[data-rt=late]"), function(e){ return e.dataset.k; }));
     else if(a === "undolast"){ var U = S.last; S.last = null; shutSheet(); if(U) U.ks.forEach(function(x){ undo(x, U.out.indexOf(x) >= 0); }); paint(); }
-    else if(a === "pick"){ S.edit[k] = t.dataset.n; if(document.activeElement) document.activeElement.blur(); savePhone(k); }
+    else if(a === "pick"){ S.edit[k] = t.dataset.n; if(document.activeElement) document.activeElement.blur(); savePhone(k, "tap"); }
     else if(a === "geo") askLoc();
     else if(a === "qr") qrOpen(k);
     else if(a === "plc") plPick(t.dataset.n);

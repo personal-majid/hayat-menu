@@ -113,6 +113,6 @@ self.addEventListener("fetch", e => {
 
 /* v764: rider phones: a new delivery order as a notification, also when the page is closed (cloudflare/phones/push.js sends it) */
 self.addEventListener("push", e => { let m = {}; try { m = e.data ? e.data.json() : {}; } catch (x) {}
-  e.waitUntil(self.registration.showNotification(m.title || "🛵 Hayat: new delivery", { body: m.body || "Open the rider app", tag: m.tag || "order", renotify: true, icon: "assets/icon-192.png", badge: "assets/icon-192.png", vibrate: [200, 100, 200], data: { url: m.url || "rider.html" } })); });
+  e.waitUntil(self.registration.showNotification(m.title || "🛵 Hayat: new delivery", { body: m.body || "Open the rider app", tag: m.tag || "order", renotify: true, icon: "assets/icon-192.png", badge: "assets/icon-192.png", vibrate: [600, 250, 600, 250, 600, 900, 600, 250, 600, 250, 600], requireInteraction: true, silent: false, data: { url: m.url || "rider.html" } })); });
 self.addEventListener("notificationclick", e => { e.notification.close(); const u = new URL((e.notification.data && e.notification.data.url) || "rider.html", self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(L => { const c = L.find(x => x.url.split(/[?#]/)[0] === u.split(/[?#]/)[0]); return c ? c.focus() : self.clients.openWindow(u); })); });
