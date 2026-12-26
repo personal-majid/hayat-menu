@@ -105,6 +105,22 @@
   /* a paid order stays on the list for an hour after it was made: prepaid ones are often entered in VMENU only 15-60 min later, before the rider has left */
   function finished(b){ return String(b && b.status || "") === "settled" && Date.now() - Math.max(tms(b.createdAt), wantAt(b)) > 60 * 60e3; }
   /* how a bill was paid: cash / GPay-card / credit rupees (a split bill has both) */
+  /* THE CUSTOMER PAYS THE SHOP (Majid, 26 Dec: "the customer has to directly pay to restaurant"). A QR with the amount and the token. The money goes straight to
+     the shop's account; the bank's message then carries the customer's name, not the rider's. gp = orders he marked as paid this way, kept on this phone. */
+  /* The shop's UPI id stands HERE and not in the database, because the database can be written by anyone who finds it, and a changed id would send customers'
+     money to a stranger. Empty = no QR button. name = what the customer's phone shows as the receiver. */
+  var UPI = window.RIDER_UPI || { id: "", name: "Hayat Fish and Mandi" };
+  function gpAll(){ var g = {}; try{ g = JSON.parse(LS.getItem("hayat-rider-gpay") || "{}"); }catch(e){} return g.day === S.day ? g.k || {} : {}; }
+  function gpSet(k, amt){ var g = gpAll(); if(amt) g[k] = amt; else delete g[k]; try{ LS.setItem("hayat-rider-gpay", JSON.stringify({ day: S.day, k: g })); }catch(e){} }
+  function upiUrl(k, amt){ var b = S.bills[k] || {}; return "upi://pay?pa=" + encodeURIComponent(UPI.id).replace("%40", "@") + "&pn=" + encodeURIComponent(UPI.name || "Hayat") + "&am=" + (+amt).toFixed(2) + "&cu=INR&tn=" + encodeURIComponent(b.token ? "T" + b.token : "K" + (b.kot || k.slice(1))); }   /* the note first: the bank statement keeps only its first letters */
+  function qrOpen(k){ var b = S.bills[k] || {}, due = Math.round(money(b).due), w = document.createElement("div"); qrShut(); w.id = "rtqr"; w.className = "rtsw"; w.dataset.k = k;
+    w.innerHTML = '<div class="rtsh rtqs"><b>Customer pays by GPay</b><label>Amount on the paper bill<input id="rtqa" inputmode="numeric" pattern="[0-9]*" value="' + (due || "") + '"></label><img id="rtqi" alt="Payment QR"><p id="rtqn"></p><div class="rtshf"><button class="rtlink" data-rt="qrno">Back</button><button class="rtdone" data-rt="qrok">' + ic("check") + 'Customer paid</button></div></div>';
+    document.body.appendChild(w); try{ history.pushState({ rtsheet: 1 }, ""); }catch(e){}
+    var inp = w.querySelector("#rtqa"), draw = function(){ var v = Math.round(+String(inp.value).replace(/\D/g, "")), ok = v > 0 && v <= 1e5; w.querySelector("#rtqi").src = ok ? window.qrSvg(upiUrl(k, v), 560) : ""; w.querySelector("#rtqi").hidden = !ok; w.querySelector("[data-rt=qrok]").disabled = !ok;
+      w.querySelector("#rtqn").innerHTML = ok ? 'The customer\u2019s phone must show <b>' + rs(v) + '</b> to <b>' + esc(UPI.name || "Hayat") + '</b>. Look at it before you go.' : "Type the amount from the paper bill."; };
+    inp.addEventListener("input", draw); draw();
+    w.addEventListener("click", function(e){ var t = e.target.closest("[data-rt]"); if(!t) return; if(t.dataset.rt === "qrok"){ var v = Math.round(+String(inp.value).replace(/\D/g, "")); if(!(v > 0)) return; gpSet(k, v); toast("Paid to the shop. Now tap Delivered"); } qrShut(1); paint(); }); }
+  function qrShut(back){ var w = document.getElementById("rtqr"); if(!w) return; w.remove(); if(back){ try{ if(history.state && history.state.rtsheet) history.back(); }catch(e){} } }
   function money(b){ var o = { cash: 0, card: 0, credit: 0, due: 0 }; if(String(b && b.status || "") !== "settled"){ o.due = amount(b); return o; }
     o.cash = +b.cash || 0; o.card = +b.card || 0; o.credit = +b.credit || 0;
     if(!o.cash && !o.card && !o.credit){ if(/card|upi|gpay|online/i.test(b.payMode || "")) o.card = amount(b); else o.cash = amount(b); } return o; }
@@ -294,7 +310,14 @@
     try{ fetch(FSB + "/" + DOCROOT + "/rider_phone/" + S.me + "?key=" + (FB.apiKey || ""), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: f }) }).catch(function(){}); }catch(e){} }
   function inApp(){ try{ return !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches); }catch(e){ return false; } }
   /* the place could not be saved: one sheet after Delivered with the way to turn it on. "Not now" keeps it away for 20 minutes. */
-  function askSheet(day, k, at){ if(!S.sheet && Date.now() > (S.noGeo || 0) && navigator.geolocation && S.geo !== "slow"){ S.sheet = { day: day, k: k, at: at }; try{ history.pushState({ rtsheet: 1 }, ""); }catch(e){} } }
+  /* Majid, 26 Dec: "we need places to identify where our customers are coming from". No spot from the phone: he taps the name of the place. The three he uses
+     most come first, then the nearest. The place question comes after every such delivery; the steps to turn Location on stay away for 20 min after "Not now". */
+  var PL = window.HAYAT_PLACES || { L: [], AREA: 3000 };
+  function plUse(){ try{ return JSON.parse(LS.getItem("hayat-rider-places") || "{}"); }catch(e){ return {}; } }
+  function plList(){ var U = plUse(), top = PL.L.filter(function(p){ return U[p[0]]; }).sort(function(a, b){ return U[b[0]] - U[a[0]]; }).slice(0, 3), rest = PL.L.filter(function(p){ return top.indexOf(p) < 0; }).sort(function(a, b){ return km(SHOP, { lat: a[1], lng: a[2] }) - km(SHOP, { lat: b[1], lng: b[2] }); }); return top.concat(rest); }
+  function plHtml(){ var L = plList(); if(!L.length) return ""; var all = S.sheet && S.sheet.all; return '<b>Which place was this?</b><div class="rtpls">' + (all ? L : L.slice(0, 11)).map(function(p){ return '<button class="rtbtn" data-rt="plc" data-n="' + esc(p[0]) + '">' + esc(p[0]).replace(/^(\w{6,8})(param|kang|kulam)/, "$1&shy;$2") + '</button>'; }).join("") + (all ? "" : '<button class="rtbtn" data-rt="plall">More\u2026</button>') + '</div>'; }
+  function plPick(n){ var q = S.sheet, p = PL.L.filter(function(x){ return x[0] === n; })[0]; if(!q || !p) return; if((S.mine[q.k] || {}).st === "done"){ push({ day: q.day, k: q.k, act: "loc", lat: p[1], lng: p[2], acc: PL.AREA }); var U = plUse(); U[n] = (U[n] || 0) + 1; try{ LS.setItem("hayat-rider-places", JSON.stringify(U)); }catch(e){} toast("Saved: " + n); } shutSheet(); if(S.last) mark(S.last.ks); paint(); }
+  function askSheet(day, k, at){ if(!S.sheet && (PL.L.length || (Date.now() > (S.noGeo || 0) && navigator.geolocation && S.geo !== "slow"))){ S.sheet = { day: day, k: k, at: at }; try{ history.pushState({ rtsheet: 1 }, ""); }catch(e){} } }
   function shutSheet(){ if(!S.sheet) return; S.sheet = null; try{ if(history.state && history.state.rtsheet) history.back(); }catch(e){} }
   function geoSheet(){
     if(!S.sheet) return "";
@@ -304,8 +327,8 @@
       : g === "off" ? (ios ? ["Open iPhone <b>Settings</b> \u203a <b>Privacy &amp; Security</b>", "Turn on <b>Location Services</b>"] : ["Pull down from the top of the screen", "Tap <b>Location</b>"])
       : g === "rough" ? (ios ? ["Open iPhone <b>Settings</b> \u203a <b>Privacy &amp; Security</b> \u203a <b>Location Services</b> \u203a <b>Safari Websites</b>", "Turn on <b>Precise Location</b>"] : ["When the phone asks, choose <b>Precise</b>", "Tap <b>While using the app</b>"]) : null;
     var l = S.last, od = l && oddTap(l);   /* the way back from a wrong tap stays in sight above the question */
-    return '<div class="rtsw"><div class="rtsh">' + (l ? '<div class="rtshd' + (od ? " odd" : "") + '"><span>' + lastText(l) + '</span><button class="rtbtn" data-rt="undolast">Undo</button></div>' : "") + '<b>' + (g === "off" ? "Turn on Location to save this place" : "Save this place for next time?") + '</b>' + (L ? "<ol>" + L.map(function(x){ return "<li>" + x + "</li>"; }).join("") + "</ol>" : "<p>When the phone asks, tap <b>Allow</b>.</p>") +
-      '<button class="rtdone" data-rt="geo"' + (S.geoBusy ? " disabled" : "") + '>' + (S.geoBusy ? "One moment\u2026" : L ? "I did it" : ic("pin") + "Save this place") + '</button><div class="rtshf"><small>Used only when you tap Delivered.</small><button class="rtlink" data-rt="geono">Not now</button></div></div></div>';
+    return '<div class="rtsw"><div class="rtsh">' + (l ? '<div class="rtshd' + (od ? " odd" : "") + '"><span>' + lastText(l) + '</span><button class="rtbtn" data-rt="undolast">Undo</button></div>' : "") + plHtml() + (Date.now() <= (S.noGeo || 0) || !navigator.geolocation || g === "slow" ? '<div class="rtshf"><small>So we know where our customers live.</small><button class="rtlink" data-rt="geono">Not now</button></div></div></div>' : '<b>' + (g === "off" ? "Turn on Location to save this place" : "Save this place for next time?") + '</b>' + (L ? "<ol>" + L.map(function(x){ return "<li>" + x + "</li>"; }).join("") + "</ol>" : "<p>When the phone asks, tap <b>Allow</b>.</p>") +
+      '<button class="rtdone" data-rt="geo"' + (S.geoBusy ? " disabled" : "") + '>' + (S.geoBusy ? "One moment\u2026" : L ? "I did it" : ic("pin") + "Save this place") + '</button><div class="rtshf"><small>Used only when you tap Delivered.</small><button class="rtlink" data-rt="geono">Not now</button></div></div></div>');
   }
   async function askLoc(){
     var q = S.sheet; if(S.geoBusy || !q) return; S.geoBusy = 1; paint(); var f = await spot(); S.geoBusy = 0;
@@ -336,9 +359,9 @@
     }, function(){ if(MAP) el.querySelector(".rtmm").innerHTML = '<p class="rtempty">The map needs internet.</p>'; });
   }
   function closeMap(){ if(!MAP) return; if(MAP.id != null) navigator.geolocation.clearWatch(MAP.id); try{ if(MAP.m) MAP.m.remove(); }catch(e){} MAP.el.remove(); document.body.style.overflow = ""; MAP = null; }
-  window.addEventListener("popstate", function(){ closeMap(); if(S.sheet){ S.sheet = null; S.noGeo = Date.now() + 20 * 60e3; paint(); } });
+  window.addEventListener("popstate", function(){ closeMap(); qrShut(); if(S.sheet){ S.sheet = null; S.noGeo = Date.now() + 20 * 60e3; paint(); } });
   document.addEventListener("visibilitychange", function(){ if(document.hidden && MAP && MAP.id != null){ navigator.geolocation.clearWatch(MAP.id); MAP.id = null; } });
-  window.__hayatBusy = function(){ return !!(S.sheet || S.geoBusy || MAP || Object.keys(S.fixing).length); };   /* fresh.js waits with a new version */
+  window.__hayatBusy = function(){ return !!(S.sheet || S.geoBusy || document.getElementById("rtqr") || MAP || Object.keys(S.fixing).length); };   /* fresh.js waits with a new version */
 
   /* ---------- actions ---------- */
   /* v740: the same number box works on an earlier day; cx() = the day on the screen */
@@ -619,7 +642,7 @@
   function dishLines(b){ var it = (b.items || []).filter(function(i){ return i && i.n; });
     return it.slice(0, 5).map(function(i){ var t = title(i.n), m = /\b(Full|Half|Qtr|Quarter)\b/.exec(t), z = m ? m[1] : ""; if(z === "Quarter") z = "Qtr";
       return '<div class="rtodish">' + esc(t.replace(/\b(Full|Half|Qtr|Quarter)\b/, "").replace(/\s+/g, " ").trim()) + (z ? ' <i class="rtsz ' + z.toLowerCase() + '">' + z.toUpperCase() + '</i>' : "") + (i.q > 1 ? ' <b class="rtoq">\u00d7' + i.q + '</b>' : "") + '</div>'; }).join("") + (it.length > 5 ? '<div class="rtosm">+' + (it.length - 5) + ' more</div>' : ""); }
-  function payTag(b){ var m = money(b); return m.due ? '<span class="rtotag due">Collect about ' + rs(m.due) + '</span><small class="rtobl">The paper bill is right</small>' : '<span class="rtotag ok">' + ic("check") + 'Paid, nothing to collect</span>'; }
+  function payTag(b){ var m = money(b); var g = gpAll()[b.key || ("k" + b.kot)]; if(m.due && g) return '<span class="rtotag ok">' + ic("check") + 'Paid by GPay ' + rs(g) + '</span><small class="rtobl">No cash to give. Tell the cashier: GPay</small>'; return m.due ? '<span class="rtotag due">Collect about ' + rs(m.due) + '</span><small class="rtobl">The paper bill is right</small>' : '<span class="rtotag ok">' + ic("check") + 'Paid, nothing to collect</span>'; }
   /* colour by age (Majid, 25 Dec): green new (15 min), plain, amber from 40 min, red from 60. From the bill, or from the wanted time for an order placed ahead */
   function age(b){ var w = wantAt(b), t0 = tms(b.dueAt) || tms(b.createdAt), m = Math.round((Date.now() - (w && w > t0 ? w : t0)) / 60e3), first = Math.round((Date.now() - t0) / 60e3);
     if(w && m < 0) return { c: first < 15 ? "new" : "ok", t: "for " + hm(w) }; return m < 15 ? { c: "new", t: "New \u00b7 " + Math.max(m, 0) + " min" } : { c: m >= 60 ? "red" : m >= 40 ? "amb" : "ok", t: (m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60 ? m % 60 + " min" : "")) }; }
@@ -630,6 +653,7 @@
     return '<div class="rtcard rto a-' + g.c + (out ? " out" : "") + '" data-key="' + k + '"><div class="rtoage"><span>' + g.t + '</span>' + (out ? '<span class="me">' + ic("bike") + ' ' + (me ? "with you" : "with " + esc(row.rider || "a rider")) + '</span>' : "") + '</div><div class="rtotop"><div>' + (n > 1 ? '<span class="rtono">' + (i + 1) + '</span>' : "") + '</div><div class="rtodl">' + (dishLines(b) || "\u2014") + '</div></div>' + payTag(b) +
       '<div class="rtosm">Token <b>' + esc(b.token || "\u2014") + '</b> \u00b7 KOT ' + esc(b.kot || k.slice(1)) + ' \u00b7 bill ' + hm(at) + (wantAt(b) ? ' \u00b7 <b>for ' + hm(wantAt(b)) + '</b>' : "") + '</div>' +
       (!out && !dl && !S.extra[k] && askDl(k) ? '<div class="rtmay">Delivery? Not paid for ' + Math.round((Date.now() - tms(b.createdAt)) / 60e3) + ' min. Ask the cashier</div>' : "") +
+      (UPI.id && window.qrSvg && money(b).due && !(out && !me) && !gpAll()[k] ? '<button class="rtbtn rtqb" data-rt="qr" data-k="' + k + '">Show GPay QR</button>' : "") +
       (out && !me ? '<button class="rtbtn rtall2" data-rt="take" data-k="' + k + '"' + (busy ? " disabled" : "") + '>I have this one now</button></div>' :   /* it is with another rider: no green button to hit by mistake */
       '<div class="rtobtn">' + (!out && S.canOut ? '<button class="rttake" data-rt="take" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + ic("bike") + 'Take</button>' : "") + '<button class="rtdone" data-rt="done" data-k="' + k + '"' + (busy ? " disabled" : "") + '>' + ic("check") + 'Delivered</button></div>' +
       /* v767 (Majid: "what is this more / less button, no value"): nothing hidden. A saved number shows its Call and WhatsApp; none = one small link */
@@ -731,7 +755,7 @@
     var my = function(k){ var r = S.mine[k]; return !!r && (r.rid === S.me || String(r.rider || "").toLowerCase() === String(S.name || "").toLowerCase()); }, isOut = function(k){ return (S.mine[k] && S.mine[k].st === "out") || !!(ghost(k) && ghost(k).out); }, open = out.concat(todo), fresh = open.filter(function(k){ return Date.now() - newAt(k) < 90 * 60e3 || (wantAt(S.bills[k]) && wantAt(S.bills[k]) > Date.now() - 60 * 60e3); }), late = open.filter(function(k){ return fresh.indexOf(k) < 0; }).sort(newer), away = late.filter(function(k){ return isOut(k) && !my(k); }); late = late.filter(function(k){ return away.indexOf(k) < 0; });   /* what another rider carries is never asked from this one */
     fresh.sort(function(a, b){ return (isOut(b) ? 1 : 0) - (isOut(a) ? 1 : 0) || newAt(a) - newAt(b); });
     done.sort(function(a, b){ return (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
-    var isDue = function(k){ return money(S.bills[k]).due > 0; }, pend = done.filter(function(k){ return isDue(k) && my(k); }), doneP = done.filter(function(k){ return pend.indexOf(k) < 0; });
+    var GP = gpAll(), isDue = function(k){ return money(S.bills[k]).due > 0 && !GP[k]; }, pend = done.filter(function(k){ return isDue(k) && my(k); }), doneP = done.filter(function(k){ return pend.indexOf(k) < 0; });
     var all = keys.filter(function(k){ return isDelivery(S.kinds[k] || S.bills[k]) || (S.mine[k] && S.mine[k].st) || S.extra[k]; }).map(function(k){ return S.bills[k]; });
     var html = '<div class="rtbar"><h1>Deliveries</h1><button class="rtname" data-rt="rename">' + esc(S.name || "me") + ic("pen") + '</button></div>' +
       (S.err && S.err !== "net" ? '<div class="rtwarn">' + esc(S.err) + '</div>' : "");
@@ -772,6 +796,9 @@
     else if(a === "undolast"){ var U = S.last; S.last = null; shutSheet(); if(U) U.ks.forEach(function(x){ undo(x, U.out.indexOf(x) >= 0); }); paint(); }
     else if(a === "pick"){ S.edit[k] = t.dataset.n; if(document.activeElement) document.activeElement.blur(); savePhone(k); }
     else if(a === "geo") askLoc();
+    else if(a === "qr") qrOpen(k);
+    else if(a === "plc") plPick(t.dataset.n);
+    else if(a === "plall"){ if(S.sheet) S.sheet.all = 1; paint(); }
     else if(a === "geono"){ S.noGeo = Date.now() + 20 * 60e3; shutSheet(); if(S.last) mark(S.last.ks); paint(); }
     else if(a === "map") openMap();
     else if(a === "take") take(k);
