@@ -5,5 +5,6 @@
   "workers_dev": true,
   "triggers": { "crons": ["*/15 * * * *", "* * * * *"] },
   "services": [{ "binding": "PHONES", "service": "hayat-phones", "entrypoint": "Calls" }, { "binding": "PHONESPAY", "service": "hayat-phones", "entrypoint": "Pays" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "hayat-phones", "database_id": "c9635147-a75c-4cb0-b466-918579eed9c3" }],
   "observability": { "enabled": true }
 }

@@ -14,6 +14,7 @@
     if(!cfg || !cfg.projectId) throw Object.assign(new Error('This page has no Firebase settings. Open it from the website.'), {code:'no-config'});
     var appM = await import('https://www.gstatic.com/firebasejs/' + V + '/firebase-app.js');
     var fs = await import('https://www.gstatic.com/firebasejs/' + V + '/firebase-firestore.js');
+    if(window.DBCount) fs = window.DBCount.wrap(fs);   /* every read of every page is counted here (db-count.js) */
     var au = await import('https://www.gstatic.com/firebasejs/' + V + '/firebase-auth.js');
     var app = appM.getApps().length ? appM.getApp() : appM.initializeApp(cfg);
     /* opts.cache: keep a copy on the phone (IndexedDB) so a refresh with no signal still shows the bills - the captain app asks for it */

@@ -254,7 +254,7 @@ function orderId(){
 
 async function connectFirebase(cfg){
   var appMod  = await import("https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js");
-  var fsMod   = await import("https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js");
+  var fsMod   = await import("https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js"); if(window.DBCount) fsMod = window.DBCount.wrap(fsMod);   /* every read is counted (db-count.js) */
   var auMod   = await import("https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js");
   var app = appMod.initializeApp(cfg);
   var db  = fsMod.getFirestore(app);
