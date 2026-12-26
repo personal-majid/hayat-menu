@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="163623c2" data-v="791"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="55caca6d" data-v="792"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#008069"><title>Hayat Kitchen</title>
 <link rel="manifest" href="kitchen.webmanifest"><link rel="apple-touch-icon" href="assets/apple-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hayat Kitchen">
@@ -1600,7 +1600,10 @@ function supTeam(){ let h=''; const ed=VIEW.em;
   return h; }
 
 /* ================== wiring ================== */
-function go(to){ if(to==='home'||to==='switch'){ P.set('role',''); P.set('me',''); if(to==='switch') setWho(null); MENU=false; if(location.hash==='#/'||location.hash===''){ route(); return; } location.hash='#/'; return; } location.hash=to==='store'?'#/st':to==='waste'?'#/w':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
+/* the screen of the person on this phone */
+function homeOf(w){ return !w?'#/':masters().some(m=>m.id===w.id)?'#/m/'+encodeURIComponent(w.id):({store:'#/st',waster:'#/w',sup:'#/s',own:'#/o'})[w.id]||'#/'; }
+function go(to){ if(to==='switch'){ MENU=false; draw(); setTimeout(()=>pickWho(()=>setTimeout(()=>{ const h=homeOf(whoAmI()); P.set('role',h==='#/'?'':h); P.set('me',''); if(location.hash===h||(h==='#/'&&!location.hash)) route(); else location.hash=h; },160)),60); return; }   /* another person: ask who, then straight to that person's screen */
+  if(to==='home'){ P.set('role',''); P.set('me',''); MENU=false; if(location.hash==='#/'||location.hash===''){ route(); return; } location.hash='#/'; return; } location.hash=to==='store'?'#/st':to==='waste'?'#/w':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
 function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim','bsheet','bscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); });
   if(h.startsWith('#/c/')){ location.hash='#/m/'+h.slice(4); return; }
   if(h.startsWith('#/m/')) VIEW={v:'m',id:decodeURIComponent(h.slice(4))}; else if(h.startsWith('#/st')) VIEW={v:'store'}; else if(h.startsWith('#/w')) VIEW={v:'waster'}; else if(h.startsWith('#/s')) VIEW={v:'sup'}; else if(h.startsWith('#/o')) VIEW={v:'own'}; else if(h.startsWith('#/h')||h==='#/g') VIEW={v:'hist'}; else VIEW={v:'home'};
@@ -1689,11 +1692,14 @@ async function loadPhotos(){ if(PHL||!DB) return; PHL=true; try{ for(const el of
 window.__hayatBusy=()=>!!anyOv();   /* fresh.js brings a new version; not while a sheet or menu is open */
 /* ================== start ================== */
 (async function(){ if(!P.get('dev','')) P.set('dev',Math.random().toString(36).slice(2,10));
-  if(!location.hash&&P.get('role','')){ try{ history.replaceState(null,'',location.pathname+location.search+P.get('role','')); }catch(e){} }
+  /* the icon on the phone remembers the page that was open when it was made (Majid, 26 Dec: "every time I login it just shows wastage"): the app opens where this
+     person was last, or on the person's own screen, never on the page stored in the icon. A link opened in the browser still goes where it says. */
+  const SA=isStandalone()&&!window.__NOWHO, seen=P.get('seeded',0); const role=P.get('role',''), want=SA?(seen&&role||'#/'):!location.hash?role:'';
+  if(want){ try{ history.replaceState(null,'',location.pathname+location.search+want); }catch(e){} }
   try{ DB=DEMO?demoDB():await fireDB(); }catch(e){ $('app').innerHTML=`<div class="empty">Could not reach the Hayat database (${esc(e.message||e)}).<br><br><a href="?demo">Open in demo mode</a></div>`; return; }
   const ownScreen=()=>{ const w=whoAmI(); if(!w) return; const h=location.hash; if(h&&h!=='#/'&&h!=='#') return;
-    if(masters().some(m=>m.id===w.id)) location.hash='#/m/'+encodeURIComponent(w.id); else if(w.id==='store') location.hash='#/st'; else if(w.id==='waster') location.hash='#/w'; else if(w.id==='sup') location.hash='#/s'; else if(w.id==='own') location.hash='#/o'; };
-  let ready=0; const kick=()=>{ if(++ready!==2) return; try{ const q=new URLSearchParams(location.search), u=q.get('u'); if(u&&!whoAmI()) setWho({id:u,n:q.get('un')||M(u).n}); }catch(e){} try{ quietFix(); }catch(e){} route(); if(isStandalone()&&!window.__NOWHO){ if(whoAmI()) ownScreen(); else pickWho(ownScreen); } };
+    const g=homeOf(w); if(g!=='#/') location.hash=g; };
+  let ready=0; const kick=()=>{ if(++ready!==2) return; try{ const q=new URLSearchParams(location.search), u=q.get('u'); if(u&&!whoAmI()&&!seen&&!P.get('role','')) setWho({id:u,n:q.get('un')||M(u).n}); }catch(e){} P.set('seeded',1); try{ quietFix(); }catch(e){} route(); if(isStandalone()&&!window.__NOWHO){ if(whoAmI()) ownScreen(); else pickWho(ownScreen); } };
   let t=null; const later=()=>{ clearTimeout(t); t=setTimeout(()=>{ if(SH) drawSheet(); else if(!document.querySelector('#ifind:focus')) draw(); },60); };
   let first1=true, first2=true;
   DB.msgs(L=>{ LIVE=L; bump(); if(first1){ first1=false; kick(); setTimeout(flushOutbox,1500); } else later(); });

@@ -335,8 +335,9 @@ export default {
             const old = /^\d{4}-\d\d-\d\d$/.test(day) && day < today && day >= istDay(now - 61 * 864e5) ? (await db.prepare((await riderSees(db, rd.id)) ? "SELECT k,kot,num,rider,rid,st,dat FROM deliv WHERE day=?" : "SELECT k,kot,rider,rid,st,dat FROM deliv WHERE day=? AND st='done'").bind(day).all()).results : [];
             return json(req, { rows: old, me: { id: rd.id, name: rd.name }, out: 1, nd: 60 });   // v740: nd = a number can be saved on orders this many days back
           }
-          const rows = (await db.prepare('SELECT k,kot,num,cname,rider,rid,st,(lat IS NOT NULL) loc,acc,dat,upd FROM deliv WHERE day=?').bind(day).all()).results;
-          if (day === yday && !(await riderSees(db, rd.id))) rows.forEach(r => { if (r.rid !== rd.id) r.num = ''; });   // v726: yesterday's numbers only for an approved phone (or the rider who typed them)
+          /* v792: places for "Today on the map": the village a rider tapped (acc 3000, no customer's door) goes to every rider phone, an exact spot only to the phone that saved it or one the owner approved; only the same day */
+          const sees = await riderSees(db, rd.id) ? 1 : 0, rows = (await db.prepare("SELECT k,kot,num,cname,rider,rid,st,(lat IS NOT NULL) loc,acc,dat,upd,CASE WHEN day=?2 AND (acc=3000 OR (acc<=300 AND (rid=?3 OR ?4=1))) THEN lat END lat,CASE WHEN day=?2 AND (acc=3000 OR (acc<=300 AND (rid=?3 OR ?4=1))) THEN lng END lng FROM deliv WHERE day=?1").bind(day, today, rd.id, sees).all()).results;
+          if (day === yday && !sees) rows.forEach(r => { if (r.rid !== rd.id) r.num = ''; });   // v726: yesterday's numbers only for an approved phone (or the rider who typed them)
           return json(req, { rows, me: { id: rd.id, name: rd.name }, out: 1 });   // v719: out = this server knows act 'out'; the page shows "I'm taking it" only then
         }
         /* v725 (Majid: "suggest him from the previous numbers who had called, some order by WhatsApp call or message"): who called or wrote
