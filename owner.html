@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="e50ad00a" data-v="793">
+<meta charset="utf-8"><meta name="hayat-v" content="9020d068" data-v="794">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -1197,6 +1197,7 @@ body.tophid #verBar{top:0}
   .top h1{font-size:15px;line-height:22px;flex:none}
   .top .bell,.top a.tb,.top .vertag{display:none!important}
   .top .tblbtn{height:30px;min-width:30px;font-size:15px;padding:0 6px;order:2}
+  .top .tblbtn.idle{opacity:.6}   /* always there (Majid, 26 Dec), paler when nothing is waiting */
   .top #live{flex:1 1 auto;min-width:0;justify-content:flex-end;font-size:12.5px;order:0}
   body.period .top #live{display:inline-flex}
   /* the date row in the dock */
@@ -2855,7 +2856,7 @@ function tblView(){ let b=document.getElementById('tblv'); if(!TBLV){ if(b) b.re
   b.innerHTML=`<div class="tblvh"><b>${TBLV==='ord'?'🧾 New orders':'🍽 Tables & counter'}</b><small>${today?'live · '+(DOC&&DOC.updatedAt?'updated '+T(DOC.updatedAt).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):''):'showing '+esc(rpName(DAY))}</small><button id="tblvX" type="button">✕</button></div><div class="tblvb">${TBLV!=='ord'&&(TT.d||TT.c)?`<div class="tvt">⏱ Table time <b>~${TT.d?TT.d.m+' min':'—'}</b> · counter <b>~${TT.c?TT.c.m+' min':'—'}</b> <span class="tvn">· middle of today's paid bills, counter under ₹100 left out</span></div>`:''}${!DOC?'<p class="note">Loading…</p>':TBLV==='ord'?ordView():floor()}</div>`;
   b.querySelector('.tblvb').scrollTop=sy; }
 document.addEventListener('click',e=>{ if(!e.target.closest) return; if(e.target.closest('#tblBtn')){ TBLV=TBLV===true?false:true; tblView(); } else if(e.target.closest('#ordBtn')){ TBLV=TBLV==='ord'?false:'ord'; tblView(); } });
-function tblBadge(){ const el=document.getElementById('tblN'); if(!el) return; let n=0, t=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const S=new Set(); Object.entries(DOC.records).forEach(([k,r])=>{ if(r.kind==='dine'&&(r.status==='open'||r.status==='due')) S.add(r.table||k); }); n=S.size; t=FLOOR&&FLOOR.tables?FLOOR.tables.filter(x=>x.active).length:0; } }catch(e){} el.hidden=!n; el.textContent=n; ['mTblN','liveN'].forEach(id=>{ const x=document.getElementById(id); if(x){ x.hidden=!n; x.textContent=n||''; if(id==='liveN') x.title=n+' tables busy now'; } }); const b=document.getElementById('tblBtn'); if(b){ b.hidden=!n; b.title=n?(n+(t?' of '+t:'')+' tables busy · tap for tables and counter'):'live tables and counter'; } }   /* v390: busy tables on the icon */
+function tblBadge(){ const el=document.getElementById('tblN'); if(!el) return; let n=0, t=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const S=new Set(); Object.entries(DOC.records).forEach(([k,r])=>{ if(r.kind==='dine'&&(r.status==='open'||r.status==='due')) S.add(r.table||k); }); n=S.size; t=FLOOR&&FLOOR.tables?FLOOR.tables.filter(x=>x.active).length:0; } }catch(e){} el.hidden=!n; el.textContent=n; ['mTblN','liveN'].forEach(id=>{ const x=document.getElementById(id); if(x){ x.hidden=!n; x.textContent=n||''; if(id==='liveN') x.title=n+' tables busy now'; } }); const b=document.getElementById('tblBtn'); if(b){ b.hidden=false; b.classList.toggle('idle',!n); b.title=n?(n+(t?' of '+t:'')+' tables busy · tap for tables and counter'):'live tables and counter'; } }   /* v390: busy tables on the icon */
 /* v419 phone card frame. Moves the header icons (they keep their own click handlers) into a ⋯ menu,
    and folds the compare / filter controls of the chart cards into one summary line. Phone only; a redraw starts fresh. */
 const CFO={};
@@ -2879,7 +2880,7 @@ function cardFrame(){ if(!matchMedia('(max-width:640px)').matches) return;
 document.addEventListener('click',e=>{ const k=e.target.closest&&e.target.closest('.ckmore'); const open=document.querySelector('h2.ckopen');
   if(k){ const h=k.parentNode; if(open&&open!==h) open.classList.remove('ckopen'); h.classList.toggle('ckopen'); e.preventDefault(); e.stopPropagation(); return; }
   if(open) setTimeout(()=>open.classList.remove('ckopen'),0); },true);
-function ordBadge(){ try{ tblBadge(); }catch(e){} try{ pctPaint(); }catch(e){} try{ cardFrame(); }catch(e){ console.warn('cardFrame',e); } const el=document.getElementById('ordN'); if(!el) return; let n=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const now=tsNow(); n=Object.values(DOC.records).filter(r=>isSale(r)&&r.createdAt&&mins(r.createdAt,now)>=0&&mins(r.createdAt,now)<=15).length; } }catch(e){} el.hidden=!n; el.textContent=n; const ob=document.getElementById('ordBtn'); if(ob){ ob.hidden=!n; ob.title=n?n+' new order'+(n===1?'':'s')+' in the last 15 min · tap to see':'new orders, last 15 min'; } const m=document.getElementById('mOrdN'); if(m){ m.hidden=!n; m.textContent=n||''; } }
+function ordBadge(){ try{ tblBadge(); }catch(e){} try{ pctPaint(); }catch(e){} try{ cardFrame(); }catch(e){ console.warn('cardFrame',e); } const el=document.getElementById('ordN'); if(!el) return; let n=0; try{ if(DAY===bizToday()&&DOC&&DOC.records){ const now=tsNow(); n=Object.values(DOC.records).filter(r=>isSale(r)&&r.createdAt&&mins(r.createdAt,now)>=0&&mins(r.createdAt,now)<=15).length; } }catch(e){} el.hidden=!n; el.textContent=n; const ob=document.getElementById('ordBtn'); if(ob){ ob.hidden=false; ob.classList.toggle('idle',!n); ob.title=n?n+' new order'+(n===1?'':'s')+' in the last 15 min · tap to see':'new orders, last 15 min'; } const m=document.getElementById('mOrdN'); if(m){ m.hidden=!n; m.textContent=n||''; } }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&TBLV){ TBLV=false; tblView(); } });
 function lastGap(){ if(DAY!==bizToday()) return ''; const L=recs().filter(r=>r.kind!=='staff'&&r.status!=='void'&&r.status!=='cancelled');
   const nw=L.filter(r=>r.createdAt).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0], pd=L.filter(r=>r.status==='settled'&&r.settledAt).sort((a,b)=>String(b.settledAt).localeCompare(String(a.settledAt)))[0];
