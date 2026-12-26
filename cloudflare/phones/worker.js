@@ -112,6 +112,9 @@ const fv = v => v == null ? null : 'stringValue' in v ? v.stringValue : 'boolean
 async function crewDoc(id) { if (!/^[\w-]{1,40}$/.test(id)) return null; const r = await fetch(FSD + 'crew/' + id + '?key=' + await fbKey()); if (!r.ok) return null; const f = (await r.json()).fields || {}; return { name: fv(f.name), role: fv(f.role), code: fv(f.code), off: fv(f.off) === true }; }
 async function crewList() { const r = await fetch(FSD + 'crew/_list?key=' + await fbKey()); if (!r.ok) return []; const j = await r.json(), v = (((j.fields || {}).people || {}).arrayValue || {}).values || [];
   return v.map(x => x.mapValue.fields || {}).filter(f => (fv(f.role) === 'office' || !fv(f.role)) && fv(f.off) !== true)   /* the list may leave the role blank; /owner/login checks the real record */.map(f => ({ id: fv(f.id), name: fv(f.name) })); }
+/* v815: is this browser signed in as office or cashier? Its sign-in record (staff/{uid}) must carry the code its crew record has today */
+async function staffIs(uid, roles) { if (!/^[\w-]{10,60}$/.test(String(uid || ''))) return false; const r = await fetch(FSD + 'staff/' + uid + '?key=' + await fbKey()); if (!r.ok) return false; const f = (await r.json()).fields || {}, c = await crewDoc(String(fv(f.crew) || ''));
+  return !!c && !c.off && !!c.code && String(c.code) === String(fv(f.code) || '') && roles.includes(c.role || fv(f.role)); }
 async function kvGet(db, k, d) { const r = await db.prepare('SELECT v FROM kv WHERE k=?').bind(k).first(); return r ? JSON.parse(r.v) : d; }
 async function kvSet(db, k, v) { await db.prepare('INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)').bind(k, JSON.stringify(v)).run(); }
 
@@ -410,17 +413,19 @@ export default {
       }
 
       // ---------- v751: the cashier page (cash.html): GPay payments going out, so a spend is added with one tap ----------
-      // The page makes its own key and asks once; the owner allows it in the owner app (Spends). Until then it gets nothing.
+      // The page makes its own key. v815 (Majid, 27 Dec: "we give free access to gpay for cashier page"): signed in as office or cashier = allowed by itself, checked again
+      // twice a day, so a code that is switched off stops it. A page that is not signed in still waits for the owner's Allow.
       // It sees amount, time and payee of money OUT only, and amounts in without any name. Payees the owner tagged staff / family / owner are left out.
       if (p === '/cash/pays' && req.method === 'POST') {
         const tok = bearer(req); if (!/^c_[0-9a-f]{40}$/.test(tok)) return json(req, { error: 'key' }, 401);
         const id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tok)))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 24);
         const b = await req.json().catch(() => ({})), P = await kvGet(db, 'cashpg', {}), now = Date.now(); let me = P[id];
         if (!me || now - (me.seen || 0) > 10 * 60e3) {
-          me = P[id] = { ok: (me && me.ok) || 0, at: (me && me.at) || now, name: s(b.name, 30), ua: s(req.headers.get('user-agent'), 140), seen: now };
+          me = P[id] = { ok: (me && me.ok) || 0, au: (me && me.au) || 0, chk: (me && me.chk) || 0, at: (me && me.at) || now, name: s(b.name, 30), ua: s(req.headers.get('user-agent'), 140), seen: now };
           const wait = Object.keys(P).filter(k => !P[k].ok).sort((x, y) => P[y].seen - P[x].seen); wait.slice(12).forEach(k => { delete P[k]; });
           await kvSet(db, 'cashpg', P);
         }
+        if ((!me.ok || me.au) && b.uid && now - (me.chk || 0) > (me.ok ? 12 * 36e5 : 60e3)) { const dk = 'cashchk:' + istDay(now), n = await kvGet(db, dk, 0); if (n < 500) { await kvSet(db, dk, n + 1); let is = null; try { is = await staffIs(b.uid, ['office', 'cashier']); } catch (e) {} if (is !== null) { me.ok = is ? 1 : 0; me.au = 1; me.chk = now; await kvSet(db, 'cashpg', P); } } }
         if (!me.ok) return json(req, { wait: 1 });
         const R = await bankRows(db, BANK_ACCT, now - 45 * 864e5, now + 864e5), T = await kvGet(db, 'paytags', {}), nk = x => String(x || '').toUpperCase().replace(/\s+/g, ' ').trim();
         const hide = Object.keys(T).filter(k => ['staff', 'family', 'owner'].includes(T[k].rel)).map(nk);
@@ -682,7 +687,7 @@ export default {
         }
         if (p === '/owner/cashpages') {   // v751: which cashier pages may see GPay payments going out
           const P = await kvGet(db, 'cashpg', {}), id = s(b.id, 24);
-          if (req.method === 'POST' && P[id]) { if (b.ok) P[id].ok = 1; else delete P[id]; await kvSet(db, 'cashpg', P); }
+          if (req.method === 'POST' && P[id]) { if (b.ok) { P[id].ok = 1; P[id].au = 0; } else delete P[id]; await kvSet(db, 'cashpg', P); }
           return json(req, { pages: Object.entries(P).map(([k, v]) => ({ id: k, name: v.name, ua: v.ua, at: v.at, seen: v.seen, ok: v.ok })) });
         }
         if (p === '/owner/tags') {   // v684: who a bank payer / payee is (staff, staff family, vendor, customer, owner) - kept here, not in the open database

@@ -15,7 +15,7 @@
     /* a night without a list takes the one of the next day that closes it; a run of nights that are all one day late is walked through in order */
     N.forEach((n, i) => { const q = N[i + 1]; if (!q || n.base == null || n.L.length || !(n.sales > 0) || !q.L.length) return; const b = q.L.slice().sort((a, c) => Math.abs(n.base + a.v) - Math.abs(n.base + c.v))[0]; if (Math.abs(n.base + b.v) > Math.max(3000, b.v * .2)) return;
       q.L.splice(q.L.indexOf(b), 1); n.L.push(b); n.got = b.v; q.gave = b.v; });
-    N.forEach((n, i) => { if (n.base == null) { R.push({ d: n.d, off: null, raw: null, kind: 'none' }); return; }
+    N.forEach((n, i) => { if (n.base == null) { R.push({ d: n.d, off: null, raw: null, kind: 'none', L: n.L }); return; }
       const r = { d: n.d, raw: n.raw, off: Math.round(n.base + (n.book != null ? n.book : sum(n.L))), kind: '', L: n.L }; if (n.book != null && Math.abs(n.book - sum(n.L)) > 1) r.bookAdj = Math.round(n.book - sum(n.L)); if (n.got) Object.assign(r, { from: N[i + 1].d, v: n.got }); if (n.gave) Object.assign(r, { to: N[i - 1].d, gave: n.gave });
       if (!n.L.length && n.sales > 0 && !(n.book > 0)) { r.kind = 'nolist'; r.est = Math.max(0, -r.off); r.off = null; }
       else { const near = [N[i - 1], n, N[i + 1]].filter(Boolean), dup = r.off > 1000 && n.L.find(x => Math.abs(r.off - x.v) <= 1000 && near.some(m => m.L.some(y => y !== x && Math.abs(y.v - x.v) <= 1))); if (dup) { r.kind = 'twice'; r.v = dup.v; r.off -= Math.round(dup.v); } }
@@ -33,5 +33,21 @@
     left().forEach(o => { if (o.amt < 500) return; const F = free(); for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) if (Math.abs(F[i].a + F[j].a - o.amt) <= 1) { use(o, [F[i], F[j]]); return; } });
     const L = left(); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { if (M.has(L[i]) || M.has(L[j]) || !L[i].to || L[i].to !== L[j].to) continue; const l = free().find(l => Math.abs(l.a - L[i].amt - L[j].amt) <= 1); if (l) { use(L[i], [l], { part: 2 }); use(L[j], [l], { part: 2 }); } }
     return M; }
-  const api = { run, total, pays, OK }; if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NightCheck = api;
+  /* VMENU spends against GPay, night by night. N [{d, L:[{n,a}], O:[{amt,to,t,rel}]}] oldest first. Every GPay payment gets one answer, best first:
+       ok    the same rupees on the same night          late  the same rupees written on a night close by
+       diff  a supplier we know, another amount written  sal   may be inside that night's Salary line   none  no spend written
+     Which supplier a payee is, is learned from the payments that fit exactly (seen twice or more, and more often than any other name). */
+  const nk = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim();
+  function audit(N) { const D = N.map(n => ({ d: n.d, L: n.L.map(l => Object.assign({ d: n.d }, l)), O: n.O, R: [] })), at = {}, know = {}; D.forEach((x, i) => { at[x.d] = i; });
+    D.forEach(x => { const M = pays(x.O, x.L); x.O.forEach(o => { const m = M.get(o); if (m) { x.R.push({ o, k: 'ok', n: m.n, a: m.part ? o.amt : m.a }); if (!m.part && !/ \+ /.test(m.n)) { const k = know[nk(o.to)] = know[nk(o.to)] || {}; k[m.n] = (k[m.n] || 0) + 1; } } }); x.left = x.O.filter(o => !M.has(o)); });
+    const sup = {}; Object.entries(know).forEach(([p, K]) => { const L = Object.entries(K).sort((a, b) => b[1] - a[1]); if (p.length > 2 && L[0][1] >= 2 && (!L[1] || L[0][1] > L[1][1])) sup[p] = L[0][0]; });
+    const near = (i, f) => { for (const j of [0, 1, -1, 2, -2, 3, -3, 4, 5]) { const y = D[i + j]; if (!y) continue; const l = y.L.find(l => !l.u && l.a > 0 && f(l, j)); if (l) return l; } return null; };
+    D.forEach((x, i) => { x.left = x.left.filter(o => { if (o.amt < 100) return true; const s = sup[nk(o.to)], l = near(i, l => Math.abs(l.a - o.amt) <= 1 && (!s || l.n === s)); if (!l) return true; l.u = 1; x.R.push({ o, k: 'late', n: l.n, a: l.a, d: l.d }); return false; }); });
+    /* one line paid to two people */
+    D.forEach(x => { for (const l of x.L) { if (l.u || l.a < 500) continue; let f = null; for (let i = 0; i < x.left.length && !f; i++) for (let j = i + 1; j < x.left.length && !f; j++) if (Math.abs(x.left[i].amt + x.left[j].amt - l.a) <= 1 && (sup[nk(x.left[i].to)] === l.n || sup[nk(x.left[j].to)] === l.n)) f = [x.left[i], x.left[j]]; if (f) { l.u = 1; f.forEach(o => x.R.push({ o, k: 'ok', n: l.n, a: o.amt })); x.left = x.left.filter(o => !f.includes(o)); } } });
+    D.forEach((x, i) => { x.left = x.left.filter(o => { const s = sup[nk(o.to)]; if (!s || o.rel === 'family' || o.rel === 'staff') return true; const l = x.L.filter(l => !l.u && l.n === s).sort((a, b) => Math.abs(a.a - o.amt) - Math.abs(b.a - o.amt))[0]; if (!l) return true; l.u = 1; x.R.push({ o, k: 'diff', n: s, a: l.a }); return false; }); });
+    D.forEach(x => { let room = x.L.filter(l => /SALARY|WAGE/i.test(l.n)).reduce((n, l) => n + l.a, 0); x.left.sort((a, b) => a.amt - b.amt).forEach(o => { const s = sup[nk(o.to)]; if (!s && o.rel !== 'family' && o.amt >= 300 && o.amt <= 6000 && o.amt <= room) { room -= o.amt; x.R.push({ o, k: 'sal', n: 'Salary' }); } else x.R.push({ o, k: 'none', n: o.rel ? '' : s || '' }); }); delete x.left;
+      const v = k => x.R.filter(r => r.k === k).reduce((n, r) => n + r.o.amt, 0); Object.assign(x, { spent: x.L.reduce((n, l) => n + l.a, 0), gp: x.O.reduce((n, o) => n + o.amt, 0), ok: v('ok') + v('late'), diff: v('diff'), dv: x.R.filter(r => r.k === 'diff').reduce((n, r) => n + r.a - r.o.amt, 0), sal: v('sal'), none: v('none') }); });
+    return { D, sup }; }
+  const api = { run, total, pays, audit, OK }; if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NightCheck = api;
 })(typeof window !== 'undefined' ? window : this);
