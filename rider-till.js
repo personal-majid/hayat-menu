@@ -583,8 +583,8 @@
   }
   function how(b){ var m = money(b), a = []; if(m.due) return '<span class="rtpend">payment pending</span>'; if(m.cash) a.push("cash" + (m.card || m.credit ? " " + rs(m.cash) : "")); if(m.card) a.push("GPay / card" + (m.cash || m.credit ? " " + rs(m.card) : "")); if(m.credit) a.push("credit " + rs(m.credit)); return a.join(" + "); }
   /* the same number as the owner app: every delivery of today, in one line (Majid, 26 Dec: "owner app shows 9, rider app shows just few") */
-  function dayCount(all, done, old){ var n = all.length, np = n - done.length - old.length; if(!n) return "";
-    return '<section class="rtday1"><div class="rtd1"><p class="rtcnt"><b>' + n + (n > 1 ? " deliveries" : " delivery") + ' today</b>' + done.length + ' delivered' + (np ? ' \u00b7 ' + np + ' open' : "") + (rode() ? ' \u00b7 about ' + rode() + ' km' : "") + '</p>' + (done.length ? '<button class="rtmapb" data-rt="map">' + ic("map") + 'Map</button>' : "") + '</div>' + '</section>'; }
+  function dayCount(all, done, old){ var n = all.length, np = Math.max(0, n - done.length - old.length); if(!n) return "";
+    return '<section class="rtday1"><div class="rtd1"><p class="rtcnt"><b>' + n + (n > 1 ? " deliveries" : " delivery") + ' today</b>' + (done.length + old.length) + ' delivered' + (np ? ' \u00b7 ' + np + ' open' : "") + (rode() ? ' \u00b7 about ' + rode() + ' km' : "") + '</p>' + (done.length ? '<button class="rtmapb" data-rt="map">' + ic("map") + 'Map</button>' : "") + '</div>' + '</section>'; }
   function moneyBox(L){
     var t = { cash: 0, card: 0, credit: 0, due: 0 }, n = { cash: 0, card: 0, credit: 0, due: 0 }; L.forEach(function(b){ var m = money(b); for(var x in m) if(m[x]){ t[x] += m[x]; n[x]++; } });
     var tile = function(x, l, c){ return '<div' + (c ? ' class="' + c + '"' : "") + '><b>' + rs(t[x]) + '</b><small>' + l + '</small></div>'; };
@@ -786,7 +786,8 @@
       if(finished(b) && !S.extra[k]) old.push(k); else todo.push(k);
     });
     /* two lists the rider acts on: out = he tapped "I'm taking it"; to deliver = everything not finished (unpaid, or paid and under an hour old).
-       Paid, over an hour old and not marked goes to one closed fold. */
+       Paid in VMENU and over an hour old = delivered (Majid, 27 Dec: "why do we need to confirm when all were updated in VMENU"). It is never asked again:
+       only a bill the cashier has not entered as paid is asked about. */
     var mineK = function(k){ return S.mine[k].rid === S.me ? 0 : 1; };
     /* v764 (Majid, 25 Dec: "make newer come first"): newest on top in every list, and the list with the newest thing comes first.
        New = when the bill was made, or printed for an order placed ahead, or when he took it */
@@ -807,7 +808,7 @@
     if(!S.view) newOnes(wait.concat(later));
     var secMine = mine.length ? '<h2 class="rth3 rtnow">With you <span>' + mine.length + '</span></h2>' + list(mine) : "",
       secWait = wait.length ? '<h2 class="rth3 rtnow">' + (mine.length ? "New, at the shop" : "Waiting at the shop") + ' <span>' + wait.length + '</span></h2>' + (S.canOut && wait.length > 1 ? '<button class="rttake rttakeall" data-rt="takeall">' + ic("bike") + 'I\u2019m taking ' + "all " + wait.length + '</button>' : "") + list(wait) : "",
-      ask = late.concat(old), inc = done.filter(function(k){ return my(k) && (lacks(k).num || lacks(k).loc); }), full = function(k){ return inc.indexOf(k) < 0; }, hero = dayCount(all, done, old), newTop = wait.length && (!mine.length || newAt(wait[0]) >= newAt(mine[0]));
+      paidK = old.concat(late.filter(function(k){ return finished(S.bills[k]); })).sort(newer), ask = late.filter(function(k){ return !finished(S.bills[k]); }), inc = done.filter(function(k){ return my(k) && (lacks(k).num || lacks(k).loc); }), full = function(k){ return inc.indexOf(k) < 0; }, hero = dayCount(all, done, paidK), newTop = wait.length && (!mine.length || newAt(wait[0]) >= newAt(mine[0]));
     html += stale() + (S.push && !S.push.on ? '<div class="rtbell">' + bellCard() + '</div>' : "") + (fresh.length ? finBar(ask, inc) : hero + finBox(ask, inc)) + (newTop ? secWait + secMine : secMine + secWait) +
       (later.length ? '<h2 class="rth3 rtnow">Later today <span>' + later.length + '</span></h2><div class="rtearl">' + later.map(function(k){ var b = S.bills[k]; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + (money(b).due ? "collect about " + rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><b class="rtlt">' + hm(wantAt(b)) + '</b></div></div>'; }).join("") + '</div>' : "") +
       (oth.length ? '<h2 class="rth3">With another rider <span>' + oth.length + '</span></h2>' + oth.map(function(k){ return orderRow(k, 0, 1); }).join("") : "") +
@@ -816,6 +817,7 @@
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : "") + ' <button class="rtlink" data-rt="refresh">' + ic("again") + 'refresh</button></div>' +
       (pend.length ? '<h2 class="rth3">Money to give the cashier</h2><div class="rtpay due"><b>About ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small></div>' + (pend.some(full) ? '<div class="rtdone0">' + pend.filter(full).map(doneRow).join("") + '</div>' : "") : "") +
       (doneP.some(full) ? '<h2 class="rth2">Delivered</h2>' + '<div class="rtdone0">' + doneP.filter(full).map(doneRow).join("") + '</div>' : "") +
+      (paidK.length ? '<details class="rtold rtpaidv"><summary>' + (doneP.length || pend.length ? paidK.length + ' more paid at the shop, so delivered' : paidK.length + ' paid at the shop, so delivered') + '</summary>' + paidK.map(function(k){ var b = S.bills[k] || {}; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + hm(tms(b.dueAt) || tms(b.createdAt)) + ' \u00b7 ' + rs(amount(b)) + '</small></div></div>'; }).join("") + '</details>' : "") +
       dayBar() + moneyBox(all) + foot +
       '<a class="rtweb" href="rider.html?web=1#/drive">Website orders \u203a</a>' + (S.sheet ? geoSheet() : lastBar());
     root.innerHTML = html;
