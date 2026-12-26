@@ -577,6 +577,8 @@
     return '<div class="rtpay ok"><b>Paid \u00b7 ' + rs(amount(b)) + '</b></div>';
   }
   function how(b){ var m = money(b), a = []; if(m.due) return '<span class="rtpend">payment pending</span>'; if(m.cash) a.push("cash" + (m.card || m.credit ? " " + rs(m.cash) : "")); if(m.card) a.push("GPay / card" + (m.cash || m.credit ? " " + rs(m.card) : "")); if(m.credit) a.push("credit " + rs(m.credit)); return a.join(" + "); }
+  /* the same number as the owner app: every delivery of today, in one line (Majid, 26 Dec: "owner app shows 9, rider app shows just few") */
+  function dayCount(all, done, old){ var n = all.length, np = n - done.length - old.length; if(!n) return ""; return '<p class="rtcnt"><b>Today ' + n + (n > 1 ? " deliveries" : " delivery") + '</b> \u00b7 ' + done.length + ' marked delivered' + (old.length ? ' \u00b7 ' + old.length + ' paid, not marked' : "") + (np ? ' \u00b7 ' + np + ' still open' : "") + '</p>'; }
   function moneyBox(L){
     var t = { cash: 0, card: 0, credit: 0, due: 0 }, n = { cash: 0, card: 0, credit: 0, due: 0 }; L.forEach(function(b){ var m = money(b); for(var x in m) if(m[x]){ t[x] += m[x]; n[x]++; } });
     var tile = function(x, l, c){ return '<div' + (c ? ' class="' + c + '"' : "") + '><b>' + rs(t[x]) + '</b><small>' + l + '</small></div>'; };
@@ -778,11 +780,12 @@
       (later.length ? '<h2 class="rth3 rtnow">Later today <span>' + later.length + '</span></h2><div class="rtearl">' + later.map(function(k){ var b = S.bills[k]; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + (money(b).due ? "collect about " + rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><b class="rtlt">' + hm(wantAt(b)) + '</b></div></div>'; }).join("") + '</div>' : "") +
       (oth.length ? '<h2 class="rth3">With another rider <span>' + oth.length + '</span></h2>' + oth.map(function(k){ return orderRow(k, 0, 1); }).join("") : "") +
       (fresh.length ? "" : S.err === "net" ? '<p class="rtempty">No internet. Your orders show here when it is back.</p>' : S.first ? '<p class="rtempty">Loading today\u2019s orders\u2026</p>' : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>') +
-      askEnd() + earlierBox(late) + parcelBox() +
+      dayCount(all, done, old) + askEnd() + earlierBox(late) + parcelBox() +
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : "") + ' <button class="rtlink" data-rt="refresh">' + ic("again") + 'refresh</button></div>' +
       (pend.length ? '<h2 class="rth3">Money to give the cashier</h2><div class="rtpay due"><b>About ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small></div>' + '<div class="rtdone0">' + pend.map(doneRow).join("") + '</div>' : "") +
       (doneP.length ? '<h2 class="rth2">Delivered</h2>' + '<div class="rtdone0">' + doneP.map(doneRow).join("") + '</div>' : "") +
-      (done.length ? '<button class="rtbtn rtmapb" data-rt="map">' + ic("map") + 'Today on the map</button>' : "") + dayBar() + moneyBox(all) + (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") + foot +
+      (old.length ? '<details class="rtold"' + (S.showOld ? " open" : "") + '><summary data-rt="old">Paid, not marked delivered (' + old.length + ')</summary>' + old.map(card).join("") + '</details>' : "") +
+      (done.length ? '<button class="rtbtn rtmapb" data-rt="map">' + ic("map") + 'Today on the map</button>' : "") + dayBar() + moneyBox(all) + foot +
       '<a class="rtweb" href="rider.html?web=1#/drive">Website orders \u203a</a>' + (S.sheet ? geoSheet() : lastBar());
     root.innerHTML = html;
     if(keep){ var e = root.querySelector('[data-rtin="' + keep + '"]'); if(e){ e.focus(); try{ e.setSelectionRange(caret, caret); }catch(x){} } }
