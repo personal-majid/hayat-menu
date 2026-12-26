@@ -690,7 +690,7 @@ export default {
           if (req.method === 'POST' && P[id]) { if (b.ok) { P[id].ok = 1; P[id].au = 0; } else delete P[id]; await kvSet(db, 'cashpg', P); }
           return json(req, { pages: Object.entries(P).map(([k, v]) => ({ id: k, name: v.name, ua: v.ua, at: v.at, seen: v.seen, ok: v.ok })) });
         }
-        if (p === '/owner/tags') {   // v684: who a bank payer / payee is (staff, staff family, vendor, customer, owner) - kept here, not in the open database
+        if (p === '/owner/tags') {   // v684: the owner's own list of payer / payee names - kept here, not in the open database
           const T = await kvGet(db, 'paytags', {});
           if (req.method === 'POST') { const nm = s(b.name, 40).toUpperCase().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim(); if (!nm) return json(req, { error: 'name' }, 400);
             const rel = ['staff', 'family', 'vendor', 'customer', 'owner'].includes(b.rel) ? b.rel : '';

@@ -124,7 +124,7 @@ async function loadBY(){ let c=null; try{ c=JSON.parse(localStorage.getItem('hay
   Object.keys(BY).forEach(d=>{ if(d<lo) delete BY[d]; }); try{ ['hayat-vbook','hayat-vbook2'].forEach(k=>localStorage.removeItem(k)); localStorage.setItem('hayat-spby',JSON.stringify({day:t,by:BY})); }catch(e){} relearn(); if(!typing()) render(); autoMark(); }
 /* GPay payments going out, from the shop bank's own messages. They are NOT in the open database: they come from the private
    server, only to the owner's browser or to a cashier page the owner allowed. Family / staff payees are left out here. */
-let TAGGED=[];   /* payments to people the owner tagged as staff, staff family or owner: Hayat Today shows them to the owner; the cashier page never does */
+let TAGGED=[];   /* payments to the names on the owner's list: Hayat Today shows them to the owner; the cashier page never does */
 const PAPI='https://hayat-phones.majidkhn.workers.dev', istDay=ms=>new Date(ms+.5*3600e3).toISOString().slice(0,10);
 const isSettle=r=>{ const h=new Date((r.bt||r.at)+5.5*3600e3).getUTCHours(); return h<12&&(r.via==='NEFT'||/bharat ?pe|resilient/i.test(r.from||'')); };
 async function loadPays(){ if(DEMO){ PAYS=demoPays(); INS=demoIns(); BANKBAL=null; relearn(); autoMark(); return; } let R=null, bal=null, I=null; const own=localStorage.getItem('hayat-phones-own');

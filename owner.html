@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="291648dd" data-v="816">
+<meta charset="utf-8"><meta name="hayat-v" content="83b48142" data-v="817">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -17,7 +17,7 @@
 <script src="watch-now.js?v=80cf1b7d"></script>
 <script src="spend-next.js?v=2cf73845"></script>
 <script src="night-check.js?v=0"></script>
-<script src="money-out.js?v=f40c050c"></script>
+<script src="money-out.js?v=848e648b"></script>
 <script src="flow-card.js?v=0"></script>
 <script src="places.js?v=796bebc6"></script>
 <script src="business.js?v=f67c9cf9"></script>
@@ -8603,7 +8603,7 @@ function balSheet(from,to,fixed){
       ${line(r.open?'= Should have now':'= Should have',balMoney(r.should),'bshould')}
       ${r.open?line('Counted','<span class="n">till not closed yet</span>','bcount'):line('Counted at closing',balMoney(r.total),'bcount',r.cash!=null?`cash ${rs(r.cash)} &middot; GPay ${rs(r.gpay)}`:'')}
       ${r.open?'':`<div class="bres">${balDiffTxt(r.diff)}</div>`}
-      ${big?`<div class="bwhy">Big gap &mdash; was money taken to the bank${r.diff>0?' (or brought back)':''}? Ask the cashier.</div>`:''}
+      ${big?`<div class="bwhy">Big gap.</div>`:''}
       ${bookSays?`<div class="bwhy">The cashier&rsquo;s own book wrote a difference of only ${rs(Math.abs(r.bookOff))} for this day.</div>`:''}
       ${r.noSpend&&!r.open?`<div class="bwhy">Spends missing, so &ldquo;should have&rdquo; is too high.</div>`:''}
     </div>`;
@@ -11840,16 +11840,15 @@ function ijWire(){
   document.querySelectorAll('[data-dfq]').forEach(i=>{ i.oninput=()=>{ IJ.q=i.value; clearTimeout(IJ.t); IJ.t=setTimeout(()=>{ render(); const n=document.querySelector('[data-dfq]'); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },350); }; });
 }
 window.ijWire=ijWire;
-/* ===== v684 DAY AUDIT · SUSPICIOUS MONEY (Majid 23 Dec: "afiya is his wife, place all this finding on website, our algorithm should be
-   super smart to catch these up and know suspicious activities"). Owner only, worked out in this browser; nothing is written to the open
-   database. Who a bank payer / payee is (staff, staff family, vendor, customer, owner) is kept on the phones server (/owner/tags, private).
+/* ===== v684 DAY CHECK. Owner only, worked out in this browser; nothing is written to the open database. NAMES AND NUMBERS ONLY (Majid, 27 Dec):
+   this app never says what somebody is to somebody, and never hints at a reason. Which names are listed on their own is kept on the phones server.
    Per day: (1) late quick cash bill = one of the day's last bills, made 20+ min after the bill before it or after closing, paid in cash
-   within 2 min - the kind of bill that brings the drawer to the right number (22 Dec: 4 × Alfaham Mandi Full ₹2,900 at 00:38, paid in 13 s);
-   (2) an order removed without a bill whose amount came by GPay; (3) GPay with no bill; (4) money out to / in from staff and their family,
+   within 2 min ;
+   (2) an order removed without a bill whose amount came by GPay; (3) GPay with no bill; (4) money out to / in from the names on the list,
    against VMENU spends and the day's own count; (5) the day's short / over (yesterday's count + sales − spent, the paper-book rule).
    History: every payment to tagged people since the bank texts start, payees no spend explains, and a 30-day scan. ===== */
 const AUD={tags:null,tAt:0,tBusy:false,rows:null,at:0,busy:false,err:'',scan:null,scanBusy:false,scanN:0,op:{h:0,s:0,t:0},form:{n:'',rel:'family',note:''},msg:''};
-const AUD_REL={staff:'Staff',family:'Staff family',vendor:'Vendor',customer:'Customer',owner:'Owner'};
+const AUD_REL={family:'List on its own',staff:'List on its own (2)',vendor:'Vendor',customer:'Customer',owner:'Owner'};
 const audTok=()=>localStorage.getItem('hayat-phones-own');
 async function audTags(force){ const tok=audTok(); if(!tok||AUD.tBusy) return; if(!force&&AUD.tags&&Date.now()-AUD.tAt<30*60e3) return; if(!force&&!AUD.tags&&Date.now()-AUD.tAt<60e3) return; AUD.tBusy=true;
   try{ const j=await fetch(SHP_API+'/owner/tags',{headers:{authorization:'Bearer '+tok}}).then(r=>r.json()); if(j.error) throw new Error(j.error); AUD.tags=j.tags||{}; }catch(e){ AUD.err=String(e.message||e); }
@@ -11862,7 +11861,7 @@ const audNm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\
 function audWho(name){ const n=audNm(name); if(n.length<4||!AUD.tags) return null;
   for(const k in AUD.tags){ const t=audNm(k); if(n===t||(n.length>=8&&t.startsWith(n))||(t.length>=8&&n.startsWith(t))) return Object.assign({name:k},AUD.tags[k]); } return null; }
 const audStaff=w=>!!w&&(w.rel==='staff'||w.rel==='family');
-const audWhoTxt=w=>w?`<b class="audwho">${esc(AUD_REL[w.rel]||w.rel)}${w.note?' · '+esc(w.note):''}</b>`:'';
+const audWhoTxt=()=>'';   /* a name stands alone: no relation, no note */
 const audTs=s=>s?Date.parse(String(s).replace(' ','T')+'+05:30'):null;   /* day-log times are India time, whatever the phone's clock zone */
 const audBm=s=>{ const h=+String(s).slice(11,13), m=+String(s).slice(14,16); return (h*60+m-BH0*60+1440)%1440; };
 const audItems=r=>(r.items||[]).map(i=>(i.q||1)+'× '+String(i.n||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())).join(', ');
@@ -11873,11 +11872,11 @@ function audSpMatch(d,a,used){ for(const x of [d,addDays(d,1),addDays(d,-1)]){ c
 /* the day's count against yesterday's count + sales − spent (same chain as the balance sheet) */
 function audChain(){ const td=bizToday(), k=td+'|'+(CASHHIST?Object.keys(CASHHIST).length:0)+'|'+(TILLHIST?1:0)+'|'+Object.keys(INDEX).length; if(AUD.ch&&AUD.ck===k) return AUD.ch; if(!CASHHIST) setTimeout(loadCashHist,0);
   const m={}; try{ balChain('2026-07-01',td).forEach(r=>{ m[r.d]=r; }); }catch(e){} AUD.ch=m; AUD.ck=k; return m; }
-/* money out to staff / family not explained by a spend: did the day still balance? */
+/* money out with no spend of that amount: did the day still fit? */
 function audVerdict(d,U){ const r=audChain()[d]; if(!r||r.diff==null) return {k:'na',t:'no closing count for that day'};
   const df=r.diff, tol=Math.max(300,U*0.15);
-  if(Math.abs(df)>tol&&U>=500&&Math.abs(df+U)<=tol) return {k:'left',t:`the day closed ${rs(-df)} short — the money left the shop`};
-  if(Math.abs(df)<=tol) return {k:'swap',t:`the day still balanced (${df>=0?'+':'−'}${rs(Math.abs(df))}), so the drawer held this much more cash than the bills say: own cash put in, or cash from sales that were never billed`};
+  if(Math.abs(df)>tol&&U>=500&&Math.abs(df+U)<=tol) return {k:'left',t:`the day closed ${rs(-df)} short`};
+  if(Math.abs(df)<=tol) return {k:'swap',t:`the total of the day still fits (${df>=0?'+':'−'}${rs(Math.abs(df))})`};
   return {k:'off',t:`the day closed ${df<0?'short':'over'} ${rs(Math.abs(df))}`}; }
 function audDay(d,doc,R){ if(!doc||!doc.records) return null; const out=[], all=Object.values(doc.records);
   const C=all.filter(r=>r.createdAt&&r.kind!=='staff'&&r.status!=='gone').sort((a,b)=>a.createdAt<b.createdAt?-1:1), cm=closeMin(d);
@@ -11885,7 +11884,7 @@ function audDay(d,doc,R){ if(!doc||!doc.records) return null; const out=[], all=
   C.forEach((r,i)=>{ if(r.status!=='settled'||!r.settledAt) return; const pay=(audTs(r.settledAt)-audTs(r.createdAt))/1000, cash=Math.round(+r.cash||0); if(!(pay>=0&&pay<=120)||cash<500) return;
     if(C.length-1-i>2) return; const p=C[i-1], gap=p?(audTs(r.createdAt)-audTs(p.createdAt))/60000:999, after=audBm(r.createdAt)>cm; if(!(after||gap>=20)) return;
     const disc=Math.round((r.items||[]).reduce((n,x)=>n+(+x.a||0),0)-(+r.total||0));
-    out.push({k:'late',w:3,a:cash,t:audTs(r.createdAt),key:r.key,txt:`Bill ${r.billNo||'KOT '+r.kot} · ${rs(r.total)} (${esc(audItems(r))}) made ${hm(r.createdAt)} and paid in cash ${Math.round(pay)} s later, ${after?'after closing, ':''}${gap>=60?'more than '+Math.floor(gap/60)+' h':Math.round(gap)+' min'} after the bill before it${disc>0?', '+rs(disc)+' off':''}${r.cashier?' · by '+esc(String(r.cashier).toLowerCase()):''}. A bill like this can bring the drawer to the right number.`}); });
+    out.push({k:'late',w:3,a:cash,t:audTs(r.createdAt),key:r.key,txt:`Bill ${r.billNo||'KOT '+r.kot} · ${rs(r.total)} (${esc(audItems(r))}) made ${hm(r.createdAt)} and paid in cash ${Math.round(pay)} s later, ${after?'after closing, ':''}${gap>=60?'more than '+Math.floor(gap/60)+' h':Math.round(gap)+' min'} after the bill before it${disc>0?', '+rs(disc)+' off':''}${r.cashier?' · by '+esc(String(r.cashier).toLowerCase()):''}.`}); });
   /* 2 removed without a bill, but paid by GPay · 3 GPay with no bill */
   const cr=(R||[]).filter(x=>x.dir==='in'&&bnkDay(bnkTOf(x))===d), usedC=new Set(), gone=[];
   all.filter(r=>r.status==='gone'&&r.createdAt).forEach(r=>{ const a=Math.round((r.items||[]).reduce((n,i)=>n+(+i.a||0),0)); if(a<50) return; const t0=audTs(r.createdAt);
@@ -11900,13 +11899,13 @@ function audDay(d,doc,R){ if(!doc||!doc.records) return null; const out=[], all=
     for(const x of I) for(const y of I) for(const z of I){ if(x<y&&y<z&&Math.abs(nb[x].c+nb[y].c+nb[z].c-b.a)<=1){ hit([x,y,z]); return; } } });
   nb=nb.sort((a,b)=>b.c-a.c);
   if(gone.length){ const s=gone.reduce((n,g)=>n+g.a,0); if(s>=300) out.push({k:'gone',w:1,a:s,t:audTs(gone[0].r.createdAt),txt:`${gone.length} order${gone.length>1?'s':''} removed with no bill · ${rs(s)}: ${gone.slice(0,5).map(g=>'KOT '+g.r.kot+' '+rs(g.a)+' '+hm(g.r.createdAt)).join(', ')}${gone.length>5?' …':''}. Usually moved or merged into another bill; no money for them came by GPay.`}); }
-  /* 4 money to / from staff and their family */
+  /* 4 money to / from the names on the list */
   const D=(R||[]).filter(x=>bnkDay(bnkTOf(x))===d), used=new Set(); let U=0; const so=[];
   D.forEach(x=>{ if(x.dir==='out'){ const w=audWho(x.to); if(!audStaff(w)) return; const sp=audSpMatch(d,Math.round(+x.amt),used); if(!sp) U+=+x.amt;
       const pass=(R||[]).find(c=>c.dir==='in'&&Math.abs(+c.amt-(+x.amt))<=1&&Math.abs(bnkTOf(c)-bnkTOf(x))<=90*60e3); so.push({x,w,sp,pass}); }
     else if(x.dir==='in'){ const w=audWho(x.payer||x.from); if(!audStaff(w)) return; out.push({k:'staffin',w:2,a:+x.amt,t:bnkTOf(x),txt:`${rs(+x.amt)} came by GPay from ${esc(x.payer||x.from)} ${audWhoTxt(w)} at ${bnkT(bnkTOf(x))}.`}); } });
   if(so.length){ const V=U>0?audVerdict(d,U):null;
-    out.push({k:'staffout',w:U>0?3:1,a:so.reduce((n,s)=>n+(+s.x.amt),0),t:bnkTOf(so[0].x),txt:`Paid by GPay to staff family / staff: ${so.map(s=>`${rs(+s.x.amt)} to ${esc(s.x.to)} ${audWhoTxt(s.w)} at ${bnkT(bnkTOf(s.x))}${s.sp?` = VMENU spend ${esc(s.sp.n)}`:' · no VMENU spend of that amount'}${s.pass?` · the same ${rs(+s.x.amt)} came into the account ${s.pass.via==='CDM'?'as CASH at the bank deposit machine':'by GPay'} at ${bnkT(bnkTOf(s.pass))}, ${Math.round(Math.abs(bnkTOf(s.x)-bnkTOf(s.pass))/60000)} min ${bnkTOf(s.pass)<=bnkTOf(s.x)?'before':'after'}`:''}`).join('; ')}${V?'. '+V.t.charAt(0).toUpperCase()+V.t.slice(1):''}.`}); }
+    out.push({k:'staffout',w:U>0?3:1,a:so.reduce((n,s)=>n+(+s.x.amt),0),t:bnkTOf(so[0].x),txt:`Paid by GPay: ${so.map(s=>`${rs(+s.x.amt)} to ${esc(s.x.to)} ${audWhoTxt(s.w)} at ${bnkT(bnkTOf(s.x))}${s.sp?` = VMENU spend ${esc(s.sp.n)}`:' · no VMENU spend of that amount'}${s.pass?` · the same ${rs(+s.x.amt)} came into the account ${s.pass.via==='CDM'?'as CASH at the bank deposit machine':'by GPay'} at ${bnkT(bnkTOf(s.pass))}, ${Math.round(Math.abs(bnkTOf(s.x)-bnkTOf(s.pass))/60000)} min ${bnkTOf(s.pass)<=bnkTOf(s.x)?'before':'after'}`:''}`).join('; ')}${V?'. '+V.t.charAt(0).toUpperCase()+V.t.slice(1):''}.`}); }
   nb=nb.filter(l=>!so.some(s=>s.pass&&Math.abs(bnkTOf(s.pass)-l.t)<1000));
   if(nb.length){ const s=nb.reduce((n,l)=>n+l.c,0); out.push({k:'nobill',w:s>=500?2:1,a:s,t:nb[0].t,txt:`${nb.length} GPay payment${nb.length>1?'s':''} with no bill · ${rs(s)}: ${nb.slice(0,6).map(l=>`${rs(l.c)} at ${bnkT(l.t)}${l.payer?' from '+esc(l.payer)+(audWho(l.payer)?' '+audWhoTxt(audWho(l.payer)):''):''}`).join(', ')}${nb.length>6?' …':''}. Money came in that no bill asked for${nb.some(l=>l.c>=1000&&l.c%500===0)?'; a big round amount is often an advance or a transfer':''}.`}); }
   const dep=X?X.lines.filter(l=>l.kind==='cdm'&&!so.some(s=>s.pass&&Math.abs(bnkTOf(s.pass)-l.t)<1000)):[];
@@ -11922,7 +11921,7 @@ const AUD_IC={late:'⏱',gonepaid:'↩',nobill:'❓',gone:'✕',staffin:'👤',s
 async function audScan(){ if(AUD.scanBusy) return; AUD.scanBusy=true; AUD.scanN=0; render(); const td=bizToday(), res=[];
   for(let i=1;i<=30;i++){ const d=addDays(td,-i); try{ if(CACHE[d]===undefined) await loadDay(d); const x=audDay(d,CACHE[d],BNK.rows); if(x) res.push(x); }catch(e){} AUD.scanN=i; if(i%5===0) render(); }
   AUD.scan=res; AUD.scanBusy=false; render(); }
-/* every payment to / from tagged staff and family since the bank texts start; payees no VMENU spend explains */
+/* every payment to / from the listed names since the bank texts start; payees with no VMENU spend */
 function audHistHtml(){ if(!AUD.rows) return `<p class="note">${AUD.busy?'⏳ Reading every bank text since July…':AUD.err?'⚠ '+esc(AUD.err):'Open to read every bank text since July.'}</p>`;
   const R=AUD.rows, P={}, used=new Set();
   R.forEach(x=>{ const out=x.dir==='out', nm=out?x.to:(x.payer||x.from), w=audWho(nm); if(!audStaff(w)) return; const k=w.name, o=P[k]=P[k]||{w,out:0,inn:0,n:0,ni:0,mo:{},L:[],sp:0};
@@ -11934,7 +11933,7 @@ function audHistHtml(){ if(!AUD.rows) return `<p class="note">${AUD.busy?'⏳ Re
     const cnt=k=>days.filter(x=>x.v.k===k).reduce((n,x)=>n+x.a,0);
     return `<div class="audp"><div class="audph"><b>${esc(o.w.name)}</b> ${audWhoTxt(o.w)}<span class="audpv">${rs(o.out)} paid · ${o.n} times${o.inn?` · ${rs(o.inn)} back`:''}</span></div>
       <div class="audmo">${Object.entries(o.mo).sort().map(([m,v])=>`<span>${new Date(m+'-15T12:00:00').toLocaleString('en',{month:'short'})} <b>${rs(v)}</b></span>`).join('')}</div>
-      <div class="audsplit"><span>${rs(o.sp)} match a VMENU spend of the same amount</span><span class="dn">${rs(o.out-o.sp)} match no spend</span>${cnt('swap')?`<span class="vamb">${rs(cnt('swap'))} on days that still balanced (cash went into the drawer for it)</span>`:''}${cnt('left')?`<span class="dn">${rs(cnt('left'))} on days that closed short by about that much</span>`:''}</div>
+      <div class="audsplit"><span>${rs(o.sp)} match a VMENU spend of the same amount</span><span class="dn">${rs(o.out-o.sp)} match no spend</span>${cnt('swap')?`<span class="vamb">${rs(cnt('swap'))} on days whose total still fits</span>`:''}${cnt('left')?`<span class="dn">${rs(cnt('left'))} on days that closed short by about that much</span>`:''}</div>
       <table class="audt"><tr><th>Day</th><th class="r">No spend for</th><th>That day</th></tr>${days.slice(0,25).map(x=>`<tr><td><a href="#" data-audday="${x.d}">${esc(rpName(x.d))}</a><br><small>${x.L.map(l=>bnkT(l.t)).join(', ')}</small></td><td class="r"><b>${rs(x.a)}</b></td><td class="audv ${x.v.k}">${x.L.filter(l=>l.pass).map(l=>`<b>${rs(l.a)} came in ${l.pass.via==='CDM'?'as cash at the bank deposit machine':'by GPay'} ${Math.round(Math.abs(l.t-bnkTOf(l.pass))/60000)} min ${bnkTOf(l.pass)<=l.t?'before':'after'}.</b> `).join('')}${esc(x.v.t.charAt(0).toUpperCase()+x.v.t.slice(1))}</td></tr>`).join('')}</table>${days.length>25?`<p class="note">+ ${days.length-25} more days</p>`:''}</div>`; }).join('');
   /* payees with the most money no VMENU spend explains (people get tagged from here) */
   const Q={}; const u2=new Set();
@@ -11946,16 +11945,16 @@ function audHistHtml(){ if(!AUD.rows) return `<p class="note">${AUD.busy?'⏳ Re
   const vendorish=o=>alias.has(audNm(o.n))||audNm(o.n).split(' ').some(w=>w.length>=4&&!COMMON.test(w)&&spW.has(w))||(o.c-o.uc)/o.c>=0.4;
   const top=Object.values(Q).filter(o=>o.uc>=2&&o.u>=2000&&!vendorish(o)).sort((a,b)=>b.u-a.u).slice(0,10);
   const first=R.length?bnkDay(bnkTOf(R[0])):'';
-  return `${people.length?rows:'<p class="note">No one tagged as staff or staff family yet. Tag a payee below.</p>'}
-    <h3 class="audh3">People paid where no VMENU spend explains it${first?` · since ${esc(rpName(first))}`:''}</h3>
-    <table class="audt"><tr><th>Paid to</th><th class="r">Paid</th><th class="r">No spend for</th><th></th></tr>${top.map(o=>`<tr><td>${esc(o.n)}</td><td class="r">${rs(o.a)}<br><small>${o.c}×</small></td><td class="r"><b>${rs(o.u)}</b><br><small>${o.uc}×</small></td><td><button type="button" class="chip" data-audtag="${esc(o.n)}">Tag</button></td></tr>`).join('')}</table>
-    <p class="note">Suppliers are left out (their name is in a VMENU spend line, or most of their payments match one). Someone paid on account may still show. Tag who each one is.</p>`; }
+  return `${people.length?rows:'<p class="note">No name is listed yet. Add one below.</p>'}
+    <h3 class="audh3">Paid by GPay with no VMENU spend${first?` · since ${esc(rpName(first))}`:''}</h3>
+    <table class="audt"><tr><th>Paid to</th><th class="r">Paid</th><th class="r">No spend for</th><th></th></tr>${top.map(o=>`<tr><td>${esc(o.n)}</td><td class="r">${rs(o.a)}<br><small>${o.c}×</small></td><td class="r"><b>${rs(o.u)}</b><br><small>${o.uc}×</small></td><td><button type="button" class="chip" data-audtag="${esc(o.n)}">List</button></td></tr>`).join('')}</table>
+    <p class="note">Suppliers are left out (their name is in a VMENU spend line, or most of their payments match one). Someone paid on account may still show.</p>`; }
 function audTagsHtml(){ const T=AUD.tags||{}, ks=Object.keys(T).sort((a,b)=>(T[a].rel||'').localeCompare(T[b].rel||'')||a.localeCompare(b));
   const f=AUD.form, payees=[...new Set([...(AUD.rows||BNK.rows||[])].reverse().map(x=>x.dir==='out'?x.to:(x.payer||x.from)).filter(Boolean))].slice(0,300);
-  return `<table class="audt">${ks.map(k=>`<tr><td><b>${esc(k)}</b></td><td>${esc(AUD_REL[T[k].rel]||T[k].rel)}${T[k].note?' · '+esc(T[k].note):''}</td><td><button type="button" class="chip" data-auddel="${esc(k)}">Remove</button></td></tr>`).join('')||'<tr><td class="n">Nobody tagged yet.</td></tr>'}</table>
+  return `<table class="audt">${ks.map(k=>`<tr><td><b>${esc(k)}</b></td><td>${esc(AUD_REL[T[k].rel]||'Listed')}</td><td><button type="button" class="chip" data-auddel="${esc(k)}">Remove</button></td></tr>`).join('')||'<tr><td class="n">No names yet.</td></tr>'}</table>
     <div class="audform"><input data-audf="n" list="audpl" placeholder="Name as the bank writes it" value="${esc(f.n)}"><datalist id="audpl">${payees.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
       <select data-audf="rel">${Object.entries(AUD_REL).map(([k,v])=>`<option value="${k}"${f.rel===k?' selected':''}>${v}</option>`).join('')}</select>
-      <input data-audf="note" placeholder="Note (e.g. cashier's wife)" value="${esc(f.note)}"><button type="button" data-audsave>Save</button></div>
+      <input data-audf="note" placeholder="Note, only for you" value="${esc(f.note)}"><button type="button" data-audsave>Save</button></div>
     ${AUD.msg?`<p class="note">${esc(AUD.msg)}</p>`:''}<p class="note">Kept on the phones server with the bank texts, not in the shared database.</p>`; }
 /* v811 (Majid, 27 Dec: "we need to find this for each day, pull all SMS from the beginning, map and store the differences" + "allow dig down to the relevant SMS").
    Every night since spends are written in VMENU: the count against the night before + sales − spends (night-check.js has the rules). VMENU's till closes and
@@ -11973,16 +11972,16 @@ function ncRun(){ const N=ncNights(); if(!N) return null; const k=N.length+'|'+A
 /* v815 (Majid, 27 Dec: "where is a day by day, week by week and month by month audit of VMENU spends vs GPay"): every GPay payment out gets one answer (night-check.js audit) */
 const GVA={per:'d',open:'',n:14};
 function gvRun(){ const X=ncRun(); if(!X||!AUD.rows) return null; if(GVA.k===NCK.k+'|'+AUD.at+'|'+(AUD.tags?1:0)) return GVA.r; const O={}; AUD.rows.forEach(x=>{ if(x.dir!=='out'||x.via==='charge'||!(+x.amt>0)) return; const d=bnkDay(bnkTOf(x)), w=audWho(x.to); (O[d]=O[d]||[]).push({amt:+x.amt,to:x.to||'',t:bnkTOf(x),at:x.at,ref:x.ref||'',rel:w&&/staff|family|owner/.test(w.rel)?w.rel:'',who:w}); });
-  GVA.k=NCK.k+'|'+AUD.at+'|'+(AUD.tags?1:0); GVA.r=NightCheck.audit(X.R.map(r=>({d:r.d,L:(r.L||[]).flatMap(q=>q.I||[]),O:O[r.d]||[]})));
+  GVA.k=NCK.k+'|'+AUD.at+'|'+(AUD.tags?1:0); GVA.r=NightCheck.audit(X.R.map(r=>({d:r.d,L:(r.L||[]).flatMap(q=>q.I||[]),O:O[r.d]||[]})),AUD.rows.filter(x=>x.dir==='in'&&x.via!=='NEFT').map(x=>({amt:+x.amt,at:x.at,via:x.via,from:x.from||x.payer||''})));
   const all=GVA.r.D.flatMap(x=>x.R), C=GVA.r.cash={}, cl=d=>{ const t=TILLHIST.d[d]; return t&&t.close?audTs(t.close):0; }; X.R.forEach(r=>{ const q=X.by[r.d], a=q.p&&cl(q.p.d), b=cl(r.d); if(r.off==null||!a||!b||q.n.cash==null||q.p.cash==null) return; C[r.d]=NightCheck.cash({cash:q.n.cash,bank:q.n.bank,sales:q.n.sales,spent:q.n.book!=null?q.n.book:(r.L||[]).reduce((n,l)=>n+l.v,0)},q.p,AUD.rows.filter(x=>x.at>a&&x.at<=b),all.filter(x=>x.o.at>a&&x.o.at<=b)); }); return GVA.r; }
 /* a night whose total fits while its cash alone does not */
 const ncCash=d=>{ const A=AUD.rows&&gvRun(), c=A&&A.cash[d]; return c&&Math.abs(c.off)>=3000?c:null; };
 function gvCard(){ if(MODE!=='day') return ''; const h='<div class="card wide" data-ck="gvCard"><h2>⚖️ VMENU spends and GPay, side by side</h2>'; if(!audTok()) return h+'<p class="note">Sign in once on 📞 Phones to see the bank here.</p></div>'; audTags(); if(!AUD.rows) audHist(); const A=gvRun(); if(!A) return h+`<p class="note">${AUD.err?'⚠ '+esc(AUD.err):'Reading the bank messages…'}</p></div>`;
-  const per=GVA.per, key=d=>per==='d'?d:per==='m'?d.slice(0,7):addDays(d,-((new Date(d+'T12:00:00').getDay()+6)%7)), G={}; A.D.forEach(x=>{ const k=key(x.d), g=G[k]=G[k]||{k,spent:0,gp:0,ok:0,diff:0,dv:0,sal:0,none:0,R:[],a:x.d}; ['spent','gp','ok','diff','dv','sal','none'].forEach(f=>{ g[f]+=x[f]; }); x.R.forEach(r=>g.R.push(Object.assign({day:x.d},r))); g.b=x.d; });
+  const per=GVA.per, key=d=>per==='d'?d:per==='m'?d.slice(0,7):addDays(d,-((new Date(d+'T12:00:00').getDay()+6)%7)), G={}; A.D.forEach(x=>{ const k=key(x.d), g=G[k]=G[k]||{k,spent:0,gp:0,ok:0,diff:0,dv:0,sal:0,none:0,thru:0,R:[],a:x.d}; ['spent','gp','ok','diff','dv','sal','none','thru'].forEach(f=>{ g[f]+=x[f]; }); x.R.forEach(r=>g.R.push(Object.assign({day:x.d},r))); g.b=x.d; });
   const all=Object.values(G).sort((a,b)=>a.k<b.k?1:-1), L=all.slice(0,GVA.n), sh=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}), nm=g=>per==='d'?ncDn(g.k):per==='m'?new Date(g.k+'-15T12:00:00').toLocaleDateString('en-IN',{month:'long'}):sh(g.a)+' – '+sh(g.b), T=f=>A.D.reduce((n,x)=>n+x[f],0), nd=g=>g.R.filter(r=>r.k==='diff').length;
   const line=(r,t)=>`<div class="gvl"><span>${per==='d'?bnkT(r.o.t):sh(r.day)}</span><span><b>${esc(r.o.to||'no name')}</b> ${audWhoTxt(r.o.who)}<small>${t}</small></span><em>${rs(r.o.amt)}</em></div>`, by=(g,k)=>g.R.filter(r=>r.k===k).sort((a,b)=>k==='diff'?Math.abs(b.a-b.o.amt)-Math.abs(a.a-a.o.amt):b.o.amt-a.o.amt), sec=(t,H)=>H.length?`<h4>${t}</h4>${H.join('')}`:'';
   const det=g=>`<div class="gvd"><div class="ncl"><span>Spends in VMENU</span><b>${rs(g.spent)}</b></div><div class="ncl"><span>Went out by GPay</span><b>${rs(g.gp)}</b></div><div class="ncl"><span>Fits a spend</span><b>${rs(g.ok)}</b></div>
-    ${sec('No spend written · '+rs(g.none),by(g,'none').map(r=>line(r,r.n?'usually '+esc(r.n):'nothing of this amount in VMENU')))}${sec('Another amount written',by(g,'diff').map(r=>line(r,`${esc(r.n)}: ${rs(r.a)} written, <b class="${r.a>r.o.amt?'dn':'up'}">${rs(Math.abs(r.a-r.o.amt))} ${r.a>r.o.amt?'more written than paid by GPay':'more paid than written'}</b>`)))}${sec('Maybe inside Salary · '+rs(g.sal),by(g,'sal').map(r=>line(r,'small enough to be in that night’s Salary line')))}
+    ${sec('No spend written · '+rs(g.none),by(g,'none').map(r=>line(r,r.n?'usually '+esc(r.n):'nothing of this amount in VMENU')))}${sec('Came in and went out · '+rs(g.thru),by(g,'thru').map(r=>line(r,`${rs(r.v)} came into the bank ${bnkT(r.m.at)}, ${sh(bnkDay(r.m.at))}${r.m.via==='CDM'?' (cash machine)':''}, and went out here${r.a?`; the other ${rs(r.a)} is ${esc(r.n)}`:''}.`)))}${sec('Another amount written',by(g,'diff').map(r=>line(r,`${esc(r.n)}: ${rs(r.a)} written, <b class="${r.a>r.o.amt?'dn':'up'}">${rs(Math.abs(r.a-r.o.amt))} ${r.a>r.o.amt?'more written than paid by GPay':'more paid than written'}</b>`)))}${sec('Maybe inside Salary · '+rs(g.sal),by(g,'sal').map(r=>line(r,'small enough to be in that night’s Salary line')))}
     ${(H=>H.length?`<details class="mo2"><summary>${H.length} that fit</summary>${H.map(r=>line(r,`${esc(r.n)}${r.k==='late'?(r.both?', this night and '+sh(r.d)+' together':', written on '+sh(r.d)):''}`)).join('')}</details>`:'')(g.R.filter(r=>r.k==='ok'||r.k==='late').sort((a,b)=>b.o.t-a.o.t))}</div>`;
   return h+`<p class="ncsay">Since 1 Sep ${rs(T('gp'))} went out by GPay. <b>${Math.round(100*T('ok')/(T('gp')||1))}%</b> fits a spend in VMENU, <b class="dn">${rs(T('none'))}</b> has no spend written.</p>
     <div class="chips">${[['d','Day by day'],['w','Week by week'],['m','Month by month']].map(([k,l])=>`<button type="button" class="chip${per===k?' on':''}" data-gvp="${k}">${l}</button>`).join('')}</div>
@@ -11994,7 +11993,7 @@ const ncDn=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short
 function ncWhy(r){ const W=[]; if(r.from) W.push(`its spends list ${rs(r.v)} was saved under ${ncDn(r.from)}`); if(r.kind==='nolist') W.push(`no spends list, about ${rs(r.est)} is missing`); if(r.kind==='twice') W.push(`the list ${rs(r.v)} is saved twice in VMENU`); if(r.kind==='back') W.push(`${r.pair>r.d?'came back on':'goes with'} ${ncDn(r.pair)}`); const c=ncCash(r.d); if(c) W.push(`cash alone ${rs(Math.abs(c.off))} ${c.off>0?'more':'less'} than bills and spends explain`); if(r.bankOff) W.push(`bank typed ${rs(Math.abs(r.bankOff))} ${r.bankOff>0?'more':'less'} than the bank’s SMS`); return W.join(' · '); }
 function ncDay(X){ const {n,p,r}=X, d=n.d, ln=(a,b,c)=>`<div class="ncl${c?' '+c:''}"><span>${a}</span><b>${b}</b></div>`, spent=n.book!=null?n.book:(r.L||[]).reduce((a,x)=>a+x.v,0);
   let h=ln('Night before',rs(p.total))+ln('+ Sales',rs(n.sales))+ln('− Spends',rs(spent))+ln('Should be',rs(p.total+n.sales-spent),'t')+ln(`Counted <small>cash ${rs(n.cash)} · bank ${rs(n.bank)}</small>`,rs(n.total))+(r.off!=null?ln('Difference',ncOff(r.off),'t'):'');
-  const cz=AUD.rows&&gvRun()&&GVA.r.cash[d]; if(cz) h+=`<div class="ncz">${ln('💵 Cash alone: should be',rs(cz.should))}${ln('He wrote',rs(n.cash))}${ln('Difference',ncOff(cz.off),'t')}</div>`;
+  const cz=AUD.rows&&gvRun()&&GVA.r.cash[d]; if(cz) h+=`<div class="ncz">${ln('💵 Cash alone: should be',rs(cz.should))}${ln('Counted',rs(n.cash))}${ln('Difference',ncOff(cz.off),'t')}</div>`;
   const why=ncWhy(r); if(why) h+=`<p class="note">${why.charAt(0).toUpperCase()+why.slice(1)}.</p>`; if(r.bookAdj) h+=`<p class="note">The paper book has ${rs(Math.abs(r.bookAdj))} ${r.bookAdj>0?'more':'less'} spends than VMENU.</p>`;
   if(!audTok()) return h+'<p class="note">Sign in once on 📞 Phones to see the bank messages here.</p>'; if(!AUD.rows){ audHist(); return h+`<p class="note">${AUD.err?'⚠ '+esc(AUD.err):'Reading the bank messages…'}</p>`; }
   const B=AUD.rows.filter(x=>bnkDay(bnkTOf(x))===d), outs=B.filter(x=>x.dir==='out'&&x.via!=='charge'), I=(r.L||[]).flatMap(x=>x.I||[]).map(x=>Object.assign({},x)), M=NightCheck.pays(outs,I), bm=bnkMatch(d,B), ins=B.filter(x=>x.dir==='in'&&x.via!=='NEFT'), bill=x=>bm.bill[B.indexOf(x)], odd=x=>x.dir==='out'?x.via!=='charge'&&!M.has(x):x.via!=='NEFT'&&bm.billsOk&&!bill(x);
@@ -12005,31 +12004,31 @@ function ncDay(X){ const {n,p,r}=X, d=n.d, ln=(a,b,c)=>`<div class="ncl${c?' '+c
   const row=x=>{ const m=M.get(x), b=x.dir==='in'?bill(x):null, w=x.dir==='out'?audWho(x.to):null, who=x.dir==='out'?x.to||x.via||'—':x.payer||x.from||'GPay';
     const t=x.dir==='out'?(x.via==='charge'?'bank charge':m?`<span class="up">✓ ${esc(m.n)}${m.near?' '+rs(m.a):''}</span>`:near(x)||`<span class="dn">no spend of this amount</span>`):x.via==='NEFT'?'card money / transfer':b?`<span class="up">✓ bill${b.kot?' '+esc(String(b.kot)):''}</span>`:bm.billsOk?'<span class="dn">no bill of this amount</span>':'loading the bills…';
     return `<div class="bkdr${fit(x)?' ncfit':''}"><span>${bnkT(bnkTOf(x))}</span><b class="${x.dir==='in'?'up':'dn'}">${x.dir==='in'?'+':'−'}${rs(x.amt)}</b><span>${esc(who)} ${audWhoTxt(w)} · ${t}${fit(x)?' <b>· fits the difference</b>':''}<small>${[x.via&&x.via!=='UPI'?x.via:'',x.ref?'ref '+esc(x.ref):'',x.bal!=null?'bank after '+rs(x.bal):''].filter(Boolean).join(' · ')}</small></span></div>`; };
-  const gp=[...M.keys()].reduce((a,x)=>a+x.amt,0), uw=outs.filter(x=>!M.has(x)&&!near(x)), uv=uw.reduce((a,x)=>a+x.amt,0);
-  /* v815 (Majid, 27 Dec: "he gave money without entry, how did he balance the daily sheet"): the bank went down and the total still fits, so the cash figure is that much higher than sales and spends explain */
-  if(uv>=2000&&r.off!=null&&Math.abs(r.off)<uv*.3) h+=`<p class="ncq"><b>${rs(uv)} went out by GPay with no spend written, and the night still fits.</b> So the cash figure is about ${rs(uv)} higher than sales and spends explain: cash was put in for it, or it is inside another spend such as Salary, or the cash was worked out and not counted. Only counting the cash can tell.</p>`;
+  const gp=[...M.keys()].reduce((a,x)=>a+x.amt,0), th=new Set(((gvRun()||{D:[]}).D.flatMap(y=>y.R).filter(q=>q.k==='thru').map(q=>q.o.at))), uw=outs.filter(x=>!M.has(x)&&!near(x)&&!th.has(x.at)), uv=uw.reduce((a,x)=>a+x.amt,0);
+  /* money left the bank with no spend written and the total still fits: the cash figure is that much higher than sales and spends */
+  if(uv>=2000&&r.off!=null&&Math.abs(r.off)<uv*.3) h+=`<p class="ncq"><b>${rs(uv)} went out by GPay with no spend written, and the night still fits.</b> The cash is about ${rs(uv)} higher than sales and spends come to.</p>`;
   return h+`<p class="note">${rs(gp)} of the spends went by GPay and fits the bank. ${bm.billsOk?`${ins.filter(bill).length} of ${ins.length} GPay payments from customers fit a bill.`:''}</p><div class="chips">${Object.entries(F).map(([k,v])=>`<button type="button" class="chip${k===f?' on':''}" data-ncf="${k}">${v[0]} ${v[1].length} · ${rs(S(v[1]))}</button>`).join('')}</div><div class="bkd">${L.map(row).join('')||'<p class="note">Nothing here: every message fits.</p>'}</div>`; }
 function nightCard(){ if(MODE!=='day') return ''; const X=ncRun(); if(!X) return '<div class="card wide" data-ck="nightCard"><h2>🌙 Every night, checked</h2><p class="note">Loading…</p></div>'; if(audTok()){ audTags(); if(!AUD.rows) audHist(); } const {R,T}=X, ms=[...new Set(R.map(r=>r.d.slice(0,7)))].reverse(), m=ms.includes(NCK.m)?NCK.m:ms[0], mn=x=>new Date(x+'-15T12:00:00').toLocaleDateString('en-IN',{month:'short'}), Q=R.filter(r=>r.d.slice(0,7)===m), K=NightCheck.total(Q), big=r=>r.off==null||Math.abs(r.off)>1000||r.d===NCK.open||!!ncCash(r.d), L=(NCK.all?Q:Q.filter(big)).slice().reverse(), sal=R.reduce((n,r)=>n+(r.off!=null?+X.by[r.d].n.sales||0:0),0), hid=Q.length-L.length;
   return `<div class="card wide" data-ck="nightCard"><h2>🌙 Every night, checked</h2><p class="ncsay">Since 1 Sep: <b>${T.ok} of ${T.n}</b> nights are right within ₹1,000. All together <b class="${T.net<0?'dn':'up'}">${rs(Math.abs(T.net))} ${T.net<0?'short':'extra'}</b>${sal?`, ${(Math.abs(T.net)/sal*100).toFixed(1)}% of sales`:''}.</p>
     <div class="chips">${ms.map(x=>`<button type="button" class="chip${x===m?' on':''}" data-ncm="${x}">${mn(x)}</button>`).join('')}</div><p class="note">${mn(m)}: ${K.ok} of ${K.n} right, together ${rs(Math.abs(K.net))} ${K.net<0?'short':'extra'}. Tap a night for its bank messages.</p>${(L=>L.length?`<p class="ncq"><b>Cash alone does not fit on ${L.length} night${L.length>1?'s':''} of ${mn(m)}.</b> The total of a night can fit while the cash does not: money that left the bank with no spend written then stands in the cash figure.</p>`:'')(Q.filter(r=>ncCash(r.d)&&r.kind!=='back'))}
     ${L.map(r=>`<div class="ncn${r.d===NCK.open?' on':''}"><button type="button" data-ncn="${r.d}" aria-expanded="${r.d===NCK.open}"><span><b>${ncDn(r.d)}</b>${ncWhy(r)?`<small>${ncWhy(r)}</small>`:''}</span>${r.kind==='none'?'<span class="n">not counted</span>':ncOff(r.off)}</button>${r.d===NCK.open&&r.kind!=='none'?`<div class="ncd">${ncDay(X.by[r.d])}</div>`:''}</div>`).join('')}
     ${hid||NCK.all?`<button type="button" class="chip" data-nca style="margin-top:8px">${NCK.all?'Only the nights to look at':`Show the other ${hid} night${hid===1?'':'s'}`}</button>`:''}
-    <p class="note">Count of the night against the night before + sales − spends. A list saved under the wrong day, or twice, is put right here first. VMENU has one login for the till, so it cannot say who counted.</p></div>`; }
+    <p class="note">Count of the night against the night before + sales − spends. A list saved under the wrong day, or twice, is put right here first.</p></div>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-ncm],[data-ncn],[data-nca],[data-ncf]'); if(!b) return; const D=b.dataset; if(D.ncm){ NCK.m=D.ncm; NCK.open=''; } else if(D.ncn){ NCK.open=NCK.open===D.ncn?'':D.ncn; NCK.f='odd'; } else if(D.ncf) NCK.f=D.ncf; else NCK.all=!NCK.all; renderNow(); });
 function audCard(){ if(MODE!=='day') return ''; const tok=audTok(); if(tok){ audTags(); if(!BNK.rows) setTimeout(()=>bnkLoad(),0); if(AUD.op.h) audHist(); } else setTimeout(shpAuto,0);
   const doc=DAY===bizToday()||MODE==='day'?(DOC||CACHE[DAY]):CACHE[DAY]; const A=audDay(DAY,doc,tok?BNK.rows:null);
   const live=DAY===bizToday(), L=A?A.out:[], n=A?A.score:0;
-  const list=L.length?L.map(o=>`<div class="audr w${o.w}"${o.key?` data-drill="${esc(o.key)}"`:''}><span class="audi">${AUD_IC[o.k]||'•'}</span><span class="audtt">${o.t?bnkT(o.t):''}</span><span>${o.txt}</span></div>`).join(''):`<p class="note">${doc?'Nothing unusual found for this day.':'⏳ Loading the day…'}</p>`;
-  const scan=AUD.scan?`<div class="scroll"><table class="audt"><tr><th>Day</th><th class="r">Late cash bill</th><th class="r">Removed, paid</th><th class="r">GPay no bill</th><th class="r">To staff family</th><th class="r">Count</th></tr>${AUD.scan.filter(x=>x.out.length).map(x=>`<tr class="${x.score?'audhot':''}"><td><a href="#" data-audday="${x.d}">${esc(rpName(x.d))}</a></td><td class="r">${x.late?rs(x.late):''}</td><td class="r">${x.gonepaid?rs(x.gonepaid):''}</td><td class="r">${x.nobill?rs(x.nobill):''}</td><td class="r">${x.staff?rs(x.staff)+(x.staffU?'<br><small class="dn">'+rs(x.staffU)+' no spend</small>':''):''}</td><td class="r">${x.diff==null?'':`<span class="${x.diff<-999?'dn':x.diff>999?'up':''}">${x.diff>=0?'+':'−'}${rs(Math.abs(x.diff))}</span>`}</td></tr>`).join('')}</table></div>
-      <p class="note">${AUD.scan.length} days checked · ${AUD.scan.filter(x=>x.late).length} late cash bills · ${AUD.scan.filter(x=>x.gonepaid).length} days with a removed order paid by GPay · GPay with no bill ${rs(AUD.scan.reduce((n,x)=>n+x.nobill,0))} · to staff family ${rs(AUD.scan.reduce((n,x)=>n+x.staff,0))}.</p>`
+  const list=L.length?L.map(o=>`<div class="audr w${o.w}"${o.key?` data-drill="${esc(o.key)}"`:''}><span class="audi">${AUD_IC[o.k]||'•'}</span><span class="audtt">${o.t?bnkT(o.t):''}</span><span>${o.txt}</span></div>`).join(''):`<p class="note">${doc?'Nothing to check on this day.':'⏳ Loading the day…'}</p>`;
+  const scan=AUD.scan?`<div class="scroll"><table class="audt"><tr><th>Day</th><th class="r">Late cash bill</th><th class="r">Removed, paid</th><th class="r">GPay no bill</th><th class="r">By name</th><th class="r">Count</th></tr>${AUD.scan.filter(x=>x.out.length).map(x=>`<tr class="${x.score?'audhot':''}"><td><a href="#" data-audday="${x.d}">${esc(rpName(x.d))}</a></td><td class="r">${x.late?rs(x.late):''}</td><td class="r">${x.gonepaid?rs(x.gonepaid):''}</td><td class="r">${x.nobill?rs(x.nobill):''}</td><td class="r">${x.staff?rs(x.staff)+(x.staffU?'<br><small class="dn">'+rs(x.staffU)+' no spend</small>':''):''}</td><td class="r">${x.diff==null?'':`<span class="${x.diff<-999?'dn':x.diff>999?'up':''}">${x.diff>=0?'+':'−'}${rs(Math.abs(x.diff))}</span>`}</td></tr>`).join('')}</table></div>
+      <p class="note">${AUD.scan.length} days checked · ${AUD.scan.filter(x=>x.late).length} late cash bills · ${AUD.scan.filter(x=>x.gonepaid).length} days with a removed order paid by GPay · GPay with no bill ${rs(AUD.scan.reduce((n,x)=>n+x.nobill,0))} · to the listed names ${rs(AUD.scan.reduce((n,x)=>n+x.staff,0))}.</p>`
     :`<button type="button" class="chip" data-audscan>${AUD.scanBusy?'⏳ Checking day '+AUD.scanN+' of 30…':'🔎 Check the last 30 days'}</button>`;
-  return `<div class="card wide audc" data-ck="audCard"><h2>🕵 Day audit · ${esc(rpName(DAY))}${live?' so far':''}</h2>
-    <div class="audsum">${n?`<b class="dn">${n} thing${n>1?'s':''} worth a look</b>`:'<b class="up">Nothing worth a look</b>'}${!tok?' · <span class="n">bank part needs <a href="phones.html">📞 Phones</a> signed in on this browser</span>':''}</div>
+  return `<div class="card wide audc" data-ck="audCard"><h2>🧾 Day check · ${esc(rpName(DAY))}${live?' so far':''}</h2>
+    <div class="audsum">${n?`<b class="dn">${n} thing${n>1?'s':''} to check</b>`:'<b class="up">Nothing to check</b>'}${!tok?' · <span class="n">bank part needs <a href="phones.html">📞 Phones</a> signed in on this browser</span>':''}</div>
     <div class="audl">${list}</div>
-    <details class="audf" data-audop="h"${AUD.op.h?' open':''}><summary>👥 Money to staff and their family · every bank text</summary>${tok?audHistHtml():'<p class="note">Needs 📞 Phones signed in on this browser.</p>'}</details>
+    <details class="audf" data-audop="h"${AUD.op.h?' open':''}><summary>👥 Payments by name · every bank message</summary>${tok?audHistHtml():'<p class="note">Needs 📞 Phones signed in on this browser.</p>'}</details>
     <details class="audf" data-audop="s"${AUD.op.s?' open':''}><summary>📅 Last 30 days, day by day</summary>${scan}</details>
-    <details class="audf" data-audop="t"${AUD.op.t?' open':''}><summary>🏷 Who is who · ${Object.keys(AUD.tags||{}).length} tagged</summary>${tok?audTagsHtml():'<p class="note">Needs 📞 Phones signed in on this browser.</p>'}</details>
-    <p class="note">Facts from the bills, the bank texts and the day's count; worth a look is not proof. Tap a bill line to open it.</p></div>`; }
+    <details class="audf" data-audop="t"${AUD.op.t?' open':''}><summary>🏷 Names · ${Object.keys(AUD.tags||{}).length} on the list</summary>${tok?audTagsHtml():'<p class="note">Needs 📞 Phones signed in on this browser.</p>'}</details>
+    <p class="note">From the bills, the bank messages and the day's count. Tap a bill line to open it.</p></div>`; }
 async function audSave(n,rel,note){ const tok=audTok(); if(!tok||!n) return; AUD.msg='Saving…'; render();
   try{ const j=await fetch(SHP_API+'/owner/tags',{method:'POST',headers:{authorization:'Bearer '+tok,'content-type':'application/json'},body:JSON.stringify({name:n,rel,note})}).then(r=>r.json()); if(j.error) throw new Error(j.error); AUD.tags=j.tags||{}; AUD.msg=rel?'Saved.':'Removed.'; if(rel) AUD.form={n:'',rel:'family',note:''}; }
   catch(e){ AUD.msg='⚠ '+(e.message||e); } AUD.tAt=Date.now(); renderNow(); }
