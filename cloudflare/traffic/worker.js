@@ -173,10 +173,10 @@ export async function tgFeed(env, fs, now, cfg, slow){ if(slow === undefined) sl
   const ev = []; const pics = []; let dirty = false;
   /* cashier spends (cash_exp/{business day}.lines) */
   if(slow && kinds.spend){ try{
-    const doc = (await fs.get('cash_exp/' + day)) || {}, lines = doc.lines || [];
-    const sameDay = st.spDay === day, seen = sameDay ? (st.spSeen || {}) : {}, first = !sameDay || !st.spInit;
+    const doc = (await fs.get('cash_exp/' + day)) || {}, lines = (Array.isArray(doc.lines) ? doc.lines : Object.values(doc.lines || {})).filter(L => L && L.amt).sort((a, b) => (+a.at || 0) - (+b.at || 0));   /* the cashier app saves them by id, not as a list */
+    const sameDay = st.spDay === day, seen = sameDay ? (st.spSeen || {}) : {}, first = !st.spInit || !st.spMap;   /* silent only the very first time */
     for(const L of lines){ const id = String(L.at || '') + '|' + Math.round(+L.amt || 0) + '|' + (L.vendor || ''); if(seen[id]) continue; seen[id] = 1; dirty = true; if(!first) ev.push(spendTxt(L)); }
-    st.spDay = day; st.spSeen = seen; st.spInit = 1;
+    if(st.spErr || !st.spMap || !sameDay){ delete st.spErr; dirty = true; } st.spDay = day; st.spSeen = seen; st.spInit = 1; st.spMap = 1;
   }catch(e){ st.spErr = String(e.message || e).slice(0, 80); } }
   /* payments IN / OUT from the phones (Pays binding), deduped again by key here */
   if((kinds.payin || kinds.payout) && env.PHONESPAY){ try{
