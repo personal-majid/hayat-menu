@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="paper" class="look">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="6799853a" data-v="792">
+<meta charset="utf-8"><meta name="hayat-v" content="763ebe03" data-v="793">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F4F5F7">
 <meta name="robots" content="noindex,nofollow">
@@ -158,7 +158,7 @@ window.addEventListener("beforeinstallprompt", function(e){
   (function(){
     var h = location.hash || "", web = /^#\/drive|^#join=/.test(h) || /[?&]web=1/.test(location.search);
     document.getElementById(web ? "main" : "till").hidden = false;
-    var list = web ? /*files*/ ["db-count.js?v=fb8ca4bd", "config.js?v=49eaca31", "nav.js?v=d87ab0eb", "assets/qr.js?v=73c64f6d", "call.js?v=ea8c3539", "shop.js?v=3c126bf0"] : /*files*/ ["db-count.js?v=fb8ca4bd", "config.js?v=49eaca31", "assets/qr.js?v=73c64f6d", "places.js?v=19a09a6a", "rider-till.js?v=2f582534", "fresh.js?v=62fb91a6", "ask.js?v=6b020a7a"];
+    var list = web ? /*files*/ ["db-count.js?v=fb8ca4bd", "config.js?v=49eaca31", "nav.js?v=d87ab0eb", "assets/qr.js?v=73c64f6d", "call.js?v=ea8c3539", "shop.js?v=3c126bf0"] : /*files*/ ["db-count.js?v=fb8ca4bd", "config.js?v=49eaca31", "assets/qr.js?v=73c64f6d", "places.js?v=19a09a6a", "rider-till.js?v=0ece0d43", "fresh.js?v=62fb91a6", "ask.js?v=6b020a7a"];
     list.forEach(function(src){
       var e = document.createElement("script"); e.src = src; e.async = false;
       if(/^(nav|call)\.js/.test(src)) e.onerror = function(){};

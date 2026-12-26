@@ -361,7 +361,8 @@ export default {
           const num = n10(url.searchParams.get('num')); if (num.length !== 10) return json(req, { n: 0, loc: null });
           const c = await db.prepare("SELECT COUNT(*) n FROM deliv WHERE num=? AND (st='done' OR day<?)").bind(num, today).first();
           const loc = await db.prepare('SELECT lat,lng,acc,dat,cname FROM deliv WHERE num=? AND lat IS NOT NULL AND COALESCE(acc,0)<=300 ORDER BY dat DESC LIMIT 1').bind(num).first();
-          return json(req, { n: c ? c.n : 0, loc: loc || null });
+          const area = loc ? null : await db.prepare('SELECT lat,lng,dat FROM deliv WHERE num=? AND acc=3000 ORDER BY dat DESC LIMIT 1').bind(num).first();   // no exact spot yet: the village tapped last time
+          return json(req, { n: c ? c.n : 0, loc: loc || null, area: area || null });
         }
         if (p === '/rider/save' && req.method === 'POST') {
           const day = s(b.day, 10), k = s(b.k, 8), act = s(b.act, 8);

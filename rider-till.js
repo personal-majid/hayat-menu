@@ -421,17 +421,19 @@
   var UNDO = {};
   function undoLink(k){ var u = UNDO[k]; return u && Date.now() - u.at < 15 * 60e3 ? '<button class="rtlink" data-rt="back" data-k="' + k + '">\u21a9 Put back ' + u.n.slice(0, 5) + " " + u.n.slice(5) + '</button>' : ""; }
   function clearPhone(k){ var had = n10(((cx().mine || {})[k] || {}).num || ""); if(had.length === 10) UNDO[k] = { n: had, at: Date.now() }; delete S.edit[k]; delete S.open[k]; push(Object.assign({ day: cx().day, k: k, act: "phone", num: "" }, billInfo(k))); toast("Number removed"); paint(); }
+  function plName(a){ var x = PL.L.filter(function(p){ return Math.abs(p[1] - a.lat) < 1e-4 && Math.abs(p[2] - a.lng) < 1e-4; })[0]; return x ? x[0] : ""; }
   async function lookup(n){
     if(!n || S.look[n]) return;
     S.look[n] = { n: 0, loc: null, wait: 1 };
     var j = await api("/rider/lookup?num=" + n).catch(function(){ return { _s: 0 }; });
     if(j._s !== 200){ delete S.look[n]; S.lookAt = Date.now(); return; }   /* no signal: ask again later, do not remember "never" */
-    S.look[n] = { n: j.n || 0, loc: j.loc && (+j.loc.acc || 0) <= ROUGH ? j.loc : null }; hints(); softPaint();
+    S.look[n] = { n: j.n || 0, loc: j.loc && (+j.loc.acc || 0) <= ROUGH ? j.loc : null, area: j.area ? plName(j.area) : "" }; hints(); softPaint();
   }
   /* v722 (Majid: "if it's a repeat customer we should show the rider the location"): the place we delivered to last time, as one big button */
   function prevBlock(n, row){
     var lk = n && S.look[n]; if(!lk || lk.wait || !(lk.n > 0) || (row && row.st === "done")) return "";
     var times = lk.n + (lk.n === 1 ? " time" : " times") + " before";
+    if(!lk.loc && lk.area) return '<div class="rtnote"><b>Last time: ' + esc(lk.area) + '</b> \u00b7 delivered ' + times + '</div>';
     if(!lk.loc) return '<div class="rtnote">Repeat customer \u00b7 delivered ' + times + ', but no spot was saved</div>';
     var d = km(SHOP, lk.loc);
     return '<a class="rtnav big" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + lk.loc.lat + "," + lk.loc.lng + '"><b>' + ic("go") + ' Go to this customer\u2019s place</b><small>Repeat customer \u00b7 delivered ' + times + ' \u00b7 ' + (d < 1 ? Math.round(d * 1000) + " m" : d.toFixed(1) + " km") + ' from the shop' + (lk.loc.acc ? " \u00b7 spot \u00b1" + Math.round(lk.loc.acc) + " m" : "") + '</small></a>';
