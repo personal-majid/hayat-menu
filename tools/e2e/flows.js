@@ -97,6 +97,14 @@ flow('Kitchen: the icon opens the right person', 'phone', async (p, lab, ok) => 
   const id = await p.evaluate(() => { const b = document.querySelector('#wsheet [data-who="mandi"]') || document.querySelector('#wsheet [data-who]'); const id = b && b.dataset.who; if (b) b.click(); return id; }); await S(1200); ok(id && (await at()) === '#/m/' + id, 'choosing a person goes straight to that person', [id, await at()]);
   await go(); ok((await at()) === '#/m/' + id, 'the same icon now opens that person, not Wastage', await at()); await go(); ok((await at()) === '#/m/' + id, 'and the next time too', await at());
 });
+flow('Kitchen: the buttons say what is due', 'phone', async (p, lab, ok) => {
+  await p.route(/kitchen\.html/, async r => { const x = await r.fetch(); return r.fulfill({ response: x, body: (await x.text()).replace('window.__hayatBusy=()=>', 'window.__K=x=>eval(x);window.__hayatBusy=()=>') }); });
+  await p.addInitScript(() => { try { Object.defineProperty(navigator, 'standalone', { get: () => true }); } catch (e) {} }); await p.goto(lab.site + '/kitchen.html?demo&u=chinese&un=Test#/m/chinese'); await S(2000); const K = x => p.evaluate(x => window.__K(x), x), cls = k => p.evaluate(k => { const b = document.querySelector(`.big4 [data-act=${k}]`); return b ? b.className + ' | ' + b.innerText.replace(/\n/g, ' ') + ' | ' + (b.dataset.cday || '') : ''; }, k);
+  await K("(()=>{ const T=bizDay(); setWho({id:'chinese',n:'Test'}); LANG='en'; todayOf=()=>({recv:{at:Date.now(),lines:[1,2]}}); dueFor=()=>[{k:'close',t:'x'},{k:'need',t:'y'}]; location.hash='#/m/chinese'; route(); })()"); await S(300);
+  const a = [await cls('need'), await cls('close'), await cls('recv'), await cls('waste')]; ok(/ due/.test(a[0]) && /Due tonight/.test(a[0]) && / due/.test(a[1]) && / sent/.test(a[2]) && !/ due| sent/.test(a[3]), 'orange = due tonight, green = sent, white = nothing asked', a); ok(await p.evaluate(() => !document.querySelector('.wait[data-act]') && document.querySelectorAll('[data-noneed]').length === 1), 'no extra bars, and "Nothing needed" is still there');
+  await K("(()=>{ dueFor=()=>[{k:'close',y:dayAdd(bizDay(),-1),t:'z'}]; draw(); })()"); await S(200); const l = await cls('close'); ok(/late/.test(l) && /Last night is missing/.test(l) && /\| \d{8}$/.test(l), 'red when last night was not sent, and it opens for last night', l);
+  await tap(p, '.big4 [data-act=close]'); await S(600); ok(!!(await p.$('#sheet')), 'a coloured button opens its form');
+});
 flow('Kitchen: change the person', 'phone', async (p, lab, ok) => {
   /* 26 Dec: chosen by hand on a master's own page, the app turned it back in the same second, on phones that had only saved as the first person */
   await p.route(/kitchen\.html/, async r => { const x = await r.fetch(); return r.fulfill({ response: x, body: (await x.text()).replace('window.__hayatBusy=()=>', 'window.__K=x=>eval(x);window.__hayatBusy=()=>') }); });
