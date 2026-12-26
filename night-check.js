@@ -1,0 +1,37 @@
+/* Every night's count against the night before + sales − spends, with the reasons that are not lost money taken out first.
+   Pure sums, no reading and no writing, so the page and the tests use the same rules.
+   nights: [{d, total, cash, bank, sales, lists:[{at, v}], open}] oldest first, one row per calendar day. lists = each spends list saved in VMENU that day.
+   book = what the cashier's paper book has as spent that day (it wins over VMENU's lists).
+   real(d) = the bank's own balance when the till was closed, from its SMS (null = not known). Answer: one row per night
+   {d, off, raw, kind, from, to, v, est, bankOff}; off null = cannot be said.
+     same   within ₹200                       moved  a spends list was saved under the next day, put back here
+     twice  the same list is saved twice      nolist sales but no spends written (est = about how much is missing)
+     back   off one night, back the next      left   what is still open                                                  */
+(function (root) {
+  const OK = 200, sum = L => L.reduce((n, x) => n + x.v, 0);
+  function run(nights, real) {
+    const N = nights.map(n => Object.assign({}, n, { L: (n.lists || []).filter(x => x.v > 0).map(x => Object.assign({}, x)) })), R = [];
+    N.forEach((n, i) => { const p = N[i - 1]; n.base = p && !n.open && n.total != null && p.total != null && n.sales != null ? n.total - p.total - n.sales : null; n.raw = n.base == null ? null : Math.round(n.base + sum(n.L)); });
+    /* a night without a list takes the one of the next day that closes it; a run of nights that are all one day late is walked through in order */
+    N.forEach((n, i) => { const q = N[i + 1]; if (!q || n.base == null || n.L.length || !(n.sales > 0) || !q.L.length) return; const b = q.L.slice().sort((a, c) => Math.abs(n.base + a.v) - Math.abs(n.base + c.v))[0]; if (Math.abs(n.base + b.v) > Math.max(3000, b.v * .2)) return;
+      q.L.splice(q.L.indexOf(b), 1); n.L.push(b); n.got = b.v; q.gave = b.v; });
+    N.forEach((n, i) => { if (n.base == null) { R.push({ d: n.d, off: null, raw: null, kind: 'none' }); return; }
+      const r = { d: n.d, raw: n.raw, off: Math.round(n.base + (n.book != null ? n.book : sum(n.L))), kind: '', L: n.L }; if (n.book != null && Math.abs(n.book - sum(n.L)) > 1) r.bookAdj = Math.round(n.book - sum(n.L)); if (n.got) Object.assign(r, { from: N[i + 1].d, v: n.got }); if (n.gave) Object.assign(r, { to: N[i - 1].d, gave: n.gave });
+      if (!n.L.length && n.sales > 0 && !(n.book > 0)) { r.kind = 'nolist'; r.est = Math.max(0, -r.off); r.off = null; }
+      else { const near = [N[i - 1], n, N[i + 1]].filter(Boolean), dup = r.off > 1000 && n.L.find(x => Math.abs(r.off - x.v) <= 1000 && near.some(m => m.L.some(y => y !== x && Math.abs(y.v - x.v) <= 1))); if (dup) { r.kind = 'twice'; r.v = dup.v; r.off -= Math.round(dup.v); } }
+      const b = real ? real(n.d) : null; if (b != null && n.bank != null && Math.abs(n.bank - b) > 50) r.bankOff = Math.round(n.bank - b);
+      R.push(r); });
+    R.forEach((r, i) => { const q = R[i + 1]; if (r.off == null || r.kind === 'back' || Math.abs(r.off) < 1000 || !q || q.off == null || q.off * r.off >= 0) return; if (Math.abs(r.off + q.off) <= Math.max(300, Math.abs(r.off) * .1)) { r.kind = q.kind = 'back'; r.pair = q.d; q.pair = r.d; } });
+    R.forEach(r => { if (r.kind) return; r.kind = Math.abs(r.off) <= OK ? (r.v || r.gave ? 'moved' : 'same') : 'left'; });
+    return R; }
+  /* totals of the nights that can be said */
+  function total(R) { const K = R.filter(r => r.off != null), s = f => K.filter(f).reduce((n, r) => n + r.off, 0); return { n: K.length, ok: K.filter(r => Math.abs(r.off) <= 1000).length, same: K.filter(r => Math.abs(r.off) <= OK).length, net: s(() => 1), short: s(r => r.kind !== 'back' && r.off < 0), over: s(r => r.kind !== 'back' && r.off > 0), nolist: R.filter(r => r.kind === 'nolist') }; }
+  /* GPay payments out against the spends lines of that night: the same rupees; within ₹10; one payment for two lines; two payments to one payee for one line.
+     outs [{amt, to}], lines [{n, a}]. Answer: Map(payment → {n, a, near?}); lines get .u when used */
+  function pays(outs, lines) { const M = new Map(), free = () => lines.filter(l => !l.u && l.a > 0), left = () => outs.filter(o => !M.has(o)), use = (o, L, x) => { L.forEach(l => { l.u = 1; }); M.set(o, Object.assign({ n: L.map(l => l.n).join(' + '), a: L.reduce((n, l) => n + l.a, 0) }, x)); };
+    [1, 10].forEach(tol => left().forEach(o => { const l = free().filter(l => Math.abs(l.a - o.amt) <= tol && (tol === 1 || o.amt >= 200)).sort((a, b) => Math.abs(a.a - o.amt) - Math.abs(b.a - o.amt))[0]; if (l) use(o, [l], tol > 1 ? { near: 1 } : {}); }));
+    left().forEach(o => { if (o.amt < 500) return; const F = free(); for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) if (Math.abs(F[i].a + F[j].a - o.amt) <= 1) { use(o, [F[i], F[j]]); return; } });
+    const L = left(); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { if (M.has(L[i]) || M.has(L[j]) || !L[i].to || L[i].to !== L[j].to) continue; const l = free().find(l => Math.abs(l.a - L[i].amt - L[j].amt) <= 1); if (l) { use(L[i], [l], { part: 2 }); use(L[j], [l], { part: 2 }); } }
+    return M; }
+  const api = { run, total, pays, OK }; if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NightCheck = api;
+})(typeof window !== 'undefined' ? window : this);
