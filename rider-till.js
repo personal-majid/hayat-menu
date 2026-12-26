@@ -671,7 +671,7 @@
   }
   /* older than 90 min and still open: most likely delivered and not tapped. One question for the lot, no location saved (he is not at the door) */
   function earlierBox(L){ if(!L.length) return "";
-    return '<div class="rtearl"><b>Earlier orders. Were these delivered?</b>' + L.map(function(k){ var b = S.bills[k] || {}; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + hm(tms(b.dueAt) || tms(b.createdAt)) + ' \u00b7 ' + (money(b).due ? rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><button class="rtbtn" data-rt="late" data-k="' + k + '">Yes</button></div></div>'; }).join("") +
+    return '<div class="rtearl"><b>Earlier orders. Were these delivered?</b>' + L.map(function(k){ var b = S.bills[k] || {}; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + hm(tms(b.dueAt) || tms(b.createdAt)) + ' \u00b7 ' + (money(b).due ? rs(money(b).due) + '</small><small class="rtnp">Payment not entered by the cashier yet' : "paid") + '</small></div><div class="rtdb"><button class="rtbtn" data-rt="late" data-k="' + k + '">Yes</button></div></div>'; }).join("") +
       (L.length > 1 ? '<button class="rtbtn rtall2" data-rt="lateall">' + ic("check") + 'All ' + L.length + ' were delivered</button>' : "") + '</div>'; }
   async function lateDone(ks){ S.wasOut = {}; var day = S.day; ks.forEach(function(k){ push(Object.assign({ day: day, k: k, act: "done" }, billInfo(k))); }); mark(ks); paint();
   }
