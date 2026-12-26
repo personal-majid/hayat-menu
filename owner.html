@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="9020d068" data-v="794">
+<meta charset="utf-8"><meta name="hayat-v" content="41003be3" data-v="796">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -1380,7 +1380,7 @@ function todayBox(){
   const DS=(()=>{ const o={L:[0,0],E:[0,0]}; R.filter(r=>r.kind==='dine').forEach(r=>{ const t=r.createdAt||r.settledAt; if(!t) return; const x=T(t), b=((x.getHours()-BH0+24)%24)*60+x.getMinutes(), k=b<660?'L':'E'; o[k][0]+=val(r); o[k][1]++; }); return o; })();
   const sesCell=(k,lab)=>{ const a=DS[k], q=MO&&MO.ses?MO.ses[k]:null, pc=q&&q.u>=500?Math.round(100*(q.t-q.u)/q.u):null; return `${lab} <b>${a[0]?kfmt(a[0]):'—'}</b> · ${a[1]} bill${a[1]===1?'':'s'}${pc!=null?` <b class="${pc>=0?'up':'dn'}">${pc>0?'+':''}${pc}%</b>`:''}`; };
   const sesRow=(DS.L[1]+DS.E[1])?`<tr class="tbsub tbses" data-tab="bills" data-bfk="dine" title="dine-in bills made before 4 pm = lunch, from 4 pm = dinner"><td colspan="${NC}"><small>${sesCell('L','Lunch')} &nbsp;·&nbsp; ${sesCell('E','Dinner')}${MO&&MO.ses?` &nbsp;<span>vs ${esc(MO.lab||'usual')}${live?' by now':''}</span>`:''}</small></td></tr>`:'';
-  const cell=(x,staff)=>`<tr class="k-${x.k}${staff?' st':''}" data-tab="bills" data-bfk="${x.k}" title="show only ${x.l} bills"><td><i></i>${x.l}${staff?' <small>food · not in sales</small>':''}</td><td class="r"><b>${x.v?kfmt(x.v):'—'}</b></td>${SU?`<td class="r u">${x.un?`${kfmt(x.u)} <small>· ${x.un}</small>`:'<span class="z">—</span>'}</td>`:''}<td class="r">${x.n||'—'}</td><td class="r">${x.n&&!staff?rs(x.ab):'—'}</td></tr>`;
+  const cell=(x,staff)=>`<tr class="k-${x.k}${staff?' st':''}" data-tab="bills" data-bfk="${x.k}" title="show only ${x.l} bills"><td><i></i>${x.l}${staff?' <small>food · not in sales</small>':''}</td><td class="r"><b>${x.v?kfmt(x.v):'—'}</b></td>${SU?`<td class="r u">${x.un?`${kfmt(x.u)} <small>· ${x.un}</small>`:x.ln?'':'<span class="z">—</span>'}${x.ln?`<small class="lt" title="open for more than 20 minutes: the payment is not entered">${x.un?'<br>+ ':''}${kfmt(x.lu)} late · ${x.ln}</small>`:''}</td>`:''}<td class="r">${x.n||'—'}</td><td class="r">${x.n&&!staff?rs(x.ab):'—'}</td></tr>`;
   /* v316: dine-in money from the FIRST order vs later ADD-ONS (items whose kotAt is >3 min after the bill's first KOT) */
   const AO=(()=>{ let f=0,a=0,nt=0,na=0; R.filter(r=>r.kind==='dine').forEach(r=>{ const its=(r.items||[]).filter(i=>i.n&&i.q>0), t=its.map(i=>i.kotAt?T(i.kotAt).getTime():null).filter(x=>x), t0=t.length?Math.min(...t):null, v=val(r), s0=its.reduce((x,i)=>x+(i.a||0),0)||1;
       let add=0; its.forEach(i=>{ if(t0&&i.kotAt&&T(i.kotAt).getTime()-t0>3*60e3) add+=i.a||0; }); const k=v/s0; a+=add*k; f+=v-add*k; nt++; if(add>0) na++; }); return {f,a,nt,na}; })();
