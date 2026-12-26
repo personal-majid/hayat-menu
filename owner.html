@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="805a3656" data-v="804">
+<meta charset="utf-8"><meta name="hayat-v" content="16905faa" data-v="805">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -13,7 +13,8 @@
 <script src="owner-ux.js?v=244ebacc" onerror="0"></script>
 <script src="db-count.js?v=fb8ca4bd"></script>
 <script src="hayat-auth.js?v=55e6daac"></script>
-<script src="watch-now.js?v=82c551e0"></script>
+<script src="order-kind.js?v=0"></script>
+<script src="watch-now.js?v=80cf1b7d"></script>
 <script src="spend-next.js?v=978ff234"></script>
 <script src="money-out.js?v=f40c050c"></script>
 <script src="flow-card.js?v=0"></script>
@@ -1302,9 +1303,9 @@ function recs(){ const all=Object.values((DOC&&DOC.records)||{}); const cut=cutT
   return out; }
 /* staff food: only when the ticket remark names a staff member or says staff */
 const STAFF_MAX=300;
-const ORDER_WORDS=/^(co+p*|cpo|c0|c|c\/o|c\.o|d\.?m+\w*|hd|h\.d|cnr?t\w*|counter|parcel|take ?away|ta|pack\w*|deliv\w*|home ?del\w*|zomato|swiggy|online|tbl|table)\b/i;
+const ORDER_WORDS=OrderKind.ORDER;
 /* the cashier writes DM / DMM / DMMMM / "DMFF PAYMNT PEND" on deliveries billed at the counter: they are deliveries, never staff food */
-const DELIV_WORDS=/^(d\.?m+\w*|hd|h\.d|deliv\w*|home ?del\w*|zomato|swiggy)\b/i;
+const DELIV_WORDS=OrderKind.DELIV;
 const staffNames=()=>new Set(Object.values((FLOOR&&FLOOR.staff)||{}).map(n=>String(n).trim().toUpperCase()).filter(Boolean));
 /* the ticket remark says who ate: "tan", "viva", "SOHAIL ALF" - staff food, in any section */
 const STAFF_MAX_CO=600;
@@ -1321,7 +1322,7 @@ const isStaff=r=>{ const rem=String(r.remarks||'').trim(); if(WatchNow.isCust(re
    Seafood names ending in a 3-4 digit number lose the number here, once, for the whole app; i.n0 keeps what VMENU wrote. VARP = dishes priced by the piece. */
 const SEA_RE=WatchNow.SEA, VARP={};   /* v395: more fish names, so a new fish on the menu lands with the fish */
 function dishName(n){ const u=String(n||'').trim().replace(/\s+/g,' '), m=u.match(/^(.*\D) (\d{3,4})$/); if(m&&SEA_RE.test(u.toUpperCase())){ const b=m[1].trim(); VARP[b.toUpperCase()]=1; return b; } return u; }   /* v426: return the trimmed name (KING FISH and "KING FISH " were two rows) */
-function prep(doc){ if(doc&&doc.records) Object.values(doc.records).forEach(r=>{ (r.items||[]).forEach(i=>{ if(i&&i.n&&i.n0===undefined){ i.n0=i.n; i.n=dishName(i.n); } }); if(!r.kindRaw) r.kindRaw=r.kind; const dn=r.kindRaw!=='delivery'&&r.kindRaw!=='dine'&&(DELIV_WORDS.test(String(r.remarks||'').trim())||WatchNow.noteDelivery(r.remarks)); r.viaNote=dn; r.kind=dn?'delivery':isStaff(r)?'staff':r.kindRaw; }); return doc; }
+function prep(doc){ if(doc&&doc.records) Object.values(doc.records).forEach(r=>{ (r.items||[]).forEach(i=>{ if(i&&i.n&&i.n0===undefined){ i.n0=i.n; i.n=dishName(i.n); } }); if(!r.kindRaw) r.kindRaw=r.kind; const dn=r.kindRaw!=='delivery'&&r.kindRaw!=='dine'&&OrderKind.says(r.remarks); r.viaNote=dn; r.kind=dn?'delivery':isStaff(r)?'staff':r.kindRaw; }); return doc; }
 
 /* BILLS & NEXT MINUTES: the forecast in bills, not only rupees.
    Avg bill to expect = blend of today's avg so far and the last 4 same weekdays (today counts more as its bills grow). */

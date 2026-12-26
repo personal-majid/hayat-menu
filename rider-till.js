@@ -26,7 +26,6 @@
   var FSB = (LOCAL && Q.get("fs")) || "https://firestore.googleapis.com/v1";
   var DOCROOT = "projects/" + (FB.projectId || "h-menu") + "/databases/(default)/documents";
   var SHOP = (CFG.shop && CFG.shop.lat) ? { lat: +CFG.shop.lat, lng: +CFG.shop.lng } : { lat: 11.0065785, lng: 76.1270507 };
-  var DELIV_WORDS = /^(d\.?m+\w*|hd|h\.d|deliv\w*|home ?del\w*|zomato|swiggy)\b/i;   /* same rule as the owner app */
   var ROUGH = 300;   /* metres: beyond this a spot cannot name a customer's place (iPhone with Precise Location off gives km) */
   /* v721 (Majid, 24 Dec: "keep it open now, name it Raheem as user directly"): no login. A new phone starts as this rider; another rider
      gets rider.html?name=Salim, or taps the name at the top. */
@@ -96,10 +95,7 @@
     }).then(function(r){ if(!r.ok) throw new Error("day log " + r.status); return r.json(); })
     .then(function(a){ var d = (a || []).filter(function(x){ return x.found; })[0]; return d ? fv({ mapValue: d.found }) : null; });
   }
-  function isDelivery(x){ if(!x) return false; if(x.kind === "delivery") return true;
-    return x.kind !== "dine" && (DELIV_WORDS.test(String(x.remarks || "").trim()) || noteDl(x.remarks)); }
-  /* same rule as noteDelivery in watch-now.js: a time or a phone number and no counter word = a delivery typed without "dm" (KOT 8, 25 Dec) */
-  function noteDl(n){ n = String(n || "").trim(); return !!n && !/(^|[^a-z])(c|co+p*|cpo|c0|c\/o|c\.o|cnr?t\w*|counter|take ?away|parcel|pack\w*|online|tbl|table)(?![a-z])/i.test(n) && (/(?:^|\D)\d{1,2}(?:\s*[.:;]\s*\d{2}(?!\d)|\s*\.?\s*(?:am|pm)\b)/i.test(n) || /(?:^|\D)[6-9]\d{9}(?!\d)/.test(n.replace(/[\s-](?=\d)/g, ""))); }
+  function isDelivery(x){ return OrderKind.is(x); }   /* order-kind.js: one rule for every page */
   /* an unpaid bill has no total in the day log yet: add up its lines (the owner app does the same) - it used to say "Collect \u20b90" */
   function amount(b){ if(b && b.total != null) return +b.total || 0; return ((b && b.items) || []).reduce(function(n, i){ return n + (i && +i.a || 0); }, 0); }
   /* a paid order stays on the list for an hour after it was made: prepaid ones are often entered in VMENU only 15-60 min later, before the rider has left */

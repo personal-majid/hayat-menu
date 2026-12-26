@@ -1,0 +1,18 @@
+/* v805 WHAT IS A DELIVERY: one rule for every page (Majid, 26 Dec: "ensure there is a single engine for all those apps"). Before, the same words stood in five files and had to be
+   changed five times. The cashier writes dm (or nothing but a time or a phone number) in the note of a bill.
+     ORDER  words that say how an order goes out, so the note is not a name        DELIV  the ones that say delivery
+     note() no such word, but a time or a mobile number: a delivery typed without dm (KOT 8, 25 Dec)
+     is(r)  a bill or its short form {kind, remarks} is a delivery
+   The two servers (cloudflare/phones/push.js, cloudflare/traffic/telegram.js) are sent on their own; a test compares the first with this file. */
+(function(root){
+  "use strict";
+  var ORDER = /^(co+p*|cpo|c0|c|c\/o|c\.o|d\.?m+\w*|hd|h\.d|cnr?t\w*|counter|parcel|take ?away|ta|pack\w*|deliv\w*|home ?del\w*|zomato|swiggy|online|tbl|table)\b/i,
+    DELIV = /^(d\.?m+\w*|hd|h\.d|deliv\w*|home ?del\w*|zomato|swiggy)\b/i,
+    COUNTER = /(^|[^a-z])(c|co+p*|cpo|c0|c\/o|c\.o|cnr?t\w*|counter|take ?away|parcel|pack\w*|online|tbl|table)(?![a-z])/i,
+    TIME = /(?:^|\D)\d{1,2}(?:\s*[.:;]\s*\d{2}(?!\d)|\s*\.?\s*(?:am|pm)\b)/i, PHONE = /(?:^|\D)[6-9]\d{9}(?!\d)/;
+  function note(n){ n = String(n || "").trim(); return !!n && !COUNTER.test(n) && (TIME.test(n) || PHONE.test(n.replace(/[\s-](?=\d)/g, ""))); }
+  function says(n){ return DELIV.test(String(n || "").trim()) || note(n); }
+  function is(r){ return !!r && (r.kind === "delivery" || (r.kind !== "dine" && says(r.remarks))); }
+  var api = { ORDER: ORDER, DELIV: DELIV, note: note, says: says, is: is };
+  if(typeof module !== "undefined" && module.exports) module.exports = api; else root.OrderKind = api;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -19,7 +19,7 @@
   /* a parcel whose comment has a time or a phone number and no counter word is a delivery
    (Majid, 25 Dec: "mark that as delivery if not for staff or counter". From the 114 comments typed in 9 weeks: a time or a phone number with no
    counter word = a delivery typed without dm; a plain name = staff food; co / cnt / cntr and their typos = the customer collects.) */
-  const noteDelivery=n=>{ n=String(n||'').trim(); return !!n&&!/(^|[^a-z])(c|co+p*|cpo|c0|c\/o|c\.o|cnr?t\w*|counter|take ?away|parcel|pack\w*|online|tbl|table)(?![a-z])/i.test(n)&&(/(?:^|\D)\d{1,2}(?:\s*[.:;]\s*\d{2}(?!\d)|\s*\.?\s*(?:am|pm)\b)/i.test(n)||/(?:^|\D)[6-9]\d{9}(?!\d)/.test(n.replace(/[\s-](?=\d)/g,''))); };
+  const noteDelivery=n=>(root.OrderKind||require('./order-kind.js')).note(n);
   const nice=s=>s.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase());
   const K=[
     {k:'dine',ic:'👥',n:'Tables',min:6,lo:.7,mid:.82,f:B=>B.filter(b=>b.k==='dine').length,ask:'Is it just quiet, or are guests leaving or waiting? Is every hall open?'},
