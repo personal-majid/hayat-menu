@@ -8,6 +8,7 @@
 require('./shift'); const fs = require('fs'), os = require('os'), path = require('path'), L = require('./lab'), { crawl, jobs } = require('./crawl'), FL = require('./flows');
 const arg = (k, d) => { const a = process.argv.find(x => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.split('=')[1] ?? true) : d; };
 let chromium; try { chromium = require('playwright').chromium; } catch (e) { console.error('Playwright is missing: npm i -g playwright, then set NODE_PATH=$(npm root -g)'); process.exit(2); }
+if (arg('help')) { console.log(require('fs').readFileSync(__filename, 'utf8').split('*/')[0].slice(3)); process.exit(0); }
 (async () => {
   const t0 = Date.now(), only = arg('only') ? String(arg('only')).split(',') : null, quick = !!arg('quick'), out = path.resolve(arg('out') || path.join(os.tmpdir(), 'hayat-e2e', 'report')), W = +arg('workers', Math.max(2, Math.min(4, os.cpus().length - 1)));
   if (out.startsWith(L.ROOT + path.sep)) { console.error('The report holds sales figures: choose a folder outside the repo.'); process.exit(2); } fs.rmSync(path.join(out, 'report.html'), { force: true }); fs.mkdirSync(out, { recursive: true }); fs.readdirSync(out).filter(f => /\.jpg$/.test(f)).forEach(f => fs.unlinkSync(path.join(out, f)));

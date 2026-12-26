@@ -18,14 +18,18 @@ const key=p=>p.replace(/[^\w.-]/g,'_');
 const bizDay=(off=0)=>{ const d=new Date(Date.now()+5.5*3600e3-5*3600e3+off*864e5); return d.toISOString().slice(0,10); };
 /* HARNESS_OFFLINE=1: a local copy of the database (Majid: do not use up the free plan). Cached files never expire;
    only today's day log and vm_meta/health are re-read, at most every 10 min. Network reads are counted (/__fs/stats). */
-const OFF=process.env.HARNESS_OFFLINE==='1'; let NET=0; const HITS={};   /* /__fs/hits: what the page asked for (doc path or collection: documents returned) = what one open costs in Firestore reads */
+/* 26 Dec: a night of tests used up the free 50,000 reads of the day, and the shop's own apps share them. So the local copy is now the normal case
+   (HARNESS_OFFLINE=0 asks for fresh data), and one test server may fetch at most 60 documents it has never seen; after that a missing one is "not there". */
+const OFF=process.env.HARNESS_OFFLINE!=='0'; const MAXNET=+process.env.HARNESS_MAX||(OFF?60:3000); let NET=0; const HITS={};   /* /__fs/hits: what the page asked for (doc path or collection: documents returned) = what one open costs in Firestore reads */
 const fresh=(f,ms)=>fs.existsSync(f)&&(OFF&&ms>=6*3600e3 || Date.now()-fs.statSync(f).mtimeMs<ms);
 async function getDoc(p){ const f=path.join(CACHE,'d_'+key(p)+'.json'), live=p==='vm_meta/health'||(/^vm_daylog\//.test(p)&&(OFF?[bizDay(0)]:[bizDay(0),bizDay(-1)]).includes(p.split('/')[1]));
   if(fresh(f,live?(OFF?600e3:120e3):6*3600e3)) return JSON.parse(fs.readFileSync(f,'utf8'));
-  const r=await fetch(BASE+p.split('/').map(encodeURIComponent).join('/')); NET++; let out;
+  if(NET>=MAXNET) return fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{exists:false};
+  const r=await fetch(BASE+p.split('/').map(encodeURIComponent).join('/')); NET++; let out; if(r.status===429) NET=MAXNET; if(r.status===429) return fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{exists:false};
   if(r.status===404) out={exists:false}; else if(!r.ok) throw new Error('firestore '+r.status+' '+p); else { const j=await r.json(); out={exists:true,data:un({mapValue:{fields:j.fields||{}}})}; }
   fs.writeFileSync(f,JSON.stringify(out)); return out; }
 async function getCol(p){ const f=path.join(CACHE,'c_'+key(p)+'.json'); if(fresh(f,6*3600e3)) return JSON.parse(fs.readFileSync(f,'utf8'));
+  if(NET>=MAXNET) return fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):[];
   const out=[]; let tok='';   /* follow every page: one page of 60 cut vm_forecast at 7 Dec (looked like "forecasts stopped saving") */
   for(let i=0;i<50;i++){ const r=await fetch(BASE+p+'?pageSize=300'+(tok?'&pageToken='+encodeURIComponent(tok):'')); const j=r.ok?await r.json():{}; NET+=(j.documents||[]).length||1; (j.documents||[]).forEach(d=>out.push({id:d.name.split('/').pop(),data:un({mapValue:{fields:d.fields||{}}})})); tok=j.nextPageToken||''; if(!tok) break; }
   fs.writeFileSync(f,JSON.stringify(out)); return out; }
