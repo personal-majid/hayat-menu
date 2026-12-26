@@ -14,7 +14,7 @@
   var app = String((w.location && w.location.pathname) || "").split("/").pop().replace(/\.html$/, "") || "website"; if(app === "index") app = /^#\/admin/.test((w.location && w.location.hash) || "") ? "counter" : "website";
   /* Google's day: the date in California */
   function day(t){ try{ return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t || Date.now())); }catch(e){ return new Date((t || Date.now()) - 8 * 36e5).toISOString().slice(0, 10); } }
-  function resetAt(t){ t = t || Date.now(); var d = day(t), a = t, b = t + 26 * 36e5; while(b - a > 6e4){ var m = (a + b) / 2; if(day(m) === d) a = m; else b = m; } return Math.round(b / 6e4) * 6e4; }
+  function resetAt(t){ t = t || Date.now(); var d = day(t), a = t, b = t + 26 * 36e5; while(b - a > 1000){ var m = (a + b) / 2; if(day(m) === d) a = m; else b = m; } return Math.round(b / 6e4) * 6e4; }
   var S = { day: day(), n: 0, by: {}, sent: 0, sentBy: {}, stop: 0 }, f0 = w.fetch && w.fetch.bind(w), FS = "https://firestore.googleapis.com/v1";
   try{ var o = JSON.parse(LS.getItem(KEY + ":" + app) || "null"); if(o && o.day === S.day){ S.n = o.n || 0; S.by = o.by || {}; S.sent = o.sent || 0; S.sentBy = o.sentBy || {}; S.stop = o.stop || 0; } }catch(e){}
   var kt = 0; function keep(){ if(kt) return; kt = setTimeout(function(){ kt = 0; save(); }, 1500); } function save(){ try{ LS.setItem(KEY + ":" + app, JSON.stringify({ day: S.day, n: S.n, by: S.by, sent: S.sent, sentBy: S.sentBy, stop: S.stop })); }catch(e){} }
