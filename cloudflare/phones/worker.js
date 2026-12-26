@@ -164,7 +164,7 @@ export default {
   async scheduled(ev, env, ctx) {
     const db = env.DB; await ready(db); const kv = { get: k => kvGet(db, k, null), set: (k, v) => kvSet(db, k, v) };
     const L = (await db.prepare("SELECT kv.k, kv.v FROM kv JOIN riders ON kv.k='rpush:'||riders.id WHERE COALESCE(riders.off,0)=0").all()).results, subs = [...new Map(L.map(x => { const v = JSON.parse(x.v); return [v.sub.endpoint, { id: x.k.slice(6), sub: v.sub }]; })).values()];
-    try { const z = await tick(env.FSD || FSD, kv, subs, id => db.prepare('DELETE FROM kv WHERE k=?').bind('rpush:' + id).run()); if (z.events && z.events.length) console.log('rider push', JSON.stringify(z)); } catch (e) { console.log('rider push failed', String(e.message || e)); }
+    try { const z = await tick(env.FSD || FSD, kv, subs, id => db.prepare('DELETE FROM kv WHERE k=?').bind('rpush:' + id).run(), Date.now(), undefined, async d => (await db.prepare('SELECT k,num,st,lat FROM deliv WHERE day=?').bind(d).all()).results); if (z.events && z.events.length) console.log('rider push', JSON.stringify(z)); } catch (e) { console.log('rider push failed', String(e.message || e)); }
   },
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
