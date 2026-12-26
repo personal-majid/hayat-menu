@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="8ccf0e6c" data-v="802">
+<meta charset="utf-8"><meta name="hayat-v" content="de1c824f" data-v="803">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -345,6 +345,9 @@ tr.rowlink{cursor:pointer} tr.rowlink:hover td{background:var(--soft)}
   th.m,td.m{display:none} table.wk small{display:none}
   table{font-size:12px} th,td{padding:5px 6px}
   .card table{min-width:0} .card{overflow-x:hidden} .scroll{overflow-x:hidden}
+  /* v803 (Majid, 26 Dec: "customer page can't scroll or go back"): hidden on one side makes the browser a scroll box on the other; a card 1 px taller than its box then
+     caught the finger, the page stood still, and the bars that come back on scrolling up never came. clip cuts the same way without making a scroll box. */
+  @supports (overflow:clip){ .card{overflow-x:clip;overflow-y:visible} }
 }
 
 /* replay screen */
