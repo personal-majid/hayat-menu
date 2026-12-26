@@ -205,6 +205,8 @@
      typed 93 % within 2 min. So nothing typed, 200 rupees or more and still unpaid after 20 min = ask (about once a week). */
   function slowPay(x){ var n = String((x && x.remarks) || "").trim(), t = tms(x && x.createdAt), a = Date.now() - t; return !!x && x.kind !== "dine" && x.kind !== "delivery" && !gone(x) && unpaid(x) && (!n || n === "null") && !!t && a > 20 * 60e3 && a < 3 * 3600e3; }
   function askDl(k){ var x = S.kinds[k], b = S.bills[k]; return !!b && slowPay(x || b) && amount(b) >= 200; }
+  /* an order that was asked about ("Delivery?") and then paid at the counter does not just vanish: one line says what happened, for 15 minutes (Majid, 26 Dec) */
+  function askEnd(){ var A = S.asked || {}, now = Date.now(); return Object.keys(A).filter(function(k){ var x = S.kinds[k], a = A[k]; if(!x || isDelivery(x) || S.extra[k] || (S.mine[k] && S.mine[k].st)) return false; if(!a.end && (gone(x) || !unpaid(x))) a.end = now; return a.end && now - a.end < 15 * 60e3; }).map(function(k){ return '<div class="rtnote">' + esc(A[k].nm) + (gone(S.kinds[k]) ? " was cancelled." : " was paid at the counter. Not a delivery.") + '</div>'; }).join(""); }
   /* the customer's number, when the cashier typed it in the note */
   /* how an order is named: the token, printed big on the paper bill; the KOT only when there is no token */
   function oname(b, k){ return b && b.token ? "Token " + b.token : "KOT " + ((b && b.kot) || String(k).slice(1)); }
@@ -748,7 +750,7 @@
       if(r && r.st === "done") return done.push(k);
       if(r && r.st === "out") return out.push(k);
       var b = S.bills[k];
-      if(!isDelivery(S.kinds[k] || b) && !(r && (r.num || r.st))){ if(S.extra[k] || askDl(k)) todo.push(k); return; }
+      if(!isDelivery(S.kinds[k] || b) && !(r && (r.num || r.st))){ if(!S.extra[k] && askDl(k)) (S.asked = S.asked || {})[k] = { nm: oname(b, k) + ((b.items || [])[0] ? " (" + title(b.items[0].n) + ")" : "") }; if(S.extra[k] || askDl(k)) todo.push(k); return; }
       if(finished(b) && !S.extra[k]) old.push(k); else todo.push(k);
     });
     /* two lists the rider acts on: out = he tapped "I'm taking it"; to deliver = everything not finished (unpaid, or paid and under an hour old).
@@ -776,7 +778,7 @@
       (later.length ? '<h2 class="rth3 rtnow">Later today <span>' + later.length + '</span></h2><div class="rtearl">' + later.map(function(k){ var b = S.bills[k]; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + (money(b).due ? "collect about " + rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><b class="rtlt">' + hm(wantAt(b)) + '</b></div></div>'; }).join("") + '</div>' : "") +
       (oth.length ? '<h2 class="rth3">With another rider <span>' + oth.length + '</span></h2>' + oth.map(function(k){ return orderRow(k, 0, 1); }).join("") : "") +
       (fresh.length ? "" : S.err === "net" ? '<p class="rtempty">No internet. Your orders show here when it is back.</p>' : S.first ? '<p class="rtempty">Loading today\u2019s orders\u2026</p>' : '<p class="rtempty">No delivery now. A new order shows here one minute after the bill is made.</p>') +
-      earlierBox(late) + parcelBox() +
+      askEnd() + earlierBox(late) + parcelBox() +
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : "") + ' <button class="rtlink" data-rt="refresh">' + ic("again") + 'refresh</button></div>' +
       (pend.length ? '<h2 class="rth3">Money to give the cashier</h2><div class="rtpay due"><b>About ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small></div>' + '<div class="rtdone0">' + pend.map(doneRow).join("") + '</div>' : "") +
       (doneP.length ? '<h2 class="rth2">Delivered</h2>' + '<div class="rtdone0">' + doneP.map(doneRow).join("") + '</div>' : "") +
