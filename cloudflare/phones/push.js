@@ -1,7 +1,8 @@
 /* v764 rider notifications (Majid, 25 Dec: "can this delivery app saved get notifications when a new bill for delivery is printed").
    Plain Web Push (works for a page saved on the home screen, iPhone and Android), no outside service and no key to type: this server makes its
    own key pair once and keeps it in its private table. Every minute (cron) it reads the day log and tells the rider phones about
-     1 a new delivery order,  2 a delivery ordered ahead whose bill has just been printed (it is going out now).
+     1 a new delivery order,  2 a delivery ordered ahead whose bill has just been printed (it is going out now),
+   and at 4 PM and 10:45 PM what he still has to finish: orders not marked delivered, delivered ones without a number or a place.
    Each order is told once per event. A phone that says "gone" is forgotten. */
 const enc = new TextEncoder();
 const b64 = u => { let s = ''; u = new Uint8Array(u); for (const x of u) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -35,10 +36,16 @@ export function words(r, e) { const tk = r.token ? 'Token ' + r.token : 'KOT ' +
 const val = v => !v ? null : 'stringValue' in v ? v.stringValue : 'integerValue' in v ? +v.integerValue : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue : 'arrayValue' in v ? (v.arrayValue.values || []).map(val) : 'mapValue' in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, val(x)])) : null;
 async function read(base, day, paths) { const root = base.replace(/^https?:\/\/[^/]+\/v1\//, '').replace(/\/$/, ''), r = await fetch(base.replace(/\/$/, '') + ':batchGet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ documents: [root + '/vm_daylog/' + day], mask: { fieldPaths: paths } }) }); if (!r.ok) throw new Error('day log ' + r.status); const x = (await r.json()).find(z => z.found); return x ? val({ mapValue: x.found }) : null; }
 /* the minute job. kv {get,set}, subs [{id, sub}] */
-export async function tick(base, kv, subs, drop, now = Date.now(), f) { if (!subs.length) return { skip: 'no phones' }; const h = new Date(now + 5.5 * 36e5).getUTCHours(); if (h >= 3 && h < 10) return { skip: 'closed' };
-  const day = new Date(now + .5 * 36e5).toISOString().slice(0, 10), a = await read(base, day, ['updatedAt', 'count']); if (!a) return { skip: 'no day' }; const st = await kv.get('rtold') || {}, T = st.day === day ? st : { day, k: {}, u: '' }; if (T.u === a.updatedAt) return { skip: 'same' };
-  const P = []; for (let n = 1; n <= Math.max(120, (+a.count || 0) + 60); n++) for (const x of ['kind', 'remarks', 'status', 'createdAt', 'dueAt', 'token', 'kot']) P.push('records.k' + n + '.' + x);
-  const R = ((await read(base, day, P)) || {}).records || {}, E = events(R, T.k, now); let sent = 0;
+/* what is still missing: recs = the day's bills, rows = what the riders marked [{k,num,st,lat}] */
+export function missing(recs, rows, now) { const M = {}; rows.forEach(r => { M[r.k] = r; }); const D = rows.filter(r => r.st === 'done');
+  const open = Object.entries(recs).filter(([k, r]) => isDel(r) && !/void|cancel|gone/i.test(r.status || '') && !(M[k] && M[k].st === 'done') && Math.max(tms(r.createdAt), tms(r.dueAt)) < now - 45 * 6e4).length, num = D.filter(r => !r.num).length, place = D.filter(r => r.lat == null).length;
+  const L = [open ? open + ' not marked delivered' : '', num ? num + ' without a number' : '', place ? place + ' without a place' : ''].filter(Boolean); return { open, num, place, msg: L.length ? { title: '📋 Please finish today\u2019s deliveries', body: L.join(' · '), tag: 'todo', url: 'rider.html' } : null }; }
+const all = async (base, day, n) => { const P = []; for (let i = 1; i <= Math.max(120, (+n || 0) + 60); i++) for (const x of ['kind', 'remarks', 'status', 'createdAt', 'dueAt', 'token', 'kot']) P.push('records.k' + i + '.' + x); return ((await read(base, day, P)) || {}).records || {}; };
+export async function tick(base, kv, subs, drop, now = Date.now(), f, rowsOf) { if (!subs.length) return { skip: 'no phones' }; const ist = new Date(now + 5.5 * 36e5), h = ist.getUTCHours(), mn = h * 60 + ist.getUTCMinutes(); if (h >= 3 && h < 10) return { skip: 'closed' };
+  const at = mn >= 960 && mn < 975 ? 'a' : mn >= 1365 && mn < 1380 ? 'b' : ''; let rem = null;
+  if (at && rowsOf) { const d0 = new Date(now + .5 * 36e5).toISOString().slice(0, 10), R0 = await kv.get('rtrem') || {}; if (R0.day !== d0 || !R0[at]) { await kv.set('rtrem', Object.assign(R0.day === d0 ? R0 : { day: d0 }, { [at]: 1 })); rem = missing(await all(base, d0, 0), await rowsOf(d0), now); if (rem.msg) for (const s of subs) { let c = 0; try { c = await sendPush(kv, s.sub, rem.msg, f); } catch (x) {} if (c === 404 || c === 410) await drop(s.id); } } }
+  const day = new Date(now + .5 * 36e5).toISOString().slice(0, 10), a = await read(base, day, ['updatedAt', 'count']); if (!a) return { skip: 'no day', rem }; const st = await kv.get('rtold') || {}, T = st.day === day ? st : { day, k: {}, u: '' }; if (T.u === a.updatedAt) return { skip: 'same', rem };
+  const R = await all(base, day, a.count), E = events(R, T.k, now); let sent = 0;
   if (E.length) { const D = (await read(base, day, E.flatMap(e => ['items', 'total', 'status', 'token', 'kot', 'remarks'].map(x => 'records.' + e.k + '.' + x)))).records;
     for (const e of E) { T.k[e.k] = e.e; const m = words(D[e.k] || R[e.k], e.e); for (const s of subs) { let c = 0; try { c = await sendPush(kv, s.sub, m, f); } catch (x) {} if (c === 404 || c === 410) await drop(s.id); else if (c >= 200 && c < 300) sent++; } } }
-  T.u = a.updatedAt; await kv.set('rtold', T); return { events: E, sent }; }
+  T.u = a.updatedAt; await kv.set('rtold', T); return { events: E, sent, rem }; }
