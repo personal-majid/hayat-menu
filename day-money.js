@@ -160,7 +160,7 @@ function startMoney(){ const fs=CTX.fs, db=CTX.db, since=addD(bizDay(),-120);
         try{ const [a,b]=await Promise.all([fs.getDoc(fs.doc(db,'vm_meta','days')),fs.getDoc(fs.doc(db,'vm_daylog',t))]); IDX=(a.exists()&&a.data().days)||{};
           const x=b.exists()?b.data():null; VDOC=x; VLD=x?{day:x.day||t,paidOut:x.paidOut,draftTotal:x.draftTotal||0,items:itemsOf(x)}:null; last=Date.now(); DAYOK=true; if(!typing()) render(); }catch(e){}
         busy=false; loadPays(); };
-      poll(true); setInterval(()=>poll(false),30e3); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(true); }); }
+      poll(true); setInterval(()=>poll(false),30e3); setInterval(()=>{ if(PWAIT&&!PAYS&&!document.hidden) loadPays(); },20e3);   /* waiting to be allowed: look again soon, so the page changes by itself */ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(true); }); }
     fs.onSnapshot(fs.doc(db,'settings','cashbook'),d=>{ CFG=Object.assign({card:'in'},d.exists()?d.data():{}); if(!typing()) render(); },()=>{});
     fs.onSnapshot(fs.doc(db,'settings','cash_vendors'),d=>{ VENDORS=(d.exists()&&d.data().v)||{}; if(!typing()) render(); },()=>{});
     fs.onSnapshot(fs.doc(db,'settings','vendor_alias'),d=>{ PALIAS=(d.exists()&&d.data())||{}; GUESS={}; if(!typing()) render(); },()=>{});
