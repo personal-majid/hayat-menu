@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="f0812998" data-v="805"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="e708a3b6" data-v="809"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2F5A74"><title>Hayat Cashier</title>
 <!-- v450 (Majid, 16 Dec): the cashier's day close on the phone.
      Close: cash in hand + GPay balance + card swipes + photo of the handwritten page -> checked at once against VMENU
@@ -57,7 +57,8 @@ label.f{display:grid;gap:3px;font-size:13px;color:var(--muted);font-weight:600}
 .el small{display:block;color:var(--muted);font-size:12.5px} .el .x{border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
 .tot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px} .tot div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--muted)} .tot b{display:block;font-size:19px;color:var(--ink)} .tot b{white-space:nowrap;font-size:clamp(14px,4.6vw,22px)}
 table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:left} th{font-size:12px;color:var(--muted);font-weight:600} .r{text-align:right}
-.dn{color:var(--bad);font-weight:700} .up{color:var(--good);font-weight:700}
+.pt{display:inline-block;border-radius:7px;padding:1px 7px;margin:1px 5px 1px 0;font-size:13px;font-weight:700;white-space:nowrap} .pt.c{background:#e8f3ea;color:#1d5b2c} .pt.g{background:#e4edfb;color:#1c4a8f} .pt.d{background:#fde3df;color:#9b1c14;white-space:normal} .pt.u{background:#f1eee6;color:#6b5b3a} .ps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0} .ps span{border:1px solid var(--line);border-radius:12px;padding:8px 12px} .ps small{display:block;color:var(--muted);font-size:13px} .ps b{font-size:19px}
+  .dn{color:var(--bad);font-weight:700} .up{color:var(--good);font-weight:700}
 .bar{height:8px;border-radius:4px;background:var(--accent)}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:70;max-width:92vw}
 details>summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:14px}
@@ -186,6 +187,7 @@ function dayClose(B){ const td=DAY===bizDay(), c=countOf(DAY), f=Object.assign({
   const L=[]; if(done) L.push([Math.abs(off)<=100?'up':off<0?'dn':'up',Math.abs(off)<=100?'✓ The count matches sales and spends':`${off<0?'Short':'Extra'} ${rs(Math.abs(off))}`]);
   if(done){ const dc=cash-M.cash, db=bank-M.gpay, a=Math.min(Math.abs(dc),Math.abs(db)); if(dc*db<0&&a>300) L.push(['',dc<0?`Cash is ${rs(-dc)} less and the bank ${rs(db)} more: some customers paid by GPay but the bill was saved as cash.`:`Cash is ${rs(dc)} more and the bank ${rs(-db)} less: some customers paid cash but the bill was saved as GPay.`]); }
   if(bd!=null) L.push(Math.abs(bd)<=100?['up','✓ The bank agrees with the bills']:bd>0?['',`Bank has ${rs(bd)} more than the bills. Usually a customer paid and the bill is not closed yet.`]:['dn',`Bank has ${rs(-bd)} less than the bills say.`]);
+  if(!PAYS&&B.L.length) L.push(['dn','Cash and GPay below can be mixed up: this page cannot see the bank yet.']);
   if(td&&A&&A.ok) L.push(['',`💳 Last night’s card money came: ${rs(A.v)} at ${tHM(A.t)}`]); else if(td&&A&&A.v>0) L.push(['',`💳 ${rs(A.v)} card money from last night is on its way`]);
   const who=x=>x.S.slice(0,3).map(b=>`${rs(b.a)} (${esc(b.n)}, ${tHM(b.t)})`).join(', ')+(x.S.length>3?` and ${x.S.length-3} more`:'');
   if(C&&C.v>0&&!C.ok) L.push(['',`💳 Card, comes ${td?'tomorrow':'next'} morning: ${who(C)}`]); if(C&&C.ok&&!td) L.push(['',`💳 Card money ${rs(C.v)} came next morning, ${tHM(C.t)}`]);
@@ -216,16 +218,33 @@ function usualCard(B){ if(DAY!==bizDay()||Object.keys(BY).length<10) return ''; 
 function nextLine(){ const d=addD(bizDay(),1), A=SpendNext.likely(BY,d).filter(x=>x.p>=.4), t=A.reduce((n,x)=>n+x.v*x.p,0), top=A.filter(x=>x.v>=2000&&x.p>=.5).slice(0,3); if(!top.length) return '';
   return `<p class="note lt">📅 <b>Tomorrow, about ${rs(Math.round(t/1000)*1000)}:</b> ${top.map(x=>esc(nm(x.n))+' ~'+rs(x.v)).join(', ')} and small things.</p>`; }
 const MI={cash:'💵 cash',gpay:'📱 GPay',card:'💳 card'};
+/* v809 (Majid, 27 Dec: "you didn't show whether it's cash or upi, and any difference be highlighted in gpay"): every line says how it was paid. GPay = the bank's own message; no message = cash.
+   A page the owner has not allowed yet cannot know, and says so: it used to call everything cash and GPay 0. */
+/* a GPay payment to the same supplier for another amount than the one written: shown on that line, each payment once. Not on a line the cashier said was cash. */
+function nearPay(B){ const used=new Set(); let v=0; if(PAYS) B.L.forEach(x=>{ if(x.bank||x.mode==='cash'||x.mode==='split'||!(x.a>0)) return; const k=NK(x.n), p=B.pend.filter(p=>!p.part&&!used.has(p.id)&&guess(p).n&&guess(p).n===k&&Math.abs(p.amt-x.a)<=.35*x.a).sort((a,b)=>Math.abs(a.amt-x.a)-Math.abs(b.amt-x.a))[0];
+  if(p){ used.add(p.id); x.near=p; v+=Math.min(p.amt,x.a); } }); return v; }
+function payTag(x){ const l=x.l||{}, b=x.bank, near=x.near, t=(c,h)=>`<span class="pt ${c}">${h}</span>`;
+  if(!PAYS) return x.mode?t(x.mode==='cash'?'c':'g',x.mode==='split'?`💵 ${rs(l.cash||0)} + 📱 ${rs(l.gpay||0)}`:MI[x.mode]||x.mode):t('u','cash or GPay? not known');
+  if(near) return t('d',`📱 GPay was ${rs(near.amt)}, ${rs(Math.abs(near.amt-x.a))} ${near.amt>x.a?'more':'less'} than written`);
+  if(x.gp!=null&&x.a-x.gp>1) return t('g','📱 '+rs(x.gp)+' GPay')+t('d',`${rs(x.a-x.gp)} not by GPay: cash?`);
+  if(x.mode==='split') return t('g',`💵 ${rs(l.cash||0)} + 📱 ${rs(l.gpay||0)}`)+(b?'':t('d','no bank message for the GPay part'));
+  if(b&&Math.abs((+b.amt||0)-x.a)>1&&!(x.parts>1)) return t('g','📱 GPay '+rs(b.amt))+t('d',`${rs(Math.abs(b.amt-x.a))} ${b.amt>x.a?'more':'less'} than written`);
+  if(b) return t('g','📱 GPay ✓ '+(x.parts>1?x.parts+' payments':tHM(b.t)));
+  if(x.mode==='gpay') return t('g','📱 GPay')+t('d','no bank message');
+  return t('c',x.mode==='cash'?'💵 Cash':MI[x.mode]||'💵 Cash'); }
+function paySum(B){ if(!B.L.length) return ''; if(!PAYS) return `<div class="warn">This page can’t see the bank yet, so cash and GPay can’t be told apart. In the owner app tap <b>Needs you › Cashier page asks to see GPay payments › Allow</b>. Once is enough.</div>`;
+  const nv=nearPay(B), D=B.L.filter(x=>/class="pt d"/.test(payTag(x))).length, W=B.pend.reduce((n,p)=>n+p.amt,0)-nv;
+  return `<div class="ps"><span><small>💵 Cash</small><b>${rs(B.cash-nv)}</b></span><span><small>📱 GPay</small><b>${rs(B.gpay+nv)}</b></span></div>${W>0||D?`<p class="ck dn">⚠ ${[W>0?`${rs(W)} went out by GPay and is not in this list`:'',D?`${D} line${D>1?'s do':' does'} not fit the bank`:''].filter(Boolean).join('. ')}.</p>`:'<p class="ck up">✓ Every GPay of the bank is in this list</p>'}`; }
 function listCard(B){ const L=B.L.slice().sort((a,b)=>(b.at||0)-(a.at||0)||b.a-a.a), past=DAY!==bizDay();
   return `<div class="card"><div class="hrow2"><h2>${past?esc(dshort(DAY))+' spends':'Spends today'}</h2><b class="tt">${rs(B.tot)}</b></div>
-    ${B.L.length?`<p class="note">💵 Cash ${rs(B.cash)} · 📱 GPay ${rs(B.gpay)}</p>`:''}
+    ${paySum(B)}
     ${EF.at==='new'?form():`<button class="btn add" data-new>＋ Add a spend</button>`}
     ${LASTDEL&&LASTDEL.day===DAY&&Date.now()-LASTDEL.at<9e5?`<button class="btn" data-undel>↩ Put back ${esc(nm(LASTDEL.l.vm||LASTDEL.l.vendor))} ${rs(LASTDEL.l.amt)}</button>`:''}
-    ${L.map(x=>{ const vk=!x.id&&x.vm&&!x.bank?x.n+'|'+x.a:''; if((x.id&&EF.at==='e:'+x.id)||(vk&&EF.at==='v:'+vk)) return `<div class="sr"><i>${icon(x.n)}</i><span><b>${esc(nm(x.n))}</b></span></div>`+form(); const l=x.l||{}, m=x.mode==='split'?`💵 ${rs(l.cash||0)} + 📱 ${rs(l.gpay||0)}`:MI[x.mode]||(PAYS&&x.vm?'💵 cash':'');
-      return row(icon(x.n),esc(nm(x.n)),[m,+l.q>0?`${l.q} ${esc(l.unit||'')} × ${rs(l.amt/l.q)}`:'',l.n?esc(l.n):'',x.parts>1?`paid in ${x.parts} parts`:x.gp!=null&&x.a-x.gp>1?`${rs(x.gp)} by GPay`:'',x.was&&Math.abs(x.was-x.a)>1?`here it was ${rs(x.was)}`:'',x.vm?(x.typed?'typed in VMENU, not saved':'in VMENU'):l.auto?'added by itself, '+tHM(l.at):x.out?'<b class="dn">not in VMENU</b>':'',(l.hist||[]).length?'was '+rs(l.hist[l.hist.length-1].amt):'',PEND.exp&&PEND.exp[x.id]?'⏳ sending':''].filter(Boolean).join(' · '),rs(x.a),x.id?`<button class="x" data-edit="${esc(x.id)}" aria-label="Change">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Remove">✕</button>`:vk?`<button class="x" data-vpay="${esc(vk)}" aria-label="How was it paid">✎</button>`:''); }).join('')||'<p class="note">Nothing yet.</p>'}</div>`; }
+    ${L.map(x=>{ const vk=!x.id&&x.vm&&!x.bank?x.n+'|'+x.a:''; if((x.id&&EF.at==='e:'+x.id)||(vk&&EF.at==='v:'+vk)) return `<div class="sr"><i>${icon(x.n)}</i><span><b>${esc(nm(x.n))}</b></span></div>`+form(); const l=x.l||{};
+      return row(icon(x.n),esc(nm(x.n)),payTag(x)+[+l.q>0?`${l.q} ${esc(l.unit||'')} × ${rs(l.amt/l.q)}`:'',l.n?esc(l.n):'',x.was&&Math.abs(x.was-x.a)>1?`here it was ${rs(x.was)}`:'',x.vm?(x.typed?'typed in VMENU, not saved':'in VMENU'):l.auto?'added by itself, '+tHM(l.at):x.out?'<b class="dn">not in VMENU</b>':'',(l.hist||[]).length?'was '+rs(l.hist[l.hist.length-1].amt):'',PEND.exp&&PEND.exp[x.id]?'⏳ sending':''].filter(Boolean).join(' · '),rs(x.a),x.id?`<button class="x" data-edit="${esc(x.id)}" aria-label="Change">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Remove">✕</button>`:vk?`<button class="x" data-vpay="${esc(vk)}" aria-label="How was it paid">✎</button>`:''); }).join('')||'<p class="note">Nothing yet.</p>'}</div>`; }
 function dayTab(){ if(EF.at.slice(0,2)==='s:'&&DAY!==bizDay()) EF.at=''; const B=book(DAY), past=DAY!==bizDay();
   return `${past?`<div class="warn">You are looking at ${esc(nice(DAY))}. <a href="#" data-go="${bizDay()}">Go to today</a></div>`:''}${dayClose(B)}${pendCard(B)}${listCard(B)}${usualCard(B)}
-    ${PWAIT?'<div class="warn">GPay payments show here by themselves after the owner allows this phone once: owner app › Money › Spends › Allow.</div>':''}`; }
+    ${PWAIT&&!B.L.length?'<div class="warn">GPay payments show here by themselves after the owner allows this phone once: owner app › Needs you › Allow.</div>':''}`; }
 
 /* ---------- past days ---------- */
 function balanceTab(){ const t=bizDay(), ds=[]; for(let i=1;i<=45;i++){ const d=addD(t,-i); if(countOf(d)||(IDX[d]||{}).rev!=null) ds.push(d); }
