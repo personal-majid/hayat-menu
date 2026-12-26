@@ -83,6 +83,17 @@ flow('Kitchen: the icon opens the right person', 'phone', async (p, lab, ok) => 
   const id = await p.evaluate(() => { const b = document.querySelector('#wsheet [data-who="mandi"]') || document.querySelector('#wsheet [data-who]'); const id = b && b.dataset.who; if (b) b.click(); return id; }); await S(1200); ok(id && (await at()) === '#/m/' + id, 'choosing a person goes straight to that person', [id, await at()]);
   await go(); ok((await at()) === '#/m/' + id, 'the same icon now opens that person, not Wastage', await at()); await go(); ok((await at()) === '#/m/' + id, 'and the next time too', await at());
 });
+flow('Kitchen: change the person', 'phone', async (p, lab, ok) => {
+  /* 26 Dec: chosen by hand on a master's own page, the app turned it back in the same second, on phones that had only saved as the first person */
+  await p.route(/kitchen\.html/, async r => { const x = await r.fetch(); return r.fulfill({ response: x, body: (await x.text()).replace('window.__hayatBusy=()=>', 'window.__K=x=>eval(x);window.__hayatBusy=()=>') }); });
+  await p.goto(lab.site + '/kitchen.html?demo'); await S(1200); const K = x => p.evaluate(x => window.__K(x), x); await p.evaluate(() => { try { for (const k of Object.keys(sessionStorage)) if (/skipinst/.test(k)) sessionStorage.setItem(k, '1'); } catch (e) { } }); await K("sessionStorage.setItem(SKIPK,'1')");
+  const all = await K("masters().map(m=>m.id)"), [a, b] = all, open = async h => { await p.goto('about:blank'); await p.goto(lab.site + '/kitchen.html?demo' + h); await S(1800); }, me = () => K("[(whoAmI()||{}).id,location.hash,VIEW.id||VIEW.v]"), sw = async id => { await tap(p, '[data-menu]'); await S(300); await tap(p, '[data-go=switch]'); await S(600); await tap(p, `#wsheet [data-who="${id}"]`); await S(900); };
+  await open('#/m/' + a); await K(`(()=>{ const m=M('${a}'); setWho({id:m.id,n:m.n}); myMsgs=()=>[{m:'${a}',dev:'x',kind:'need',lines:[]}]; draw(); })()`); await S(200);
+  await sw(b); ok(JSON.stringify(await me()) === JSON.stringify([b, '#/m/' + b, b]), 'from one master to another: the new person and the new page', await me());
+  await sw(a); await sw('waster'); ok((await me())[0] === 'waster' && /^#\/w/.test((await me())[1]), 'then Wastage', await me()); await sw(b); ok((await me())[0] === b, 'and back to a master', await me());
+  await K("(()=>{ myMsgs=()=>[{m:'" + a + "',dev:'x',kind:'need',lines:[]}]; quietFix(); draw(); })()"); ok((await me())[0] === b, 'the next start keeps the chosen person', await me());
+  await p.goBack().catch(() => { }); await S(900); ok((await me())[0] === b, 'the Back button does not change the person', await me());
+});
 flow('Kitchen: used and left', 'phone', async (p, lab, ok) => {
   /* the page's own functions on made-up nights: what was used, what the bills say, and what is missing */
   await p.route(/kitchen\.html/, async r => { const x = await r.fetch(); return r.fulfill({ response: x, body: (await x.text()).replace('window.__hayatBusy=()=>', 'window.__K=x=>eval(x);window.__hayatBusy=()=>') }); });

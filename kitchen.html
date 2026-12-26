@@ -1016,6 +1016,9 @@ function setWho(w){ P.set('who',w); try{ document.cookie=PK+'who='+(w?encodeURIC
 function whoAmI(){ let w=P.get('who',null); if(!(w&&w.id)){ const c=whoCk(); if(c&&c.id){ P.set('who',c); w=c; } } return w&&w.id?w:null; }
 const isOffice=()=>{ const w=whoAmI(); return !!w&&(w.id==='sup'||w.id==='own'); };
 let WHOQ=[];
+/* v804 (Majid, 26 Dec: "switch user on kitchen app doesn't work"): a person chosen by hand stays. The two quiet corrections below (quietFix, otherGate) were made for phones that
+   got a wrong name from a link; they also turned a chosen person back in the same second, or at the next start. */
+const chosen=id=>P.get('whoSet','')===id;
 function pickWho(then){ if(then) WHOQ.push(then); if(WHOQ.length>1) return;
   const first=VIEW&&VIEW.v==='m'?VIEW.id:VIEW&&VIEW.v==='store'?'store':VIEW&&VIEW.v==='waster'?'waster':VIEW&&(VIEW.v==='sup')?'sup':VIEW&&VIEW.v==='own'?'own':null;
   const L=people().sort((a,b)=>(b.id===first)-(a.id===first));
@@ -1158,12 +1161,12 @@ function ownSet(){ return memo('own|'+msgs().length,()=>{ const o=new Set(); app
 const isMaster=id=>masters().some(m=>m.id===id);
 function shownBy(x){ if(!x.byn) return ''; if(x.by&&x.by!==x.m&&isMaster(x.by)&&isMaster(x.m)){ const o=ownSet(); if(!(x.dev?o.has(x.dev+'|'+x.by):o.has(x.by))) return ''; } return x.byn; }
 function myMsgs(){ const d=P.get('dev',''); return d?appMsgs().filter(x=>x.dev===d):[]; }
-function quietFix(){ const w=whoAmI(); if(!w||!isMaster(w.id)) return; const mine=myMsgs().filter(x=>isMaster(x.m)); if(!mine.length||mine.some(x=>x.m===w.id)) return;
+function quietFix(){ const w=whoAmI(); if(!w||!isMaster(w.id)||chosen(w.id)) return; const mine=myMsgs().filter(x=>isMaster(x.m)); if(!mine.length||mine.some(x=>x.m===w.id)) return;
   const st=new Set(mine.map(x=>x.m)); if(st.size!==1) return; const y=M([...st][0]); setWho({id:y.id,n:y.n}); }
 let ASFOR={};
 function otherGate(m){ const w=whoAmI(); if(!w||isOffice()||w.id===m.id||ASFOR[m.id]||!isMaster(w.id)) return '';
   /* v643: a phone that never saved on its own station simply becomes this station's master: no question */
-  if(!myMsgs().some(x=>x.m===w.id)){ setWho({id:m.id,n:m.n}); return ''; }
+  if(!chosen(w.id)&&!myMsgs().some(x=>x.m===w.id)){ setWho({id:m.id,n:m.n}); return ''; }
   const me=M(w.id), f=x=>esc(x.n.split(' ')[0]);
   return hd(avm(m,40), esc(m.n), esc(m.role), '')+`<div class="card" style="margin:16px"><div class="cb" style="padding:16px">
     <p style="margin:0 0 14px;font-size:17px;font-weight:600">Who is entering?</p>
@@ -1646,7 +1649,7 @@ function supTeam(){ let h=''; const ed=VIEW.em;
 /* ================== wiring ================== */
 /* the screen of the person on this phone */
 function homeOf(w){ return !w?'#/':masters().some(m=>m.id===w.id)?'#/m/'+encodeURIComponent(w.id):({store:'#/st',waster:'#/w',sup:'#/s',own:'#/o'})[w.id]||'#/'; }
-function go(to){ if(to==='switch'){ MENU=false; draw(); setTimeout(()=>pickWho(()=>setTimeout(()=>{ const h=homeOf(whoAmI()); P.set('role',h==='#/'?'':h); P.set('me',''); if(location.hash===h||(h==='#/'&&!location.hash)) route(); else location.hash=h; },160)),60); return; }   /* another person: ask who, then straight to that person's screen */
+function go(to){ if(to==='switch'){ MENU=false; draw(); setTimeout(()=>pickWho(()=>{ const w=whoAmI(), h=homeOf(w); P.set('whoSet',w?w.id:''); ASFOR={}; P.set('role',h==='#/'?'':h); P.set('me',''); try{ history.replaceState(null,'',location.pathname+location.search+h); }catch(e){ location.hash=h; } route(); }),60); return; }   /* another person: ask who, then straight to that person's screen */
   if(to==='home'){ P.set('role',''); P.set('me',''); MENU=false; if(location.hash==='#/'||location.hash===''){ route(); return; } location.hash='#/'; return; } location.hash=to==='store'?'#/st':to==='waste'?'#/w':to==='sup'?'#/s':to==='own'?'#/o':to==='hist'?'#/h':to.startsWith('m:')?'#/m/'+encodeURIComponent(to.slice(2)):'#/'; }
 function route(){ const h=location.hash; MENU=false; if(SH){ SH=null; drawSheet(); } ['dsheet','dscrim','msheet','mscrim','bsheet','bscrim'].forEach(i=>{ const e=$(i); if(e) e.remove(); });
   if(h.startsWith('#/c/')){ location.hash='#/m/'+h.slice(4); return; }
@@ -1663,7 +1666,7 @@ function wire(){ const A=document.getElementById('app');
   A.querySelectorAll('[data-instshow]').forEach(b=>b.onclick=()=>{ try{ sessionStorage.removeItem(SKIPK); }catch(e){} draw(); });
   A.querySelectorAll('[data-igskip]').forEach(b=>b.onclick=()=>{ try{ sessionStorage.setItem(SKIPK,'1'); }catch(e){} draw(); });
   A.querySelectorAll('[data-igcopy]').forEach(b=>b.onclick=async()=>{ try{ await navigator.clipboard.writeText(location.href); toast('✓ Link copied'); }catch(e){ toast(location.href); } });
-  A.querySelectorAll('[data-iam]').forEach(b=>b.onclick=()=>{ const p=M(b.dataset.iam); setWho({id:p.id,n:p.n}); ASFOR={}; toast('👤 '+p.n); draw(); });
+  A.querySelectorAll('[data-iam]').forEach(b=>b.onclick=()=>{ const p=M(b.dataset.iam); setWho({id:p.id,n:p.n}); P.set('whoSet',p.id); ASFOR={}; toast('👤 '+p.n); draw(); });
   A.querySelectorAll('[data-subord]').forEach(b=>b.onclick=()=>{ SUBORD=b.dataset.subord; draw(); window.scrollTo(0,0); });
   A.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ const [d,k]=b.dataset.sk.split('|'), s=b.dataset.st; if(!s){ setSt(d,k,null); return; }
     const put=note=>{ setSt(d,k,{s,note:String(note||'').slice(0,120)}); toast(s==='ord'?'Marked ordered':s==='delay'?'Delay sent':'Declined'); };
