@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="404f866f" data-v="790">
+<meta charset="utf-8"><meta name="hayat-v" content="eff95daf" data-v="791">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -11,7 +11,7 @@
 <script src="fresh.js?v=62fb91a6" onerror="0"></script>
 <script src="hayat-ui.js?v=42595740" onerror="0"></script>
 <script src="owner-ux.js?v=244ebacc" onerror="0"></script>
-<script src="db-count.js?v=4f66224d"></script>
+<script src="db-count.js?v=fb8ca4bd"></script>
 <script src="hayat-auth.js?v=55e6daac"></script>
 <script src="watch-now.js?v=82c551e0"></script>
 <script src="spend-next.js?v=978ff234"></script>
@@ -1889,7 +1889,7 @@ async function dbuSheet(){ document.querySelectorAll('.sheetwrap.dbu').forEach(x
   box.querySelector('.sheet').innerHTML=`<h2>Database use today <button class="x" data-dbux>✕</button></h2>${DBU.err?'<p><b class="dn">The free reads of today are used up.</b> The apps get no new data until '+t(C.end)+'.</p>':''}<div class="bizw"><b>${nf(C.n)}</b><span>of ${nf(lim)} free reads, back to zero at ${t(C.end)}</span></div><div class="dbub ${cl}"><i style="width:${Math.min(100,pc*100).toFixed(1)}%"></i></div>
     <p>${C.stop?'<b class="dn">It was used up at '+t(C.stop)+'.</b> ':''}${C.gone<.1?'The day has just begun, too early to say where it ends.':C.pace>lim?`<b class="dn">At this pace it runs out before the day ends</b> (about ${nf(C.pace)}).`:`At this pace the day ends near ${nf(C.pace)}: ${C.pace>lim*.7?'close to the limit.':'enough room.'}`}</p>
     <h3>Which app</h3><table class="dbut">${C.L.map(([k,v])=>`<tr><td>${esc(nm(k))}</td><td><i style="width:${(100*v/mx).toFixed(0)}%"></i></td><td>${nf(v)}</td></tr>`).join('')}</table>
-    ${C.by.length?`<h3>What they ask for most</h3><p>${C.by.map(([k,v])=>esc(DBUC[k]||k)+' '+nf(v)).join(' · ')}</p>`:''}<p class="note">Each app counts its own reads and reports every 15 minutes. The shop PC cannot count itself, so its number is worked out. Google's own count can differ a little.</p>`; }
+    ${C.by.length?`<h3>What they ask for most</h3><p>${C.by.map(([k,v])=>esc(DBUC[k]||k)+' '+nf(v)).join(' · ')}</p>`:''}<p class="note">Each app counts its own reads and reports every 15 minutes. The shop PC cannot count itself, so its number is worked out. The Hayat Phones app on the shop phones asks nothing here, it has its own server. Google's own count can differ a little.</p>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-dbuse]'); if(b){ e.preventDefault(); dbuSheet(); } });
 /* 70 % gone, or the pace says it will not last: one line in "needs you" */
 function dbuWarn(){ try{ if(!window.DBCount) return null; dbuLoad(); if(!DBU.d||!DBU.d.app) return null; const C=dbuCalc(Date.now()); if(C.n<DBCount.LIMIT*.7) return null; return {bad:C.n>=DBCount.LIMIT*.9,b:`Database ${Math.round(100*C.n/DBCount.LIMIT)}% used today`,s:'More › Database use shows which app',ago:null}; }catch(e){ return null; } }
