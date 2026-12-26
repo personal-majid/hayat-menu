@@ -113,18 +113,30 @@ async function tgPull(req, env){
   if(req.method !== 'POST') return new Response(JSON.stringify({ error: 'POST only' }), { status: 405, headers: H });
   if(Date.now() - TG_LAST < 20000) return new Response(JSON.stringify({ busy: 'checked a moment ago' }), { headers: H });
   TG_LAST = Date.now();
-  return new Response(JSON.stringify(await tgRun(env, null, { bills: true })), { headers: H }); }
+  return new Response(JSON.stringify(await tgRun(env, null, { bills: true, force: true })), { headers: H }); }
+/* 26 Dec 2026: this ran every minute and asked the shop's database 7 things each time, 10,000 reads a day of the 50,000 that are free, and the shop's own apps
+   stood still. Now: what it remembers and its settings live on our own server (D1, table kv). Payments, bill photos and missed calls come from the phones server
+   and stay instant. The four things only Firestore knows (cashier spends, kitchen requests, day close, shop PC) are asked every 5 minutes while the shop is open
+   (10 AM - 2 AM) and every 30 minutes at night: about 1,000 a day. */
+export const slowDue = now => { const i = new Date(now.getTime() + 5.5 * 3600e3), h = i.getUTCHours(), m = i.getUTCMinutes(); return h >= 10 || h < 2 ? m % 5 === 0 : m % 30 === 0; };
+const kvIn = async (env, k) => { if(!env.DB) return null; const r = await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first(); return r ? JSON.parse(r.v) : null; };
+const kvOut = async (env, k, v) => { if(env.DB) await env.DB.prepare('INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)').bind(k, JSON.stringify(v)).run(); };
+/* the settings, at most 10 minutes old; the owner's "Check now" reads them fresh. If Firestore does not answer, the last ones count. */
+async function tgCfg(env, fs, now, force){ const o = await kvIn(env, 'tgcfg'); if(o && !force && now.getTime() - o.at < 10 * 60e3) return o.c;
+  try{ const c = (await fs.get('settings/telegram')) || {}; await kvOut(env, 'tgcfg', { at: now.getTime(), c }); return c; }catch(e){ if(o) return o.c; throw e; } }
 export async function tgRun(env, now, o){ now = now || new Date(); o = o || { bills: true }; if(!env.TG_TOKEN) return { off: 'no TG_TOKEN secret' };
   try{ const site = await siteKeys(Object.assign({ TOMTOM_KEY: 'x' }, env)), fs = firestore(Object.assign({}, env, { FIREBASE_API_KEY: env.FIREBASE_API_KEY || site.fb }));
     const r = o.bills ? await tg(env, fs, slotOf(now).day, now) : { bills: 'next hourly run' };
-    try{ r.calls = await tgCalls(env, fs); }catch(e){ r.calls = { err: String(e.message || e).slice(0, 120) }; }
-    try{ r.feed = await tgFeed(env, fs, now); }catch(e){ r.feed = { err: String(e.message || e).slice(0, 120) }; }
+    const cfg = await tgCfg(env, fs, now, !!o.force), slow = !!o.force || !env.DB || slowDue(now);
+    try{ r.calls = await tgCalls(env, fs, cfg); }catch(e){ r.calls = { err: String(e.message || e).slice(0, 120) }; }
+    try{ r.feed = await tgFeed(env, fs, now, cfg, slow); }catch(e){ r.feed = { err: String(e.message || e).slice(0, 120) }; }
+    if(fs.reads) try{ await fs.used('alerts', fs.reads()); }catch(e){}
     return r; }catch(e){ return { err: String(e.message || e) }; } }
 /* v428: missed shop-phone calls nobody returned (10-60 min old, once per number a day) come from the hayat-phones Worker over
    the PHONES service binding (its named entrypoint "Calls" is not reachable from the internet) and go to the same chat. */
-export async function tgCalls(env, fs){
+export async function tgCalls(env, fs, cfg){
   if(!env.PHONES) return { off: 'no PHONES binding' };
-  const cfg = (await fs.get('settings/telegram')) || {}, kinds = Object.assign({}, TG_KINDS0, cfg.kinds || {});
+  cfg = cfg || (await fs.get('settings/telegram')) || {}; const kinds = Object.assign({}, TG_KINDS0, cfg.kinds || {});
   if(!cfg.chat || cfg.on === false || !kinds.calls) return { off: 'chat not connected or calls off' };
   const p = await env.PHONES.pending(); if(!p.items.length) return { n: 0 };
   const done = [];
@@ -150,16 +162,17 @@ export function kitTxt(x){ const d = String(x.day || ''); let when = '';
   if(/^\d{8}$/.test(d)){ const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8) + 1)); when = ' \u00b7 for ' + t.toUTCString().slice(0, 11); }
   const L = (x.lines || []).map(l => '\u2022 ' + (l.n || l.k) + ' \u2014 ' + kitQ(l.q, l.u)).join('\n');
   return `\u{1F6D2} Kitchen request${x.edited ? ' (updated)' : ''} \u00b7 ${x.mn || x.m}${x.mr ? ' (' + x.mr + ')' : ''}${when}\n${L}${x.text ? '\n\u{1F4DD} ' + x.text : ''}`; }
-export async function tgFeed(env, fs, now){
+export async function tgFeed(env, fs, now, cfg, slow){ if(slow === undefined) slow = true;
   if(!env.TG_TOKEN) return { off: 'no token' };
-  const cfg = (await fs.get('settings/telegram')) || {}; if(!cfg.chat || cfg.on === false) return { off: 'not connected' };
+  cfg = cfg || (await fs.get('settings/telegram')) || {}; if(!cfg.chat || cfg.on === false) return { off: 'not connected' };
   const kinds = Object.assign({}, TG_KINDS0, cfg.kinds || {});
   const kitOn = kinds.kitchen !== false, cashOn = kinds.cashclose !== false;   /* v558 cashier day close: default ON, off with kinds.cashclose = false */   // v546 kitchen app requests: default ON, off with settings/telegram.kinds.kitchen = false
   if(!kinds.spend && !kinds.payin && !kinds.payout && !kinds.pc && !kinds.billpic && !kinds.missnow && !kitOn && !cashOn) return { off: 'all off' };
   const day = slotOf(now).day, nowMs = now.getTime();
-  const st = (await fs.get('settings/tg_feed')) || {}; const ev = []; const pics = []; let dirty = false;
+  let st = await kvIn(env, 'tgfeed'); if(!st) try{ st = (await fs.get('settings/tg_feed')) || {}; }catch(e){ if(!env.DB) throw e; st = {}; }   /* nothing known and no answer: start silently from now, never a flood */
+  const ev = []; const pics = []; let dirty = false;
   /* cashier spends (cash_exp/{business day}.lines) */
-  if(kinds.spend){ try{
+  if(slow && kinds.spend){ try{
     const doc = (await fs.get('cash_exp/' + day)) || {}, lines = doc.lines || [];
     const sameDay = st.spDay === day, seen = sameDay ? (st.spSeen || {}) : {}, first = !sameDay || !st.spInit;
     for(const L of lines){ const id = String(L.at || '') + '|' + Math.round(+L.amt || 0) + '|' + (L.vendor || ''); if(seen[id]) continue; seen[id] = 1; dirty = true; if(!first) ev.push(spendTxt(L)); }
@@ -188,13 +201,13 @@ export async function tgFeed(env, fs, now){
   }catch(e){ st.missErr = String(e.message || e).slice(0, 80); dirty = true; } }
   /* v546: KITCHEN APP REQUESTS (kitchen.html). Every new "Request" (kchat_msgs kind 'need') a master saves goes to the chat,
      one message each. One small query a minute (at > cursor, max 20). First run = a silent baseline at "now". */
-  if(kitOn){ try{
+  if(slow && kitOn){ try{
     if(!st.kitInit){ st.kitAt = nowMs; st.kitInit = 1; dirty = true; }
     else { const L = await fs.query('kchat_msgs', 'at', st.kitAt || nowMs, ['at', 'kind', 'm', 'mn', 'mr', 'lines', 'text', 'day', 'edited']);
       for(const x of L){ if(+x.at > (st.kitAt || 0)){ st.kitAt = +x.at; dirty = true; } if(x.kind === 'need' && (x.lines || []).length) ev.push(kitTxt(x)); } }
   }catch(e){ st.kitErr = String(e.message || e).slice(0, 80); dirty = true; } }
   /* v558: CASHIER DAY CLOSE (cash.html -> cashbook/{day}). Each save of the day close goes to the chat. Silent baseline. */
-  if(cashOn){ try{
+  if(slow && cashOn){ try{
     if(!st.cashInit){ st.cashAt = nowMs; st.cashInit = 1; dirty = true; }
     else { const L = await fs.query('cashbook', 'at', st.cashAt || nowMs, ['at', 'day', 'cash', 'gpay', 'card', 'banked', 'sales', 'spend', 'diff', 'by']);
       for(const x of L){ if(+x.at > (st.cashAt || 0)){ st.cashAt = +x.at; dirty = true; } if(x.cash != null) ev.push(cashTxt(x)); } }
@@ -211,7 +224,7 @@ export async function tgFeed(env, fs, now){
   }catch(e){ st.kdErr = String(e.message || e).slice(0, 80); dirty = true; } }
   /* v498: shop PC watchdog (vm_meta/health) — one alert per incident so Majid can watch the shop PC from away.
      Silence is held back during the shut hours (01:00-10:30 IST), when the PC may be off on purpose. */
-  if(kinds.pc){ try{
+  if(slow && kinds.pc){ try{
     const h = (await fs.get('vm_meta/health')) || {}, atStr = h.at;
     const ist = new Date(nowMs + 5.5 * 3600e3), istH = ist.getUTCHours(), istM = ist.getUTCMinutes();
     const closed = istH >= 1 && (istH < 10 || (istH === 10 && istM < 30));
@@ -246,7 +259,7 @@ export async function tgFeed(env, fs, now){
     const cap = `\u{1F9FE} Bill \u00b7 ${pic.phone || 'phone'}${pic.src === 'wa' ? ' \u00b7 WhatsApp' : ''} \u00b7 ${h12}:${mm} ${ap}`;
     const r = await tgPhoto(env.TG_TOKEN, cfg.chat, buf, cap); if(r === 'ok') picsSent++; else if(r === 'retry') break;
   }catch(e){ st.picErr = String(e.message || e).slice(0, 80); dirty = true; } }
-  if(dirty) await fs.patch('settings/tg_feed', st, null);
+  if(dirty || slow && env.DB && !st.moved){ if(env.DB){ st.moved = 1; await kvOut(env, 'tgfeed', st); } else await fs.patch('settings/tg_feed', st, null); }
   return { sent, ev: ev.length, pics: picsSent }; }
 /* v387 OUTLOOK. fc: TomTom's travel time for a FUTURE departure (departAt) at each clock hour 12:00-23:00 India time today,
    per route -> traffic_fc/{day} {at, day, r:{"0":{n, h:{"12":{t, free, hist}}}}} (about 24 requests a day). It is LOGGED so the
@@ -409,13 +422,17 @@ async function getJson(u, tries = 2){ let last; for(let i = 0; i < tries; i++){ 
 /* the smallest Firestore REST client: read a doc as plain JSON, merge fields into a doc (updateMask) */
 function firestore(env){ const P = env.FIREBASE_PROJECT || 'h-menu', K = env.FIREBASE_API_KEY, base = `https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents/`;
   if(!K) throw new Error('FIREBASE_API_KEY is missing');
-  return {
-    async get(path){ const r = await fetch(base + path + '?key=' + K); if(r.status === 404) return null; const j = await r.json(); if(!r.ok) throw new Error((j.error && j.error.message) || 'HTTP ' + r.status); return dec({ mapValue: { fields: j.fields || {} } }); },
+  let N = 0; const cnt = n => { N += Math.max(1, n || 0); };
+  return { reads: () => N,
+    /* the same count the apps keep (db-count.js): db_use/{Google's day, midnight in California} */
+    async used(app, n){ if(!n) return; const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()), inc = f => ({ fieldPath: f, increment: { integerValue: String(n) } });
+      await fetch(base.replace(/documents\/$/, 'documents:commit') + '?key=' + K, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name: `projects/${P}/databases/(default)/documents/db_use/${day}`, fields: { at: { integerValue: String(Date.now()) } } }, updateMask: { fieldPaths: ['at'] }, updateTransforms: [inc('n'), inc('app.`' + app + '`')] }] }) }); },
+    async get(path){ cnt(1); const r = await fetch(base + path + '?key=' + K); if(r.status === 404) return null; const j = await r.json(); if(!r.ok) throw new Error((j.error && j.error.message) || 'HTTP ' + r.status); return dec({ mapValue: { fields: j.fields || {} } }); },
     async patch(path, obj, mask){ const fields = enc(obj).mapValue.fields, q = (mask || Object.keys(obj)).map(f => 'updateMask.fieldPaths=' + encodeURIComponent(f)).join('&');
       const r = await fetch(base + path + '?' + q + '&key=' + K, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
       if(!r.ok){ const j = await r.json().catch(() => ({})); throw new Error((j.error && j.error.message) || 'HTTP ' + r.status); } },
     /* v410: several docs in one request, optional field mask (e.g. records.k12.ver); returns plain objects (null = missing) in the order asked */
-    async batch(paths, mask){ const name = p => `projects/${P}/databases/(default)/documents/${p}`, body = { documents: paths.map(name) }; if(mask) body.mask = { fieldPaths: mask };
+    async batch(paths, mask){ const name = p => `projects/${P}/databases/(default)/documents/${p}`, body = { documents: paths.map(name) }; cnt(paths.length); if(mask) body.mask = { fieldPaths: mask };
       const r = await fetch(base.replace(/documents\/$/, 'documents:batchGet') + '?prettyPrint=false&key=' + K, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json(); if(!r.ok) throw new Error((j.error && j.error.message) || (j[0] && j[0].error && j[0].error.message) || 'HTTP ' + r.status);
       const by = {}; (Array.isArray(j) ? j : []).forEach(x => { if(x.found) by[x.found.name] = dec({ mapValue: { fields: x.found.fields || {} } }); });
@@ -425,7 +442,7 @@ function firestore(env){ const P = env.FIREBASE_PROJECT || 'h-menu', K = env.FIR
       if(select) q.select = { fields: select.map(f => ({ fieldPath: f })) };
       const r = await fetch(base.replace(/documents\/$/, 'documents:runQuery') + '?prettyPrint=false&key=' + K, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ structuredQuery: q }) });
       const j = await r.json(); if(!r.ok) throw new Error((j.error && j.error.message) || (j[0] && j[0].error && j[0].error.message) || 'HTTP ' + r.status);
-      return (Array.isArray(j) ? j : []).filter(x => x.document).map(x => dec({ mapValue: { fields: x.document.fields || {} } })); } };
+      cnt((Array.isArray(j) ? j : []).filter(x => x.document).length); return (Array.isArray(j) ? j : []).filter(x => x.document).map(x => dec({ mapValue: { fields: x.document.fields || {} } })); } };
 }
 export function enc(v){ if(v === null || v === undefined) return { nullValue: null }; if(typeof v === 'boolean') return { booleanValue: v };
   if(typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }; if(typeof v === 'string') return { stringValue: v };
