@@ -1,4 +1,5 @@
 import { matchCalls } from './match.js';
+import * as NM from './names.js';
 import { pushHost, vapid, sendPush, tick } from './push.js';
 // hayat-phones — private store for the shop phones (calls, SMS, notifications,
 // table-side talk). Nothing here is readable without a token:
@@ -776,13 +777,11 @@ export default {
           if (!id || !people.length) return json(req, { error: 'Pick a phone and at least one number.' }, 400);
           const have = await db.prepare('SELECT id FROM devices WHERE id=? AND COALESCE(del,0)=0').bind(id).first();
           if (!have) return json(req, { error: 'That phone is not connected.' }, 404);
-          const prev = await kvGet(db, 'savelist:' + id, []), seen = new Set(prev.map(x => x.num));
-          people.forEach(x => { if (!seen.has(x.num)) { prev.push(x); seen.add(x.num); } });
-          await kvSet(db, 'savelist:' + id, prev);
-          await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'savecontacts', '', Date.now(), 'queued').run();
-          await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'contacts', '', Date.now() + 1, 'queued').run();   // v519: then re-upload the book so "saved on" shows the new ones
-          await kvSet(db, 'fast:' + id, Date.now() + 5 * 60e3); await wake(env, db, id);
-          return json(req, { queued: people.length, total: prev.length });
+          return json(req, { queued: people.length, total: await queueSave(env, db, id, people) });
+        }
+        if (p === '/owner/autosave') {   // v804: callers' names save themselves: on / off, and what was saved
+          const A = await kvGet(db, 'nm:auto', { on: 1, done: {} }); if (b.on != null) { A.on = b.on ? 1 : 0; await kvSet(db, 'nm:auto', A); }
+          return json(req, { on: !!A.on, list: Object.entries(A.done).map(([num, x]) => ({ num, name: x.n, at: x.t })).sort((x, y) => y.at - x.at).slice(0, 200) });
         }
         if (p === '/owner/contacts') {   // v509: the address books of all phones, merged by number (which phones hold each)
           const dev = s(url.searchParams.get('dev'), 20);
@@ -811,6 +810,17 @@ export default {
   },
 };
 
+/* put people on a phone's list and tell it to save them; the phone skips numbers it already has */
+async function queueSave(env, db, id, people) {
+  const prev = await kvGet(db, 'savelist:' + id, []), seen = new Set(prev.map(x => x.num));
+  people.forEach(x => { if (!seen.has(x.num)) { prev.push(x); seen.add(x.num); } });
+  await kvSet(db, 'savelist:' + id, prev);
+  await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'savecontacts', '', Date.now(), 'queued').run();
+  await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'contacts', '', Date.now() + 1, 'queued').run();   // v519: then re-upload the book so "saved on" shows the new ones
+  await kvSet(db, 'fast:' + id, Date.now() + 5 * 60e3); await wake(env, db, id); return prev.length; }
+async function names(env, db) { const kv = { get: k => kvGet(db, k, null), set: (k, v) => kvSet(db, k, v) };
+  return NM.run(db, kv, async L => { for (const d of (await db.prepare("SELECT id FROM devices WHERE COALESCE(del,0)=0 AND role='cashier'").all()).results) await queueSave(env, db, d.id, L); }); }
+
 async function up(env, db, dev, b, cfg) {
   const st = [];
   for (const c of (b.calls || []).slice(0, 500))
@@ -828,6 +838,7 @@ async function up(env, db, dev, b, cfg) {
   for (const r of (b.results || []).slice(0, 40))
     st.push(db.prepare('UPDATE cmds SET state=?, result=?, done=? WHERE cid=? AND dev=?').bind('done', s(r.result, 20000), Date.now(), s(r.cid, 40), dev.id));
   for (let k = 0; k < st.length; k += 90) await db.batch(st.slice(k, k + 90));
+  if ((b.calls || []).length || (b.notes || []).some(n => /dialer|incallui|telecom|android\.phone/.test(n.app || ''))) try { await names(env, db); } catch (e) { console.log('names failed', String(e.message || e)); }
   // hand this phone its queued commands, and mark them sent
   const q = await db.prepare('SELECT cid,cmd,arg FROM cmds WHERE dev=? AND state=? ORDER BY at LIMIT 20').bind(dev.id, 'queued').all();
   if (q.results.length) await db.prepare(`UPDATE cmds SET state='sent' WHERE dev=? AND state='queued'`).bind(dev.id).run();
