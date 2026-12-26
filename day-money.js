@@ -68,6 +68,7 @@ function book(d){ const E=(EXP[d]||{}).lines||{}, vl=vmLines(d), L=SpendNext.joi
   const s=vl.reduce((n,x)=>n+x[1],0), vt=vmTotal(d); if(vt!=null&&vt-s>1) L.push({n:vl.length?'Other in VMENU':'Spends in VMENU',a:Math.round(vt-s),vm:1,mode:''});
   const gone=(EXP[d]||{}).removed||{}; let pend=[]; (PAYS||[]).filter(p=>p.day===d&&!gone['b'+p.id]).forEach(p=>{ const g=guess(p); let x=L.find(y=>!y.bank&&y.l&&y.l.bk===p.id);
     if(!x) x=L.find(y=>!y.bank&&Math.abs(y.a-p.amt)<=1&&g&&NK(y.n)===g.n)||L.find(y=>!y.bank&&Math.abs(y.a-p.amt)<=1&&p.amt>=50&&y.mode!=='cash');
+    if(!x) x=L.find(y=>!y.bank&&y.mode==='split'&&y.l&&Math.abs((+y.l.gpay||0)-p.amt)<=1);   /* the GPay part of a spend paid both ways: this message is that part, not another spend */
     if(x){ x.bank=p; x.mode=x.l&&x.l.mode==='split'?'split':'gpay'; } else pend.push(p); });
   /* one payment for two lines; or written in VMENU on the day before / after */
   pend=pend.filter(p=>{ const F=L.filter(y=>y.vm&&!y.bank&&y.mode!=='cash'); for(let i=0;i<F.length;i++) for(let j=i+1;j<F.length;j++) if(p.amt>=1000&&Math.abs(F[i].a+F[j].a-p.amt)<=1){ [F[i],F[j]].forEach(y=>{ y.bank=p; y.mode='gpay'; }); return false; }

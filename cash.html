@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="b5c6d521" data-v="799"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="3301f029" data-v="804"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2F5A74"><title>Hayat Cashier</title>
 <!-- v450 (Majid, 16 Dec): the cashier's day close on the phone.
      Close: cash in hand + GPay balance + card swipes + photo of the handwritten page -> checked at once against VMENU
@@ -14,7 +14,7 @@
 <script src="hayat-auth.js?v=55e6daac"></script>
 <script src="spend-next.js?v=978ff234"></script>
 <script src="money-out.js?v=f40c050c"></script>
-<script src="day-money.js?v=26525e51"></script>
+<script src="day-money.js?v=164d140e"></script>
 <script src="fresh.js?v=62fb91a6"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600;700&display=swap">
@@ -153,7 +153,13 @@ async function addVendor(name,mode,cat){ name=(name||'').trim(); if(!name) retur
   try{ await CTX.fs.setDoc(CTX.fs.doc(CTX.db,'settings','cash_vendors'),{v:{[slug]:{name,mode:mode||null,cat:cat||null,at:Date.now(),by:CTX.name||CTX.role}}},{merge:true}); }catch(e){} }
 
 /* ---------- one small form, opened in place (never a new page) ---------- */
-function form(){ const known=EF.at!=='new'&&EF.at.slice(0,2)!=='e:'&&EF.vm, k=NK(EF.vm), q=num(EF.q), a=num(EF.amt), lp=k?lastPrice(k,EF.unit):null, bank=EF.at.slice(0,2)==='b:';
+/* v804 (Majid, 26 Dec: "how to handle if partial cash is paid"): a line typed in VMENU keeps VMENU's name and amount; here only how it was paid is said. Type the cash, the rest is GPay. */
+function vForm(){ const a=num(EF.amt), c=num(EF.cashp)||0, g=Math.max(0,a-c);
+  return `<div class="fm" id="fm"><p class="note" style="margin-top:0"><b>How was ${rs(a)} paid?</b></p><div class="pm">${[['cash','💵 Cash'],['gpay','📱 GPay'],['split','Both']].map(([m,t])=>`<button type="button" data-pm="${m}" class="${EF.mode===m?'on':''}">${t}</button>`).join('')}</div>
+    ${EF.mode==='split'?`<div class="g2"><label class="f">💵 Cash ₹<input inputmode="decimal" id="ecashp" value="${esc(EF.cashp||'')}" placeholder="0"></label><label class="f">📱 GPay ₹<input id="egpayp" value="${c>0&&c<a?Math.round(g):''}" placeholder="the rest" readonly></label></div>`:''}
+    <p class="note">Paid only a part today? Then VMENU should have only what was paid today. Write the rest on the day it is paid.</p>
+    <div class="row"><button class="btn" data-ecancel>Cancel</button><button class="btn pri" id="eadd" style="flex:1;font-size:17px;padding:14px">✓ Save</button></div></div>`; }
+function form(){ if(EF.at.slice(0,2)==='v:') return vForm(); const known=EF.at!=='new'&&EF.at.slice(0,2)!=='e:'&&EF.vm, k=NK(EF.vm), q=num(EF.q), a=num(EF.amt), lp=k?lastPrice(k,EF.unit):null, bank=EF.at.slice(0,2)==='b:';
   const U=(EF.vm&&!bank&&!EF.edit)?[...new Set(Object.keys(BY).sort().slice(-30).reverse().flatMap(d=>BY[d].filter(l=>NK(l[0])===k).map(l=>l[1])))].slice(0,4):[];
   const S=known?[]:names().filter(n=>!k||(n.includes(k)&&n!==k)).slice(0,k?6:10);
   return `<div class="fm" id="fm">
@@ -214,8 +220,8 @@ function listCard(B){ const L=B.L.slice().sort((a,b)=>(b.at||0)-(a.at||0)||b.a-a
     ${B.L.length?`<p class="note">💵 Cash ${rs(B.cash)} · 📱 GPay ${rs(B.gpay)}</p>`:''}
     ${EF.at==='new'?form():`<button class="btn add" data-new>＋ Add a spend</button>`}
     ${LASTDEL&&LASTDEL.day===DAY&&Date.now()-LASTDEL.at<9e5?`<button class="btn" data-undel>↩ Put back ${esc(nm(LASTDEL.l.vm||LASTDEL.l.vendor))} ${rs(LASTDEL.l.amt)}</button>`:''}
-    ${L.map(x=>{ if(x.id&&EF.at==='e:'+x.id) return `<div class="sr"><i>${icon(x.n)}</i><span><b>${esc(nm(x.n))}</b></span></div>`+form(); const l=x.l||{}, m=x.mode==='split'?`💵 ${rs(l.cash||0)} + 📱 ${rs(l.gpay||0)}`:MI[x.mode]||(PAYS&&x.vm?'💵 cash':'');
-      return row(icon(x.n),esc(nm(x.n)),[m,+l.q>0?`${l.q} ${esc(l.unit||'')} × ${rs(l.amt/l.q)}`:'',l.n?esc(l.n):'',x.parts>1?`paid in ${x.parts} parts`:x.gp!=null&&x.a-x.gp>1?`${rs(x.gp)} by GPay`:'',x.was&&Math.abs(x.was-x.a)>1?`here it was ${rs(x.was)}`:'',x.vm?(x.typed?'typed in VMENU, not saved':'in VMENU'):l.auto?'added by itself, '+tHM(l.at):x.out?'<b class="dn">not in VMENU</b>':'',(l.hist||[]).length?'was '+rs(l.hist[l.hist.length-1].amt):'',PEND.exp&&PEND.exp[x.id]?'⏳ sending':''].filter(Boolean).join(' · '),rs(x.a),x.id?`<button class="x" data-edit="${esc(x.id)}" aria-label="Change">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Remove">✕</button>`:''); }).join('')||'<p class="note">Nothing yet.</p>'}</div>`; }
+    ${L.map(x=>{ const vk=!x.id&&x.vm&&!x.bank?x.n+'|'+x.a:''; if((x.id&&EF.at==='e:'+x.id)||(vk&&EF.at==='v:'+vk)) return `<div class="sr"><i>${icon(x.n)}</i><span><b>${esc(nm(x.n))}</b></span></div>`+form(); const l=x.l||{}, m=x.mode==='split'?`💵 ${rs(l.cash||0)} + 📱 ${rs(l.gpay||0)}`:MI[x.mode]||(PAYS&&x.vm?'💵 cash':'');
+      return row(icon(x.n),esc(nm(x.n)),[m,+l.q>0?`${l.q} ${esc(l.unit||'')} × ${rs(l.amt/l.q)}`:'',l.n?esc(l.n):'',x.parts>1?`paid in ${x.parts} parts`:x.gp!=null&&x.a-x.gp>1?`${rs(x.gp)} by GPay`:'',x.was&&Math.abs(x.was-x.a)>1?`here it was ${rs(x.was)}`:'',x.vm?(x.typed?'typed in VMENU, not saved':'in VMENU'):l.auto?'added by itself, '+tHM(l.at):x.out?'<b class="dn">not in VMENU</b>':'',(l.hist||[]).length?'was '+rs(l.hist[l.hist.length-1].amt):'',PEND.exp&&PEND.exp[x.id]?'⏳ sending':''].filter(Boolean).join(' · '),rs(x.a),x.id?`<button class="x" data-edit="${esc(x.id)}" aria-label="Change">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Remove">✕</button>`:vk?`<button class="x" data-vpay="${esc(vk)}" aria-label="How was it paid">✎</button>`:''); }).join('')||'<p class="note">Nothing yet.</p>'}</div>`; }
 function dayTab(){ if(EF.at.slice(0,2)==='s:'&&DAY!==bizDay()) EF.at=''; const B=book(DAY), past=DAY!==bizDay();
   return `${past?`<div class="warn">You are looking at ${esc(nice(DAY))}. <a href="#" data-go="${bizDay()}">Go to today</a></div>`:''}${dayClose(B)}${pendCard(B)}${listCard(B)}${usualCard(B)}
     ${PWAIT?'<div class="warn">GPay payments show here by themselves after the owner allows this phone once: owner app › Money › Spends › Allow.</div>':''}`; }
@@ -294,11 +300,12 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('button,a[
   else if(D.sopen){ blank('s:'+D.sopen,{vm:D.sopen,unit:unitFor(D.sopen),mode:modeOf(D.sopen),hint:+D.v}); render(); focusForm('eamt'); }
   else if('count' in D){ CLOSE=true; render(); setTimeout(()=>{ const x=document.querySelector('[data-f=cash]'); if(x) x.focus(); },30); }
   else if(D.usebank){ (DRAFT[DAY]=DRAFT[DAY]||{}).gpay=D.usebank; saveDraft(); render(); }
+  else if(D.vpay){ const i=D.vpay.lastIndexOf('|'), n=D.vpay.slice(0,i); blank('v:'+D.vpay,{vm:n,amt:D.vpay.slice(i+1),unit:unitFor(n),mode:'cash',modeSet:true}); render(); focusForm('fm'); }
   else if(D.edit){ const l=((EXP[DAY]||{}).lines||{})[D.edit]; if(!l) return; blank('e:'+D.edit,{edit:D.edit,vm:l.vm||l.vendor||'',q:l.q!=null?String(l.q):'',unit:l.unit||unitFor(l.vm||l.vendor||''),amt:String(l.amt||''),rate:+l.q>0?String(Math.round(l.amt/l.q*100)/100):'',mode:l.mode||'cash',cashp:l.cash!=null?String(l.cash):'',gpayp:l.gpay!=null?String(l.gpay):'',n:l.n||'',modeSet:true}); render(); focusForm('eamt'); }
   else if(D.del){ const fs=CTX.fs, gone=((EXP[DAY]||{}).lines||{})[D.del]; try{ await fs.updateDoc(fs.doc(CTX.db,'cash_exp',DAY),Object.assign({['lines.'+D.del]:fs.deleteField()},gone?{['removed.'+D.del]:Object.assign({},gone,{delBy:CTX.name||CTX.role,delAt:Date.now()})}:{})); if(EXP[DAY]&&EXP[DAY].lines) delete EXP[DAY].lines[D.del]; if(gone) LASTDEL={day:DAY,id:D.del,l:gone,at:Date.now()}; blank(); render(); }catch(err){ toast('Could not remove'); } }
   else if('undel' in D){ const u=LASTDEL, fs=CTX.fs; if(!u) return; LASTDEL=null; try{ await fs.setDoc(fs.doc(CTX.db,'cash_exp',u.day),{day:u.day,lines:{[u.id]:u.l},removed:{[u.id]:fs.deleteField()}},{merge:true}); (EXP[u.day]=EXP[u.day]||{day:u.day}).lines=Object.assign({},EXP[u.day].lines,{[u.id]:u.l}); if(EXP[u.day].removed) delete EXP[u.day].removed[u.id]; render(); toast('✓ Put back'); }catch(err){ LASTDEL=u; toast('Could not put it back'); } }
   else if(b.id==='save') save(); else if(b.id==='wa') share();
-  else if(b.id==='eadd'){ const sp=EF.mode==='split', c=num(EF.cashp)||0, g=num(EF.gpayp)||0, amt=sp?c+g:num(EF.amt); if(!EF.vm.trim()){ toast('What did you pay for?'); focusForm('evm'); return; } if(!(amt>0)){ toast(sp?'Type the cash and GPay parts':'Type the total'); focusForm('eamt'); return; }
+  else if(b.id==='eadd'){ if(EF.at.slice(0,2)==='v:'&&EF.mode==='split'){ const a0=num(EF.amt), c0=num(EF.cashp)||0; if(!(c0>0&&c0<a0)){ toast('Type the cash part, less than '+rs(a0)); focusForm('ecashp'); return; } EF.gpayp=String(Math.round((a0-c0)*100)/100); } const sp=EF.mode==='split', c=num(EF.cashp)||0, g=num(EF.gpayp)||0, amt=sp?c+g:num(EF.amt); if(!EF.vm.trim()){ toast('What did you pay for?'); focusForm('evm'); return; } if(!(amt>0)){ toast(sp?'Type the cash and GPay parts':'Type the total'); focusForm('eamt'); return; }
     if(!EF.edit&&!EF.bk&&EF.mode==='gpay'&&book(DAY).L.some(x=>x.bank&&Math.abs(x.a-amt)<=1)&&EF.dup!==amt){ EF.dup=amt; toast(rs(amt)+' by GPay is already in the list. Tap Add again only if it was paid twice.'); return; }
     if(!EF.pid) EF.pid='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); oneTap(b,[{at:EF.at,edit:EF.edit,pid:EF.pid,vm:EF.vm,amt,mode:EF.mode,cash:c,gpay:g,q:num(EF.q)||0,unit:EF.unit,n:EF.n,bk:EF.bk}]); }
 });
@@ -308,7 +315,7 @@ document.addEventListener('input',e=>{ const t=e.target;
   if(t.id==='eq'){ EF.q=t.value; const q=num(EF.q); if(q>0){ if(EF.last==='rate'&&num(EF.rate)>0&&!EF.bk) EF.amt=String(Math.round(num(EF.rate)*q)); else if(num(EF.amt)>0) EF.rate=String(Math.round(num(EF.amt)/q*100)/100); } keep('#eq'); }
   else if(t.id==='erate'){ EF.rate=t.value; EF.last='rate'; const q=num(EF.q),r=num(EF.rate); if(q>0&&r>0) EF.amt=String(Math.round(r*q)); keep('#erate'); }
   else if(t.id==='eamt'){ EF.amt=t.value; EF.last='amt'; const q=num(EF.q),a=num(EF.amt); if(q>0&&a>0) EF.rate=String(Math.round(a/q*100)/100); keep('#eamt'); }
-  else if(t.id==='ecashp'||t.id==='egpayp'){ EF[t.id==='ecashp'?'cashp':'gpayp']=t.value; EF.amt=String((num(EF.cashp)||0)+(num(EF.gpayp)||0)||''); keep('#'+t.id); }
+  else if(t.id==='ecashp'||t.id==='egpayp'){ EF[t.id==='ecashp'?'cashp':'gpayp']=t.value; if(EF.at.slice(0,2)!=='v:') EF.amt=String((num(EF.cashp)||0)+(num(EF.gpayp)||0)||''); keep('#'+t.id); }
   else if(t.id==='evm'){ EF.vm=t.value; keep('#evm'); }
   else if(t.id==='enm') EF.n=t.value; });
 document.addEventListener('change',async e=>{ const t=e.target;

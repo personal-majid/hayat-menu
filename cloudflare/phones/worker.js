@@ -1,4 +1,5 @@
 import { matchCalls } from './match.js';
+import * as NM from './names.js';
 import { pushHost, vapid, sendPush, tick } from './push.js';
 // hayat-phones — private store for the shop phones (calls, SMS, notifications,
 // table-side talk). Nothing here is readable without a token:
@@ -164,7 +165,7 @@ export default {
   async scheduled(ev, env, ctx) {
     const db = env.DB; await ready(db); const kv = { get: k => kvGet(db, k, null), set: (k, v) => kvSet(db, k, v) };
     const L = (await db.prepare("SELECT kv.k, kv.v FROM kv JOIN riders ON kv.k='rpush:'||riders.id WHERE COALESCE(riders.off,0)=0").all()).results, subs = [...new Map(L.map(x => { const v = JSON.parse(x.v); return [v.sub.endpoint, { id: x.k.slice(6), sub: v.sub }]; })).values()];
-    try { const z = await tick(env.FSD || FSD, kv, subs, id => db.prepare('DELETE FROM kv WHERE k=?').bind('rpush:' + id).run()); if (z.events && z.events.length) console.log('rider push', JSON.stringify(z)); } catch (e) { console.log('rider push failed', String(e.message || e)); }
+    try { const z = await tick(env.FSD || FSD, kv, subs, id => db.prepare('DELETE FROM kv WHERE k=?').bind('rpush:' + id).run(), Date.now(), undefined, async d => (await db.prepare('SELECT k,num,st,lat FROM deliv WHERE day=?').bind(d).all()).results); if (z.events && z.events.length) console.log('rider push', JSON.stringify(z)); } catch (e) { console.log('rider push failed', String(e.message || e)); }
   },
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
@@ -402,7 +403,7 @@ export default {
           const fin = x => x != null && Number.isFinite(Number(x)) ? Number(x) : null;
           await db.batch([db.prepare('INSERT OR REPLACE INTO deliv(day,k,kot,tok,amt,items,made,kind,num,cname,rider,rid,st,lat,lng,acc,dat,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
             .bind(day, k, r.kot, r.tok, r.amt, r.items, r.made, r.kind, r.num, r.cname, r.rider, r.rid, r.st, r.lat, r.lng, r.acc, r.dat, now),
-            db.prepare('INSERT INTO deliv_log(at,day,k,act,rid,rider,num,lat,lng,acc,t) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(now, day, k, act, rd.id, rd.name, r.num, fin(b.lat), fin(b.lng), fin(b.acc), fin(b.t))]);
+            db.prepare('INSERT INTO deliv_log(at,day,k,act,rid,rider,num,lat,lng,acc,t) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(now, day, k, act === 'phone' && b.num && b.how === 'tap' ? 'phone:tap' : act, rd.id, rd.name, r.num, fin(b.lat), fin(b.lng), fin(b.acc), fin(b.t))]);
           return json(req, { ok: true, row: { k, kot: r.kot, num: r.num, cname: r.cname, rider: r.rider, rid: r.rid, st: r.st, loc: r.lat != null ? 1 : 0, acc: r.acc, dat: r.dat, upd: now } });
         }
         return json(req, { error: 'not found' }, 404);
@@ -443,6 +444,14 @@ export default {
         if (p === '/owner/devices') {
           const r = await db.prepare('SELECT id,name,role,at,seen,hb,cfg,fp FROM devices WHERE COALESCE(del,0)=0 ORDER BY role,name').all();
           return json(req, { devices: r.results.map(d => ({ ...d, hb: JSON.parse(d.hb || '{}'), cfg: JSON.parse(d.cfg || '{}') })), mins: await kvGet(db, 'min:' + istDay(Date.now()), 0), cap: DAY_MIN });
+        }
+        if (p === '/owner/flow') {   // v804: one day's deliveries from the call to the door, with the guess made again without the answer
+          const day = s(url.searchParams.get('day'), 10), m = url.searchParams.get('m') || '', own = await ownNums(db), sug = await numSuggest(db, m, own, 0, day), T = {}; m.split(',').forEach(x => { const [k, t] = x.split(':'); if (+t) T[k] = +t; });
+          const ts = Object.values(T); if (!ts.length) return json(req, { rows: {} }); const lo = Math.min(...ts) - 3 * 36e5, hi = Math.max(...ts) + 2 * 36e5, D = (await db.prepare('SELECT k,num,rider,st,dat FROM deliv WHERE day=?').bind(day).all()).results, LG = (await db.prepare('SELECT k,act,num,at,t FROM deliv_log WHERE day=? ORDER BY at').bind(day).all()).results, C = {}, out = {};
+          for (const c of (await db.prepare("SELECT num,at,dur,type,dev FROM calls WHERE at>=? AND at<=? AND type IN ('in','out','missed','rejected') ORDER BY at").bind(lo, hi).all()).results) { const n = n10(c.num); (C[n] = C[n] || []).push({ at: c.at, dur: c.dur || 0, type: c.type === 'rejected' ? 'missed' : c.type, dev: c.dev }); }
+          for (const k of Object.keys(T)) { const d = D.find(x => x.k === k) || {}, L = LG.filter(x => x.k === k), O = L.filter(x => x.act === 'out').pop(), W = L.filter(x => /^phone/.test(x.act) && x.num && x.num === d.num)[0], cs = (d.num && C[d.num]) || [], before = cs.filter(c => c.at <= T[k] + 3 * 6e4 && (c.type === 'missed' || c.dur >= 8)).pop();
+            out[k] = { guess: (sug[k] || []).map(x => ({ n: x.n, p: x.p, at: x.at, src: x.src, dur: x.dur })), num: d.num || '', how: W ? (W.act === 'phone:tap' ? 'tap' : 'typed') : '', rider: d.rider || '', done: d.st === 'done' ? d.dat || 0 : 0, out: O ? O.t || O.at : 0, call: before || null, late: before ? null : cs.filter(c => c.at > T[k])[0] || null }; }
+          return json(req, { rows: out });
         }
         if (p === '/owner/suggest') {   // v726: the likely customer of a bill of any day; num = the number a rider or cashier saved on it
           const day = s(url.searchParams.get('day'), 10), sug = await numSuggest(db, url.searchParams.get('m'), await ownNums(db), 0), saved = {};
@@ -593,6 +602,7 @@ export default {
           const limit = Math.max(1, Math.min(200, i(url.searchParams.get('limit')) || 60));
           let rows = (await db.prepare(`SELECT * FROM ${kind} WHERE at<?${dev ? ' AND dev=?' : ''} ORDER BY at DESC LIMIT ${limit}`).bind(...(dev ? [before, dev] : [before])).all()).results;
           if (kind === 'sms' && url.searchParams.get('chat') !== '0') rows = await withChats(db, rows, dev, before, limit);
+          if (kind === 'calls') { const D = ((await kvGet(db, 'nm:list', null)) || {}).done || {}; rows.forEach(c => { const x = !c.saved && D[n10(c.num)]; if (x) { c.name = x.n; c.own = 1; } }); }   // v804: our own name for a number nobody saved
           return json(req, { rows, kind, next: rows.length === limit ? rows[rows.length - 1].at : 0 });
         }
         if (p === '/owner/pay') {   // v491: "money received" from BOTH bank SMS and GPay/PhonePe/Paytm notifications, deduped
@@ -640,7 +650,7 @@ export default {
         if (p === '/owner/custstats') {   // v705: new / returning / unique customers by day, week and month - callers (incoming calls) and WhatsApp chats
           const days = Math.min(400, Math.max(7, i(url.searchParams.get('days')) || 90));
           const T = await kvGet(db, 'paytags', {}), skipNm = new Set(Object.entries(T).filter(([, v]) => v && v.rel && v.rel !== 'customer').map(([k]) => k.toUpperCase().replace(/\s+/g, ' ').trim()));
-          const own = new Set((await db.prepare('SELECT hb FROM devices').all()).results.map(r => { try { return n10(JSON.parse(r.hb || '{}').num); } catch (e) { return ''; } }).filter(x => x.length === 10));
+          const own = new Set((await db.prepare('SELECT hb FROM devices').all()).results.map(r => { try { return n10(JSON.parse(r.hb || '{}').num); } catch (e) { return ''; } }).filter(x => x.length === 10)); (await ownNums(db)).forEach(n => own.add(n));
           const bday = ms => new Date(ms + 0.5 * 3600e3).toISOString().slice(0, 10);   // IST minus the 05:00 cut = UTC + 0.5 h
           const C = (await db.prepare("SELECT num, name, at FROM calls WHERE type IN ('in','missed','rejected','elsewhere') ORDER BY at").all()).results;
           const W = (await db.prepare("SELECT title, at FROM notes WHERE app IN ('com.whatsapp','com.whatsapp.w4b') ORDER BY at").all()).results;
@@ -740,7 +750,7 @@ export default {
           const C = (await db.prepare("SELECT num,saved,type,at FROM calls WHERE at>=? AND type IN ('in','out','missed','rejected','elsewhere')").bind(from).all()).results;   // v517: count dialed calls too
           const map = {};
           for (const c of C) { const k = n10(c.num); if (k.length < 6) continue; const e = map[k] || (map[k] = { c: 0, miss: 0, first: Infinity, last: 0, saved: 0 }); e.c++; if (c.type === 'missed' || c.type === 'rejected') e.miss++; e.first = Math.min(e.first, c.at); e.last = Math.max(e.last, c.at); if (c.saved) e.saved = 1; }
-          const out = {}; for (const [k, e] of Object.entries(map)) if (e.c >= 2) out[k] = e;   // only repeats
+          const A0 = (await kvGet(db, 'nm:list', null)) || {}, D = A0.done || {}, out = {}; NM.notCust(A0).forEach(k => { delete map[k]; }); for (const [k, e] of Object.entries(map)) if (e.c >= 2) { out[k] = e; if (D[k]) e.nm = D[k].n; }   // only repeats; v804: with our own name
           return json(req, { callers: out, days });
         }
         if (p === '/owner/callback') {   // v506/v509: missed-call analysis across ALL phones — pass ?days= or ?from=&to= (ms)
@@ -776,13 +786,18 @@ export default {
           if (!id || !people.length) return json(req, { error: 'Pick a phone and at least one number.' }, 400);
           const have = await db.prepare('SELECT id FROM devices WHERE id=? AND COALESCE(del,0)=0').bind(id).first();
           if (!have) return json(req, { error: 'That phone is not connected.' }, 404);
-          const prev = await kvGet(db, 'savelist:' + id, []), seen = new Set(prev.map(x => x.num));
-          people.forEach(x => { if (!seen.has(x.num)) { prev.push(x); seen.add(x.num); } });
-          await kvSet(db, 'savelist:' + id, prev);
-          await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'savecontacts', '', Date.now(), 'queued').run();
-          await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'contacts', '', Date.now() + 1, 'queued').run();   // v519: then re-upload the book so "saved on" shows the new ones
-          await kvSet(db, 'fast:' + id, Date.now() + 5 * 60e3); await wake(env, db, id);
-          return json(req, { queued: people.length, total: prev.length });
+          return json(req, { queued: people.length, total: await queueSave(env, db, id, people) });
+        }
+        if (p === '/owner/callnames') {   // v804: our own list of callers' names. {num, name} writes one ('' takes it away), {ph} = also save them on the cashier phones
+          const kv = { get: k => kvGet(db, k, null), set: (k, v) => kvSet(db, k, v) }, A = await NM.list(kv), n = n10(b.num), nm = s(b.name, 60).trim(); let ch = 0;
+          const phones = async L => { if (L.length) for (const d of (await db.prepare("SELECT id FROM devices WHERE COALESCE(del,0)=0 AND role='cashier'").all()).results) await queueSave(env, db, d.id, L); };
+          if (b.num != null) { if (!/^[6-9]\d{9}$/.test(n)) return json(req, { error: 'That is not a mobile number.' }, 400); if (b.name != null) { if (nm) A.done[n] = { n: nm, t: Date.now(), by: 'you' }; else delete A.done[n]; ch = 1; } if (nm && A.ph) await phones([{ num: n, name: nm }]); }
+          if (b.not != null && b.num != null) { if (NM.KINDS.includes(b.not)) A.not[n] = { r: b.not, t: Date.now() }; else delete A.not[n]; ch = 1; }
+          if (b.ph != null) { const was = A.ph; A.ph = b.ph ? 1 : 0; ch = 1; if (A.ph && !was) await phones(Object.entries(A.done).map(([num, x]) => ({ num, name: x.n })).slice(0, 500)); }
+          if (ch) await NM.keep(kv, A);
+          const rid = (await db.prepare("SELECT substr(num,-10) num, MAX(cname) name FROM deliv WHERE num!='' AND cname!='' GROUP BY 1").all()).results;
+          const ord = (await db.prepare("SELECT DISTINCT substr(num,-10) num FROM deliv WHERE num!=''").all()).results.map(x => n10(x.num));
+          return json(req, { ph: A.ph, names: A.done, not: A.not, own: [...await ownNums(db)].filter(x => !A.not[x]), ord, rider: Object.fromEntries(rid.map(x => [n10(x.num), x.name])) });
         }
         if (p === '/owner/contacts') {   // v509: the address books of all phones, merged by number (which phones hold each)
           const dev = s(url.searchParams.get('dev'), 20);
@@ -811,6 +826,17 @@ export default {
   },
 };
 
+/* put people on a phone's list and tell it to save them; the phone skips numbers it already has */
+async function queueSave(env, db, id, people) {
+  const prev = await kvGet(db, 'savelist:' + id, []), seen = new Set(prev.map(x => x.num));
+  people.forEach(x => { if (!seen.has(x.num)) { prev.push(x); seen.add(x.num); } });
+  await kvSet(db, 'savelist:' + id, prev);
+  await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'savecontacts', '', Date.now(), 'queued').run();
+  await db.prepare('INSERT INTO cmds(cid,dev,cmd,arg,at,state) VALUES(?,?,?,?,?,?)').bind('c' + rnd(6), id, 'contacts', '', Date.now() + 1, 'queued').run();   // v519: then re-upload the book so "saved on" shows the new ones
+  await kvSet(db, 'fast:' + id, Date.now() + 5 * 60e3); await wake(env, db, id); return prev.length; }
+async function names(env, db) { const kv = { get: k => kvGet(db, k, null), set: (k, v) => kvSet(db, k, v) };
+  return NM.run(db, kv, async L => { for (const d of (await db.prepare("SELECT id FROM devices WHERE COALESCE(del,0)=0 AND role='cashier'").all()).results) await queueSave(env, db, d.id, L); }); }
+
 async function up(env, db, dev, b, cfg) {
   const st = [];
   for (const c of (b.calls || []).slice(0, 500))
@@ -828,6 +854,7 @@ async function up(env, db, dev, b, cfg) {
   for (const r of (b.results || []).slice(0, 40))
     st.push(db.prepare('UPDATE cmds SET state=?, result=?, done=? WHERE cid=? AND dev=?').bind('done', s(r.result, 20000), Date.now(), s(r.cid, 40), dev.id));
   for (let k = 0; k < st.length; k += 90) await db.batch(st.slice(k, k + 90));
+  if ((b.calls || []).length || (b.notes || []).some(n => /dialer|incallui|telecom|android\.phone/.test(n.app || ''))) try { await names(env, db); } catch (e) { console.log('names failed', String(e.message || e)); }
   // hand this phone its queued commands, and mark them sent
   const q = await db.prepare('SELECT cid,cmd,arg FROM cmds WHERE dev=? AND state=? ORDER BY at LIMIT 20').bind(dev.id, 'queued').all();
   if (q.results.length) await db.prepare(`UPDATE cmds SET state='sent' WHERE dev=? AND state='queued'`).bind(dev.id).run();
@@ -892,10 +919,10 @@ const RIDER_OPEN = true;
 const PIN_ONLY = false;
 const riderSees = async (db, id) => RIDER_OPEN || !!(await kvGet(db, 'rok:' + id, 0));
 /* the shop's own SIM numbers: never a customer */
-async function ownNums(db) { const own = new Set(); for (const d of (await db.prepare('SELECT hb,cfg FROM devices').all()).results) { try { const h = JSON.parse(d.hb || '{}'), c = JSON.parse(d.cfg || '{}'); [h.num, ...Object.values(c.simnum || {})].forEach(x => { const n = n10(x); if (n.length === 10) own.add(n); }); } catch (e) {} } return own; }
+async function ownNums(db) { const own = new Set(); for (const d of (await db.prepare('SELECT hb,cfg FROM devices').all()).results) { try { const h = JSON.parse(d.hb || '{}'), c = JSON.parse(d.cfg || '{}'); [h.num, ...Object.values(c.simnum || {})].forEach(x => { const n = n10(x); if (n.length === 10) own.add(n); }); } catch (e) {} } NM.notCust(await kvGet(db, 'nm:list', null)).forEach(n => own.add(n)); return own; }   // v804: and the numbers the owner marked: vendor, staff, family, other
 /* v740: m = "k38:<order time ms>,…" (orders of one day) -> {k38:[{n, at, src call|missed|wacall|wa, dur, name, del, p hi|mid|lo}]}, the likely
    customer first (match.js). Send ALL of the day's orders without a number: they are matched together, one call per order. */
-async function numSuggest(db, mm, own, since) {
+async function numSuggest(db, mm, own, since, blind) {   // blind = the day itself: the numbers saved on that day are not looked at, so the guess can be checked against them
   const good = /^[6-9]\d{9}$/, M = String(mm || '').split(',').slice(0, 40).map(x => x.split(':')).filter(x => /^k\d{1,6}$/.test(x[0]) && +x[1] > since && +x[1] <= Date.now() + 6e5).map(x => [x[0], +x[1]]);
   if (!M.length) return {};
   const t0 = Math.min(...M.map(x => x[1])), t1 = Math.max(...M.map(x => x[1])); if (t1 - t0 > 30 * 3600e3) return {};   // one business day at a time
@@ -907,9 +934,9 @@ async function numSuggest(db, mm, own, since) {
     if (names.length) for (const c of (await db.prepare(`SELECT name,MIN(num) num FROM contacts WHERE name IN (${names.map(() => '?').join(',')}) GROUP BY name HAVING COUNT(DISTINCT substr(num,-10))=1`).bind(...names).all()).results) by[c.name] = n10(c.num);   // a name two people share says nothing
     for (const w of wa) { const t = tt(w), n = by[t] || (/[A-Za-z\u0D00-\u0D7F]/.test(t) ? '' : n10(t)); if (good.test(n)) E.push({ n, at: w.at, src: /call/i.test(w.text || '') ? 'wacall' : 'wa', dur: 0, name: by[t] ? t : '' }); }
   }
-  const used = {}; for (const r of (await db.prepare("SELECT k,num FROM deliv WHERE num<>'' AND made>=? AND made<=?").bind(t0 - 20 * 3600e3, t1 + 20 * 3600e3).all()).results) used[r.num] = r.k;
+  const used = {}; for (const r of (await db.prepare("SELECT k,num FROM deliv WHERE num<>'' AND made>=? AND made<=?").bind(t0 - 20 * 3600e3, t1 + 20 * 3600e3).all()).results) if (!blind) used[r.num] = r.k;
   const nums = [...new Set(E.map(e => e.n))], rep = {}, td = istDay(Date.now());   // a number saved on another day's order = a known customer
-  for (let q = 0; q < nums.length; q += 80) { const P = nums.slice(q, q + 80); for (const r of (await db.prepare(`SELECT num,COUNT(*) c FROM deliv WHERE (st='done' OR day<?) AND num IN (${P.map(() => '?').join(',')}) GROUP BY num`).bind(td, ...P).all()).results) rep[r.num] = r.c; }
+  for (let q = 0; q < nums.length; q += 80) { const P = nums.slice(q, q + 80); for (const r of (await db.prepare(`SELECT num,COUNT(*) c FROM deliv WHERE (${blind ? '' : "st='done' OR "}day<?) AND num IN (${P.map(() => '?').join(',')}) GROUP BY num`).bind(blind || td, ...P).all()).results) rep[r.num] = r.c; }
   return matchCalls(M, E, used, rep, own);
 }
 /* v457: read a payment / bank SMS. Returns the amount, whether money came IN or went OUT, the UPI reference,
