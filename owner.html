@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="14813206" data-v="800">
+<meta charset="utf-8"><meta name="hayat-v" content="cbfbfdde" data-v="801">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -1523,7 +1523,7 @@ window.__SLOW={at:slowAt,cfg:SLOW,replay:async function(o){ Object.assign(SLOW,o
 function needsMore(){ const out=[]; if(DAY!==bizToday()) return out; const shut=shopShut();
   if(!shut&&localStorage.getItem('hayat-phones-own')){ shpLoad(); if(SHP.devs&&SHP.devs.length){ const q=SHP.devs.filter(d=>!d.seen||Date.now()-d.seen>15*60000); if(q.length) out.push({go:'tab:phones',bad:q.length===SHP.devs.length,b:`${q.length===1?q[0].name+' is':q.length+' shop phones are'} quiet`,s:'no check-in for 15 min · calls and payments from it will not show · 📞 Phones › wake it',ago:''}); }
     const C=(SHP.calls||[]).slice().sort((a,b)=>a.at-b.at), nv={}; C.forEach((c,i)=>{ if(c.type!=='missed'&&c.type!=='rejected') return; const k=n10g(c.num); if(!k) return; for(let j=i+1;j<C.length;j++){ const x=C[j]; if(n10g(x.num)!==k) continue; if(x.type==='out'||(x.type==='in'&&x.dur>0)) return; } if(Date.now()-c.at>10*60000&&(!nv[k]||nv[k].at<c.at)) nv[k]=c; });
-    const L=Object.values(nv); if(L.length) out.push({go:'tab:phones',bad:L.length>=3,b:`${L.length} missed call${L.length>1?'s':''} not called back`,s:'oldest '+Math.round((Date.now()-Math.min(...L.map(c=>c.at)))/60000)+' min ago · 📞 Phones › Missed',ago:''}); }
+    const L=Object.values(nv); if(L.length) out.push({go:'phones:missed',bad:L.length>=3,b:`${L.length} missed call${L.length>1?'s':''} not called back`,s:'oldest '+Math.round((Date.now()-Math.min(...L.map(c=>c.at)))/60000)+' min ago · 📞 Phones › Missed',ago:''}); }
   try{ const D=GAPS.doc||{}, N=D.notes||{}, y=addDays(bizToday(),-1), I=Object.entries(D.items||{}).filter(([id,x])=>!N[id]&&x.d>=y&&['card','short','nobill','cashg'].includes(x.k)&&x.st!=='waiting'&&Math.abs(x.k==='short'?(x.a||0)-(x.c||0):(x.a||0))>=50);
     if(I.length) out.push({go:'card:sales:gapsCard',bad:I.length>=4,b:`${I.length} payment gap${I.length>1?'s':''} to match (today and yesterday)`,s:'bank vs bills · Sales › Payment gaps',ago:''}); }catch(e){}
   let sl=null; try{ sl=slowNow(); }catch(e){} if(sl) out.push({go:'card:sales:hourly',bad:sl.t<0.35*sl.u,b:`Last 2 hours slow: ${kfmt(sl.t)} vs usual ${kfmt(sl.u)}`,s:`customer bills made in the last 2 hours vs the same 2 hours on the last ${esc(sl.lab)} · ${Math.round(100*(sl.t-sl.u)/sl.u)}% · in past days a spell like this went on into the next hour about half the time`,ago:''});
@@ -1620,7 +1620,7 @@ function alertRows(){
   return out.sort((a,b)=>(b.ago||0)-(a.ago||0)); }
 function alertList(){ return DAY===bizToday()?alertRows():[]; }
 /* tap a line in Needs you = the thing itself: the bill, or the card that deals with it (Majid, 26 Dec) */
-function needGo(g){ const [w,a,b]=String(g||'').split(':'); if(w==='drill') return drill(g.slice(6)); if(w==='dbuse') return dbuSheet(); if(w!=='tab'&&w!=='card') return; MODE='day'; TAB=a; Q=''; window.scrollTo(0,0); render(); if(b){ let n=0; const t=setInterval(()=>{ const c=document.querySelector('#main [data-ck="'+b+'"]'); if(c||++n>12){ clearInterval(t); if(c) c.scrollIntoView({block:'start',behavior:'smooth'}); } },250); } }
+function needGo(g){ const [w,a,b]=String(g||'').split(':'); if(w==='phones') PH.tab=a; if(w==='drill') return drill(g.slice(6)); if(w==='dbuse') return dbuSheet(); if(w!=='tab'&&w!=='card'&&w!=='phones') return; MODE='day'; TAB=w==='phones'?'phones':a; Q=''; window.scrollTo(0,0); render(); if(b){ let n=0; const t=setInterval(()=>{ const c=document.querySelector('#main [data-ck="'+b+'"]'); if(c||++n>12){ clearInterval(t); if(c) c.scrollIntoView({block:'start',behavior:'smooth'}); } },250); } }
 document.addEventListener('click',e=>{ const n=e.target.closest&&e.target.closest('[data-need]'); if(n){ e.preventDefault(); needGo(n.dataset.need); } });
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.need){ e.preventDefault(); needGo(e.target.dataset.need); } });
 function alerts(){
@@ -10616,7 +10616,8 @@ function kitVis(on){ if(on&&!KIT.el){ const w=document.createElement('div'); w.i
 function kitchenEmbed(){ setTimeout(()=>kitVis(TAB==='kitchen'&&MODE==='day'),0); return '<div class="kitspace"></div>'; }
 /* v699: the shop phones as a page inside the owner app (same site, so the sign-in token is shared). embed=1 hides phones.html's own install card. */
 const PH={el:null};
-function phVis(on){ if(on&&!PH.el){ const w=document.createElement('div'); w.id='phWrap'; w.innerHTML='<div class="kitbar"><b>📞 Phones</b><span>calls · WhatsApp · SMS / OTPs · listen · control</span><a href="phones.html" target="_blank" rel="noopener">full screen ↗</a></div><iframe src="phones.html?embed=1" title="Phones"></iframe>'; document.body.appendChild(w); PH.el=w; }
+function phVis(on){ if(on&&!PH.el){ const w=document.createElement('div'); w.id='phWrap'; w.innerHTML='<div class="kitbar"><b>📞 Phones</b><span>calls · WhatsApp · SMS / OTPs · listen · control</span><a href="phones.html" target="_blank" rel="noopener">full screen ↗</a></div><iframe src="phones.html?embed=1'+(PH.tab?'&tab='+PH.tab:'')+'" title="Phones"></iframe>'; document.body.appendChild(w); PH.el=w; PH.tab=''; }
+  else if(on&&PH.tab){ PH.el.querySelector('iframe').src='phones.html?embed=1&tab='+PH.tab; PH.tab=''; }
   if(PH.el) PH.el.hidden=!on; document.body.classList.toggle('kitopen',!!on); }
 function phonesEmbed(){ setTimeout(()=>phVis(TAB==='phones'&&MODE==='day'),0); return '<div class="kitspace"></div>'; }
 /* v782 (Majid, 26 Dec: "payment gap … auto collapses"): every live update draws the page again, and a fold he had opened closed under his finger. What he opens or
