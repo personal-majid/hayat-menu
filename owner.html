@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="b9e35454" data-v="799">
+<meta charset="utf-8"><meta name="hayat-v" content="14813206" data-v="800">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -4377,8 +4377,17 @@ function compPage(parts){ setTimeout(compAsk,0); if(!CMP2.data||Date.now()-CMP2.
    Loaded whole by chaLoad (30 min); read by the Around page (window.AR) and its "📈 Busyness history" sub-page (AR.hist, v581). */
 let CHA={d:null,at:0,busy:false};
 async function chaLoad(){ if(CHA.busy) return; CHA.busy=true;
-  try{ const q=await FB.fs.getDocs(FB.fs.collection(FB.db,'crowd_hist')); const d={}; q.docs.forEach(sn=>{ d[sn.id]=sn.data(); }); CHA.d=d; }catch(e){ CHA.d=CHA.d||{}; }
-  CHA.at=Date.now(); CHA.busy=false; render(); }
+  /* v800 (Majid: "I don't see busyness graphs"): today first, one small document; then the days this phone already keeps, and from the server only the newest
+     ones (the whole history was 3.9 MB each time). A failed load is said and tried again, it is never shown as "no readings". */
+  const f=FB.fs, td=bizToday(), col=f.collection(FB.db,'crowd_hist'), wait=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),ms))]), put=q=>{ const d=Object.assign({},CHA.d); q.docs.forEach(sn=>{ d[sn.id]=sn.data(); }); CHA.d=d; CHA.v=(CHA.v||0)+1; if(AR_()){ AR.an=null; if(AR.bh) AR.bh.S=null; } }; CHA.err='';
+  try{ if(!CHA.d){ const x=await wait(f.getDoc(f.doc(FB.db,'crowd_hist',td)),20e3); CHA.d={[td]:x.exists()?x.data():{}}; CHA.part=1; render(); }
+    let old=0; try{ const c=await f.getDocsFromCache(col); old=c.docs.filter(x=>x.id<td).length; if(old>=20) put(c); }catch(e){}
+    put(await wait(f.getDocs(old>=20?f.query(col,f.where(f.documentId(),'>=',addDays(td,-3))):col),60e3)); CHA.part=0; CHA.at=Date.now(); }
+  catch(e){ CHA.err=String(e&&e.message||e).slice(0,80); CHA.at=Date.now()-30*60e3+20e3; setTimeout(()=>{ if(TAB==='around'||TAB==='busyh'){ if(!CHA.busy) chaLoad(); } },21e3); }
+  CHA.busy=false; render(); }
+const AR_=()=>typeof AR!=='undefined'&&AR;
+function chaNote(){ return CHA.err?`<div class="card wide"><p class="note">The busyness readings did not come (weak internet?). Trying again by itself. <button type="button" class="linkbtn" data-chago>Try now</button></p></div>`:CHA.part?'<div class="card wide"><p class="note">Today is here. The earlier days are still coming…</p></div>':''; }
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-chago]')){ e.preventDefault(); CHA.err=''; CHA.busy=false; chaLoad(); render(); } });
 /* v522 Busy Board on the shop PC: download + steps + is it really saving to Firebase (settings/busyboard_health,
    written by the extension 3.3 at Chrome start, run start and run end). Chrome is opened hourly by the PC task "Hayat Busy Chrome". */
 let BBHL=null, BBLATEST=null;
@@ -12521,12 +12530,12 @@ function trfU(d, h){ if (typeof TRU === 'undefined' || !TRU.u) return null; cons
 AR.page = function(){
   const D = data(); liveToday(); try { trfUsual(); } catch (e) {}
   const sec = (b, t) => `<div class="pghead"><b>${b}</b><span>${t}</span></div>`;
-  if (!D) return sec('Around Hayat', 'busyness, roads and what moves our sales') + `<div class="grid"><div class="card wide"><p class="note">Loading the busyness Busy Board saved…</p></div></div>`;
+  if (!D) return sec('Around Hayat', 'busyness, roads and what moves our sales') + `<div class="grid"><div class="card wide"><p class="note">Loading the busyness Busy Board saved…</p></div>${CHA.err ? chaNote() : ''}</div>`;
   const doc = D[DAY] || {}, P = places(D), hrs = hoursOf(doc);
   if (AR.h == null || (hrs.length && !hrs.includes(AR.h))) AR.h = pickHour(doc, hrs);
   const head = `<div class="card wide arbar" data-ck="arBar"><div class="note">${DAY === bizToday() ? 'Today · live from Busy Board on the shop PC · pick an hour' : 'Pick an hour of the shown day'}</div><div class="arhrs">${hrs.length ? hrs.map(h => `<button class="chip${h === AR.h ? ' on' : ''}" data-arh="${h}">${hl(h)}</button>`).join('') : '<span class="note">No busyness readings on this day yet — Busy Board reads every 30 min from noon to midnight.</span>'}</div>
       <div class="arkind">${['all', 'food', 'bus', 'shop'].map(k => `<button class="chip${AR.kind === k ? ' on' : ''}" data-ark="${k}">${k === 'all' ? 'Everything' : KI[k] + ' ' + KN[k]}</button>`).join('')}</div></div>`;
-  return `<div class="grid">${head}${mapCard(doc, P)}${areaCard(doc, P)}${townCard(doc, P, hrs)}</div><div class="grid">${vsCard(doc, P, hrs)}${roadCard()}</div>
+  return `<div class="grid">${chaNote()}${head}${mapCard(doc, P)}${areaCard(doc, P)}${townCard(doc, P, hrs)}</div><div class="grid">${vsCard(doc, P, hrs)}${roadCard()}</div>
     ${sec('What moves our sales', 'every finished hour with readings, each measured against its own usual')}<div class="grid">${anCard(D, P)}</div>`;
 };
 function pickHour(doc, hrs){ if (!hrs.length) return 20; if (DAY === bizToday()) return hrs[hrs.length - 1];
@@ -12790,7 +12799,7 @@ AR.hist = function(){
   if (!S.n) return `<div class="grid"><div class="card wide" data-ck="bhLoad"><p class="note">Nothing saved yet. Busy Board on the shop PC saves a reading every hour while its Chrome is open.</p></div></div>`;
   const head = `<div class="card wide bhhead" data-ck="bhHead"><p class="bhexp"><b>Busy</b> = Google's estimate of how busy a place is, 0–100. <b>100 = that place's own busiest hour</b>, not a head count, so 60 at a small shop and 60 at a big one are not the same crowd. <b>Usual</b> = what Google says is normal for that place at that hour.</p>
     <p class="note">${plural(S.n, 'reading').replace(/^\d+/, m => (+m).toLocaleString('en-IN'))} on ${plural(S.days.length, 'day')} between ${dl(S.first)} and ${dl(S.last)}. Readings exist only while a Chrome with Busy Board was open, mostly 7–11 pm, so every figure says how many readings it rests on. Coverage is at the bottom.</p></div>`;
-  return `<div class="grid">${head}${SAFE(bhWin, 'bhWin')(S, P)}${SAFE(bhRank, 'bhRank')(S, P)}${SAFE(bhAreas, 'bhAreas')(S, P)}${SAFE(bhRivals, 'bhRivals')(S, P)}${SAFE(bhCover, 'bhCover')(S)}</div>`;
+  return `<div class="grid">${chaNote()}${head}${SAFE(bhWin, 'bhWin')(S, P)}${SAFE(bhRank, 'bhRank')(S, P)}${SAFE(bhAreas, 'bhAreas')(S, P)}${SAFE(bhRivals, 'bhRivals')(S, P)}${SAFE(bhCover, 'bhCover')(S)}</div>`;
 };
 
 /* v704 winners: the busiest mandi / fish / broast place each day, week and month, with averages (Majid 24 Dec) */
@@ -13240,10 +13249,11 @@ async function load(force){
   if (!t) { DLV.err = 'tok'; return; }
   if (DLV.busy || (!force && key === DLV.key && Date.now() - DLV.at < 120000)) return;
   DLV.busy = true; DLV.err = ''; DLV.tried = Date.now();
-  try { const r = await fetch(API + '/owner/deliv?from=' + R.from + '&to=' + R.to, { headers: { authorization: 'Bearer ' + t } }), j = await r.json().catch(() => ({}));
+  const ctl = window.AbortController ? new AbortController() : null, tm0 = setTimeout(() => ctl && ctl.abort(), 20e3);
+  try { const r = await fetch(API + '/owner/deliv?from=' + R.from + '&to=' + R.to, { headers: { authorization: 'Bearer ' + t }, signal: ctl ? ctl.signal : undefined }), j = await r.json().catch(() => ({}));
     if (r.status === 401) DLV.err = 'sign'; else if (j.error) DLV.err = j.error; else { DLV.rows = j.rows || []; DLV.riders = j.riders || []; DLV.key = key; DLV.at = Date.now(); }
-  } catch (e) { DLV.err = 'net'; }
-  DLV.busy = false; render();
+  } catch (e) { DLV.err = 'net'; setTimeout(() => { if (DLV.err === 'net' && (TAB === 'around' || isFs())) load(true); }, 12e3); }
+  clearTimeout(tm0); DLV.busy = false; render(); if (isFs()) fsUi();
 }
 /* the map's own filters: time of the order, village, rider. The boxes and tables below keep everything */
 const FL = { t: '', v: '', r: '', d: '' }, hr = r => new Date((+r.made || +r.dat || 0) + 5.5 * 3600e3).getUTCHours(), slot = r => { const h = hr(r); return h >= 5 && h < 17 ? 'l' : 'e'; };
@@ -13275,7 +13285,7 @@ function fsUi(){ let u = DLV.ui; if (!isFs()) { if (u) u.hidden = true; return; 
   u.hidden = false; const put = (el, h) => { if (el._h !== h) { const sc = [...el.querySelectorAll('.fsr,.tlg')].map(x => [x.scrollLeft, x.scrollTop]); el._h = h; el.innerHTML = h; el.querySelectorAll('.fsr,.tlg').forEach((x, i) => { if (sc[i]) { x.scrollLeft = sc[i][0]; x.scrollTop = sc[i][1]; } }); } };
   const loc = (DLV.rows || []).filter(r => r.st === 'done' && r.lat != null && (isArea(r) || (+r.acc || 0) <= 300)), tl = timeline();
   put(u.children[0], `<div class="fsr">${spanChips()}</div><div class="fsr">${modeChips()}${fltBar(loc, 1)}</div>`);
-  put(u.children[1], `<button type="button" class="fsi" data-fsf="1" aria-expanded="${!DLV.fold}"><span>${DLV.rows ? info() : 'Loading…'}</span><em>${DLV.fold ? '▴' : '▾'}</em></button>${DLV.fold ? '' : (tl || (DLV.rows ? '<p class="note">Nothing marked Delivered here yet.</p>' : ''))}`);
+  put(u.children[1], `<button type="button" class="fsi" data-fsf="1" aria-expanded="${!DLV.fold}"><span>${DLV.rows ? info() : DLV.err === 'net' ? 'No answer, trying again…' : 'Loading…'}</span><em>${DLV.fold ? '▴' : '▾'}</em></button>${DLV.fold ? '' : (tl || (DLV.rows ? '<p class="note">Nothing marked Delivered here yet.</p>' : ''))}`);
   bind(u); }
 function calc(only){
   const rows = only || DLV.rows || [], done = rows.filter(r => r.st === 'done'), pts = done.filter(r => r.lat != null && (+r.acc || 0) <= 300), area = done.filter(isArea), rough = done.filter(r => r.lat != null && (+r.acc || 0) > 300 && !isArea(r)).length, loc = pts.concat(area);   // v720: a spot worse than ±300 m (iPhone Precise Location off) would put a customer in the wrong place
@@ -13298,7 +13308,7 @@ AR.dlvCard = function(){
   if ((!DLV.rows || DLV.key !== span().from + '|' + span().to || Date.now() - DLV.at > 120000) && Date.now() - (DLV.tried || 0) > (DLV.err ? 20000 : 0)) setTimeout(() => load(), 0);   /* new deliveries come in while the page is open */
   const chips = spanChips();
   if (DLV.err && DLV.err !== 'net' && !DLV.rows) return `<div class="card wide" data-ck="dlvCard"><h2>🛵 Where we deliver</h2><p class="note">${DLV.err === 'sign' ? 'This browser is signed out of the phones server. Open 📞 Phones and sign in again.' : esc(DLV.err)}</p></div>`;
-  if (!DLV.rows) return `<div class="card wide" data-ck="dlvCard"><h2>🛵 Where we deliver</h2><div class="chips">${chips}</div><p class="note">Loading the delivery spots…</p></div>`;
+  if (!DLV.rows) return `<div class="card wide" data-ck="dlvCard"><h2>🛵 Where we deliver</h2><div class="chips">${chips}</div><p class="note">${DLV.err === 'net' ? 'The phones server did not answer (weak internet?). Trying again by itself. <button type="button" class="linkbtn" data-dlvtry="1">Try now</button>' : 'Loading the delivery spots…'}</p></div>`;
   const C = calc(), R = span(), nD = C.done.length;
   /* the shown day's till: how many delivery bills the riders marked */
   let cov = ''; try { if (typeof DOC !== 'undefined' && DOC && DOC.records && DLV.span === '1') { const tl = Object.values(DOC.records).filter(r => r.kind === 'delivery' && !/gone|void|cancel/.test(String(r.status || ''))).length;
@@ -13354,6 +13364,7 @@ function bind(root){ if (!root) return; const all = (q, f) => root.querySelector
   all('[data-dfx]', b => b.onclick = e => { e.preventDefault(); FL.t = FL.v = FL.r = FL.d = ''; go(); });
   all('[data-tld]', b => b.onclick = e => { e.preventDefault(); FL.d = FL.d === b.dataset.tld ? '' : b.dataset.tld; go(); });
   all('[data-fsf]', b => b.onclick = e => { e.preventDefault(); DLV.fold = !DLV.fold; fsUi(); });
+  all('[data-dlvtry]', b => b.onclick = e => { e.preventDefault(); load(true); });
   all('[data-dlvfull]', b => b.onclick = e => { e.preventDefault(); openFull(); });
   all('[data-tlk]', b => b.onclick = e => { e.preventDefault(); const m = DLV.pins && DLV.pins[b.dataset.tlk]; if (!m) return; if (!isFs()) DLV.mapEl.scrollIntoView({ block: 'center' }); m.openPopup(); }); }
 function ensure(){ return AR.loadLF().then(LF => { if (!DLV.mapEl) { DLV.mapEl = document.createElement('div'); DLV.mapEl.className = 'dlvmapin'; }
