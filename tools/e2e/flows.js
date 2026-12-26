@@ -290,6 +290,11 @@ flow('Owner app: the page follows the finger', 'phone', async (p, lab, ok) => {
   await EV("TAB='sales';renderNow()"); await S(600); const c = await p.context().newCDPSession(p), Y = () => p.evaluate(() => Math.round(scrollY)), swipe = async d => { const y0 = d < 0 ? 650 : 200; await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: y0 }] }); for (let k = 1; k <= 12; k++) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y: y0 + d * k / 12 }] }); await S(16); } await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await S(600); };
   const a = await Y(); await swipe(-400); const b = await Y(); await swipe(-400); const d = await Y(); await swipe(400); const e = await Y(); ok(b > a + 200 && d > b + 200 && e < d - 200, 'down, down and up again all move the page', [a, b, d, e]); ok(await p.evaluate(() => !document.body.classList.contains('tophid') && document.querySelector('.top').getBoundingClientRect().top >= 0), 'scrolling up brings the top bar back');
 });
+flow('Owner app: opening does not work out the lab', 'phone', async (p, lab, ok) => {
+  /* the 28-day score card took 4.5 seconds on a phone in one piece; only the Forecast lab needs it */
+  await p.addInitScript(() => { window.__PERF = {}; }); await owner(p, lab, "MODE='day';TAB='sales';render()"); await S(2500); const EV = x => p.evaluate(x => window.__EV(x), x), n = () => p.evaluate(() => (window.__PERF && window.__PERF.bt) || 0);
+  const f = await EV("[1,2,3].map(i=>fcDay(addDays(bizToday(),i)))"); ok(await n() === 0 && f.every(x => x > 0), 'the sales page has its forecast without the score card', [await n(), f.length]); const c = await EV("(()=>{const B=fcScoreCard();return [B.days,B.at4pm>0&&B.at4pm<60,!!B.lowest]})()"); ok(c[0] >= 14 && c[1] && c[2] && await n() === 1, 'the lab still gets the score of every method', c); ok(JSON.stringify(await EV("[1,2,3].map(i=>fcDay(addDays(bizToday(),i)))")) === JSON.stringify(f), 'and the forecast is the same before and after');
+});
 flow('Owner app: how many come back', 'phone', async (p, lab, ok) => {
   /* made-up payers: 20 a day at the counter and at the tables; at the counter some were seen before */
   await owner(p, lab, "MODE='day';TAB='sales';render()"); await S(1500); const EV = x => p.evaluate(x => window.__EV(x), x);
