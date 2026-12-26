@@ -31,7 +31,7 @@ async function getCol(p){ const f=path.join(CACHE,'c_'+key(p)+'.json'); if(fresh
   fs.writeFileSync(f,JSON.stringify(out)); return out; }
 /* tools/e2e runs on last evening's clock (E2E_SHIFT): a bill that was made later does not exist yet, one paid later is still open */
 const upToNow=(p,x)=>{ if(!+process.env.E2E_SHIFT||p!=='vm_daylog/'+bizDay(0)||!x.exists||!x.data.records) return x; const n=new Date(Date.now()+5.5*3600e3).toISOString().slice(0,19).replace('T',' '), R={};
-  Object.entries(x.data.records).forEach(([k,r])=>{ if(String(r.createdAt||'')<=n) R[k]=String(r.settledAt||'')>n?Object.assign({},r,{status:'open',settledAt:null,total:null}):r; }); return {exists:true,data:Object.assign({},x.data,{records:R})}; };
+  Object.entries(x.data.records).forEach(([k,r])=>{ if(String(r.createdAt||'')<=n) R[k]=String(r.settledAt||'')>n?Object.assign({},r,{status:'open',settledAt:null,total:null}):r; }); return {exists:true,data:Object.assign({},x.data,{records:R,updatedAt:String(x.data.updatedAt||'')>n?n:x.data.updatedAt})}; };
 const send=(r,code,type,body)=>{ r.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'}); r.end(body); };
 http.createServer(async (q,r)=>{ try{ const u=new URL(q.url,'http://x'); let p=decodeURIComponent(u.pathname);
   if(p==='/__fs/stats') return send(r,200,T['.json'],JSON.stringify({offline:OFF,netReads:NET}));
