@@ -204,6 +204,10 @@
   /* v763 (Majid, 25 Dec: "counter payment closes faster than delivery"). 9 weeks of bills: counter paid after 6 min (middle), delivery 45; with nothing
      typed 93 % within 2 min. So nothing typed, 200 rupees or more and still unpaid after 20 min = ask (about once a week). */
   function slowPay(x){ var n = String((x && x.remarks) || "").trim(), t = tms(x && x.createdAt), a = Date.now() - t; return !!x && x.kind !== "dine" && x.kind !== "delivery" && !gone(x) && unpaid(x) && (!n || n === "null") && !!t && a > 20 * 60e3 && a < 3 * 3600e3; }
+  /* marked delivery by the cashier, but paid within 15 min and no rider has it (Majid, 26 Dec: "check properly if it is a counter order"). 820 deliveries: 10 % are paid that fast,
+     counter orders 87 %. So the customer has probably taken it: ask, never hide it by itself. His answer stays on this phone for the day. */
+  function quickPaid(k){ var b = S.bills[k], r = S.mine[k], a = b && tms(b.createdAt), z = b && tms(b.settledAt); return !!b && !unpaid(b) && !!a && !!z && z - a >= 0 && z - a < 15 * 60e3 && !(r && r.st) && isDelivery(S.kinds[k] || b) && !wantAt(b); }
+  function skipped(k){ var x = S.skip; if(!x || x.day !== S.day){ try{ x = JSON.parse(LS.getItem("hayat-rider-skip") || "{}"); }catch(e){ x = {}; } if(x.day !== S.day) x = { day: S.day, k: {} }; S.skip = x; } return !!x.k[k]; }
   function askDl(k){ var x = S.kinds[k], b = S.bills[k]; return !!b && slowPay(x || b) && amount(b) >= 200; }
   /* an order that was asked about ("Delivery?") and then paid at the counter does not just vanish: one line says what happened, for 15 minutes (Majid, 26 Dec) */
   function askEnd(){ var A = S.asked || {}, now = Date.now(); return Object.keys(A).filter(function(k){ var x = S.kinds[k], a = A[k]; if(!x || isDelivery(x) || S.extra[k] || (S.mine[k] && S.mine[k].st)) return false; if(!a.end && (gone(x) || !unpaid(x))) a.end = now; return a.end && now - a.end < 15 * 60e3; }).map(function(k){ return '<div class="rtnote">' + esc(A[k].nm) + (gone(S.kinds[k]) ? " was cancelled." : " was paid at the counter. Not a delivery.") + '</div>'; }).join(""); }
@@ -666,6 +670,7 @@
     if(rest()) busy = busy || 1;
     return '<div class="rtcard rto a-' + g.c + (out ? " out" : "") + '" data-key="' + k + '"><div class="rtoage"><span>' + g.t + '</span>' + (out ? '<span class="me">' + ic("bike") + ' ' + (me ? "with you" : "with " + esc(row.rider || "a rider")) + '</span>' : "") + '<b class="rttk">' + (b.token ? "Token " + esc(b.token) : "KOT " + esc(b.kot || k.slice(1))) + '</b></div><div class="rtodl">' + (dishLines(b) || "\u2014") + '</div>' +
       '<div class="rtosm">KOT ' + esc(b.kot || k.slice(1)) + ' \u00b7 bill ' + hm(at) + (wantAt(b) ? ' \u00b7 <b>for ' + hm(wantAt(b)) + '</b>' : "") + '</div>' + payTag(b) +
+      (!out && quickPaid(k) ? '<div class="rtmay">Paid ' + Math.max(1, Math.round((tms(b.settledAt) - tms(b.createdAt)) / 60e3)) + ' min after the bill. Maybe the customer took it at the counter. Ask the cashier.<button class="rtbtn" data-rt="skip" data-k="' + k + '">Taken at the counter</button></div>' : "") +
       (!out && !dl && !S.extra[k] && askDl(k) ? '<div class="rtmay">Delivery? Not paid for ' + Math.round((Date.now() - tms(b.createdAt)) / 60e3) + ' min. Ask the cashier</div>' : "") +
       (UPI.id && window.qrSvg && money(b).due && !(out && !me) && !gpAll()[k] ? '<button class="rtbtn rtqb" data-rt="qr" data-k="' + k + '">Show GPay QR</button>' : "") +
       (out && !me ? '<button class="rtbtn rtall2" data-rt="take" data-k="' + k + '"' + (busy ? " disabled" : "") + '>I have this one now</button></div>' :   /* it is with another rider: no green button to hit by mistake */
@@ -753,13 +758,13 @@
     var caret = keep ? document.activeElement.selectionStart : 0;
     var keys = Object.keys(S.bills).filter(function(k){ return S.bills[k] && !gone(S.bills[k]) && !gone(S.kinds[k]); });   /* dropped in VMENU: also when he had already touched it */
     keys.sort(function(a, b){ return tms(S.bills[b].createdAt) - tms(S.bills[a].createdAt); });   /* newest order on top (Majid, 24 Dec) */
-    var todo = [], old = [], done = [], out = [];
+    var todo = [], old = [], done = [], out = [], skip = [];
     keys.forEach(function(k){
       var r = S.mine[k];
       if(ghost(k)) return (ghost(k).out ? out : todo).push(k);   /* just delivered: the card stays in its place for a moment */
       if(r && r.st === "done") return done.push(k);
       if(r && r.st === "out") return out.push(k);
-      var b = S.bills[k];
+      var b = S.bills[k]; if(skipped(k)) return skip.push(k);
       if(!isDelivery(S.kinds[k] || b) && !(r && (r.num || r.st))){ if(!S.extra[k] && askDl(k)) (S.asked = S.asked || {})[k] = { nm: oname(b, k) + ((b.items || [])[0] ? " (" + title(b.items[0].n) + ")" : "") }; if(S.extra[k] || askDl(k)) todo.push(k); return; }
       if(finished(b) && !S.extra[k]) old.push(k); else todo.push(k);
     });
@@ -775,7 +780,7 @@
     fresh.sort(newer);   /* v801 (Majid, 26 Dec: "the latest orders are going down"): newest on top, always */
     done.sort(function(a, b){ return (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
     var GP = gpAll(), isDue = function(k){ return money(S.bills[k]).due > 0 && !GP[k]; }, pend = done.filter(function(k){ return isDue(k) && my(k); }), doneP = done.filter(function(k){ return pend.indexOf(k) < 0; });
-    var all = keys.filter(function(k){ return isDelivery(S.kinds[k] || S.bills[k]) || (S.mine[k] && S.mine[k].st) || S.extra[k]; }).map(function(k){ return S.bills[k]; });
+    var all = keys.filter(function(k){ return !skipped(k) && (isDelivery(S.kinds[k] || S.bills[k]) || (S.mine[k] && S.mine[k].st) || S.extra[k]); }).map(function(k){ return S.bills[k]; });
     var html = '<div class="rtbar"><h1>Deliveries</h1><button class="rtname" data-rt="rename">' + esc(S.name || "me") + ic("pen") + '</button></div>' +
       (S.err && S.err !== "net" ? '<div class="rtwarn">' + esc(S.err) + '</div>' : "");
     var foot = installCard() + (S.push && S.push.on ? bellCard() : "");
@@ -789,7 +794,7 @@
       (later.length ? '<h2 class="rth3 rtnow">Later today <span>' + later.length + '</span></h2><div class="rtearl">' + later.map(function(k){ var b = S.bills[k]; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + (money(b).due ? "collect about " + rs(money(b).due) : "paid") + '</small></div><div class="rtdb"><b class="rtlt">' + hm(wantAt(b)) + '</b></div></div>'; }).join("") + '</div>' : "") +
       (oth.length ? '<h2 class="rth3">With another rider <span>' + oth.length + '</span></h2>' + oth.map(function(k){ return orderRow(k, 0, 1); }).join("") : "") +
       (fresh.length ? "" : S.err === "net" ? '<p class="rtempty">No internet. Your orders show here when it is back.</p>' : S.first ? '<p class="rtempty">Loading today\u2019s orders\u2026</p>' : '<p class="rtempty">' + ic("bike") + '<b>No delivery now</b>A new order shows here one minute after the bill is made.</p>') +
-      askEnd() + (fresh.length ? hero : "") + earlierBox(late) + parcelBox() +
+      skip.map(function(k){ return '<div class="rtnote">' + esc(oname(S.bills[k], k)) + ' was taken at the counter. <button class="rtlink" data-rt="unskip" data-k="' + k + '">Put it back</button></div>'; }).join("") + askEnd() + (fresh.length ? hero : "") + earlierBox(late) + parcelBox() +
       '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : "") + ' <button class="rtlink" data-rt="refresh">' + ic("again") + 'refresh</button></div>' +
       (pend.length ? '<h2 class="rth3">Money to give the cashier</h2><div class="rtpay due"><b>About ' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b><small>Paid by GPay? Tell the cashier. This clears here when the cashier enters it.</small></div>' + '<div class="rtdone0">' + pend.map(doneRow).join("") + '</div>' : "") +
       (doneP.length ? '<h2 class="rth2">Delivered</h2>' + '<div class="rtdone0">' + doneP.map(doneRow).join("") + '</div>' : "") +
@@ -810,6 +815,7 @@
     else if(a === "clr") clearPhone(k);
     else if(a === "back"){ var u = UNDO[k]; if(u){ delete UNDO[k]; S.edit[k] = u.n; savePhone(k); } }
     else if(a === "shut"){ delete S.open[k]; delete S.edit[k]; paint(); }
+    else if(a === "skip" || a === "unskip"){ skipped(k); if(a === "skip") S.skip.k[k] = 1; else delete S.skip.k[k]; save("hayat-rider-skip", JSON.stringify(S.skip)); hold(); paint(); }
     else if(a === "gold"){ S.showOld = 1; paint(); var g0 = root.querySelector(".rtold") || root.querySelector(".rtearl"); if(g0) g0.scrollIntoView({ block: "start", behavior: "smooth" }); }
     else if(a === "tnum"){ S.open[k] = 1; S.edit[k] = ""; paint(); var t1 = root.querySelector('[data-rtin="' + k + '"]'); if(t1){ t1.scrollIntoView({ block: "center" }); t1.focus(); } }
     else if(a === "plask"){ S.noGeo = Date.now() + 20 * 60e3; askSheet(S.day, k, Date.now()); paint(); }   /* later than the delivery: the village, never the spot where he stands now */
