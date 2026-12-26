@@ -10,7 +10,7 @@
   if(w.DBCount) return;
   var LIMIT = 50000, KEY = "hayat-dbuse", LS; try{ LS = w.localStorage; LS.getItem(KEY); }catch(e){ var m0 = {}; LS = { getItem: function(k){ return m0[k] || null; }, setItem: function(k, v){ m0[k] = v; } }; }
   /* reads a day by programs that never open a page: the alert program asks 8 things each minute, the shop PC and the traffic program a few hundred */
-  var FIXED = [["Alert program (every minute)", 11500], ["Shop PC and traffic program", 700]];
+  var FIXED = [["alerts", 1000, "Alert program", 10080], ["pc", 700, "Shop PC and traffic program"]];   /* key, reads a day, name, what it was until it is replaced (it reports its own number once it is) */
   var app = String((w.location && w.location.pathname) || "").split("/").pop().replace(/\.html$/, "") || "website"; if(app === "index") app = /^#\/admin/.test((w.location && w.location.hash) || "") ? "counter" : "website";
   /* Google's day: the date in California */
   function day(t){ try{ return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t || Date.now())); }catch(e){ return new Date((t || Date.now()) - 8 * 36e5).toISOString().slice(0, 10); } }
