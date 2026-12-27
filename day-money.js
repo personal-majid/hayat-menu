@@ -89,7 +89,8 @@ function book(d){ const E=(EXP[d]||{}).lines||{}, vl=vmLines(d), L=SpendNext.joi
    bank message. null = this phone has no bank messages. */
 const CARDNET=.987, mornOf=d=>Date.parse(addD(d,1)+'T00:00:00+05:30');
 function landedOf(d){ const m=mornOf(d), L=(INS||[]).filter(x=>x.st&&x.t>=m&&x.t<m+12*3600e3); return L.length?{v:L.reduce((n,x)=>n+x.amt,0),t:L[L.length-1].t}:null; }
-function swipesOf(d){ const b=d===bizDay()?gBills(VDOC&&VDOC.day===d?VDOC:null):DLE[d]&&DLE[d].bills; return b?SpendNext.swipes(b,(INS||[]).filter(x=>!x.st&&!x.cdm&&x.day===d)).filter(x=>x.a>=100):[]; }
+function swipesOf(d){ const b=d===bizDay()?gBills(VDOC&&VDOC.day===d?VDOC:null):DLE[d]&&DLE[d].bills; if(!b) return []; const I=(INS||[]).filter(x=>!x.st&&!x.cdm&&x.day===d);   /* the one rule for "which GPay paid which bill": pay-match.js, the same as the owner app */
+  return PayMatch.match(I.map(x=>({t:x.t,a:x.amt})),b.map(x=>({a:x.a,made:x.c,closed:x.t}))).b.map(i=>b[i]).filter(x=>x.a>=100); }
 function comeOf(d){ if(!INS||!INS.length||d<INS[0].day) return null; const L=landedOf(d); if(L) return {v:Math.round(L.v),t:L.t,ok:1,S:[]}; if(Date.now()>mornOf(d)+12*3600e3) return {v:0,late:1,S:swipesOf(d)}; const S=swipesOf(d); return {v:Math.round(S.reduce((n,x)=>n+x.a,0)*CARDNET),S}; }
 const depOf=d=>(INS||[]).filter(x=>x.cdm&&x.day===d).reduce((n,x)=>n+x.amt,0);
 /* what should be with us at the end of day d (or right now) */
