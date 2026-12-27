@@ -135,7 +135,7 @@
     var d = await getMasked(day, scanPaths(S.scan));
     if(!d){ S.count = 0; S.upd = ""; S.kinds = {}; S.bills = {}; return; }
     var rec = d.records || {}, maxK = 0, found = 0;
-    S.count = +d.count || 0; S.upd = d.updatedAt || "";
+    S.count = +d.count || 0; S.upd = d.updatedAt || ""; pcCheck().then(function(){ if(S.pc) softPaint(); });
     var kinds = {};
     Object.keys(rec).forEach(function(k){ var n = +k.slice(1); if(n > maxK) maxK = n; found++; kinds[k] = rec[k]; });
     /* bills past the scan window: look further once */
@@ -751,11 +751,14 @@
     if(ios) return '<div class="rtinst"><b>Put Hayat Rider on your home screen</b><small>Tap Share <span aria-hidden="true">⬆</span> below, then <b>Add to Home Screen</b>.</small><button class="rtlink" data-rt="noinst">not now</button></div>';
     return "";
   }
+  /* Is the shop PC sending? Its own check-in (vm_meta/health, every few minutes), not the last bill: on a quiet morning there is no new bill and nothing is wrong
+     (Majid, 27 Dec: one order at 11:14, warning at 11:37, the PC was fine). Read only when no bill changed for 15 min, at most every 4 min. */
+  async function pcCheck(){ var u = tms(S.upd); if(!u || Date.now() - u < 15 * 60e3){ S.pc = null; return; } if(S.pc && Date.now() - S.pc.t < 4 * 60e3) return;
+    try{ var r = await fetch(FSB + "/" + DOCROOT + ":batchGet?key=" + encodeURIComponent(FB.apiKey || ""), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ documents: [DOCROOT + "/vm_meta/health"] }) }); if(!r.ok) return;
+      var d = (await r.json() || []).filter(function(x){ return x.found; })[0], h = d ? fv({ mapValue: d.found }) : null; if(!h || !h.at) return; var k = (h.tasks || {})["Hayat Day Log"]; S.pc = { t: Date.now(), at: tms(h.at), bad: !!(k && (k.ok === false || k.logAge > 15)) }; }catch(e){} }
   function stale(){
-    var u = tms(S.upd); if(!u) return "";
-    var mins = (Date.now() - u) / 60e3, h = new Date(Date.now() + 5.5 * 3600e3).getUTCHours();
-    var open = h >= 11 || h < 1;
-    return open && mins > 15 ? '<div class="rtwarn">The shop PC last sent bills at ' + hm(u) + '. A new order may not show yet.</div>' : "";
+    var p = S.pc; if(!p || !tms(S.upd)) return ""; var h = new Date(Date.now() + 5.5 * 3600e3).getUTCHours(), open = h >= 11 || h < 1, off = Date.now() - p.at > 15 * 60e3;
+    return open && (off || p.bad) ? '<div class="rtwarn">The shop PC is not sending bills since ' + hm(off ? p.at : tms(S.upd)) + '. A new order may not show yet.</div>' : "";
   }
 
   function paint(){
