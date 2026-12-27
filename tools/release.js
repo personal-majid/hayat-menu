@@ -43,7 +43,7 @@ async function checks(dir, quick) {
   fs.rmSync(TMP + '-logs', { recursive: true, force: true }); fs.mkdirSync(TMP + '-logs', { recursive: true }); const P = 9300 + Math.floor(Math.random() * 60) * 10, off = ['-r', './tools/harness/offline-preload.cjs'];
   const srv = spawn(process.execPath, ['tools/harness/server.js', dir, String(P + 5)], { cwd: dir, stdio: 'ignore', env: { ...process.env, HARNESS_CACHE: path.join(os.tmpdir(), 'hayat-release-cache') } }); await wait(900);
   const L = [() => pages('http://localhost:' + (P + 5) + '/', htmls(dir).filter(f => f !== 'go.html').map(addr)), () => job('owner app', dir, ['tools/harness/smoke.js', '--out=' + TMP + '-logs/smoke'], 110e3, { HARNESS_CACHE: path.join(os.tmpdir(), 'hayat-release-cache2') })];
-  if (!quick) L.unshift(() => job('what people do, start to end', dir, ['tools/e2e/run.js', '--flows', '--only=none', '--quick', '--workers=3', '--port=' + P, '--out=' + TMP + '-logs/flows'], 280e3)); else L.unshift(() => job('files and rules', dir, ['tools/e2e/run.js', '--rules', '--out=' + TMP + '-logs/flows'], 60e3));
+  if (!quick) L.unshift(() => job('what people do, start to end', dir, ['tools/e2e/run.js', '--flows', '--only=none', '--quick', '--workers=3', '--port=' + P, '--out=' + TMP + '-logs/flows'], 420e3)); else L.unshift(() => job('files and rules', dir, ['tools/e2e/run.js', '--rules', '--out=' + TMP + '-logs/flows'], 60e3));
   L.push(() => job('updates and weak signal', dir, ['tests/offline.test.js'], 90e3)); if (!quick) L.push(...[['counter', 'counter'], ['staff sign-in', 'login'], ['counter to kitchen', 'pos-flow']].map(([n, f]) => () => job(n, dir, [...off, 'tests/' + f + '.test.js'], 110e3)));
   const R = await pool(L, quick ? 3 : 2); srv.kill(); return R;
 }

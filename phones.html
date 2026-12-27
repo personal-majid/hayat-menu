@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="56ab02a8" data-v="804">
+<meta charset="utf-8"><meta name="hayat-v" content="224d9a47" data-v="830">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Hayat · Phones</title>
@@ -108,7 +108,7 @@ button.ld{opacity:.65;pointer-events:none;position:relative}button.ld::after{con
 <script src="ask.js?v=6b020a7a"></script>
 <script src="msg-filter.js?v=1811cc21"></script>
 <script src="who.js?v=588b91c0"></script>
-<script src="missed.js?v=51bc15ea"></script>
+<script src="missed.js?v=0c9d006e"></script>
 <script src="talk-tools.js?v=5c45dde0"></script>
 <script>
 (function(){
@@ -433,9 +433,9 @@ function pgContacts(){
   return h;
 }
 function pgToday(){
-  const C=ST.data.calls.filter(c=>devOk(c.dev)), ins=C.filter(c=>c.type!=='out');
+  const C=ST.data.calls.filter(c=>devOk(c.dev)&&!(window.MISS&&MISS.out(c.num))), ins=C.filter(c=>c.type!=='out');
   const ans=ins.filter(c=>c.type==='in'||c.type==='elsewhere').length, miss=ins.filter(c=>c.type==='missed').length, rej=ins.filter(c=>c.type==='rejected').length;
-  const cb=callbacks(ST.data.calls.filter(c=>devOk(c.dev))), never=cb.filter(o=>!o.back), late=cb.filter(o=>o.back&&o.back.at-o.c.at>15*60e3);
+  const cb=callbacks(C), never=cb.filter(o=>!o.back), late=cb.filter(o=>o.back&&o.back.at-o.c.at>15*60e3);
   const backs=cb.filter(o=>o.back), gaps=backs.map(o=>o.back.at-o.c.at).sort((a,b)=>a-b), medg=gaps.length?gaps[Math.floor((gaps.length-1)/2)]:0;
   const pct=ins.length?Math.round((miss+rej)*100/ins.length):0;
   const wa=ST.data.notes.filter(n=>/whatsapp/.test(n.app)&&devOk(n.dev)), waCall=wa.filter(n=>/missed (voice|video) call/i.test(n.text+' '+n.title));
