@@ -1,7 +1,7 @@
 /* The places around the shop, nearest first by distance. One list for the rider app (one tap when the phone cannot save the spot) and the owner's map.
    [name, lat, lng, km by road]. Points: OpenStreetMap contributors (ODbL), checked for the village near the shop where a name exists twice. AREA = the "accuracy" kept with such a tap:
    it means "somewhere in this village", never "at this door". */
-window.HAYAT_PLACES = { AREA: 3000, L: [["Makkaraparamba", 11.0066, 76.1270, 0.0], ["Vattaloor", 11.0082, 76.1125, 2.7], ["Naranath", 10.9950, 76.1271, 1.6], ["Kuruva", 11.0157, 76.1138, 2.8], ["Karinchapadi", 10.9901, 76.1281, 2.2], ["Ramapuram", 10.9979, 76.1431, 2.1],
+window.HAYAT_PLACES = { PICK: 151, AREA: 3000, L: [["Makkaraparamba", 11.0066, 76.1270, 0.0], ["Vattaloor", 11.0082, 76.1125, 2.7], ["Naranath", 10.9950, 76.1271, 1.6], ["Kuruva", 11.0157, 76.1138, 2.8], ["Karinchapadi", 10.9901, 76.1281, 2.2], ["Ramapuram", 10.9979, 76.1431, 2.1],
   ["Kachinikkad", 11.0268, 76.1319, 3.4], ["Vadakkangara", 11.0180, 76.1440, 4.3], ["Pathiramanna", 10.9878, 76.1484, 4.9], ["Puzhakkattiri", 10.9866, 76.1470, 4.5], ["Padapparamba", 10.9852, 76.1078, 5.7], ["Cherukulamba", 10.9915, 76.1027, 4.7], ["Panangangara", 10.9946, 76.1582, 3.8],
   ["Koottilangadi", 11.0240, 76.0990, 5.4], ["Kadungapuram", 10.9735, 76.1329, 6.5], ["Chattiparamba", 11.0094, 76.0886, 7.9], ["Kolaparamba", 11.0483, 76.1402, 7.3], ["Elachola", 11.0167, 76.1690, 7.7], ["Kadannamanna", 11.0330, 76.1656, 8.7], ["Mankada", 11.0189, 76.1760, 8.6],
   ["Tirurkad", 10.9882, 76.1864, 7.4], ["Irumbuzhi", 11.0733, 76.1017, 10.7], ["Malappuram", 11.0510, 76.0711, 10.1], ["Angadipuram", 10.9830, 76.2010, 10.2], ["Perinthalmanna", 10.9765, 76.2265, 12.6]] };

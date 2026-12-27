@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="3190dcc1" data-v="827">
+<meta charset="utf-8"><meta name="hayat-v" content="f0dda2a2" data-v="828">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -22,7 +22,7 @@
 <script src="bill-audit.js?v=0"></script>
 <script src="money-out.js?v=df53b0d1"></script>
 <script src="flow-card.js?v=0"></script>
-<script src="places.js?v=88f5d8f7"></script>
+<script src="places.js?v=5a691459"></script>
 <script src="business.js?v=f67c9cf9"></script>
 <script>if(/[?&]sample\b/.test(location.search)) document.write('<script src="owner-sample.js?v=2787d11c"><\/script>');</script>
 <script src="assets/qr.js?v=73c64f6d"></script>
@@ -8740,7 +8740,7 @@ function moneyNowCard(){ const d=MODE==='period'?(PER.to&&PER.to<bizToday()?PER.
   const sub=M.how==='count'?'counted at closing in VMENU':M.how==='calc+'?`end of ${esc(rpName(M.base))} ${rs(C.cExp+(C.hasB&&C.bal!=null?C.bal:C.gExp))} (as on Sales → Cash &amp; GPay)${M.days?` + till sales − spent of ${M.days} day${M.days===1?'':'s'} since`:''} — VMENU has no till count for ${esc(rpName(addDays(d,-1)))} yet${M.bankSms?' · bank = last bank SMS, cash = the rest':''}`
     :M.how==='calc'?`cash = ${esc(rpName(C.y))}'s count ${rs(C.yCash)} + cash bills ${rs(C.inC)} − spends paid in cash ${rs(C.spCash)}${M.bankSms?` · bank = last bank SMS${M.last?' '+esc(bnkT(M.last.bt||M.last.at)):''}${Math.abs(M.bank-M.gExp)>=1?` (VMENU's GPay should be ${rs(M.gExp)}, ${M.bank-M.gExp>0?'+':'−'}${rs(Math.abs(M.bank-M.gExp))} — why: Sales → Cash &amp; GPay)`:''}`:' · bank = GPay should be (no bank SMS on this browser)'}`
     :`${esc(rpName(M.from.d))}'s count ${rs(M.from.total)} + till sales − spent of ${M.days} day${M.days===1?'':'s'} since (no count since)${M.bankSms?' · bank = last bank SMS, cash = the rest':''}`;
-  return `<div class="card wide mnowc" data-ck="moneyNowCard"><h2>💰 ${when}</h2><div class="mnow">${M.cash!=null?`<span>Cash <span class="mnv">${rs(M.cash)}</span></span><span>Bank <span class="mnv">${rs(M.bank)}</span></span><span>= <b>${rs(M.total)}</b></span>`:`<span>Cash + GPay <span class="mnv">${rs(M.total)}</span></span>`}</div><div class="mnsub">${sub}. ${M.card?`${rs(M.card)} by card ${d===bizToday()?'is not here yet, BharatPe pays it on '+MoneyPots.dn(addDays(d,1))+', so it is not in this total':'came on '+MoneyPots.dn(addDays(d,1))+' and is counted there'}. `:''}Open bills not counted.</div></div>`; }
+  return `<div class="card wide mnowc" data-ck="moneyNowCard"><h2>💰 ${when}</h2><div class="mnow">${M.cash!=null?`<span>Cash <span class="mnv">${rs(M.cash)}</span></span><span>Bank <span class="mnv">${rs(M.bank)}</span></span><span>= <b>${rs(M.total)}</b></span>`:`<span>Cash + GPay <span class="mnv">${rs(M.total)}</span></span>`}</div>${live&&C&&C.LV?SAFE(()=>MoneyPots.bankLine(C.LV,audBills(d),C.last?bnkTOf(C.last):0,d),'bankLine')():''}<div class="mnsub">${sub}. ${M.card?`${rs(M.card)} by card ${d===bizToday()?'is not here yet, BharatPe pays it on '+MoneyPots.dn(addDays(d,1))+', so it is not in this total':'came on '+MoneyPots.dn(addDays(d,1))+' and is counted there'}. `:''}Open bills not counted.</div></div>`; }
 /* v618 (Majid, 20 Dec: "owner page doesn't show today in hand"). A compact in-hand figure at the top of Live, tappable to the
    full Cash & bank breakdown. Uses the same moneyNow() as the Money page (yesterday's till count + today's cash/bank bills −
    spends; bank from the last bank SMS when the Phones token is on this browser). */
@@ -13628,7 +13628,7 @@ function draw(LF){
       return { name: w.join(', '), nameNote: hand ? 'by GPay, passed on by the rider or staff' : 'paid by GPay', likely: lk && lk.p || '' }; } catch (e) { return {}; } },
     /* the bill behind a pin: the dishes with prices when that day is loaded, else the text the rider's app sent */
     billOf = r => { const doc = r.day === DAY && DOC ? DOC : CACHE[r.day], b = doc && doc.records && Object.values(doc.records).find(x => x && String(x.key) === String(r.k)); const pay = !b ? '' : b.status !== 'settled' ? 'not paid yet' : [+b.cash > 0 ? 'cash' : '', +b.card > 0 ? 'GPay / card' : '', +b.credit > 0 ? 'credit' : ''].filter(Boolean).join(' + ') || (b.payMode === 'card' ? 'GPay / card' : b.payMode || 'cash');
-      return PLC.bill({ ...payer(r), head: tkn(r) + (+r.tok ? ' · KOT ' + r.kot : ''), items: b && b.items, text: r.items, total: +r.amt, pay, made: r.made ? tm(r.made) : '', done: (r.day !== DAY ? rpName(r.day) + ' ' : '') + tm(r.dat), min: r.made ? (r.dat - r.made) / 6e4 : 0, place: isArea(r) ? vill(r) + ', only the village is known' : place([r.lat, r.lng]), km: isArea(r) ? far(r) + ' by road' : 'by road', num: r.num, note: [r.rider, r.acc && !isArea(r) ? 'spot ±' + r.acc + ' m' : ''].filter(Boolean).join(' · ') }); };
+      return PLC.bill({ ...payer(r), head: tkn(r) + (+r.tok ? ' · KOT ' + r.kot : ''), items: b && b.items, text: r.items, total: +r.amt, pay, made: r.made ? tm(r.made) : '', done: (r.day !== DAY ? rpName(r.day) + ' ' : '') + tm(r.dat), min: r.made ? (r.dat - r.made) / 6e4 : 0, place: isArea(r) ? vill(r) + ', only the village is known' : place([r.lat, r.lng]), km: isArea(r) ? far(r) + ' by road' : 'by road', num: r.num, note: [r.rider, r.acc && !isArea(r) ? (+r.acc === PLC.PICK ? 'shown on the map by the rider' : 'spot ±' + r.acc + ' m') : ''].filter(Boolean).join(' · ') }); };
   const one = r => `<b>${esc(tkn(r))}</b>${+r.tok ? ' · KOT ' + esc(r.kot) : ''} · ${rpName(r.day)} ${tm(r.dat)} · ${rs(r.amt)} · ${far(r)}`, VA = {}; C.area.forEach(r => { const k = vill(r); (VA[k] = VA[k] || []).push(r); });
   Object.entries(VA).forEach(([k, L]) => { const c = TOWNS[k] || [L[0].lat, L[0].lng], nt = `<b>${esc(k)}</b> <small>(village only, distance is to its middle)</small><br>`; L.sort((a, b) => b.dat - a.dat); B.push(c);
     if (L.length > 6) return pin(L, c, 'v', L.length, rows < 2 ? `<b>${esc(k)}</b>` : `<b>${rs(L.reduce((x, r) => x + (+r.amt || 0), 0))}</b><br>${esc(k)}`, nt + L.slice(0, 8).map(one).join('<br>') + (L.length > 8 ? `<br>and ${L.length - 8} more` : ''), k + ' ' + L.length);
