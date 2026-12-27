@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="9031132e" data-v="824">
+<meta charset="utf-8"><meta name="hayat-v" content="f006f27f" data-v="825">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -8634,7 +8634,7 @@ function balSheet(from,to,fixed){
   const line=(lab,v,cls,sub)=>`<div class="bl ${cls||''}"><span>${lab}${sub?`<small>${sub}</small>`:''}</span><b>${v}</b></div>`;
   const top=rows[rows.length-1], pok=v=>Math.abs(v)<=NightCheck.OK, pst=v=>pok(v)?`<b class="bok">&#10003;</b>`:`<b class="${v<0?'bsh':'bov'}">${v<0?'short':'over'} ${rs(Math.abs(v))}</b>`;
   const potBox=r=>{ const k=r.pots; if(!k) return AUD.rows&&r.d>=NC0&&r.y!=null?`<div class="bwhy">Cash and bank cannot be told apart here: ${r.noSpend?'no spends written':'a bank message of this night is missing'}.</div>`:'';
-    const tb=MoneyPots.html(k,{landed:1,over:'over'})+(Math.abs(k.spent-r.spent)>1?`<div class="bwhy">Spends here ${rs(k.spent)}: a list was saved under another day and is put back.</div>`:''); return `<div class="bpots">${tb}</div>`; };
+    const tb=MoneyPots.html(k,{landed:1,over:'over'})+(Math.abs(k.spent-r.spent)>1?`<div class="bwhy">Spends here ${rs(k.spent)}: ${k.tw?`the list of ${rs(k.tw)} is saved twice in VMENU and counted once`:'a list was saved under another day and is put back'}.</div>`:''); return `<div class="bpots">${tb}</div>`; };
   const card=r=>{
     const big = r.diff!=null&&Math.abs(r.diff)>=20000;
     const bookSays = r.src==='book'&&r.bookOff!=null&&r.diff!=null&&Math.abs(Math.abs(r.bookOff)-Math.abs(r.diff))>=100;   /* the paper book writes the difference without a sign */
@@ -12025,8 +12025,8 @@ function ncRun(){ const N=ncNights(); if(!N) return null; const k=N.length+'|'+A
 const GVA={per:'d',open:'',n:14};
 function gvRun(){ const X=ncRun(); if(!X||!AUD.rows) return null; if(GVA.k===NCK.k+'|'+AUD.at+'|'+(AUD.tags?1:0)) return GVA.r; const O={}; AUD.rows.forEach(x=>{ if(x.dir!=='out'||x.via==='charge'||!(+x.amt>0)) return; const d=bnkDay(bnkTOf(x)), w=audWho(x.to); (O[d]=O[d]||[]).push({amt:+x.amt,to:x.to||'',t:bnkTOf(x),at:x.at,ref:x.ref||'',rel:w&&/staff|family|owner/.test(w.rel)?w.rel:'',who:w}); });
   GVA.k=NCK.k+'|'+AUD.at+'|'+(AUD.tags?1:0); GVA.r=NightCheck.audit(X.R.map(r=>({d:r.d,L:(r.L||[]).flatMap(q=>q.I||[]),O:O[r.d]||[]})),AUD.rows.filter(x=>x.dir==='in'&&x.via!=='NEFT').map(x=>({amt:+x.amt,at:x.at,via:x.via,from:x.from||x.payer||''})));
-  const all=GVA.r.D.flatMap(x=>x.R), C=GVA.r.cash={}, cl=d=>{ const t=TILLHIST.d[d]; return t&&t.close?audTs(t.close):0; }; X.R.forEach(r=>{ const q=X.by[r.d], a=q.p&&cl(q.p.d), b=cl(r.d); if(r.off==null||!a||!b||q.n.cash==null||q.p.cash==null) return; const sp=q.n.book!=null?q.n.book:(r.L||[]).reduce((n,l)=>n+l.v,0), k=C[r.d]=NightCheck.cash({cash:q.n.cash,bank:q.n.bank,sales:q.n.sales,spent:sp},q.p,AUD.rows.filter(x=>x.at>a&&x.at<=b),all.filter(x=>x.o.at>a&&x.o.at<=b)), bp=q.n.bp||{in:0,out:0}; if(k) all.filter(x=>x.k==='sal'&&x.o.at>a&&x.o.at<=b).forEach(x=>{ const v=x.o.amt; if(k.off<-NightCheck.OK&&Math.abs(k.off+v)<=NightCheck.OK){ k.off+=v; k.should-=v; k.un+=v; k.out-=v; } });   /* maybe inside Salary, but the night is short by just that: then it is not written */
-    if(k) k.pots=MoneyPots.calc({p:{cash:q.p.cash,bank:q.p.bank,card:bp.in},c:{cash:q.n.cash,bank:q.n.bank,card:bp.out},sales:q.n.s0!=null?q.n.s0:q.n.sales,spent:sp,gin:k.gin-bp.in,dep:k.dep,un:k.un,out:k.out}); if(k&&k.pots) k.pots.spent=sp; }); return GVA.r; }
+  const all=GVA.r.D.flatMap(x=>x.R), C=GVA.r.cash={}, cl=d=>{ const t=TILLHIST.d[d]; return t&&t.close?audTs(t.close):0; }; X.R.forEach(r=>{ const q=X.by[r.d], a=q.p&&cl(q.p.d), b=cl(r.d); if(r.off==null||!a||!b||q.n.cash==null||q.p.cash==null) return; const sp=(q.n.book!=null?q.n.book:(r.L||[]).reduce((n,l)=>n+l.v,0)-(r.kind==='twice'?r.v:0)), k=C[r.d]=NightCheck.cash({cash:q.n.cash,bank:q.n.bank,sales:q.n.sales,spent:sp},q.p,AUD.rows.filter(x=>x.at>a&&x.at<=b),all.filter(x=>x.o.at>a&&x.o.at<=b)), bp=q.n.bp||{in:0,out:0}; if(k) all.filter(x=>x.k==='sal'&&x.o.at>a&&x.o.at<=b).forEach(x=>{ const v=x.o.amt; if(k.off<-NightCheck.OK&&Math.abs(k.off+v)<=NightCheck.OK){ k.off+=v; k.should-=v; k.un+=v; k.out-=v; } });   /* maybe inside Salary, but the night is short by just that: then it is not written */
+    if(k) k.pots=MoneyPots.calc({p:{cash:q.p.cash,bank:q.p.bank,card:bp.in},c:{cash:q.n.cash,bank:q.n.bank,card:bp.out},sales:q.n.s0!=null?q.n.s0:q.n.sales,spent:sp,gin:k.gin-bp.in,dep:k.dep,un:k.un,out:k.out}); if(k&&k.pots) { k.pots.spent=sp; k.pots.tw=r.kind==='twice'?r.v:0; } }); return GVA.r; }
 /* a night whose total fits while its cash alone does not */
 const ncCash=d=>{ const A=AUD.rows&&gvRun(), c=A&&A.cash[d]; return c&&!c.bk&&Math.abs(c.off)>=3000?c:null; };
 function gvCard(){ if(MODE!=='day') return ''; const h='<div class="card wide" data-ck="gvCard"><h2>⚖️ VMENU spends and GPay, side by side</h2>'; if(!audTok()) return h+'<p class="note">Sign in once on 📞 Phones to see the bank here.</p></div>'; audTags(); if(!AUD.rows) audHist(); const A=gvRun(); if(!A) return h+`<p class="note">${AUD.err?'⚠ '+esc(AUD.err):'Reading the bank messages…'}</p></div>`;
