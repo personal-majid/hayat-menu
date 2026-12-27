@@ -481,7 +481,9 @@
   function reach(n, k, ed){
     var at = ed ? ' data-keep="' + k + '"' : "";
     return '<div class="rtreach"><a class="rtcall" href="tel:+91' + n + '"' + at + '>' + ic("phone") + 'Call</a><a class="rtwa" href="https://wa.me/91' + n + '" target="_blank" rel="noopener"' + at + '>' + ic("chat") + 'WhatsApp</a></div>'; }
-  function typed(k, row){ var n = n10(S.edit[k] || ""), len = String(S.edit[k] || "").replace(/\D/g, "").length; return len >= 10 && /^[6-9]\d{9}$/.test(n) ? reach(n, k, !(row && row.num === n)) : ""; }
+  /* the same number on two orders of a day is usually a slip (27 Dec: Token 4543 got the number of 4546): said once, he decides */
+  function twice(k, n){ var C = cx(), o = Object.keys(C.mine).filter(function(z){ return z !== k && (C.mine[z] || {}).num === n; })[0]; return o ? '<div class="rtdup">' + ic("warn") + '<span>This number is already on <b>' + esc(oname(C.bills[o], o)) + '</b>. Save it here only if it is the same customer.</span></div>' : ""; }
+  function typed(k, row){ var n = n10(S.edit[k] || ""), len = String(S.edit[k] || "").replace(/\D/g, "").length; return len >= 10 && /^[6-9]\d{9}$/.test(n) ? (row && row.num === n ? "" : twice(k, n)) + reach(n, k, !(row && row.num === n)) : ""; }
   function hints(){ root.querySelectorAll("[data-rthint]").forEach(function(e){ var k = e.dataset.rthint; var R = cx().mine[k]; e.innerHTML = typed(k, R) + prevBlock(n10(S.edit[k] || ""), R) + sugBlock(k, R); }); }
   /* v768 test (Majid, 25 Dec: "we get locations even not at door for now to test"): the spot is saved wherever he taps. One taken at the shop or for
      "were these delivered?" gets AWAY added to its accuracy: the map and "been here before" only use 300 m or better, so it is never taken for a

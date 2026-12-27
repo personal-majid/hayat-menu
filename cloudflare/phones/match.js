@@ -8,9 +8,10 @@
    -> {key: [{…event, p hi|mid|lo, del}]}, best first. */
 export function matchCalls(orders, events, used = {}, rep = {}, own = new Set()) {
   const CUT = 16, cost = (t, e) => {
-    const end = e.at + (e.dur || 0) * 1000, g = t >= e.at && t <= end ? 0 : (t - end) / 6e4;   // still talking while it was typed = 0
-    if (g > 45 || g < -3) return null;
-    return 8 * Math.pow((g >= 0 ? g : -2 * g) / 8, .6) + (e.src === 'missed' ? 7 : e.src === 'wa' ? 2 : e.src === 'call' && e.dur < 30 ? 4 : 0) + (e.name ? 3 : 0) - (rep[e.n] ? 5 : 0);
+    if (e.at > t + 2e4) return null;   // an order is never from a call that began after its bill (Majid, 27 Dec: a 1:00 call was put on a 12:54 bill; it belonged to the 1:03 bill). 20 s = two clocks
+    const end = e.at + (e.dur || 0) * 1000, g = t <= end ? 0 : (t - end) / 6e4;   // still talking while it was typed = 0
+    if (g > 45) return null;
+    return 8 * Math.pow(g / 8, .6) + (e.src === 'missed' ? 7 : e.src === 'wa' ? 2 : e.src === 'call' && e.dur < 30 ? 4 : 0) + (e.name ? 3 : 0) - (rep[e.n] ? 5 : 0);
   };
   const L = orders.map(([k, t]) => { const G = {};
     for (const e of events) { if (own.has(e.n)) continue; let c = cost(t, e); if (c == null) continue; if (used[e.n] && used[e.n] !== k) c += 25; if (!G[e.n] || c < G[e.n].c) G[e.n] = { ...e, c }; }
