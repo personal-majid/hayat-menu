@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="16bee7a3" data-v="824"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="d910454e" data-v="827"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2F5A74"><title>Hayat Cashier</title>
 <!-- v450 (Majid, 16 Dec): the cashier's day close on the phone.
      Close: cash in hand + GPay balance + card swipes + photo of the handwritten page -> checked at once against VMENU
@@ -15,9 +15,11 @@
 <script src="spend-next.js?v=2cf73845"></script>
 <script src="pay-match.js?v=0"></script>
 <script src="money-pots.js?v=0"></script>
-<script src="money-out.js?v=50d70ac4"></script>
+<script src="night-check.js?v=0"></script>
+<script src="money-out.js?v=df53b0d1"></script>
 <script src="order-kind.js?v=0"></script>
-<script src="day-money.js?v=8cb01278"></script>
+<script src="bill-audit.js?v=0"></script>
+<script src="day-money.js?v=d745a885"></script>
 <script src="fresh.js?v=62fb91a6"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600;700&display=swap">
@@ -183,21 +185,21 @@ const tHM=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-di
    two columns, three rows. Bank = the bank's own message when this phone has it. Card = swipes that land next morning. */
 let CLOSE=false, LASTDEL=null;   /* v756: no "are you sure" pop-ups (a phone can block them): gone at once, Put back undoes it */
 function dayClose(B){ const td=DAY===bizDay(), c=countOf(DAY), f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), M=money(DAY,f); needDays(DAY); if(!M) return `<div class="card"><h2>Day close</h2><p class="note">${Object.keys(IDX).length?'No earlier count to start from yet.':'Loading…'}</p></div>`;
-  const pc=M.pc, A=M.cA, C=M.cB, done=c&&(!td||c.src==='vm'), fresh=td&&!done&&BANKBAL&&istDay(BANKBAL.t)>=addD(DAY,-1), z=M.est?'≈ ':'', bank=done?c.gpay:fresh?Math.round(BANKBAL.v):M.gpay, cash=done?c.cash:M.cash, tA=pc.cash+pc.gpay+(A?A.v:0), tB=cash+bank+(C?C.v:0);
-  const should=M.cash+M.gpay+(C?C.v:0), off=done?tB-should:null, bd=fresh?bank-M.gpay:null, ny=pc.d===addD(DAY,-1);
-  const tr=(l,a,b,k)=>`<tr${k?` class="${k}"`:''}><th scope="row">${l}</th><td>${a}</td><td>${b}</td></tr>`, cn=x=>!x?'—':x.v?rs(x.v):x.late&&x.S.length?'—':'₹0';
-  const L=[]; if(done) L.push([Math.abs(off)<=100?'up':off<0?'dn':'up',Math.abs(off)<=100?'✓ The count matches sales and spends'+(B.pt>=1?`, with the ${rs(B.pt)} GPay that is not written yet`:''):`${off<0?'Short':'Extra'} ${rs(Math.abs(off))}`]);
-  const K=done?potsOf(M,c):null; if(done&&!K){ const dc=cash-M.cash, db=bank-M.gpay, a=Math.min(Math.abs(dc),Math.abs(db)); if(dc*db<0&&a>300) L.push(['',dc<0?`Cash is ${rs(-dc)} less and the bank ${rs(db)} more: some customers paid by GPay but the bill was saved as cash.`:`Cash is ${rs(dc)} more and the bank ${rs(-db)} less: some customers paid cash but the bill was saved as GPay.`]); }
-  if(bd!=null) L.push(Math.abs(bd)<=100?['up','✓ The bank agrees with the bills']:bd>0?['',`Bank has ${rs(bd)} more than the bills. Usually a customer paid and the bill is not closed yet.`]:['dn',`Bank has ${rs(-bd)} less than the bills say.`]);
+  const pc=M.pc, A=M.cA, C=M.cB, done=c&&(!td||c.src==='vm'), fresh=td&&!done&&BANKBAL&&istDay(BANKBAL.t)>=addD(DAY,-1), z=M.est?'≈ ':'', bank=done?c.gpay:fresh?Math.round(BANKBAL.v):M.gpay, cash=done?c.cash:M.cash, tA=pc.cash+pc.gpay, tB=cash+bank;   /* v827: card money that is not here yet is in no total; it is added on the day it comes */
+  const should=M.cash+M.gpay, off0=done?tB-should:null, bd=fresh?bank-M.gpay:null, dl=x=>{ const r=x===bizDay()?'Today':x===addD(bizDay(),-1)?'Yesterday':''; return (r?r+'<br>':'')+`<small>${esc(MoneyPots.dn(x))}</small>`; };
+  const tr=(l,a,b,k)=>`<tr${k?` class="${k}"`:''}><th scope="row">${l}</th><td>${a}</td><td>${b}</td></tr>`;
+  const K=done?potsOf(M,c):td?liveOf(M,fresh?bank:null):null, off=K&&!K.live?K.off.cash+K.off.bank:off0, un=K?K.un:B.pt;
+  const L=[]; if(done) L.push([Math.abs(off)<=100?'up':off<0?'dn':'up',Math.abs(off)<=100?'✓ The count matches sales and spends'+(un>=1?`, with the ${rs(un)} GPay that is not written yet`:''):`${off<0?'Short':'Extra'} ${rs(Math.abs(off))}`]); if(done&&!K){ const dc=cash-M.cash, db=bank-M.gpay, a=Math.min(Math.abs(dc),Math.abs(db)); if(dc*db<0&&a>300) L.push(['',dc<0?`Cash is ${rs(-dc)} less and the bank ${rs(db)} more: some customers paid by GPay but the bill was saved as cash.`:`Cash is ${rs(dc)} more and the bank ${rs(-db)} less: some customers paid cash but the bill was saved as GPay.`]); }
+  if(bd!=null) L.push(Math.abs(bd)<=100?['up','✓ The bank agrees with the bills']:bd>0?['',`Bank has ${rs(bd)} more than the bills. Usually a customer paid and the bill is not closed yet. Tap to see which`,'ov']:['dn',`Bank has ${rs(-bd)} less than the bills say.`]);
   if(!PAYS&&B.L.length) L.push(['dn','Cash and GPay below can be mixed up: this page cannot see the bank yet.']);
-  if(td&&A&&A.ok) L.push(['',`💳 Last night’s card money came: ${rs(A.v)} at ${tHM(A.t)}`]); else if(td&&A&&A.v>0) L.push(['',`💳 ${rs(A.v)} card money from last night is on its way`]);
-  const who=x=>x.S.slice(0,3).map(b=>`${rs(b.a)} (${esc(b.n)}, ${tHM(b.t)})`).join(', ')+(x.S.length>3?` and ${x.S.length-3} more`:'');
-  if(C&&C.v>0&&!C.ok) L.push(['',`💳 Card, comes ${td?'tomorrow':'next'} morning: ${who(C)}`]); if(C&&C.ok&&!td) L.push(['',`💳 Card money ${rs(C.v)} came next morning, ${tHM(C.t)}`]);
-  const X=td?A:C, miss=X&&X.late?X.S.filter(b=>b.a>=300):[]; if(miss.length) L.push(['dn',`${td?'Last night: marked':'Marked'} GPay or card, but no money reached the bank. Maybe paid in cash: ${miss.slice(0,3).map(b=>`${rs(b.a)} (${esc(b.n)}, ${tHM(b.t)})`).join(', ')}`]);
+  if(A&&A.ok) L.push(['',`💳 BharatPe paid ${rs(A.v)} at ${tHM(A.t)}, for the cards of ${esc(MoneyPots.dn(pc.d))}. It is in the bank.`]); else if(td&&A&&A.v>0) L.push(['',`💳 ${rs(A.v)} card money of ${esc(MoneyPots.dn(pc.d))} is on its way`]); else if(td&&A) L.push(['',`💳 No card money came today`]);
+  
+  if(C&&C.v>0&&!C.ok) L.push(['',`💳 ${rs(C.v)} by card is not here yet and not in the total. BharatPe pays it on ${esc(MoneyPots.dn(addD(DAY,1)))}. Tap for the bills`,'cd']); if(C&&C.ok&&!td) L.push(['',`💳 ${rs(C.v)} by card came on ${esc(MoneyPots.dn(addD(DAY,1)))}, ${tHM(C.t)}. It is counted on that day.`]);
+  const MS=missOf(td?pc.d:DAY);
   return `<div class="card" id="cl"><div class="hrow2"><h2>Day close</h2>${done?`<b class="up">✓ Counted${c.src==='vm'?' in VMENU':''}</b>`:td&&CB[DAY]&&CB[DAY].cash!=null&&!DRAFT[DAY]?`<b class="up">✓ Saved ${tHM(CB[DAY].at||Date.now())}</b>`:''}</div>
-    <table class="dc"><thead><tr><td></td><th scope="col">${ny?(td?'Last night':'Night before'):esc(dshort(pc.d))}</th><th scope="col">${done?'That night':td?'Now':'Should be'}</th></tr></thead><tbody>${tr('💵 Cash',rs(pc.cash),(done?'':z)+rs(cash))}${tr('📱 Bank',rs(pc.gpay),(done||fresh?'':'≈ ')+rs(bank))}${A||C?tr('💳 Card, to come',cn(A),cn(C)):''}${tr('Total',rs(tA),(done?'':z)+rs(tB),'tt2')}</tbody></table>
-    ${L.map(([k,t])=>`<p class="ck ${k}">${t}</p>`).join('')}
-    <details class="mo"><summary>How it adds up</summary>${(k=>k?MoneyPots.html(k,{before:ny?(td?'Last night':'Night before'):esc(dshort(pc.d)),landed:C&&C.ok})+`<div class="hw pt3"><span>All together</span><b>${offTxt(off)}</b></div></details>`:'')(K)||`<div class="hw"><span>${ny?(td?'Last night':'Night before'):esc(dshort(pc.d))}${A&&A.v?`<small>with ${rs(A.v)} card money to come</small>`:''}</span><b>${rs(tA)}</b><span>＋ Sales${M.gap.length?` (${M.gap.length+1} days)`:''}${C&&C.v?`<small>${rs(C.v)} of it by card, comes ${td?'tomorrow':'next'} morning</small>`:''}</span><b>${rs(M.sales)}</b><span>− Spends${B.pt?' (with GPay not added yet)':''}</span><b>${rs(M.out)}</b><span>Should be</span><b>${rs(should)}</b></div>${!done?`<p class="note">Cash is worked out from last night. ${B.cash===0&&td?'Cash spends are not entered yet, so it goes down when they are.':''}</p>`:''}</details>`}
+    <table class="dc"><thead><tr><td></td><th scope="col">${dl(pc.d)}</th><th scope="col">${dl(DAY)}</th></tr></thead><tbody>${tr('💵 Cash',rs(pc.cash),(done?'':z)+rs(cash))}${tr('📱 Bank',rs(pc.gpay),(done||fresh?'':'≈ ')+rs(bank))}${tr('Total',rs(tA),(done?'':z)+rs(tB),'tt2')}</tbody></table>
+    ${L.map(([k,t,o])=>`<p class="ck ${k}"${o?` data-mp="${o}|${DAY}" role="button" tabindex="0" style="cursor:pointer"`:''}>${t}${o?' ›':''}</p>`).join('')}${MoneyPots.missLine(MS)}
+    <details class="mo"><summary>How it adds up</summary>${K&&!M.gap.length?MoneyPots.html(K,{d:DAY,prev:pc.d,today:bizDay(),tap:1,card:!!A})+(K.live&&K.sp.cash===0?'<p class="note">Cash spends are not entered yet, so the cash goes down when they are.</p>':'')+'<p class="note">Tap a number to see what is behind it.</p></details>':`<div class="hw"><span>${esc(MoneyPots.dn(pc.d))}</span><b>${rs(tA)}</b><span>＋ Sales${M.gap.length?` (${M.gap.length+1} days)`:''}</span><b>${rs(M.sales)}</b>${A&&A.v?`<span>＋ BharatPe paid</span><b>${rs(A.v)}</b>`:''}${C&&C.v?`<span>− Card, not here yet</span><b>${rs(C.v)}</b>`:''}<span>− Spends${B.pt?' (with GPay not added yet)':''}</span><b>${rs(M.out)}</b><span>Should be</span><b>${rs(should)}</b></div>${!done?`<p class="note">Cash is worked out from the last count. ${B.cash===0&&td?'Cash spends are not entered yet, so it goes down when they are.':''}</p>`:''}</details>`}
     ${c&&c.src==='vm'?'':countBox(f,M)}</div>`; }
 function countBox(f,M){ const td=DAY===bizDay(), h=new Date(Date.now()+5.5*3600e3).getUTCHours(), v=k=>f[k]==null?'':esc(f[k]), done=CB[DAY]&&CB[DAY].cash!=null, open=CLOSE||!!DRAFT[DAY]||(td&&(h>=22||h<5)&&!done);
   if(!open) return `<button class="btn" data-count style="min-height:50px">${done?'✎ Change the count':'🌙 Count the money'}</button>`; const A=audit(DAY,f), t=x=>x==null?'&nbsp;':offTxt(x);
@@ -209,7 +211,7 @@ function countBox(f,M){ const td=DAY===bizDay(), h=new Date(Date.now()+5.5*3600e
 const row=(ic,t,s,right,btn)=>`<div class="sr"><i>${ic}</i><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span>${right?`<strong>${right}</strong>`:''}${btn||''}</div>`;
 function pendCard(B){ const W=B.pend.filter(p=>!guess(p).own); if(!W.length||DAY<addD(bizDay(),-3)) return ''; const K=W.filter(p=>!p.part&&guess(p).sure);
   return `<div class="card hot"><div class="hrow2"><h2>📱 Paid by GPay · not added yet</h2><b>${rs(W.reduce((n,p)=>n+p.amt,0))}</b></div>${W.map(p=>{ const g=guess(p), ok=!!g.n, open=EF.at==='b:'+p.id; if(p.part) return row(icon(g.n),esc(nm(g.n||p.to)),`${rs(p.part)} went out by GPay today, ${rs(p.line)} is written`,rs(p.amt));
-      return row(ok?icon(g.n):'❔',ok?esc(nm(g.n))+(g.lv===1?' <em class="mb">maybe</em>':''):'What was this for?',`${esc(nm(p.to)||'GPay')} · ${tHM(p.t)}`,rs(p.amt),open?'':ok?`<span class="b2"><button class="btn pri sm" data-badd="${p.id}">＋ Add</button><button class="btn sm" data-bopen="${p.id}">Change</button></span>`:`<button class="btn sm" data-bopen="${p.id}">Choose</button>`)+(open?form():''); }).join('')}
+      return row(ok&&g.lv>1?icon(g.n):'❔',ok&&g.lv>1?esc(nm(g.n)):'What was this for?',`${esc(nm(p.to)||'GPay')} · ${tHM(p.t)}`,rs(p.amt),open?'':ok&&g.lv>1?`<span class="b2"><button class="btn pri sm" data-badd="${p.id}">＋ Add</button><button class="btn sm" data-bopen="${p.id}">Change</button></span>`:`<button class="btn sm" data-bopen="${p.id}">Choose</button>`)+(open?form():''); }).join('')}
     ${K.length>1?`<button class="btn pri" data-ball>＋ Add all ${K.length} · ${rs(K.reduce((n,p)=>n+p.amt,0))}</button>`:''}</div>`; }
 function usualCard(B){ if(DAY!==bizDay()||Object.keys(BY).length<10) return ''; const have=new Set(B.L.map(x=>NK(x.n)).concat(B.pend.map(p=>guess(p).n))), A=SpendNext.likely(BY,DAY).filter(x=>x.p>=.4&&!have.has(x.n));
   const later=PAYS?A.filter(x=>modeOf(x.n)==='gpay'):[], now=A.filter(x=>!later.includes(x)).sort((a,b)=>b.p-a.p); if(!A.length) return '';
@@ -235,8 +237,8 @@ function payTag(x){ const l=x.l||{}, b=x.bank, near=x.near, t=(c,h)=>`<span clas
   if(x.mode==='gpay') return t('g','📱 GPay')+t('d','no bank message');
   return t('c',x.mode==='cash'?'💵 Cash':MI[x.mode]||'💵 Cash'); }
 function paySum(B){ if(!B.L.length) return ''; if(!PAYS) return `<div class="warn">This page can’t see the bank yet, so cash and GPay can’t be told apart. In the owner app tap <b>Needs you › Cashier page asks to see GPay payments › Allow</b>. Once is enough.</div>`;
-  const nv=nearPay(B), D=B.L.filter(x=>/class="pt d"/.test(payTag(x))).length, W=B.pend.reduce((n,p)=>n+p.amt,0)-nv;
-  return `<div class="ps"><span><small>💵 Cash</small><b>${rs(B.cash-nv)}</b></span><span><small>📱 GPay</small><b>${rs(B.gpay+nv)}</b></span></div>${W>0||D?`<p class="ck dn">⚠ ${[W>0?`${rs(W)} went out by GPay and is not in this list`:'',D?`${D} line${D>1?'s do':' does'} not fit the bank`:''].filter(Boolean).join('. ')}.</p>`:'<p class="ck up">✓ Every GPay of the bank is in this list</p>'}`; }
+  const nv=nearPay(B), D=B.L.filter(x=>/class="pt d"/.test(payTag(x))).length, nr=new Set(B.L.map(x=>x.near).filter(Boolean)), PL=B.pend.filter(p=>!nr.has(p)), W=PL.reduce((n,p)=>n+p.amt,0), cn=countOf(DAY), MM=cn&&cn.src==='vm'?money(DAY,{}):null, kk=MM&&!MM.gap.length?potsOf(MM,cn):null, sp=kk?kk.sp:{cash:B.cash,bank:B.gpay};   /* a counted day: the same figures as in How it adds up */
+  return `<div class="ps"><span><small>💵 Cash</small><b>${rs(sp.cash)}</b></span><span><small>📱 GPay</small><b>${rs(sp.bank)}</b></span></div>${W>0||D?`<p class="ck dn"${W>0?` data-mp="un|${DAY}" role="button" tabindex="0" style="cursor:pointer"`:''}>⚠ ${[W>0?`${rs(W)} went out by GPay and is not in this list: ${PL.slice(0,3).map(p=>`${rs(p.amt)} at ${tHM(p.t)} to ${esc(nm(p.to)||'no name')}`).join(', ')}${PL.length>3?` and ${PL.length-3} more`:''}. Tap for the details`:'',D?`${D} line${D>1?'s do':' does'} not fit the bank`:''].filter(Boolean).join('. ')}.</p>`:'<p class="ck up">✓ Every GPay of the bank is in this list</p>'}`; }
 function listCard(B){ const L=B.L.slice().sort((a,b)=>(b.at||0)-(a.at||0)||b.a-a.a), past=DAY!==bizDay();
   return `<div class="card"><div class="hrow2"><h2>${past?esc(dshort(DAY))+' spends':'Spends today'}</h2><b class="tt">${rs(B.tot)}</b></div>
     ${paySum(B)}
@@ -255,11 +257,14 @@ function balanceTab(){ loadTill(); const t=bizDay(), ds=[]; for(let i=1;i<=45;i+
     <div class="card"><h2>Money at closing, day by day</h2>${ds.map(d=>{ const c=countOf(d); return `<button class="dr" data-go="${d}"><span><b>${esc(nice(d))}</b><small>${c?`💵 ${rs(c.cash)} · 📱 ${rs(c.gpay)}`:'not counted'}</small></span><span class="r"><b>${c?rs(c.cash+c.gpay):'—'}</b><small>${!c?'':noSp(d)?'spends not written':offTxt(offOf(d))+(noSp(addD(d,-1))?', 2 days':'')}</small></span></button>`; }).join('')||'<p class="note">Loading…</p>'}
     <p class="note">Short or extra = counted money against the day before + sales − spends. A day with no spends written is counted together with the next day.</p></div>`; }
 
-function dayBar(){ if(!window.HUI) return; if(TAB!=='exp'){ HUI.hide(); return; }
+/* v827 the sales like the spends: every bill, how it was paid, what does not fit */
+BillAudit.V.on=()=>render();
+function billsTab(){ const A=audOf(DAY); return `<div class="card"><div class="hrow2"><h2>Bills ${esc(MoneyPots.day(DAY,bizDay()))}</h2>${A?`<b>${rs(A.S.reduce((n,b)=>n+b.a,0))}</b>`:''}</div>${!PAYS?'<p class="ck dn">This page cannot see the bank yet, so GPay cannot be checked.</p>':''}${BillAudit.html(A)}</div>`; }
+function dayBar(){ if(!window.HUI) return; if(TAB==='bal'){ HUI.hide(); return; }
   HUI.onDay(d=>{ if(d>bizDay()) return; openDay(d); }); HUI.day({day:DAY,max:bizDay(),today:bizDay(),marks:[]}); HUI.lift(0); }
-function openDay(d){ DAY=d; TAB='exp'; blank(); loadDay(DAY); render(); }
+function openDay(d,t){ DAY=d; TAB=t||(TAB==='bills'?'bills':'exp'); blank(); loadDay(DAY); render(); }
 function render(){ const s=window.scrollY;
-  $('app').innerHTML=`${DEMO?'<div><span class="demo">DEMO · nothing is saved to the Hayat database</span></div>':''}<nav class="tabs"><button data-tab="exp" aria-pressed="${TAB==='exp'}">Today</button><button data-tab="bal" aria-pressed="${TAB==='bal'}">Past days</button></nav>`+(TAB==='bal'?balanceTab():dayTab());
+  $('app').innerHTML=`${DEMO?'<div><span class="demo">DEMO · nothing is saved to the Hayat database</span></div>':''}<nav class="tabs"><button data-tab="exp" aria-pressed="${TAB==='exp'}">Today</button><button data-tab="bills" aria-pressed="${TAB==='bills'}">Bills</button><button data-tab="bal" aria-pressed="${TAB==='bal'}">Past days</button></nav>`+(TAB==='bal'?balanceTab():TAB==='bills'?billsTab():dayTab()); if(TAB==='bills') BillAudit.V.find();
   dayBar(); window.scrollTo(0,s); }
 const cls=x=>x==null?'':Math.abs(x)<=100?'ok':Math.abs(x)<=1000?'mid':'bad';
 async function shrink(file){ const img=await new Promise((ok,no)=>{ const u=URL.createObjectURL(file), i=new Image(); i.onload=()=>{ URL.revokeObjectURL(u); ok(i); }; i.onerror=no; i.src=u; });
@@ -308,8 +313,8 @@ const focusForm=id=>setTimeout(()=>{ const x=$(id), f=$('fm'); if(x) x.focus({pr
 const payOf=id=>(PAYS||[]).find(p=>p.id===id), bankLine=(p,n)=>({vm:n,amt:p.amt,mode:'gpay',bk:p.id,q:0,pid:'b'+p.id});
 
 document.addEventListener('click',async e=>{ const b=e.target.closest('button,a[data-go],a[data-usebank]'); if(!b||!$('app').contains(b)) return; const D=b.dataset; if(b.tagName==='A') e.preventDefault();
-  if(D.tab){ if(D.tab==='exp'&&TAB==='exp'){ openDay(bizDay()); return; } TAB=D.tab; if(TAB==='exp') DAY=bizDay(); blank(); try{ if(TAB==='bal') history.pushState({t:'bal'},''); }catch(err){} render(); window.scrollTo(0,0); }
-  else if(D.go){ try{ if(TAB==='bal') history.pushState({t:'day'},''); }catch(err){} openDay(D.go); window.scrollTo(0,0); }
+  if(D.tab){ if(D.tab==='exp'&&TAB==='exp'){ openDay(bizDay()); return; } const was=TAB; TAB=D.tab; if(TAB==='exp'&&was!=='bills') DAY=bizDay(); blank(); try{ if(TAB==='bal') history.pushState({t:'bal'},''); }catch(err){} render(); window.scrollTo(0,0); }
+  else if(D.go){ try{ if(TAB==='bal') history.pushState({t:'day'},''); }catch(err){} openDay(D.go,'exp'); window.scrollTo(0,0); }
   else if('new' in D){ blank('new'); render(); focusForm('evm'); }
   else if('ecancel' in D){ blank(); render(); }
   else if(D.name){ EF.vm=D.name; EF.unit=unitFor(D.name); if(!EF.modeSet&&!EF.bk) EF.mode=modeOf(D.name); const h=SpendNext.likely(BY,DAY).find(x=>x.n===NK(D.name)); EF.hint=h?h.v:0; render(); focusForm(EF.bk?'eq':'eamt'); }

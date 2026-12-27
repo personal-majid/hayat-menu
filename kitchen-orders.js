@@ -35,7 +35,7 @@
     all:      { n: "All kitchens",      st: ALL }
   };
   /* the masters of kitchen.html -> their screen here */
-  var MASTER = { chinese: "gravy", alfaham: "grill", fish: "fish", fried: "fry", mandi: "mandi", shawarma: "shawarma" };
+  var MASTER = { chinese: "gravy", alfaham: "grill", fish: "fish", fried: "fry", mandi: "mandi", shawarma: "shawarma", porotta: "bread" };
 
   var BOTTLED = /7 ?UP|SPRITE|PEPSI|COCA|COCO ?COLA|COKE|\bSLICE\b|MIRINDA|FANTA|THUMB?S ?UP|LIMCA|MAAZA|FROOTI|\bDEW\b|RED ?BULL|\bSTING\b|BISLERI|KINLEY|AQUAFINA|MINERAL|MENIRAL|WATER BOTTLE|BOTTLE WATER|APPY|\bFIZZ\b|LITCHI|\bTILO\b|KOPCO|SMOODH|POOMIN|DAILEE|\bCAN\b|\bPET\b|\d+ ?ML\b|\d ?LTR\b/i;
   var NOTFOOD = /^PARCEL( CHARGE)?S?$|PAPER PLATE|PAPER GLASS|BILL ZERO|CONTAINER|DELIVERY CHARGE|PARTY HALL|SNACKS|BURFI|PEANUT|FRUIT UP|\bCAKE\b|CHOCOLATE$|CREAM BELL|CAVINS|\bBUN\b|GULAB|BADAM|BISCUIT|KHALASI|BARBICAN|NIMBOOZ|ENERGY|CANDY|PAYASAM/i;   /* bought ready-made, taken from the counter */
@@ -169,6 +169,11 @@
   }
   /* the kitchens' marks from their two lists: kds_state (Start) and kds (Ready) */
   function marksOf(K, D){ var m = {}; Object.keys(K || {}).forEach(function(i){ var x = K[i]; if(x.prepAt) m[i] = { p: +x.prepAt, u: +x.u || 0 }; }); Object.keys(D || {}).forEach(function(i){ var x = D[i], o = m[i] = m[i] || {}; o.r = +x.r || tms(x.doneAt) || Date.now(); o.u = Math.max(o.u || 0, +x.u || 0); }); return m; }
+  /* which tickets are new since the last look (they ring). seen = { ids } of the caller; what was there at the first look, and what is older than 6 minutes (it came in with a late list), does not ring */
+  function fresh(T, seen, now){ var L = T.filter(function(t){ return t.state === "new" && !t.later; }), first = !seen.ids, out = []; seen.ids = seen.ids || {}; L.forEach(function(t){ var known = t.ids.some(function(i){ return seen.ids[i]; }); t.ids.forEach(function(i){ seen.ids[i] = 1; }); if(!first && !known && now - Math.max(t.last, t.from) < 6 * 60e3) out.push(t); }); return out; }
+  /* the kitchen of the person signed in to the Kitchen app on this phone: "" = nobody, or not a master */
+  function kitchenOf(who){ return who && MASTER[who.id] || ""; }
+  function line(t){ return t.items.slice(0, 4).map(function(i){ return i.q + " \u00d7 " + i.n + (i.z ? " " + i.z : ""); }).join(", ") + (t.items.length > 4 ? " +" + (t.items.length - 4) : ""); }
   /* "to make now": the same dish over all open tickets */
   function sums(T){ var m = {}; T.forEach(function(t){ if(t.state === "ready" || t.later || t.hold) return; t.items.forEach(function(i){ var k = i.n, x = m[k] = m[k] || { n: k, q: 0, z: {} }; x.q += i.q; x.z[i.z || ""] = (x.z[i.z || ""] || 0) + i.q; }); }); return Object.keys(m).map(function(k){ return m[k]; }).sort(function(a, b){ return b.q - a.q; }); }
 
@@ -206,6 +211,6 @@
     return { stop: function(){ stop = true; clearInterval(iv); if(off) off(); }, poll: poll, S: S };
   }
 
-  root.KitchenOrders = { watch: watch, marksOf: marksOf, webOrder: webOrder, KIT: KIT, ALL: ALL, SCREENS: SCREENS, MASTER: MASTER, KEEP: KEEP, station: station, stationsOf: stationsOf, tms: tms, bizDay: bizDay, invOf: invOf, dish: dish, noteTime: noteTime, order: order, place: place, split: split, tickets: tickets, cancels: cancels, sums: sums };
+  root.KitchenOrders = { watch: watch, marksOf: marksOf, webOrder: webOrder, KIT: KIT, ALL: ALL, SCREENS: SCREENS, MASTER: MASTER, KEEP: KEEP, station: station, stationsOf: stationsOf, tms: tms, bizDay: bizDay, invOf: invOf, dish: dish, noteTime: noteTime, order: order, place: place, split: split, tickets: tickets, cancels: cancels, sums: sums, fresh: fresh, kitchenOf: kitchenOf, line: line };
   if(typeof module !== "undefined" && module.exports) module.exports = root.KitchenOrders;
 })(typeof window !== "undefined" ? window : globalThis);

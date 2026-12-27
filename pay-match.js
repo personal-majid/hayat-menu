@@ -32,5 +32,7 @@
     return { pairs: out, c: C.map((c, i) => i).filter(i => !uc.has(i)), b: B.map((b, j) => j).filter(j => !ub.has(j)) }; }
   /* a bill saved as CASH with a GPay of the same rupees: only in the minute around the closing is that more than chance (5 times more; outside it none at all) */
   function cash(C, B, freeC) { const used = new Set(), out = []; freeC.forEach(i => { let b = null; B.forEach((x, j) => { const m = (C[i].t - x.closed) / M; if (!used.has(j) && eq(x.a, C[i].a) && m >= -2 && m <= 1 && (!b || Math.abs(m) < b[0])) b = [Math.abs(m), j]; }); if (b) { used.add(b[1]); out.push({ k: 'cash', c: [i], b: [b[1]], min: Math.round((C[i].t - B[b[1]].closed) / M * 10) / 10 }); } }); return out; }
-  const api = { match, cash, AFTER }; if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PayMatch = api;
+  /* is this money BharatPe's? By the sender (Resilient = the company it pays from), or by its paise: a customer pays whole rupees */
+  const card = (amt, from) => /bharat|resilient/i.test(from || '') || (Math.round(+amt * 100) % 100 !== 0 && +amt > 30);
+  const api = { match, cash, card, AFTER }; if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PayMatch = api;
 })(typeof window !== 'undefined' ? window : this);

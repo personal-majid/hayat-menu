@@ -1,6 +1,7 @@
 import { matchCalls } from './match.js';
 import * as NM from './names.js';
-import { pushHost, vapid, sendPush, tick } from './push.js';
+import { pushHost, vapid, sendPush, tick, kitchen } from './push.js';
+import KO from '../../kitchen-orders.js';
 // hayat-phones — private store for the shop phones (calls, SMS, notifications,
 // table-side talk). Nothing here is readable without a token:
 //   owner token  -> made once by "Make this browser the owner" (only while no owner exists),
@@ -172,6 +173,7 @@ export default {
     const db = env.DB; await ready(db); const kv = { get: k => kvGet(db, k, null), set: (k, v) => kvSet(db, k, v) };
     const L = (await db.prepare("SELECT kv.k, kv.v FROM kv JOIN riders ON kv.k='rpush:'||riders.id WHERE COALESCE(riders.off,0)=0").all()).results, subs = [...new Map(L.map(x => { const v = JSON.parse(x.v); return [v.sub.endpoint, { id: x.k.slice(6), sub: v.sub }]; })).values()];
     try { const z = await tick(env.FSD || FSD, kv, subs, id => db.prepare('DELETE FROM kv WHERE k=?').bind('rpush:' + id).run(), Date.now(), undefined, async d => (await db.prepare('SELECT k,num,st,lat FROM deliv WHERE day=?').bind(d).all()).results); if (z.events && z.events.length) console.log('rider push', JSON.stringify(z)); } catch (e) { console.log('rider push failed', String(e.message || e)); }
+    try { const K = (await db.prepare("SELECT k, v FROM kv WHERE k LIKE 'kpush:%'").all()).results.map(x => { const v = JSON.parse(x.v); return { id: x.k, who: v.who, sub: v.sub }; }), z = await kitchen(env.FSD || FSD, kv, K, id => db.prepare('DELETE FROM kv WHERE k=?').bind(id).run(), KO); if (z.events) console.log('kitchen push', JSON.stringify(z)); } catch (e) { console.log('kitchen push failed', String(e.message || e)); }
   },
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
@@ -305,6 +307,15 @@ export default {
         return json(req, await talk(env, req, url, dev, cfg));
       }
 
+      // ---------- v827: a master's phone wants the new orders of his kitchen as notifications (kitchen.html). GET = the public key; POST {who, sub} = on, {off, sub} = off ----------
+      if (p === '/kitchen/push') { const kv = { get: k => kvGet(db, k, null), set: (k, v) => kvSet(db, k, v) }; if (req.method !== 'POST') return json(req, { key: (await vapid(kv)).pub });
+        const b = await req.json().catch(() => ({})), u = b.sub || {}, k = u.keys || {}; if (!pushHost(u.endpoint) || String(u.endpoint).length > 1000 || !/^[\w-]{80,100}$/.test(k.p256dh || '') || !/^[\w-]{20,30}$/.test(k.auth || '')) return json(req, { error: 'This phone gave no notification address.' }, 400);
+        const id = 'kpush:' + [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.endpoint)))].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join(''), had = await kvGet(db, id, null);
+        if (b.off) { await db.prepare('DELETE FROM kv WHERE k=?').bind(id).run(); return json(req, { ok: true, on: false }); } const who = String(b.who || ''); if (!Object.prototype.hasOwnProperty.call(KO.MASTER, who)) return json(req, { error: 'Not a kitchen.' }, 400);
+        if (!had && (await db.prepare("SELECT COUNT(*) n FROM kv WHERE k LIKE 'kpush:%'").first()).n >= 30) return json(req, { error: 'Too many phones.' }, 429);
+        const sub = { endpoint: u.endpoint, keys: { p256dh: k.p256dh, auth: k.auth } }; if (!had || had.who !== who) await kvSet(db, id, { who, sub, at: Date.now() }); let c = 0; if (!b.quiet) try { c = await sendPush(kv, sub, { title: '\ud83d\udd14 ' + KO.SCREENS[KO.MASTER[who]].n, body: 'New orders of this kitchen will show like this.', tag: 'test', url: 'kds.html?k=' + KO.MASTER[who] }); } catch (e) {}
+        return json(req, { ok: true, on: true, sent: c }); }
+
       // ---------- v708: delivery riders (rider.html) ----------
       // The till (VMENU) keeps no customer number and no rider. The rider types the customer's number on the order and taps
       // Delivered where he stands; that spot builds the owner's "Where we deliver" map. A rider phone joins with a name, no code
@@ -431,10 +442,11 @@ export default {
         if ((!me.ok || me.au) && b.uid && now - (me.chk || 0) > (me.ok ? 12 * 36e5 : 60e3)) { const dk = 'cashchk:' + istDay(now), n = await kvGet(db, dk, 0); if (n < 500) { await kvSet(db, dk, n + 1); let is = null; try { is = await staffIs(b.uid, ['office', 'cashier']); } catch (e) {} if (is !== null) { me.ok = is ? 1 : 0; me.au = 1; me.chk = now; await kvSet(db, 'cashpg', P); } } }
         if (!me.ok) return json(req, { wait: 1 });
         const R = await bankRows(db, BANK_ACCT, now - 45 * 864e5, now + 864e5), T = await kvGet(db, 'paytags', {}), nk = x => String(x || '').toUpperCase().replace(/\s+/g, ' ').trim();
-        const hide = Object.keys(T).filter(k => ['staff', 'family', 'owner'].includes(T[k].rel)).map(nk);
-        const rows = R.filter(r => r.dir === 'out' && !hide.some(k => { const n = nk(r.to); return n && (n === k || (n.length >= 8 && k.startsWith(n)) || (k.length >= 8 && n.startsWith(k))); })).map(r => ({ t: r.bt || r.at, amt: r.amt, to: r.to || '' }));
+        /* payments to names on the owner's private list go out as amount and time only, without the name (h; s = may be inside the Salary line), so that both pages come to the same cash and bank (v827) */
+        const hide = Object.keys(T).filter(k => ['staff', 'family', 'owner'].includes(T[k].rel)).map(k => [nk(k), T[k].rel]), hid = r => { const n = nk(r.to), z = n && hide.find(([k]) => n === k || (n.length >= 8 && k.startsWith(n)) || (k.length >= 8 && n.startsWith(k))); return z ? z[1] : ''; };
+        const rows = R.filter(r => r.dir === 'out' && r.via !== 'charge').map(r => { const h = hid(r), o = { t: r.bt || r.at, amt: r.amt, to: h ? '' : r.to || '' }; if (h) { o.h = 1; if (h === 'staff') o.s = 1; } return o; });
         const z = bankChain(R).slice(-1)[0];
-        const ins = R.filter(r => r.dir === 'in').map(r => { const t = r.bt || r.at; return { t, amt: r.amt, st: new Date(t + 5.5 * 3600e3).getUTCHours() < 12 && (r.via === 'NEFT' || /bharat ?pe|resilient/i.test(r.from || '')) ? 1 : 0, cdm: r.via === 'CDM' ? 1 : 0 }; });   // v753: amounts in, no names: to tell which bills were card swipes and when that money landed
+        const ins = R.filter(r => r.dir === 'in').map(r => { const t = r.bt || r.at; return { t, amt: r.amt, st: r.via !== 'CDM' && (/bharat|resilient/i.test(r.from || '') || (Math.round(+r.amt * 100) % 100 !== 0 && +r.amt > 30)) ? 1 : 0, cdm: r.via === 'CDM' ? 1 : 0, who: r.payer || r.from || '', ph: r.payerPhone || '' }; });   // v753: amounts in, no names: to tell which bills were card swipes and when that money landed
         return json(req, { rows, ins, bal: z && z.after != null ? { v: z.after, t: z.bt || z.at } : null });
       }
 

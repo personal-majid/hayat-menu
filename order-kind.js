@@ -13,6 +13,8 @@
   function note(n){ n = String(n || "").trim(); return !!n && !COUNTER.test(n) && (TIME.test(n) || PHONE.test(n.replace(/[\s-](?=\d)/g, ""))); }
   function says(n){ return DELIV.test(String(n || "").trim()) || note(n); }
   function is(r){ return !!r && (r.kind === "delivery" || (r.kind !== "dine" && says(r.remarks))); }
-  var api = { ORDER: ORDER, DELIV: DELIV, note: note, says: says, is: is };
+  /* how a bill is called everywhere: its table or token, and the number on the paper */
+  function name(r){ return (r.table ? "Table " + r.table : r.token ? "Token " + r.token : "KOT " + (r.kot || "?")) + (r.billNo ? ", bill " + r.billNo : ""); }
+  var api = { name: name, ORDER: ORDER, DELIV: DELIV, note: note, says: says, is: is };
   if(typeof module !== "undefined" && module.exports) module.exports = api; else root.OrderKind = api;
 })(typeof window !== "undefined" ? window : globalThis);

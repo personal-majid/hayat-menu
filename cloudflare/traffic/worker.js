@@ -482,7 +482,7 @@ async function ai(req, env){
   return out({ error: 'Gemini is busy right now, try again in a minute (' + last + ')' }, 503); }
 
 /* v644: one plain line per master: Request · Stock · Received · Wastage with the time sent in the app, or – */
-export const KIT_MASTERS = [['chinese', 'Nijamuddin', '\u{1F961}'], ['alfaham', 'Pathan Soyel', '\u{1F357}'], ['fish', 'John Zaman', '\u{1F41F}'], ['fried', 'Obito Benjamin', '\u{1F379}'], ['mandi', 'Mandi master', '\u{1F35A}'], ['shawarma', 'Shawarma master', '\u{1F32F}']];
+export const KIT_MASTERS = [['chinese', 'Nijamuddin', '\u{1F961}'], ['alfaham', 'Pathan Soyel', '\u{1F357}'], ['fish', 'John Zaman', '\u{1F41F}'], ['fried', 'Obito Benjamin', '\u{1F379}'], ['mandi', 'Mandi master', '\u{1F35A}'], ['shawarma', 'Shawarma master', '\u{1F32F}'], ['porotta', 'Porotta master', '\u{1FAD3}']];
 export function kitDayTxt(L, d){ const hm = at => { const t = new Date(+at + 5.5 * 3600e3); let h = t.getUTCHours(); const m = t.getUTCMinutes(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + String(m).padStart(2, '0') + ' ' + ap; };
   const st = (x, l) => l.st || ((x.m === 'waster' || x.m === 'store') ? (x.to || '') : x.m);
   const last = A => A.length ? '\u2713 ' + hm(Math.max(...A.map(x => +x.at))) : '\u2013';
