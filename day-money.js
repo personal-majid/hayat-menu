@@ -99,6 +99,9 @@ function money(d,f){ f=f||{}; const pc=prevClose(d); if(!pc) return null; const 
     const S=x===d?B:book(x); c-=S.cash; g-=S.gpay+S.pt; out+=S.tot+S.pt; });
   const bk=Math.max(num(f.banked)||0,G.concat([d]).reduce((n,x)=>n+depOf(x),0)), cd=0; c-=bk; g+=bk; const cA=comeOf(pc.d), cB=comeOf(d); g+=(cA?cA.v:0)-(cB?cB.v:0);
   return {pc,cA,cB,gap:G,est,cash:Math.round(c),gpay:Math.round(g),sales:Math.round(sales),out:Math.round(out),B,bk,cd}; }
+/* the same night in three pots, cash, bank and card (money-pots.js). The GPay that came in is read from the bank's messages; what went out is the rest of the bank's own balance. null = one of them is not known here */
+function potsOf(M,c){ const days=M.gap.concat([c.d]), A=M.cA, C=M.cB; if(!INS||!INS.length||days[0]<=INS[0].day||!A||!C||typeof MoneyPots==='undefined') return null; const gin=INS.filter(x=>!x.st&&!x.cdm&&days.includes(x.day)).reduce((n,x)=>n+x.amt,0);
+  return MoneyPots.calc({p:{cash:M.pc.cash,bank:M.pc.gpay,card:A.v},c:{cash:c.cash,bank:c.gpay,card:C.v},sales:M.sales,spent:M.out,gin,dep:M.bk}); }
 /* VMENU's cash / card split starts 20 Dec: read the day itself where the index has none */
 function needDays(d){ const pc=prevClose(d), N=(pc?gapDays(pc.d,d):[]).concat([d]).filter(x=>x<bizDay()&&(IDX[x]||{}).inCash==null); if(d===bizDay()&&INS&&!landedOf(addD(d,-1))) N.push(addD(d,-1)); if(d<bizDay()&&INS&&!landedOf(d)) N.push(d); if(N.length) loadDL([...new Set(N)]); }
 function audit(d,f){ const M=money(d,f), cash=num((f||{}).cash), gpay=num((f||{}).gpay), real=cash!=null&&gpay!=null?cash+gpay:null, exp=M?M.cash+M.gpay:null;
