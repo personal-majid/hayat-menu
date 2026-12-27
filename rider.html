@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="paper" class="look">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="a4d6fb6d" data-v="818">
+<meta charset="utf-8"><meta name="hayat-v" content="e5af045e" data-v="819">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F4F5F7">
 <meta name="robots" content="noindex,nofollow">
@@ -82,6 +82,7 @@ window.addEventListener("beforeinstallprompt", function(e){
   .rtbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 0 14px}
   .rtbar h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.03em}
   .rtname{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:99px;background:var(--card);color:var(--ink);box-shadow:var(--sh);font:inherit;font-size:15px;font-weight:700;cursor:pointer} .rtname .ic{font-size:13px;color:var(--muted)}
+  .rtbar h1{margin-right:auto} .rtfindb.on{background:var(--ink);color:var(--card)} .rtfindb.on .ic{color:inherit}
   .rth3,.rth2{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800;letter-spacing:-.02em;margin:24px 0 12px;color:var(--ink)} .rth3 span,.rth2 span{min-width:26px;height:26px;padding:0 8px;border-radius:99px;background:var(--soft);color:var(--muted);font-size:14px;font-weight:800;letter-spacing:0;display:inline-flex;align-items:center;justify-content:center} .rtbar+.rth3{margin-top:4px}
   /* an order */
   .rtcard,.rtearl,.rtask,.rtinst,.rtsum,.rtdone0{background:var(--card);border-radius:var(--r-card);box-shadow:var(--sh);padding:18px;margin:0 0 14px}
@@ -107,7 +108,10 @@ window.addEventListener("beforeinstallprompt", function(e){
   .rtmay{font-weight:700;margin:0 0 12px;padding:11px 14px;border-radius:14px;background:var(--amb2);color:var(--ambt)} .rtwarn{background:var(--red2);color:var(--redt);border-radius:16px;padding:13px 16px;font-size:15px;font-weight:600;margin:0 0 14px}
   /* lists */
   .rtearl>b,.rtask>b{display:block;font-size:18px;margin-bottom:2px} .rtearl .rtodish{font-size:17px} .rtearl .rtsz{font-size:12px;padding:4px 7px;vertical-align:1px} .rtlt{font-size:20px;white-space:nowrap} .rtask .rtlink{margin:4px 0 -8px}
-  .rtdone0{padding:4px 18px} .rtdwrap+.rtdwrap{border-top:1px solid var(--line)} .rtdrow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 0} .rtearl .rtdrow+.rtdrow,.rtask .rtdrow+.rtdrow{border-top:1px solid var(--line)} .rtdwrap>.rtdrow{align-items:flex-start}
+  .rtpc{background:var(--card);border-radius:var(--r-card);box-shadow:var(--sh);padding:14px 16px 12px;margin:0 0 14px} .rtpc>.rtph{display:flex;align-items:baseline;gap:10px;padding:0 0 10px;margin:0 0 10px;border-bottom:1px solid var(--line)} .rtpc>.rtph>b,.rtpc>.rtph>span{white-space:nowrap} .rtpc>.rtph>b{font-size:17px;font-weight:800} .rtpc>.rtph>span{color:var(--muted);font-size:15px} .rtpc>.rtph>em{margin-left:auto;font-style:normal;font-size:19px;font-weight:800;text-align:right;line-height:1.15;white-space:nowrap} .rtpc>.rtph>em small{display:block;font-size:13.5px;font-weight:600;color:var(--muted)}
+  .rtpc .rtodish{font-size:18px} .rtpw{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:15.5px;line-height:1.4;color:var(--muted)} .rtpw b{color:var(--ink);font-weight:800} .rtpw.no b{color:var(--muted);font-weight:600} .rtpw svg{flex:0 0 auto;margin-top:2px;color:var(--act)} .rtpw.no svg{color:var(--muted)}
+  .rtpn1{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--line)} .rtpn1 .rtno{font-size:18px} .rtpn1 a,.rtpn1 button{flex:0 0 48px;height:48px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;border:0;font-size:19px;cursor:pointer} .rtpn1 button{background:var(--soft);color:var(--muted)}
+  .rtdone0{padding:0;background:none;box-shadow:none} .rtdwrap{background:var(--card);border-radius:var(--r-card);box-shadow:var(--sh);padding:2px 16px;margin:0 0 12px} .rtdrow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 0} .rtearl .rtdrow+.rtdrow,.rtask .rtdrow+.rtdrow{border-top:1px solid var(--line)} .rtdwrap>.rtdrow{align-items:flex-start}
   .rtdl{font-size:17px;line-height:1.45;flex:1 1 auto;min-width:0} .rtdl small{display:block;color:var(--muted);font-size:15px} .rtdl small .rtlink,.rtdl .rtlink{font-size:15px;padding:4px 6px 4px 0} .rtdb{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:0 0 auto} .rtdb .rtbtn{min-height:46px;font-size:15px} .rtdl .rtbtn,.rtdl .rtlink{white-space:nowrap} .rtico{display:flex;gap:8px} .rtico a{width:48px;height:48px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:19px} .rtdwrap .rtnum{margin:0 0 12px}
   .rtpend{color:var(--redt);font-weight:800} .rtpay{display:flex;flex-direction:column;gap:2px;border-radius:var(--r-card);padding:16px 18px;margin:0 0 12px;background:var(--amb2);color:var(--ambt)} .rtpay.ok{background:var(--ac2);color:var(--act)} .rtpay b{font-size:26px;letter-spacing:-.02em} .rtpay small{font-size:15px;font-weight:600;line-height:1.45}
   .rtsum{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 6px} .rtsum div{text-align:center;padding:0 6px} .rtsum div+div{border-left:1px solid var(--line)} .rtsum b{display:block;font-size:20px;letter-spacing:-.02em;white-space:nowrap} .rtsum small{font-size:14px;color:var(--muted)} .rtsum .pend b{color:var(--redt)}
@@ -174,7 +178,7 @@ window.addEventListener("beforeinstallprompt", function(e){
   (function(){
     var h = location.hash || "", web = /^#\/drive|^#join=/.test(h) || /[?&]web=1/.test(location.search);
     document.getElementById(web ? "main" : "till").hidden = false;
-    var list = web ? /*files*/ ["db-count.js?v=fb8ca4bd", "config.js?v=49eaca31", "nav.js?v=d87ab0eb", "assets/qr.js?v=73c64f6d", "call.js?v=ea8c3539", "shop.js?v=3c126bf0"] : /*files*/ ["db-count.js?v=fb8ca4bd", "config.js?v=49eaca31", "assets/qr.js?v=73c64f6d", "order-kind.js?v=0", "places.js?v=796bebc6", "rider-till.js?v=203ed710", "fresh.js?v=62fb91a6", "ask.js?v=6b020a7a"];
+    var list = web ? /*files*/ ["db-count.js?v=fb8ca4bd", "config.js?v=49eaca31", "nav.js?v=d87ab0eb", "assets/qr.js?v=73c64f6d", "call.js?v=ea8c3539", "shop.js?v=3c126bf0"] : /*files*/ ["db-count.js?v=fb8ca4bd", "config.js?v=49eaca31", "assets/qr.js?v=73c64f6d", "order-kind.js?v=0", "places.js?v=796bebc6", "rider-till.js?v=3761ec44", "fresh.js?v=62fb91a6", "ask.js?v=6b020a7a"];
     list.forEach(function(src){
       var e = document.createElement("script"); e.src = src; e.async = false;
       if(/^(nav|call)\.js/.test(src)) e.onerror = function(){};
