@@ -60,7 +60,7 @@
      vm: today's lines, both places joined by SpendNext.join [{n,a,typed,page,mode,bk,was}] (page = only on the cashier page)
      tag(payee): "staff" / "family" / "owner" when the owner marked that person. Such a payment is called what it is, before any guess. */
   var TAG = { staff: "Staff", family: "Payment", owner: "Owner" };
-  /* v834 PAID BY GPAY, THE SAME AMOUNT PUT BACK IN CASH. Not a spend: money moves from the bank to the cash, the total stays.
+  /* v834 PAID BY GPAY, THE SAME AMOUNT PUT BACK IN CASH. Not in VMENU, so it changes nothing in the balance sheet; it is the known reason why the bank is short and the cash has more.
      The owner says so for one payment; it is kept beside the payee names (settings/vendor_alias) under the payment's own second and amount, so every page knows it. */
   function backKey(t, a){ return "#" + Math.round(t / 1000) + "_" + Math.round(a); }
   function isBack(alias, t, a){ return !!alias && alias[backKey(t, a)] === "__back"; }
