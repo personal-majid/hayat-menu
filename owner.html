@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="286dd976" data-v="830">
+<meta charset="utf-8"><meta name="hayat-v" content="8cc38ac6" data-v="831">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -22,6 +22,7 @@
 <script src="bill-audit.js?v=0"></script>
 <script src="money-out.js?v=df53b0d1"></script>
 <script src="flow-card.js?v=0"></script>
+<script src="day-close.js?v=0"></script>
 <script src="call-orders.js?v=0"></script>
 <script src="places.js?v=5a691459"></script>
 <script src="business.js?v=f67c9cf9"></script>
@@ -1436,7 +1437,7 @@ function daysSimple(){ const td=bizToday(), L=[]; for(let i=13;i>=0;i--) L.push(
 function simpleMain(live){
   if(TAB==='days') return daysSimple();
   if(TAB==='items') return `<div class="pghead"><b>Dishes</b><span>${esc(rpName(DAY))}</span></div><div class="grid">${topDishes(15)}</div>`;
-  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${TAB==='buy'?(SAFE(gvCard,'gvCard')()+SAFE(moCard,'moCard')(DAY)+SAFE(spendFcCard,'spendFcCard')(DAY)+SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(cardMoneyCard,'cardMoneyCard')()+SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(billAuditCard,'billAuditCard')()+SAFE(gapsCard,'gapsCard')()+SAFE(audCard,'audCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
+  if(TAB==='buy'||TAB==='cash') return `<div class="pghead"><b>Money</b><span>${esc(rpName(DAY))}</span></div><div class="subnav">${[['buy','Spends'],['cash','Cash & bank']].map(t=>`<button type="button" class="${TAB===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>${TAB==='buy'?SAFE(spTop,'spTop')():(SAFE(dayCloseCard,'dayCloseCard')(DAY)||SAFE(moneyNowCard,'moneyNowCard')())}<div class="grid">${TAB==='buy'?(SAFE(gvCard,'gvCard')()+SAFE(moCard,'moCard')(DAY)+SAFE(spendFcCard,'spendFcCard')(DAY)+SAFE(sddCard,'sddCard')(DAY)+SAFE(vndCard,'vndCard')()+SAFE(spReco,'spReco')(spPer().from,spPer().to)+SAFE(tillCard,'tillCard')(DOC)+daySpendCard(DOC,DAY)):SAFE(cardMoneyCard,'cardMoneyCard')()+SAFE(vndStrip,'vndStrip')()+SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)+SAFE(billAuditCard,'billAuditCard')()+SAFE(gapsCard,'gapsCard')()+SAFE(audCard,'audCard')()+SAFE(bankCard,'bankCard')()+SAFE(balFwd,'balFwd')()}</div><div class="sfull"><button type="button" data-full="${TAB}">Every entry and bill →</button></div>`;
   return staleBar()+todayBox()+SAFE(callCard,'callCard')()+SAFE(bigBills,'bigBills')()+`<div class="grid">${SAFE(inHandCard,'inHandCard')()}${needsYou()}${hourly()}${topDishes(5)}</div><div class="sfull"><button type="button" data-full="sales">📊 Full analysis →</button></div>`; }
 function simpleWire(){ $$('[data-sday]').forEach(b=>b.onclick=()=>{ TAB='floor'; window.scrollTo(0,0); if(b.dataset.sday===DAY) render(); else setDay(b.dataset.sday); });
   $$('[data-sper]').forEach(b=>b.onclick=()=>{ const p=periodPresets()[+b.dataset.sper]; MODE='period'; PTAB='overview'; TPICK=true; loadPeriod(p[1],p[2],p[0]); });
@@ -8716,7 +8717,7 @@ function balSheet(from,to,fixed){
   return `<div class="card wide" data-ck="balSheet"><h2>&#128188; Balance sheet</h2>
     <div class="bhow">Each day: <b>the balance of the day before + sales &minus; card not here yet + what BharatPe paid &minus; spent = should have</b>. The cashier counts cash&nbsp;+&nbsp;GPay at closing; the difference is <b class="bsh">short</b> or <b class="bov">over</b>.</div>
     ${PK.length>1?`<p class="ncsay">Cash and bank each on their own: <b>cash is right on ${PK.filter(r=>Math.abs(r.pots.off.cash)<=1000).length}</b> and <b>bank on ${PK.filter(r=>Math.abs(r.pots.off.bank)<=1000).length}</b> of ${PK.length} nights, within ₹1,000.</p>`:''}
-    <div class="bgrid btop">${card(top)}</div>
+    ${MODE==='day'&&!fixed&&dcGet(top.d)&&top.d===DAY?'':`<div class="bgrid btop">${card(top)}</div>`}
     ${chips}
     <div class="kpis balk">
       <div class="k"><small>At the last count</small><b>${lastC?rs(lastC.total):'&mdash;'}</b><small>${lastC?(lastC.cash!=null?'cash '+rs(lastC.cash)+' &middot; GPay '+rs(lastC.gpay)+' &middot; ':'')+'counted '+dmy(lastC.d):''}</small></div>
@@ -8750,6 +8751,14 @@ function moneyNowCard(){ const d=MODE==='period'?(PER.to&&PER.to<bizToday()?PER.
     :M.how==='calc'?`cash = ${esc(rpName(C.y))}'s count ${rs(C.yCash)} + cash bills ${rs(C.inC)} − spends paid in cash ${rs(C.spCash)}${M.bankSms?` · bank = last bank SMS${M.last?' '+esc(bnkT(M.last.bt||M.last.at)):''}${Math.abs(M.bank-M.gExp)>=1?` (VMENU's GPay should be ${rs(M.gExp)}, ${M.bank-M.gExp>0?'+':'−'}${rs(Math.abs(M.bank-M.gExp))} — why: Sales → Cash &amp; GPay)`:''}`:' · bank = GPay should be (no bank SMS on this browser)'}`
     :`${esc(rpName(M.from.d))}'s count ${rs(M.from.total)} + till sales − spent of ${M.days} day${M.days===1?'':'s'} since (no count since)${M.bankSms?' · bank = last bank SMS, cash = the rest':''}`;
   return `<div class="card wide mnowc" data-ck="moneyNowCard"><h2>💰 ${when}</h2><div class="mnow">${M.cash!=null?`<span>Cash <span class="mnv">${rs(M.cash)}</span></span><span>Bank <span class="mnv">${rs(M.bank)}</span></span><span>= <b>${rs(M.total)}</b></span>${M.card?`<span>💳 Card, ${d===bizToday()?'not received yet':'came next day'} <span class="mnv">${rs(M.card)}</span></span>`:''}`:`<span>Cash + GPay <span class="mnv">${rs(M.total)}</span></span>`}</div>${live&&C&&C.LV?SAFE(()=>MoneyPots.bankLine(C.LV,audBills(d),C.last?bnkTOf(C.last):0,d),'bankLine')():''}<div class="mnsub">${sub}. ${M.card?`${rs(M.card)} by card ${d===bizToday()?'comes on '+MoneyPots.dn(addDays(d,1))+', so it is not in this total':'came on '+MoneyPots.dn(addDays(d,1))+' and is counted there'}. `:''}Open bills not counted.</div></div>`; }
+/* v831 the day close before it is closed (day-close.js): the shared table, the count typed in, what can make the difference */
+function dcGet(d){ const td=bizToday(), y=addDays(d,-1); if(d>td) return null; let k=null; if(d===td){ let C=null; try{ C=cashNowCalc(d); }catch(e){} if(!C||!C.hasB) return null; k=C.LV; } else { if(audTok()&&!AUD.rows) setTimeout(audHist,0); k=potsDay(d); if(!k) return null; }
+  let X=null, Y=[]; try{ X=moCalc(d); }catch(e){} try{ const q=dlDoc(y)?moCalc(y):null; if(q) Y=q.rows.filter(r=>!r.vm).concat(q.own||[]).map(r=>({t:r.t,a:r.a,to:r.to})); }catch(e){}
+  let f=null; if(k.live) try{ const F=fcToday(), L=[]; for(let i=1;i<=14;i++){ const x=INDEX[addDays(d,-i)]; if(x&&x.inCash!=null) L.push([+x.inCash,+x.inCard||0]); } const c=L.reduce((n,q)=>n+q[0],0), t=L.reduce((n,q)=>n+q[0]+q[1],0), G=dcByG(); f={sales:F?F.total:0,share:t?c/t:.4,wait:[]}; const dc=tdDoc(), shut=dc&&+dc.purchaseTotal>0&&!(+dc.draftTotal>0); /* the list of the night is saved: nothing more is expected */ if(!shut){ f.wait=(X&&X.wait||[]).map(u=>({n:u.n,v:Math.round(u.v),g:G[MoneyOut.key(u.n)]?1:0})); const SF=spendFc(d), rest=SF&&SF.exp?Math.round(SF.exp-(X?X.total:0)-f.wait.reduce((n,w)=>n+w.v,0)):0; if(rest>300) f.wait.push({n:'Other things',v:rest,g:0}); } }catch(e){ f=null; }
+  return {k,A:audBills(d),X,y:Y,f}; }
+/* what is mostly paid by GPay: more than half of its lines of the last weeks had their bank message */
+let DCG={}; function dcByG(){ const k=(BNK.rows||[]).length+'|'+BNK.at; if(DCG.k===k) return DCG.v; const by=moBy(), pays=(BNK.rows||[]).filter(r=>r.dir==='out'&&r.via!=='charge').map(r=>({id:bnkTOf(r)+'_'+Math.round(+r.amt),amt:Math.round(+r.amt),to:r.to||'',day:bnkDay(bnkTOf(r))})), S=MoneyOut.settle(pays,by), g={}, n={}, v={}; Object.entries(S).forEach(([i,m])=>{ if(m&&m.k) g[m.k]=(g[m.k]||0)+1; }); Object.values(by).forEach(L=>L.forEach(l=>{ const q=MoneyOut.key(l[0]); n[q]=(n[q]||0)+1; })); Object.keys(g).forEach(q=>{ if(g[q]>n[q]/2) v[q]=1; }); DCG={k,v}; return v; }
+function dayCloseCard(d){ if(!window.DayClose) return ''; if(!dayCloseCard.on){ dayCloseCard.on=1; DayClose.init({esc,rs,get:dcGet,nice:n=>MoneyOut.nice(n),tm:t=>bnkT(t),day:x=>MoneyPots.day(x,bizToday()),table:(k,x)=>MoneyPots.html(k,{d:x,prev:addDays(x,-1),today:bizToday(),tap:1,card:true,miss:missOf(k.live?addDays(x,-1):x)}),bank:(k,x,A)=>k.live?MoneyPots.bankLine(k,A,(()=>{ const r=(BNK.rows||[]).filter(r=>r.after!=null).slice(-1)[0]; return r?bnkTOf(r):0; })(),x):'',bill:(x,k)=>{ if(audBills(x)) BillAudit.bill(x,k); }}); } return DayClose.card(d); }
 /* v618 (Majid, 20 Dec: "owner page doesn't show today in hand"). A compact in-hand figure at the top of Live, tappable to the
    full Cash & bank breakdown. Uses the same moneyNow() as the Money page (yesterday's till count + today's cash/bank bills −
    spends; bank from the last bank SMS when the Phones token is on this browser). */
@@ -10830,7 +10839,7 @@ function render0(){ tabCarry(); if(TABFWD[TAB]) TAB=TABFWD[TAB]; if(VIEW!=='simp
      TAB==='busyh'?(window.AR&&AR.hist?SAFE(AR.hist,'arHist')():''):
      TAB==='comp'?`<div class="grid">${SAFE(compPage,'compPage')()}</div>`:
      TAB==='gbiz'?`<div class="grid">${SAFE(gbPage,'gbPage')()}</div>`:
-     TAB==='cash'?`${SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${SAFE(nightCard,'nightCard')()}${SAFE(cardMoneyCard,'cardMoneyCard')()}${SAFE(vndStrip,'vndStrip')()}${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(billAuditCard,'billAuditCard')()}${SAFE(gapsCard,'gapsCard')()}${SAFE(audCard,'audCard')()}${SAFE(bankCard,'bankCard')()}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${payments()}</div>`:itemsPage())+
+     TAB==='cash'?`${SAFE(dayCloseCard,'dayCloseCard')(DAY)||SAFE(moneyNowCard,'moneyNowCard')()}<div class="grid">${SAFE(nightCard,'nightCard')()}${SAFE(cardMoneyCard,'cardMoneyCard')()}${SAFE(vndStrip,'vndStrip')()}${SAFE(balSheet,'balSheet')(monthStart(DAY),DAY)}${SAFE(billAuditCard,'billAuditCard')()}${SAFE(gapsCard,'gapsCard')()}${SAFE(audCard,'audCard')()}${SAFE(bankCard,'bankCard')()}${SAFE(balFwd,'balFwd')()}${SAFE(cbCard,'cbCard')(true)}${payments()}</div>`:itemsPage())+
     (DOC?`<div class="note">Day log ${esc(DOC.updatedAt||'')} · ${DOC.count||0} records · shop PC sends changes every minute · app ${BOARD}</div>`:`<div class="note">No bills today yet · board ${BOARD}</div>`);
   document.documentElement.style.setProperty('--toph',(document.querySelector('.top')||{offsetHeight:52}).offsetHeight+'px');
   { const to=$('tmOpen'); if(to) to.onclick=e=>{ e.preventDefault(); TMR.open=!TMR.open; tmSave(); render(); }; const tdo=$('tdOpen'); if(tdo) tdo.onclick=e=>{ e.preventDefault(); TMR.topen=!TMR.topen; tmSave(); render(); }; $$('[data-tmf]').forEach(b=>b.onclick=()=>{ TMR.f=b.dataset.tmf; tmSave(); render(); }); $$('[data-tmn]').forEach(b=>b.onclick=()=>{ TMR.n=+b.dataset.tmn; tmSave(); render(); }); }
