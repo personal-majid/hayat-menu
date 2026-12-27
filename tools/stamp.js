@@ -15,15 +15,15 @@ function stamp(ROOT, ver, live, dry) {   // live(file) = the text that is on the
   const at = f => path.join(ROOT, f), has = f => fs.existsSync(at(f)) && fs.statSync(at(f)).isFile(), rd = f => fs.readFileSync(at(f), 'utf8'), changed = [], wr = (f, t) => { if (!has(f) || rd(f) !== t) { if (!dry) fs.writeFileSync(at(f), t); changed.push(f); } };
   const top = fs.readdirSync(ROOT).filter(f => fs.statSync(at(f)).isFile()), H = {}, sum = f => H[f] || (H[f] = h8(fs.readFileSync(at(f))));
   /* 1. scripts that load another script of ours (planner.js -> planner3d.js -> planner-models.js): the innermost first */
-  const IMP = /(\bimport\(|\bfrom )(['"])\.\/([\w-]+\.js)(?:\?v=[0-9a-f]{8})?\2/g, seen = {};
+  const IMP = /(\bimport\(|\bfrom )(['"])\.\/([\w-]+\.js)(?:\?v=[0-9a-f]+)?\2/g, seen = {};
   const inner = f => { if (seen[f]) return; seen[f] = 1; const t = rd(f), n = t.replace(IMP, (m, a, q, x) => { if (x === f || !has(x) || NOT.test(x)) return m; inner(x); return a + q + './' + x + '?v=' + sum(x) + q; }); if (n !== t) { wr(f, n); delete H[f]; } };
   top.filter(f => /\.js$/.test(f) && !NOT.test(f)).forEach(inner);
   /* 2. pages: tags, and lists marked with a leading comment: [the word files between slashes and stars] ["a.js", "b.js"] */
   const one = (m, a, x, z) => { const f = x.replace(/^\.\//, ''); return NOT.test(f) || !has(f) ? m : a + x + '?v=' + sum(f) + z; }, pages = {}, uses = {};
   top.filter(f => /\.html$/.test(f) && /<head/i.test(rd(f))).forEach(f => {
     const was = META.exec(live ? live(f) || '' : rd(f)); let t = rd(f).replace(META, '');
-    t = t.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)=")((?:\.\/)?(?:[\w-]+\/)*[\w.-]+\.(?:js|css))(?:\?v=[0-9a-f]{8})?(")/g, one)
-      .replace(/\/\*files\*\/\s*\[[^\]]*\]/g, L => L.replace(/(")((?:[\w-]+\/)*[\w.-]+\.(?:js|css))(?:\?v=[0-9a-f]{8})?(")/g, one));
+    t = t.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)=")((?:\.\/)?(?:[\w-]+\/)*[\w.-]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(")/g, one)
+      .replace(/\/\*files\*\/\s*\[[^\]]*\]/g, L => L.replace(/(")((?:[\w-]+\/)*[\w.-]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(")/g, one));
     const fp = h8(t), n = was && was[1] === fp ? +was[2] : ver, tag = `<meta name="hayat-v" content="${fp}" data-v="${n}">`;
     wr(f, /<meta charset=[^>]+>/i.test(t) ? t.replace(/<meta charset=[^>]+>/i, m => m + tag) : t.replace(/<head[^>]*>/i, m => m + tag));
     pages[f] = [fp, n]; uses[f] = [...new Set([...t.matchAll(/["']((?:\.\/)?(?:[\w-]+\/)*[\w.-]+\.(?:js|css)\?v=[0-9a-f]{8})["']/g)].map(m => './' + m[1].replace(/^\.\//, '')))]; });
