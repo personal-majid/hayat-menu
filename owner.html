@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="7d51b7bb" data-v="838">
+<meta charset="utf-8"><meta name="hayat-v" content="1338268a" data-v="839">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -18,13 +18,13 @@
 <script src="spend-next.js?v=2cf73845"></script>
 <script src="night-check.js?v=c4b48450"></script>
 <script src="pay-match.js?v=ac8ea43e"></script>
-<script src="money-pots.js?v=da09452f"></script>
-<script src="bill-audit.js?v=d5949ca7"></script>
-<script src="money-out.js?v=3ae6caa8"></script>
+<script src="money-pots.js?v=e4450f44"></script>
+<script src="bill-audit.js?v=41e37bda"></script>
+<script src="money-out.js?v=e3d6e19f"></script>
 <script src="flow-card.js?v=a43d9915"></script>
-<script src="share-pic.js?v=835b6474"></script>
+<script src="share-pic.js?v=535f307f"></script>
 <script src="day-close.js?v=6298ac51"></script>
-<script src="call-orders.js?v=8ab29600"></script>
+<script src="call-orders.js?v=a4af7add"></script>
 <script src="places.js?v=5a691459"></script>
 <script src="business.js?v=f67c9cf9"></script>
 <script>if(/[?&]sample\b/.test(location.search)) document.write('<script src="owner-sample.js?v=2787d11c"><\/script>');</script>
@@ -13085,7 +13085,7 @@ function bhWin(S, P){
     place = r => { const k = at(r); return k < 0 ? '<em class="n">Hayat not read</em>' : `<em class="${k === 0 ? 'w' : k < 3 ? 'g' : ''}">Hayat ${nth(k + 1)} of ${r.L.length}</em>`; },
     row = r => { const k = at(r); return `<details class="bwd"><summary><div class="bwh"><b>${esc(lab(r.k))}</b>${place(r)}</div>${bar(r.L[0], r.L[0].o.hy ? 'hy' : 'bww')}${k > 0 ? bar(r.L[k], 'hy') : ''}</summary><div class="bwa">${r.L.map((x, i) => i === 0 || x.o.hy ? '' : bar(x)).join('')}</div></details>`; }, W = Object.entries(wins).sort((a, b) => b[1] - a[1]);
   const allFood = Object.values(P).filter(o => kindOf(o) === 'food' && S.R[o.id]).sort((a, b) => (isRival(b) - isRival(a)) || String(a.name).localeCompare(b.name));
-  return `<div class="card wide" data-ck="bhWin"><h2>🏆 Winners · mandi, fish &amp; broast <span class="n">busiest each ${pw[0]} · ${w.n.toLowerCase()} ${w.t}</span></h2>
+  return `<div class="card wide" data-ck="bhWin"><h2>🏆 Winners · mandi, fish &amp; broast ${SharePic.btn()}<span class="n">busiest each ${pw[0]} · ${w.n.toLowerCase()} ${w.t}</span></h2>
     <div class="bwc"><div class="seg2">${[['day', 'Days'], ['week', 'Weeks'], ['month', 'Months']].map(([k, l]) => `<button type="button" class="${per === k ? 'on' : ''}" data-bhwp="${k}">${l}</button>`).join('')}</div><div class="seg2">${['eve', 'lun'].map(k => `<button type="button" class="${BH.win === k ? 'on' : ''}" data-bhw="${k}">${BWIN[k].n}</button>`).join('')}</div></div>
     ${rows.length ? `<div class="bwt"><b>${at(now) < 0 ? 'Hayat not read' : 'Hayat ' + nth(at(now) + 1) + ' of ' + now.L.length}</b><span>${esc(lab(now.k))}${best && best !== now ? `. Best: ${nth(at(best) + 1)}, ${esc(lab(best.k))}` : ''}</span></div>
     <div class="bwl"><span><i></i>busiest place</span><span><i class="hy"></i>Hayat</span><span>tap a ${pw[0]} for all places</span></div>
@@ -13561,7 +13561,7 @@ function fsUi(){ let u = DLV.ui; if (!isFs()) { if (u) u.hidden = true; return; 
   u.hidden = false; const put = (el, h) => { if (el._h !== h) { const sc = [...el.querySelectorAll('.fsr,.tlg')].map(x => [x.scrollLeft, x.scrollTop]); el._h = h; el.innerHTML = h; el.querySelectorAll('.fsr,.tlg').forEach((x, i) => { if (sc[i]) { x.scrollLeft = sc[i][0]; x.scrollTop = sc[i][1]; } }); } };
   const loc = (DLV.rows || []).filter(r => r.st === 'done' && r.lat != null && (isArea(r) || (+r.acc || 0) <= 300)), tl = timeline();
   put(u.children[0], `<div class="fsr">${spanChips()}</div><div class="fsr">${modeChips()}${fltBar(loc, 1)}</div>`);
-  put(u.children[1], `<button type="button" class="fsi" data-fsf="1" aria-expanded="${!DLV.fold}"><span>${DLV.rows ? info() : DLV.err === 'net' ? 'No answer, trying again…' : 'Loading…'}</span><em>${DLV.fold ? '▴' : '▾'}</em></button>${DLV.fold ? '' : (DLV.rows ? addsUp() : '') + (tl || (DLV.rows ? '<p class="note">Nothing marked Delivered here yet.</p>' : ''))}`);
+  put(u.children[1], `<button type="button" class="fsi" data-fsf="1" aria-expanded="${!DLV.fold}"><span>${DLV.rows ? info() : DLV.err === 'net' ? 'No answer, trying again…' : 'Loading…'}</span><em>${DLV.fold ? '▴' : '▾'}</em></button>${DLV.fold ? '' : (DLV.rows ? addsUp() + '<button type="button" class="chip sp-no" data-dlvshare="1">💬 Send this map</button>' : '') + (tl || (DLV.rows ? '<p class="note">Nothing marked Delivered here yet.</p>' : ''))}`);
   bind(u); }
 function calc(only){
   const rows = only || DLV.rows || [], done = rows.filter(r => r.st === 'done'), pts = done.filter(r => r.lat != null && (+r.acc || 0) <= 300), area = done.filter(isArea), rough = done.filter(r => r.lat != null && (+r.acc || 0) > 300 && !isArea(r)).length, loc = pts.concat(area);   // v720: a spot worse than ±300 m (iPhone Precise Location off) would put a customer in the wrong place
@@ -13657,6 +13657,7 @@ function bind(root){ if (!root) return; const all = (q, f) => root.querySelector
   all('[data-dfs]', b => b.onchange = () => { FL[b.dataset.dfs] = b.value; go(); });
   all('[data-dfx]', b => b.onclick = e => { e.preventDefault(); FL.t = FL.v = FL.r = FL.d = ''; go(); });
   all('[data-tld]', b => b.onclick = e => { e.preventDefault(); FL.d = FL.d === b.dataset.tld ? '' : b.dataset.tld; go(); });
+  all('[data-dlvshare]', b => b.onclick = e => { e.preventDefault(); const s = span(); SharePic.send(DLV.mapEl, b, { st: DLV.ui.children[1], pad: 0, name: 'delivery map', title: 'Deliveries' + (FL.d ? '' : DLV.span === '1' ? '' : ', ' + (DLV.span === 'all' ? 'all' : 'last ' + DLV.span + ' days')) }); });
   all('[data-dlvnp]', b => b.onclick = e => { e.preventDefault(); DLV.np = !DLV.np; fsUi(); });
   all('[data-fsf]', b => b.onclick = e => { e.preventDefault(); DLV.fold = !DLV.fold; fsUi(); });
   all('[data-dlvtry]', b => b.onclick = e => { e.preventDefault(); load(true); });
