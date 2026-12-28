@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="43f1940b" data-v="844"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="d0887cff" data-v="845"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2F5A74"><title>Hayat Cashier</title>
 <!-- v450 (Majid, 16 Dec): the cashier's day close on the phone.
      Close: cash in hand + GPay balance + card swipes + photo of the handwritten page -> checked at once against VMENU
@@ -360,7 +360,7 @@ document.addEventListener('change',async e=>{ const t=e.target;
   try{ CTX=DEMO?demoCtx():await HayatAuth.start({cache:true}); }catch(e){ $('app').innerHTML='<div class="card"><p class="note">'+esc(e.message||e)+'</p></div>'; return; }
   const go=()=>{ $('who').textContent=(CTX.name||'staff')+' · '+CTX.role;
     startMoney();
-    const q=new URLSearchParams(location.search).get('day'); if(/^\d{4}-\d{2}-\d{2}$/.test(q||'')&&q<=bizDay()) DAY=q;
+    const q=new URLSearchParams(location.search).get('day'); if(/^\d{4}-\d{2}-\d{2}$/.test(q||'')&&q<=bizDay()) DAY=q; const tq=new URLSearchParams(location.search).get('tab'); if(['exp','bills','bal'].includes(tq)) TAB=tq;   /* v846: the owner app opens one of the three pages directly */
     render(); loadDay(DAY); };
   if(DEMO||(CTX.role&&ROLES.includes(CTX.role))) go();
   else { $('who').textContent='sign in'; HayatAuth.form($('app'),CTX,ROLES,()=>go(),'Office or cashier. Once per phone.'); }
