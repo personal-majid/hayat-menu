@@ -68,7 +68,7 @@ function usualOf(d,k){ const L=[]; for(let w=1;w<=8&&L.length<4;w++){ const v=(I
   return L.length?SpendNext.med(L):0; }
 let VLD=null;
 /* today: VMENU's live day itself, not the short index, which is a little behind (the owner app does the same) */
-let LVD={}; function dayVal(d,k){ if(d===bizDay()&&typeof VDOC!=='undefined'&&VDOC&&VDOC.day===d&&VDOC.records){ if(LVD.o!==VDOC||LVD.p!==paidSig(d)) LVD={o:VDOC,p:paidSig(d),v:dlCalc(VDOC)}; if(LVD.v[k]!=null&&k!=='paidOut') return {v:+LVD.v[k]||0}; } const v=(IDX[d]||{})[k]; if(v!=null) return {v:+v||0};
+let LVD={}; function dayVal(d,k){ if(d===bizDay()&&typeof VDOC!=='undefined'&&VDOC&&VDOC.day===d&&VDOC.records){ if(LVD.o!==VDOC||LVD.p!==paidSig(d)) LVD={o:VDOC,p:paidSig(d),v:dlCalc(VDOC)}; if(LVD.v[k]!=null&&k!=='paidOut') return {v:+LVD.v[k]||0}; } const v=(IDX[d]||{})[k]; if((k==='inCash'||k==='inCard')&&paidSig(d)){ if(DLE[d]) return {v:+DLE[d][k]||0}; if(DLE[d]===undefined) setTimeout(()=>loadDL([d]),0); } if(v!=null) return {v:+v||0};
   const b=DLE[d]; if(b) return {v:+b[k]||0}; if(d>=bizDay()) return {v:0};
   if(k==='inCash'||k==='inCard'){ const r=(IDX[d]||{}).rev!=null?+IDX[d].rev:usualOf(d,'rev'), c=usualOf(d,'inCash'), g=usualOf(d,'inCard'), sh=c+g>0?(k==='inCash'?c:g)/(c+g):.5; return {v:Math.round(r*sh),est:1}; }
   return {v:Math.round(usualOf(d,k)),est:1}; }
@@ -80,12 +80,12 @@ function vmLines(d){ if(d===bizDay()&&VLD&&VLD.day===d) return VLD.items||[]; re
 function vmTotal(d){ if(d===bizDay()&&VLD&&VLD.day===d) return (+VLD.paidOut||0)+(+VLD.draftTotal||0); const v=(IDX[d]||{}).paidOut; return v==null?null:+v||0; }
 /* v827 (Majid, 27 Dec: "ensure both cashier app and owner app has same code, function, algorithm"): which payment belongs to which spend is said by MoneyOut.day, the function behind the owner's Spends list.
    Here only its answer is put on the lines of this page. */
-const BKC={}; function book(d){ const E=(EXP[d]||{}).lines||{}, vl=vmLines(d), vt=vmTotal(d), gone=(EXP[d]||{}).removed||{}, closed=(countOf(d)||{}).src==='vm', PD=(PAYS||[]).filter(p=>!(p.day===d&&gone['b'+p.id]));
+const BKC={}; function book(d){ const E=(EXP[d]||{}).lines||{}, vl=vmLines(d), vt=vmTotal(d), gone=(EXP[d]||{}).removed||{}, closed=(countOf(d)||{}).src==='vm', HP=HID.map(p=>({id:Math.round(p.t/1000).toString(36),t:p.t,amt:p.amt,to:p.s?'\u0001s':'\u0001h',via:'',day:istDay(p.t),hid:1})).filter(p=>p.day===d) /* payments without a name on this page count the same as in the owner app: one to staff is inside the salary line */, PD=(PAYS||[]).filter(p=>!(p.day===d&&gone['b'+p.id])).concat(HP);
   const key=JSON.stringify([vl,E,vt,Object.keys(gone),closed,PD.length,PD.length?PD[PD.length-1].id:'',Object.keys(BY).length,Object.keys(PALIAS||{}).length,Object.keys(PALIAS||{}).filter(k=>k[0]==='#').join()]); if(BKC[d]&&BKC[d].k===key) return BKC[d].r;
   const L=SpendNext.join(vl,Object.entries(E).map(([id,l])=>({id,l}))), s=vl.reduce((n,x)=>n+x[1],0); if(vt!=null&&vt-s>1) L.push({n:vl.length?'Other in VMENU':'Spends in VMENU',a:Math.round(vt-s),vm:1,mode:''});
-  const X=MoneyOut.day({day:d,all:d<bizDay(),closed,pays:PD,by:BY,alias:PALIAS||{},usual:[],vm:L.map(x=>({n:x.n,a:x.a,typed:x.typed,page:!x.vm,mode:x.mode,bk:x.l&&x.l.bk,gp:x.l&&x.l.mode==='split'?+x.l.gpay||0:null}))}), P=id=>PD.find(p=>p.id===id);
+  const X=MoneyOut.day({day:d,all:d<bizDay(),closed,pays:PD,by:BY,alias:PALIAS||{},usual:[],tag:to=>to==='\u0001s'?'staff':to==='\u0001h'?'family':'',vm:L.map(x=>({n:x.n,a:x.a,typed:x.typed,page:!x.vm,mode:x.mode,bk:x.l&&x.l.bk,gp:x.l&&x.l.mode==='split'?+x.l.gpay||0:null}))}), P=id=>PD.find(p=>p.id===id);
   L.forEach((y,i)=>{ if(closed&&!y.vm){ y.out=1; return; } const w=X.lines[i]; if(!w) return; y.bank=P(w.id); y.mode=y.mode==='split'?'split':'gpay'; if(y.mode!=='split'&&(w.parts>1||y.a-w.gp>1)){ y.gp=w.gp; y.parts=w.parts; } });
-  const pend=X.rows.filter(r=>r.st==='bank'||r.st==='own').map(r=>P(r.id)); X.rows.forEach(r=>{ if(r.vm&&r.vm.more>0) pend.push(Object.assign({},P(r.id),{amt:Math.round(r.vm.more),part:r.vm.sp,line:r.vm.a})); });
+  [X.rows,X.own,X.back].forEach(Q=>(Q||[]).forEach(r=>{ if(/^\u0001/.test(r.to||'')){ r.hid=1; r.to=''; r.n=r.vm?'Salary':''; } })); const pend=X.rows.filter(r=>!r.hid&&(r.st==='bank'||r.st==='own')).map(r=>P(r.id)); X.rows.forEach(r=>{ if(r.vm&&r.vm.more>0&&!r.hid) pend.push(Object.assign({},P(r.id),{amt:Math.round(r.vm.more),part:r.vm.sp,line:r.vm.a})); });
   const cash=X.hand, gpay=X.vmT-X.hand, pt=Math.max(0,X.total-X.vmT)+X.own.reduce((n,q)=>n+q.a,0), r={L,pend,cash,gpay,pt,tot:cash+gpay,closed,X}; BKC[d]={k:key,r}; return r; }
 /* card-machine money. A swipe gives no bank message; BharatPe pays the day's swipes in one lump next morning, less a small fee.
    comeOf(d) = money of day d still on its way at closing: what really landed next morning, else (not morning yet) the bills with no
@@ -118,10 +118,12 @@ function nightBook(){ if(typeof NightCheck==='undefined'||!INS||!INS.length||!PA
 /* what BharatPe paid on calendar day x */
 const istCal=t=>new Date(t+5.5*36e5).toISOString().slice(0,10), comeIn=x=>Math.round((INS||[]).filter(r=>r.st&&istCal(r.t)===x).reduce((n,r)=>n+r.amt,0));
 /* a counted night; null = a bank message, the closing time or the spends list is not here */
-/* until BharatPe's morning is over a counted day is the running day with the count against it (MoneyPots.closed), later the night book */
-function countedOf(M,c,d){ const C=M.cB; return d===bizDay()||(C&&!C.ok&&!C.late)?MoneyPots.closed(liveOf(M,c.gpay),c):potsOf(M,c); }
-/* card money of the days L: paid by card, received the next morning */
-function cardDays(L){ return L.map(d=>{ const C=comeOf(d), b=d===bizDay()?VDOC&&VDOC.day===d:DLE[d]; if(!b){ if(d!==bizDay()&&DLE[d]===undefined) loadDL([d]); return null; } if(!C) return null; const S=swipesOf(d); return {d,by:Math.round(S.reduce((n,x)=>n+x.a,0)),n:S.length,got:C.ok?C.v:0,wait:!C.ok&&!C.late}; }); }
+/* a counted day: VMENU's figures with the count against them, on every day the same sheet (v836: after BharatPe's morning the page went over to the night book, which had no answer yet, and an old table came back) */
+/* money that moved between the closing of the till and 5 in the morning: it is in no count of that night */
+function afterOf(d){ if(!TILLH) setTimeout(loadTill,0); const z=(TILLH||{})[d], c=z&&z.close?tIST(z.close):0, e=Date.parse(addD(d,1)+'T05:00:00+05:30'); if(!c||c>e) return []; return (INS||[]).filter(x=>!x.st&&x.t>c+3e4&&x.t<e).map(x=>({t:x.t,a:x.amt,who:x.who})).concat((PAYS||[]).filter(p=>p.t>c+3e4&&p.t<e).map(p=>({t:p.t,a:-p.amt,who:p.to}))); }
+function countedOf(M,c,d){ const C=M.cB; return MoneyPots.closed(liveOf(M,c.gpay),c,C&&(C.ok||C.late)); }
+/* what was saved as card on the days L and did not come the next morning */
+function cardDays(L){ return L.map(d=>{ const C=comeOf(d), b=d===bizDay()?VDOC&&VDOC.day===d:DLE[d]; if(!b){ if(d!==bizDay()&&DLE[d]===undefined) loadDL([d]); return null; } if(!C) return null; return {d,no:(A=>A?Math.round(A.rows.filter(b=>b.st==='none'&&b.gp>=100).reduce((n,b)=>n+b.gp,0)):0)(C.ok||C.late?audOf(d):null)}; }); }
 function potsOf(M,c){ if(!TILLH) setTimeout(loadTill,0); return nightBook()[c.d]||null; }
 /* the running day in the same two places: the same function the owner app calls */
 function liveOf(M,bank){ return typeof MoneyPots==='undefined'?null:MoneyPots.live({p:{cash:M.pc.cash,bank:M.pc.gpay,card:M.cA?M.cA.v:0},inCash:M.sC,inCard:M.sG,card:M.cB?M.cB.v:0,spCash:M.oC,spBank:M.oG,un:M.oU,dep:M.bk,bank}); }
