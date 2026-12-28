@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="1be1dbec" data-v="847">
+<meta charset="utf-8"><meta name="hayat-v" content="831cfb0d" data-v="848">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -18,15 +18,15 @@
 <script src="spend-next.js?v=a76a93b7"></script>
 <script src="night-check.js?v=c4b48450"></script>
 <script src="pay-match.js?v=6bed8234"></script>
-<script src="money-pots.js?v=71dc2bbf"></script>
-<script src="bill-audit.js?v=baac1e40"></script>
+<script src="money-pots.js?v=eeceaba0"></script>
+<script src="bill-audit.js?v=aed42060"></script>
 <script src="money-out.js?v=8566cc5a"></script>
 <script src="flow-card.js?v=a43d9915"></script>
 <script src="share-pic.js?v=1d6263e6"></script>
 <script src="no-bill.js?v=e05135dd"></script>
 <script src="day-video.js?v=d7fd0491"></script>
 <script src="kitchen-use.js?v=4248b659"></script>
-<script src="day-close.js?v=cbe42ef8"></script>
+<script src="day-close.js?v=1437c6ae"></script>
 <script src="call-orders.js?v=6451b675"></script>
 <script src="places.js?v=5a691459"></script>
 <script src="business.js?v=f67c9cf9"></script>
@@ -8133,8 +8133,10 @@ function balDay(d){
 function bpDay(d){ const R=AUD.rows||BNK.rows; if(!R||!R.length) return null; const k=R===AUD.rows?'a'+AUD.at:'b'+BNK.at; if(bpDay.k!==k){ bpDay.k=k; bpDay.L={}; bpDay.f=gapCal(Math.min(R[0].at,bnkTOf(R[0]))); R.forEach(r=>{ if(bnkSettle(r)){ const c=gapCal(bnkTOf(r)); (bpDay.L[c]=bpDay.L[c]||[]).push(r); } }); } if(d<=bpDay.f) return null;
   const s=c=>(bpDay.L[c]||[]).reduce((n,r)=>n+(+r.amt||0),0), nx=addDays(d,1), o={in:Math.round(s(d)),out:Math.round(s(nx)),inR:bpDay.L[d]||[],outR:bpDay.L[nx]||[],est:0}; if(!o.out&&Date.now()<Date.parse(nx+'T12:00:00+05:30')&&BNK.rows){ let X=null; try{ X=bnkRecon(d,null); }catch(e){} if(X){ o.out=Math.round(X.wait.filter(b=>b.a>=100).reduce((n,b)=>n+b.a,0)); o.est=1; if(d===bizToday()){ o.seen=Math.max(0,...BNK.rows.slice(-40).map(bnkTOf)); o.late=Math.round(X.wait.filter(b=>b.a>=100&&MoneyPots.isLate(b,o.seen)).reduce((n,b)=>n+b.a,0)); o.out-=o.late; /* GPay on its way is not card money (v845) */ }   /* v833: at face value, so the day is right to the rupee; the fee shows the next morning */ } } return o; }
 /* money that only changes its place: cash put into the bank at the machine, cash taken out of it. The total stays, cash and bank move (Majid, 27 Dec: "if there is some cash to bank transfers the app should let us know"). By calendar day of the money. */
+/* v848: GPay that staff sent for cash out of the drawer, marked on the day close */
+const isSwapIn=r=>r.dir==='in'&&MoneyOut.isBack(VAL.doc,bnkTOf(r),+r.amt);
 const isBack=r=>r.dir==='out'&&MoneyOut.isBack(VAL.doc,bnkTOf(r),+r.amt);   /* v834: paid by GPay, put back in cash */
-async function setBack(t,a,on){ const k=MoneyOut.backKey(t,a), doc=Object.assign({},VAL.doc); if(on) doc[k]='__back'; else delete doc[k]; VAL.doc=doc; VAL.v++; renderNow(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','vendor_alias'),{[k]:on?'__back':FB.fs.deleteField()},{merge:true}); toastR3(on?'Counted as put back in cash':'Taken back'); }catch(e){ toastR3('Not saved: '+(e.code||e.message||e)); } }
+async function setBack(t,a,on){ const k=MoneyOut.backKey(t,a), doc=Object.assign({},VAL.doc); if(on) doc[k]='__back'; else delete doc[k]; VAL.doc=doc; VAL.v++; renderNow(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','vendor_alias'),{[k]:on?'__back':FB.fs.deleteField()},{merge:true}); toastR3(on?'Saved':'Taken back'); }catch(e){ toastR3('Not saved: '+(e.code||e.message||e)); } }
 function bankMoves(d){ return (AUD.rows||BNK.rows||[]).filter(r=>(r.via==='CDM'&&r.dir==='in')||(r.via==='ATM'&&r.dir==='out')).filter(r=>bnkDay(bnkTOf(r))===d); }
 /* GPay that went out on day d with no spend written (the audit of VMENU spends and GPay). Not part of the sum above, because VMENU does not have it: said beside it. */
 function gpNoSpend(d){ if(!AUD.rows) return 0; let A=null; try{ A=gvRun(); }catch(e){} const x=A&&A.D.find(z=>z.d===d); return x?Math.round(x.none+x.R.filter(q=>q.k==='diff').reduce((n,q)=>n+Math.max(0,q.o.amt-q.a),0)):0; }
@@ -8150,12 +8152,12 @@ async function potOpen(key,d){ const y=addDays(d,-1), docOf=x=>x===DAY&&MODE==='
 const AUDB={}; /* v835: how a bill was paid, corrected here or on the cashier page (bill-audit.js paid; kept in cash_exp/{day}.paid) */
 let PFV=0; function payFix(d){ const F=(CXD[d]&&CXD[d].x&&CXD[d].x.paid)||null; [d===DAY?DOC:null,CACHE[d],d===bizToday()&&TD.doc?TD.doc:null].forEach(o=>{ if(o&&o.records) BillAudit.paid(o.records,F); }); PFV++; }
 async function setPaid(d,k,m){ const c=CXD[d]=Object.assign({at:0},CXD[d]), x=c.x=Object.assign({},c.x), P=x.paid=Object.assign({},x.paid); if(m) P[k]={m,at:Date.now(),by:'owner'}; else delete P[k]; payFix(d); renderNow(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'cash_exp',d),{day:d,paid:{[k]:m?P[k]:FB.fs.deleteField()}},{merge:true}); toastR3(m?'Corrected in our apps':'As in VMENU again'); }catch(e){ toastR3('Not saved: '+(e.code||e.message||e)); } }
-BillAudit.V.fix=(d,k,m)=>setPaid(d,k,m); BillAudit.V.on=()=>renderNow(); BillAudit.V.load=d=>audBills(d); BillAudit.V.out=()=>(BNK.rows||[]).filter(r=>r.dir==='out'&&r.via!=='charge'&&r.to).map(r=>({t:bnkTOf(r),a:+r.amt||0,who:r.to})); BillAudit.V.hist=()=>{ const k=(BNK.rows||[]).length+'|'+BNK.at; if(audBills.k!==k){ audBills.k=k; audBills.H=(BNK.rows||[]).filter(r=>r.dir==='in'&&!bnkMis(r)&&!bnkSettle(r)&&!/NEFT|IMPS|RTGS|CDM/.test(r.via||'')).map(r=>({d:bnkDay(bnkTOf(r)),t:bnkTOf(r),a:+r.amt||0,who:r.payer||r.from||'',ph:r.payerPhone||''})); } return audBills.H; }; BillAudit.V.sms=(p,d)=>smsSheet({at:p.at,amt:p.a,d}); BillAudit.V.ph=(r,d)=>billContact(r,d).n;
-function audBills(d){ const doc=d===DAY&&MODE==='day'&&DOC?DOC:CACHE[d], RW=bnkFor(d), td=bizToday(); if(!doc||!doc.records){ if(doc===undefined) loadDay(d).then(()=>render()); return null; } cxLoad(d); const key=[doc.updatedAt,PFV,RW?RW.length:0,BNK.at,AUD.at].join(); if(AUDB[d]&&AUDB[d].k===key){ BillAudit.V.cur[d]=AUDB[d].A; return AUDB[d].A; }
-  const bp=bpDay(d), N=bp&&!bp.est?bp.outR.map(r=>({t:bnkTOf(r),a:+r.amt})):[], A=BillAudit.day({d,today:td,recs:Object.values(doc.records),ins:(RW||[]).filter(r=>r.dir==='in'&&!bnkMis(r)&&!bnkSettle(r)&&!/NEFT|IMPS|RTGS|CDM/.test(r.via||'')&&bnkDay(bnkTOf(r))===d).map(r=>({t:bnkTOf(r),at:r.at,a:+r.amt||0,lo:r.lo,who:r.no?PayMatch.NOSMS:(w=>w.k&&handK(w.k)?'Paid in by the rider':w.who||r.payer||r.from||'')((()=>{ try{ return bnkWho(r,bnkTOf(r)); }catch(e){ return {}; } })()),fr:r.payer||r.from||'',ph:r.payerPhone||''})),next:N.length?N:Date.now()<Date.parse(addDays(d,1)+'T12:00:00+05:30')?null:[]}); AUDB[d]={k:key,A}; BillAudit.V.cur[d]=A; return A; }
+BillAudit.V.fix=(d,k,m)=>setPaid(d,k,m); BillAudit.V.swap=(t,a)=>setBack(t,a,true); BillAudit.V.on=()=>renderNow(); BillAudit.V.load=d=>audBills(d); BillAudit.V.out=()=>(BNK.rows||[]).filter(r=>r.dir==='out'&&r.via!=='charge'&&r.to).map(r=>({t:bnkTOf(r),a:+r.amt||0,who:r.to})); BillAudit.V.hist=()=>{ const k=(BNK.rows||[]).length+'|'+BNK.at; if(audBills.k!==k){ audBills.k=k; audBills.H=(BNK.rows||[]).filter(r=>r.dir==='in'&&!bnkMis(r)&&!bnkSettle(r)&&!/NEFT|IMPS|RTGS|CDM/.test(r.via||'')).map(r=>({d:bnkDay(bnkTOf(r)),t:bnkTOf(r),a:+r.amt||0,who:r.payer||r.from||'',ph:r.payerPhone||''})); } return audBills.H; }; BillAudit.V.sms=(p,d)=>smsSheet({at:p.at,amt:p.a,d}); BillAudit.V.ph=(r,d)=>billContact(r,d).n;
+function audBills(d){ const doc=d===DAY&&MODE==='day'&&DOC?DOC:CACHE[d], RW=bnkFor(d), td=bizToday(); if(!doc||!doc.records){ if(doc===undefined) loadDay(d).then(()=>render()); return null; } cxLoad(d); const key=[doc.updatedAt,PFV,VAL.v,RW?RW.length:0,BNK.at,AUD.at].join(); if(AUDB[d]&&AUDB[d].k===key){ BillAudit.V.cur[d]=AUDB[d].A; return AUDB[d].A; }
+  const bp=bpDay(d), N=bp&&!bp.est?bp.outR.map(r=>({t:bnkTOf(r),a:+r.amt})):[], A=BillAudit.day({d,today:td,recs:Object.values(doc.records),ins:(RW||[]).filter(r=>r.dir==='in'&&!bnkMis(r)&&!bnkSettle(r)&&!/NEFT|IMPS|RTGS|CDM/.test(r.via||'')&&bnkDay(bnkTOf(r))===d).map(r=>({t:bnkTOf(r),at:r.at,a:+r.amt||0,lo:r.lo,sw:isSwapIn(r)?1:0,who:r.no?PayMatch.NOSMS:(w=>w.k&&handK(w.k)?'Paid in by the rider':w.who||r.payer||r.from||'')((()=>{ try{ return bnkWho(r,bnkTOf(r)); }catch(e){ return {}; } })()),fr:r.payer||r.from||'',ph:r.payerPhone||''})),next:N.length?N:Date.now()<Date.parse(addDays(d,1)+'T12:00:00+05:30')?null:[]}); AUDB[d]={k:key,A}; BillAudit.V.cur[d]=A; return A; }
 /* v841 every GPay with no bill, over many days (no-bill.js). A finished day is read once: its bills, and how they were corrected */
 const NBD={m:{},busy:false};
-function nbDay(d){ const c=NBD.m[d], n=(BNK.rows||[]).length, p=JSON.stringify((CXD[d]&&CXD[d].x&&CXD[d].x.paid)||0); if(c&&c.n===n&&c.p===p&&d<bizToday()) return c.A; const A=audBills(d); if(A) NBD.m[d]={A,n,p}; return A; }
+function nbDay(d){ const c=NBD.m[d], n=(BNK.rows||[]).length, p=JSON.stringify((CXD[d]&&CXD[d].x&&CXD[d].x.paid)||0)+VAL.v; if(c&&c.n===n&&c.p===p&&d<bizToday()) return c.A; const A=audBills(d); if(A) NBD.m[d]={A,n,p}; return A; }
 async function nbLoad(L){ if(NBD.busy) return; NBD.busy=true; try{ for(let i=0;i<L.length;i+=6) await Promise.all(L.slice(i,i+6).map(async d=>{ await loadDay(d); if(FB&&FB.fs&&!(CXD[d]&&CXD[d].x)){ let x={}; try{ const s=await FB.fs.getDoc(FB.fs.doc(FB.db,'cash_exp',d)); x=s.exists()?s.data():{}; }catch(e){} CXD[d]={busy:false,at:Date.now()+(d<addDays(bizToday(),-1)?864e5:0),x}; payFix(d); } })); }catch(e){} NBD.busy=false; render(); }
 function nbDays(per){ const end=per===1?DAY:bizToday(), D=[]; for(let i=0;i<per;i++) D.push(addDays(end,-i)); return D; }
 function nbData(per){ if(!BNK.rows){ setTimeout(()=>bnkLoad(),0); return null; } if(!GAPS.ld) setTimeout(gapsLoad,0); const D=nbDays(per), miss=D.filter(d=>d!==DAY&&(CACHE[d]===undefined||!(CXD[d]&&CXD[d].x))); if(miss.length){ setTimeout(()=>nbLoad(miss),0); return null; }
@@ -8475,7 +8477,7 @@ const bnkSettle=r=>r.dir==='in'&&!bnkMis(r)&&PayMatch.card(r.amt,r.from);
 function bnkFor(d){ const B=BNK.rows; return AUD.rows&&(!B||!B.length||d<=addDays(bnkDay(bnkTOf(B[0])),1))?AUD.rows:B; }
 function bnkRecon(d,yG,pair){   /* pair: only the screen "Why the bank is…" joins card bills with their money; the card table and the gaps need every bill */
   const doc=d===DAY&&MODE==='day'?DOC:CACHE[d]; const RW=bnkFor(d); if(!doc||!doc.records||!RW) return null;
-  const L=RW.filter(r=>bnkDay(bnkTOf(r))===d), C=L.filter(r=>r.dir==='in'&&!bnkMis(r)).map(r=>({r,a:+r.amt||0,t:bnkTOf(r)}));
+  const L=RW.filter(r=>bnkDay(bnkTOf(r))===d), C=L.filter(r=>r.dir==='in'&&!bnkMis(r)&&!isSwapIn(r)).map(r=>({r,a:+r.amt||0,t:bnkTOf(r)}));
   const S=Object.values(doc.records).filter(r=>r.status==='settled'&&r.settledAt);
   const Bc=S.map(r=>({r,a:Math.round(+r.card||0),t:T(r.settledAt).getTime()})).filter(b=>b.a>0);
   const Bk=S.map(r=>({r,a:Math.round(+r.cash||0),t:T(r.settledAt).getTime()})).filter(b=>b.a>0);
