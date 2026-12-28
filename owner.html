@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="77842958" data-v="849">
+<meta charset="utf-8"><meta name="hayat-v" content="65664902" data-v="850">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -1890,11 +1890,11 @@ let MV={w:20,m:'v',off:{gulf:1}}; try{ Object.assign(MV,JSON.parse(localStorage.
 const mvSave=()=>{ try{ localStorage.setItem('hayat-mv',JSON.stringify(MV)); }catch(e){} };
 const MV_CH=[['dine','Dine-in','#12805d'],['counter','CO · walk-in parcel','#6656d0'],['delivery','Delivery','#c4532a']];
 /* v691: seasons further ahead (beyond the 4 weeks of Coming up, up to ~100 days), with what to plan. The Ramadan line opens a plan sheet:
-   the app has never seen a Ramadan (history starts Jul 2026), so the forecast learns from Ramadan's own first days (FC_SPAN) and,
+   the app has never seen a Ramadan (history starts Jul 2026), so the forecast learns from Ramadan's own first days (fcLvl) and,
    until then, the 🌙 nudge is the owner's guess. */
 const SEASON_HINT={ramadan:'Lunch goes quiet, iftar (~6:30 pm) and late night get busy · iftar packs on pre-order · move staff to the evening · the forecast has no past Ramadan: it learns from the first 3 days, set a 🌙 nudge until then',
   exams:'SSLC and Plus Two exams: families stay home · past exam weeks ran from about the same to 14% lower in the evening',
-  school:'School vacation: families out · lunch and weekends up (the Onam break ran about +21%) · more big tables, more staff on weekends',
+  school:'School vacation: families out · lunch and weekends can go up (the Onam break ran about +21%, the Christmas break no higher than usual) · more big tables, more staff on weekends',
   gulf:'Gulf school holidays: NRI families home · weekends, big tables and pre-orders up',
   eid:'Eid: one of the biggest days · extra chicken, rice and staff · pre-bookings · the day before is busy too'};
 function seasonsAhead(t,end){ const far=addDays(t,100), L=calList().filter(e=>!e.off&&e.d0>end&&e.d0<=far&&(['ramadan','exams','school','gulf'].includes(e.kind)||/^(Eid al-Fitr|Bakrid)$/.test(e.name||'')));
@@ -2615,7 +2615,7 @@ const FCL_5PMf=()=>(17-BH0)*60; let FCL={day:null,doc:null,busy:false,at:0};
 async function fcLockLoad(d){ if(!FB||!FB.fs||FCL.busy) return; FCL.busy=true; try{ const sn=await FB.fs.getDoc(FB.fs.doc(FB.db,'vm_forecast',d)); FCL={day:d,doc:sn.exists()?sn.data():{},busy:false,at:Date.now()}; render(); }catch(e){ FCL.busy=false; FCL.at=Date.now(); } }
 function fcLock(){ const d=DAY; if(!FB||!FB.fs||!DOC) return; if(FCL.day!==d){ if(!FCL.busy&&Date.now()-FCL.at>3000) fcLockLoad(d); return; } const D=FCL.doc||{}, w={};
   if(d===bizToday()){ if(!D.m0){ let M=null; try{ if(!FC_BT) fcBacktest(); M=fcModel(d); }catch(e){} if(M&&M.plan>0) w.m0={t:Math.round(M.plan),h:M.prof.map(v=>Math.round(v*M.f)),ts:tsNow(),v:BOARD}; }
-    const v=nowMinOf(); if(!D.p17&&v>=FCL_5PMf()){ let G=null; try{ G=fcAt(d,FCL_5PMf()); }catch(e){} if(G&&G.total>0) w.p17={t:Math.round(G.total),so:Math.round(G.soFar||0),h:G.F.rest.map(x=>Math.round(x)),ts:tsNow(),src:v<FCL_5PMf()+60?'live':'rebuilt',v:BOARD}; }
+    const v=nowMinOf(); if(!D.p17&&v>=FCL_5PMf()&&!docOld()){ let G=null; try{ G=fcAt(d,FCL_5PMf()); }catch(e){} if(G&&G.total>0) w.p17={t:Math.round(G.total),so:Math.round(G.soFar||0),h:G.F.rest.map(x=>Math.round(x)),ts:tsNow(),src:v<FCL_5PMf()+60?'live':'rebuilt',v:BOARD}; }
     if(v>=FCL_5PMf()) fcLockTomorrow(); }
   if(!Object.keys(w).length||FCL.saving) return; FCL.saving=true;
   fcOnce(d,cur=>{ const o={}; Object.keys(w).forEach(k=>{ if(!cur[k]) o[k]=w[k]; }); return o; }).then(doc=>{ if(FCL.day===d) FCL.doc=doc; FCL.saving=false; render(); }).catch(()=>{ FCL.saving=false; FCL.at=Date.now(); }); }
@@ -2650,7 +2650,7 @@ function fcWhyText(A,B,Hreal){ const out=[]; if(!B.why){ const got=A?(B.act||0)-
   if(a&&(b.mods!==a.mods||b.modl!==a.modl)) out.push(`nudges ${esc(a.modl||'none')} → ${esc(b.modl||'none')}`); else if(!a&&b.modl) out.push(`nudges: ${esc(b.modl)}`);
   if(a&&b.pb!==a.pb) out.push(`pre-bookings ${kfmt(a.pb||0)} → ${kfmt(b.pb||0)}`);
   if(a&&b.pick!==a.pick) out.push(`method ${esc(a.pick)} → ${esc(b.pick)}`);
-  if(!a){ out.push(`usual ${esc(rpWd(FCD.day))} ${kfmt(b.base)} · growth ${pct(b.trend)} · own misses ${pct(b.self)}${b.pay!==1?' · part of month '+pct(b.pay):''}${b.cal!==1?' · '+esc(b.hol||'holiday')+' '+pct(b.cal):''}`); }
+  if(!a){ out.push(`usual ${esc(rpWd(FCD.day))} ${kfmt(b.base)} · trend ${pct(b.trend)}${b.self&&b.self!==1?' · own misses '+pct(b.self):''}${b.pay!==1?' · part of month '+pct(b.pay):''}${b.cal!==1?' · '+esc(b.hol||'holiday')+' '+pct(b.cal):''}`); }
   return out.join(' · '); }
 function fcDiaryDraw(){ const day=FCD.day, old=document.getElementById('drill'); if(old&&old.dataset.k!=='fcd') old.remove(); let box=document.getElementById('drill');
   if(!box){ box=document.createElement('div'); box.className='sheetwrap'; box.id='drill'; box.dataset.k='fcd'; document.body.appendChild(box); box.onclick=e=>{ if(e.target===box) box.remove(); }; }
@@ -2707,22 +2707,22 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
    plus the known patterns that are NOT in the numbers (and why). Pattern sizes from the 26 Nov study on all 135 days. */
 function fcApplies(day,F){ if(!F) return ''; const pc=x=>x==null?'':(x>=1?'+':'−')+Math.abs(Math.round(100*(x-1)))+'%', dm=+day.slice(8), wd=rpWd(day), C=[];
   const ch=(t,v,cls,tip)=>C.push(`<span class="apc ${cls||''}"${tip?` title="${esc(tip)}"`:''}>${t}${v?` <b>${v}</b>`:''}</span>`);
-  ch(`Usual ${wd} (last 4)`,kfmt(F.base||0),'base','the level: last 4 same weekdays, the latest counts most');
-  if(F.trend&&Math.abs(F.trend-1)>=0.005) ch('Growth, last 4 weeks vs the 4 before',pc(F.trend),F.trend>=1?'up':'dn');
+  ch(`A usual ${wd} now`,kfmt(F.base||0),'base',`how much the last days sold, any weekday, the latest counts most${F.lv?`, and how a ${wd} runs against the other days (${pc(F.lv.wd)})`:''}`);
+  if(F.trend&&Math.abs(F.trend-1)>=0.005) ch('Going up or down, last 2 weeks vs the 2 before',pc(F.trend),F.trend>=1?'up':'dn');
   if(F.self&&F.self!==1) ch(`Own misses, last ${F.selfN} days`,pc(F.self),F.self>=1?'up':'dn','the forecast corrects itself by how far it missed lately');
   { let SM=null; try{ SM=fcModel(day); }catch(e){} if(SM&&SM.span){ const nm={school:'School break',exams:'Exam days',ramadan:'Ramadan'}[SM.span]||SM.span;   /* v691 span learning */
       if(SM.spanK&&SM.spanK!==1) ch(`${nm}: learned from its ${SM.spanN} days so far`,pc(SM.spanK),SM.spanK>=1?'up':'dn','inside a school break, exam weeks or Ramadan the forecast follows how the span\'s own finished days went');
       else ch(`${nm}: learns from its own days after the 3rd`,'','','until 3 days of it are finished the forecast cannot tell how this span runs'); } }
   const inPay=dm>=FC_MONTH.t0||dm<=FC_MONTH.t1, inDip=dm>=FC_MONTH.d0&&dm<=FC_MONTH.d1;
-  const pv=Math.abs((F.pay||1)-1)<0.01?'≈0, in own misses':pc(F.pay); if(inPay) ch('Salary days (29th–4th)',pv,'up'); else if(inDip) ch('4th week of the month (22nd–28th)',pv,'dn'); else ch('Normal part of the month','','z');
+  const pv=Math.abs((F.pay||1)-1)<0.01?'about 0':pc(F.pay); if(inPay) ch('Salary days (29th–4th)',pv,'up'); else if(inDip) ch('4th week of the month (22nd–28th)',pv,'dn'); else ch('Normal part of the month','','z');
   if(F.seg&&F.seg.f!==1) ch(F.seg.pd==='pay'?'How the last salary days went vs forecast':'How the last 4th weeks went vs forecast',pc(F.seg.f),F.seg.f>=1?'up':'dn','half of the median miss on the last 6 such days');
   if(F.hol&&F.hol.w>0) ch(esc(F.hol.lab||'Holiday'),`counted ${Math.round(100*F.hol.w)}% like a Sunday`,'up','a weekday holiday behaves partly like a Sunday: alone mid-week a little, touching a weekend more, in a holiday season almost fully');
   if(F.cal&&F.cal!==1) ch(esc(F.why||'Holiday'),pc(F.cal),F.cal>=1?'up':'dn');
   if(F.kshp){ const r=F.kshp.r, w=x=>(x>=1?'+':'−')+Math.abs(Math.round(100*(x-1)))+'%'; ch(F.kshp.K==='pay'?'Salary day hour shape':'Holiday hour shape',`lunch ${w(r[0])} · 4–7 pm ${w(r[1])} · night ${w(r[2])}`,'z',`the same money, moved between parts of the day the way the last ${F.kshp.n} such days did (half weight)`); }
   { const kc=typeof chKind==='function'?chKind(day):null; if(kc){ const w=x=>(x>=1?'+':'−')+Math.abs(Math.round(100*(x-1)))+'%'; ch('Salary day channel split',`evening CO ${w(kc.r.E.counter)} · delivery ${w(kc.r.E.delivery)} · dine ${w(kc.r.E.dine)}`,'z',`share of the evening per channel vs a normal ${wd}, from the last ${kc.n} salary days (half weight)`); } }
   const tm=addDays(day,1); if(HOLI[tm]) ch(`Eve of ${esc(HOLI[tm][0])}`,'not used','z','eves swing a lot (−23% to +48%); too few to trust yet');
-  const sp=(k,lab,tip)=>{ if((LAB_SPANS[k]||[]).some(([a,b])=>day>=a&&day<=b)) ch(lab,'in "own misses"','z',tip); };
-  sp('vrat','Sabarimala season','not a separate factor yet: the last 10 days already carry it'); if((LAB_SPANS.exams||[]).some(([a,b])=>day>=a&&day<=b)) ch('School exam days',pc(1+FC_HOL.exam),'dn','the Onam exam week (13–20 Aug) ran −14%, evenings −15% — families stay home'); sp('school','School break','Onam break ran +21% (evening +25%); one break so far'); sp('gulf','Gulf vacation','families home from the Gulf'); sp('ramadan','Ramadan','');
+  const sp=(k,lab,tip)=>{ if((LAB_SPANS[k]||[]).some(([a,b])=>day>=a&&day<=b)) ch(lab,'in the usual','z',tip); };
+  sp('vrat','Sabarimala season','not a separate factor yet: the last days already carry it'); sp('gulf','Gulf vacation','families home from the Gulf');
   if(new Date(day+'T12:00:00').getDay()===0) ch('Sunday · wedding season?','watch lunch','z','Sunday lunch fell to ~1.0× a weekday lunch on 15 and 22 Nov (1.2–1.6× before). Cooks: weddings. Mark it with the 💍 Wedding Sunday nudge (forecast settings) so the app learns the real size.');
   const ml=modLabel(day); if(ml) ch('Your nudges',esc(ml),'nd');
   const pb=(()=>{ try{ return preFor(day).add||0; }catch(e){ return 0; } })(); if(pb) ch('Pre-bookings',kfmt(pb),'up');
@@ -7088,7 +7088,34 @@ const FC_VARIANTS={
 };
 let FC_BEST=null, FC_BT=null;
 let FC_MC={};   /* plans for past days, kept while one backtest runs (a past day's plan never changes) */
-function fcModel(day,variant){ const k=day+'|'+(variant||FC_BEST||'trim'); if(FC_MC[k]!==undefined) return FC_MC[k]; const M=fcModelP(day,variant); FC_MC[k]=M; return M; }
+/* v850 ONE LEVEL, LEARNED FROM EVERY DAY. The rule before this ('decay') took the last 4 same weekdays and then multiplied lifts on top (growth, own misses, part of month, holiday, school break, span).
+   Each lift was sized on one past season, and inside a school break or exam weeks the self-correction was switched off, so the Christmas break ran 23% high (replay) for ten days while sales were falling.
+   Now: 1) every day of the last FC_LV.win is split into  level × weekday × kind of day  (salary days, 4th week, weekday holiday, school break, exams, Ramadan), all sizes measured together and held back
+   towards "no effect" while there are few such days;  2) today's level follows the last days of ANY weekday (each day back counts 15% less);  3) half of the change between the last two weeks and the two before carries on.
+   Replay, each day only from the days before it. Tuned on 10 Sep - 30 Nov: evening-before miss 14.2 -> 12.9%. December, not used for tuning: 17.2 -> 12.3%, lean +8 -> +1%; 18-28 Dec 23.8 -> 14.7%, lean +23 -> +3%.
+   Hour shape: 70% the last 14 days, 30% the last 6 same weekdays; a weekday holiday is half a Sunday in shape. */
+let FC_LV={on:1,win:100,a:0.15,tw:0.5,wn:10,wk:3,k:{pay:6,dip:6,hol:4,school:12,exams:8,ramadan:8},mix:0.7,sm:0.05,hol:0.5};
+const FC_LVN={school:'School break',exams:'School exams',ramadan:'Ramadan'};
+const fcDow=d=>new Date(d+'T12:00:00').getDay();
+function fcTags(d){ const n=+d.slice(8), w=fcDow(d), we=w===0||w===6, sp=k=>(LAB_SPANS[k]||[]).some(([a,b])=>d>=a&&d<=b);
+  return {pay:n>=FC_MONTH.t0||n<=FC_MONTH.t1,dip:n>=FC_MONTH.d0&&n<=FC_MONTH.d1,hol:!!HOLI[d]&&!we,school:!we&&sp('school'),exams:sp('exams'),ramadan:sp('ramadan')}; }
+function fcLvl(day){ const P=FC_LV, KS=Object.keys(P.k), days=Object.keys(INDEX).filter(d=>d<day&&d<bizToday()&&INDEX[d].hours&&INDEX[d].rev>0&&fcRev(d)>0).sort(), H=days.slice(-P.win), N=H.length; if(N<14) return null;
+  const Y=H.map(d=>Math.log(Math.max(5000,fcRev(d)))), D=H.map(fcDow), T=H.map(fcTags), E={}; let W=Array(7).fill(0); KS.forEach(k=>E[k]=0);
+  const eff=t=>KS.reduce((s,k)=>s+(t[k]?E[k]:0),0), kr=Array.from({length:11},(_,i)=>Math.exp(-i/6));
+  for(let it=0;it<4;it++){ const z=Y.map((v,i)=>v-W[D[i]]-eff(T[i]));
+    const r=z.map((_,i)=>{ let s=0,n=0; for(let j=Math.max(0,i-10);j<=Math.min(N-1,i+10);j++){ const w=kr[Math.abs(i-j)]; s+=w*z[j]; n+=w; } return Y[i]-s/n; });   /* what the day did against the level around it */
+    for(let k=0;k<7;k++){ let s=0,n=0; for(let i=Math.max(0,N-7*P.wn);i<N;i++) if(D[i]===k){ s+=r[i]-eff(T[i]); n++; } W[k]=s/(n+P.wk); } const mw=W.reduce((a,b)=>a+b,0)/7; W=W.map(v=>v-mw);
+    KS.forEach(k=>{ let s=0,n=0; for(let i=0;i<N;i++) if(T[i][k]){ s+=Math.max(-.4,Math.min(.4,r[i]-W[D[i]]-(eff(T[i])-E[k]))); n++; } E[k]=s/(n+P.k[k]); }); }
+  const z=Y.map((v,i)=>v-W[D[i]]-eff(T[i])); let s=0,n=0; z.forEach((v,i)=>{ const w=Math.pow(1-P.a,N-1-i); s+=w*v; n+=w; }); const l=s/n, av=L=>L.reduce((a,b)=>a+b,0)/L.length;
+  const tr=N>=28?P.tw*(av(z.slice(-14))-av(z.slice(-28,-14)))/2:0, vr=Math.min(.06,av(z.slice(-28).map(v=>(v-l)*(v-l))));   /* vr: the average day, not the middle day */
+  const t=fcTags(day), dw=fcDow(day), lab=t.hol?HOLI[day][0]:KS.filter(k=>FC_LVN[k]&&t[k]).map(k=>FC_LVN[k]).join(' + ');
+  const base=Math.exp(l+W[dw]+vr/2), trend=Math.exp(tr), pay=Math.exp((t.pay?E.pay:0)+(t.dip?E.dip:0)), cal=Math.exp(['hol','school','exams','ramadan'].reduce((q,k)=>q+(t[k]?E[k]:0),0)), f=trend*pay*cal;
+  const sh=L=>{ const o=Array(24).fill(0); let q=0; L.forEach(d=>fcHours(d).forEach((v,h)=>{ o[h]+=v; q+=v; })); return o.map(v=>v/(q||1)); }, same=days.filter(d=>fcDow(d)===dw).slice(-6), A=sh(days.slice(-14)), B=same.length?sh(same):A;
+  let p=A.map((v,h)=>P.mix*v+(1-P.mix)*B[h]); p=p.map((v,h)=>v*(1-2*P.sm)+(h>0?p[h-1]:0)*P.sm+(h<23?p[h+1]:0)*P.sm);
+  if(t.hol){ const S=days.filter(d=>fcDow(d)===0).slice(-6); if(S.length>=3){ const s7=sh(S); p=p.map((v,h)=>(1-P.hol)*v+P.hol*s7[h]); } }
+  const q=p.reduce((a,b)=>a+b,0)||1;
+  return {prof:p.map(v=>v/q*base),base,trend,pos:1,cal,pay,why:lab,f,n:Math.min(6,same.length),plan:base*f,hol:{w:0,x:1,lab:''},wed:1,self:1,lv:{wd:Math.exp(W[dw]),n:N}}; }
+function fcModel(day,variant){ const v=variant||FC_BEST||'level', k=day+'|'+v; if(FC_MC[k]!==undefined) return FC_MC[k]; const M=v==='level'?((FC_LV.on&&fcLvl(day))||fcModelP(day,'decay')):fcModelP(day,v); FC_MC[k]=M; return M; }
 /* v691 SPAN LEARNING. School breaks, exam weeks and Ramadan are left out of the self-correction (fcSpecial), so inside one of them the
    forecast never learned from the days already gone (the Dec exams ran 14% above a plan built on August's exam dip; school-break days
    ran 7% high). Inside a span, once FC_SPAN.min of its days are finished (holidays left out), the plan moves by the median of
@@ -7440,7 +7467,7 @@ function payCard(){
    ${rows}${M.length>10?`<p class="sub">+ ${M.length-10} more · <a href="phones.html?tab=msg">open 📞 Phones</a></p>`:''}</div>`;
 }
 /* v326: how much today's pace moves the rest of the day: weight = FC_PACE0 + share of the day expected so far × FC_PACE (was 0 + share × 0.25) */
-let FC_SHIFT=0, FC_SHIFTS=[-60,-30,0,30,60], FC_SHIFTPEN=1.0; let FC_PACE=0.35, FC_PACE0=0.1, FC_CAP=[0.6,1.6];   /* v336: with the self-corrected plan, a little less pace: 1/3/5/7/9 pm 11.8/10.6/10.0/9.7/6.1% (0.5: 11.8/11.1/10.2/10.0/6.2) */   /* replay 7 Oct-25 Nov, 50 days, cuts 1/3/5/7/9 pm: day-close miss 15.3/13.6/11.9/10.8/7.0% -> 12.9/12.8/11.0/10.6/6.4% */
+let FC_SHIFT=0, FC_SHIFTS=[-60,-30,0,30,60], FC_SHIFTPEN=1.0; let FC_PACE=0.2, FC_PACE0=0, FC_CAP=[0.6,1.6];   /* v850: with the level rule less pace is better, 110 days: 5 pm 9.3 -> 9.2%, 7 pm 8.8 -> 8.6%, 18-28 Dec 5 pm 8.8 -> 8.1% (was .35 / .1) */   /* v336: with the self-corrected plan, a little less pace: 1/3/5/7/9 pm 11.8/10.6/10.0/9.7/6.1% (0.5: 11.8/11.1/10.2/10.0/6.2) */   /* replay 7 Oct-25 Nov, 50 days, cuts 1/3/5/7/9 pm: day-close miss 15.3/13.6/11.9/10.8/7.0% -> 12.9/12.8/11.0/10.6/6.4% */
 function fcLive(day,H,nowH,frac,open,mode){
   const M=fcModel(day); if(!M) return null; open=+open||0; mode=mode||FC_MODE||'day';
   let P=M.prof.map(v=>v*M.f); const pk=Math.max(1,...P), busy=P.map(v=>v>=0.5*pk);
@@ -7484,17 +7511,17 @@ function fcSig(){ let h=5381; const add=t=>{ t=String(t); for(let i=0;i<t.length
    piece and is read by the Forecast lab alone, so only the lab works it out. */
 function fcBacktest(){
   if(FC_BT) return FC_BT; const sig=fcSig(); if(FC_KEEP&&FC_KEEP.sig===sig){ FC_BT=FC_KEEP; return FC_BT; }
-  FC_GEN++; FC_MC={}; FC_RC={}; FC_HC={}; for(const k in FC_SC) delete FC_SC[k]; FC_BEST='decay'; FC_MODE='day';
+  FC_GEN++; FC_MC={}; FC_RC={}; FC_HC={}; for(const k in FC_SC) delete FC_SC[k]; FC_BEST='level'; FC_MODE='day';
   return FC_KEEP=FC_BT={sig}; }
 let FC_CARD=null;
 function fcScoreCard(){ const sig=fcBacktest().sig; if(FC_CARD&&FC_CARD.sig===sig) return FC_CARD;
   if(window.__PERF) window.__PERF.bt=(window.__PERF.bt||0)+1;
   const days=Object.keys(INDEX).filter(d=>d<bizToday()&&INDEX[d].hours&&INDEX[d].rev>0).sort().slice(-28);
   const out={};
-  Object.keys(FC_VARIANTS).forEach(v=>{ let e=0,b=0,n=0; days.forEach(d=>{ const M=fcModel(d,v); if(!M) return; const act=cnrev(d)||1; e+=Math.abs(M.plan-act)/act; b+=(M.plan-act)/act; n++; }); out[v]={mape:n?100*e/n:null,bias:n?100*b/n:null,n}; });
+  ['level'].concat(Object.keys(FC_VARIANTS)).forEach(v=>{ let e=0,b=0,n=0; days.forEach(d=>{ const M=fcModel(d,v); if(!M) return; const act=cnrev(d)||1; e+=Math.abs(M.plan-act)/act; b+=(M.plan-act)/act; n++; }); out[v]={mape:n?100*e/n:null,bias:n?100*b/n:null,n}; });
   const best=Object.keys(out).filter(v=>out[v].n>=5).sort((a,b)=>out[a].mape-out[b].mape)[0]||'trim';
-  /* Majid's call: the base is always the weighted average (last week counts most); the others stay as a yardstick */
-  out.lowest=best; FC_BEST='decay';
+  /* v850: the level rule is in use; the ones before it stay as a yardstick ('decay' = the rule until 28 Dec) */
+  out.lowest=best; FC_BEST='level';
   /* live correction: score every way at every hour from noon to 9 pm on every one of those days */
   const lm={}; FC_MODES.forEach(m=>lm[m]={e:0,n:0}); days.forEach(d=>{ const H=INDEX[d].hours, act=cnrev(d); if(!act) return; for(let h=7;h<=16;h++){ const Hh=H.map((v,i)=>i<h?v:0); FC_MODES.forEach(m=>{ const G=fcLive(d,Hh,h,0,0,m); if(G){ lm[m].e+=Math.abs(G.total-act)/act; lm[m].n++; } }); } });
   FC_MODES.forEach(m=>{ out['live_'+m]=lm[m].n?100*lm[m].e/lm[m].n:null; });
@@ -7693,10 +7720,15 @@ function pickTotal(m,H,nowH,frac){ const all=labDays(), h=labTrain(all.concat([b
 function applyPick(F,H){ const P=fcPick(); if(!F||!P||P.m==='app') return F?Object.assign({},F,{pick:P}):F; const {nowH,frac}=fcNow(); const X=pickTotal(P.m,H,nowH,frac); if(!X) return Object.assign({},F,{pick:{m:'app',why:'the winner could not run today'}});
   const rs0=F.rest.reduce((a,b)=>a+b,0), nr=Math.max(0,X.total-F.act); if(!(rs0>0)) return F; const k=nr/rs0;
   return Object.assign({},F,{rest:F.rest.map(v=>v*k),fcH:F.fcH.map((v,h)=>h<F.nowH?v:h===F.nowH?v-F.rest[h]+F.rest[h]*k:F.rest[h]*k),next:F.next*k,total:F.act+nr,pick:P,appTotal:F.total}); }
-function fcNow(){ const d=new Date(NOW); const h=(d.getHours()-BH0+24)%24; return {nowH:h,frac:d.getMinutes()/60}; }
+/* v850 OLD COPY: when the app opens or wakes up it shows the phone's saved copy of today first, sometimes hours old. Judged against the clock now, the day looked dead, the forecast dropped and that was
+   saved as what the forecast said. Until the live bills arrive, the forecast counts from the time of the saved copy, and nothing is recorded. */
+let DOC_OLD=0;
+function docOldSet(on){ clearTimeout(docOldSet.t); DOC_OLD=on?1:0; if(on) docOldSet.t=setTimeout(()=>{ if(navigator.onLine===false) return docOldSet(1); DOC_OLD=0; render(); },15e3); }
+function docOld(){ if(!DOC_OLD||DAY!==bizToday()||!DOC||!DOC.updatedAt) return 0; const t=T(DOC.updatedAt).getTime(); return t>=dayStartMs(DAY)&&NOW-t>5*60e3?t:0; }
+function fcNow(){ const d=new Date(docOld()||NOW); const h=(d.getHours()-BH0+24)%24; return {nowH:h,frac:d.getMinutes()/60}; }
 /* per-render memo: render() sets FC_MEMO = {} (null outside a render). Keyed on everything fcToday reads that can differ
    inside one render (TCUT / NOW are swapped by the replay's asOf and rpCurve, DOC by withDoc), so a hit is always the same answer. */
-function fcToday(neutral){ if(!FC_MEMO) return fcToday0(neutral); const k=(neutral?1:0)+'|'+TCUT+'|'+NOW+'|'+DAY+'|'+FC_SCN+'|'+MODE, e=FC_MEMO[k];
+function fcToday(neutral){ if(!FC_MEMO) return fcToday0(neutral); const k=(neutral?1:0)+'|'+docOld()+'|'+TCUT+'|'+NOW+'|'+DAY+'|'+FC_SCN+'|'+MODE, e=FC_MEMO[k];
   if(e&&e.doc===DOC) return e.v; const v=fcToday0(neutral); FC_MEMO[k]={doc:DOC,v}; return v; }
 function fcToday0(neutral){ if(DAY!==bizToday()||!DOC) return null; if(!FC_BT) fcBacktest(); const {nowH,frac}=fcNow(); const H=hbucket(soldRecs(recs()).map(r=>Object.assign({},r,{total:sum(r)}))); const F0=applyPick(fcLive(DAY,H,nowH,frac,0),H);   /* open bills sit in the hour they were ordered; v288: the lab's winner moves the rest */  return neutral?F0:fcAdj(F0); }
 /* the forecast exactly as the app would have shown it at minute v of day d (replay slider).
@@ -8044,7 +8076,7 @@ function fcSheet(){ const F=fcToday(); if(!F) return; const old=document.getElem
   const NE=nearEnds(F,6), TA=(()=>{ try{ return trfAhead(); }catch(e){ return null; } })(), TE=(()=>{ try{ return trfEffect(); }catch(e){ return null; } })(), nowMin=Math.round((NOW-dayStartMs(DAY))/60000);
   const why=`<div class="why"><div class="whyeq"><span><small>So far</small><b>${rs(sold)}</b><em>paid + unpaid, by order time</em></span><i>+</i><span><small>Still to come</small><b>${rs(rest)}</b><em>${hrs.length} hour${hrs.length===1?'':'s'} left</em></span><i>=</i><span class="t"><small>By closing</small><b>~${rs(fT)}</b><em>${F.mods&&F.mods!==1?'with your nudge':'the app\'s own'}</em></span></div>
     ${hrs.length?`<div class="whyh">${hrs.map(([h,v])=>`<div><span>${hlabel(h)}:00</span><i style="width:${Math.max(2,100*v/hm2)}%"></i><b>${rs(v)}</b></div>`).join('')}</div>`:''}
-    <h3>What made the rest of the day</h3>${fcApplies(DAY,F)}<p class="note">Usual ${esc(rpWd(DAY))} (last ${Math.min(4,F.n)}) <b>${rs(F.base)}</b> for the day · growth ${QQ(F.trend)} · ${F.self&&F.self!==1?`own misses, last ${F.selfN} days ${QQ(F.self)} · `:''}${F.pay!==1?'part of the month '+QQ(F.pay)+' · ':''}${F.cal!==1?(esc(F.why||'holiday')+' '+QQ(F.cal)+' · '):''}today so far ran ${QQ(F.rDay)} of that plan, counted partly (more as the day goes on)${F.mods&&F.mods!==1?' · your nudge × '+F.mods.toFixed(2):''}${F.scn?' · outlook '+FC_SCN_N[F.scn].toLowerCase():''}.</p>
+    <h3>What made the rest of the day</h3>${fcApplies(DAY,F)}<p class="note">A usual ${esc(rpWd(DAY))} now <b>${rs(F.base)}</b> for the day · trend ${QQ(F.trend)} · ${F.self&&F.self!==1?`own misses, last ${F.selfN} days ${QQ(F.self)} · `:''}${F.pay!==1?'part of the month '+QQ(F.pay)+' · ':''}${F.cal!==1?(esc(F.why||'holiday')+' '+QQ(F.cal)+' · '):''}today so far ran ${QQ(F.rDay)} of that plan, counted partly (more as the day goes on)${F.mods&&F.mods!==1?' · your nudge × '+F.mods.toFixed(2):''}${F.scn?' · outlook '+FC_SCN_N[F.scn].toLowerCase():''}.</p>
     ${F.pick?`<p class="note"><b>Method:</b> ${esc(F.pick.m==='app'?'the app\'s own':(F.pick.m==='blend'?'blend of the 3 best':LAB_M[F.pick.m].name.toLowerCase()))} — ${esc(F.pick.why||'')}${F.appTotal?` (the app's own said ${rs(F.appTotal)})`:''}. <a href="#" id="pickOff">${FC_PICK.auto?'use the app\'s own always':'let the best method run'}</a></p>`:(FC_PICK.auto?'':'<p class="note"><b>Method:</b> the app\'s own (you turned the lab winner off). <a href="#" id="pickOff">let the best method run</a></p>')}
     <p class="note"><a href="#" data-fcdiary="${DAY}">📒 Forecast diary — every hour today, what was said and why it moved ›</a></p><h3>How sure is this?</h3>${(()=>{ let G=null; try{ G=fcRange(F); }catch(e){} return G&&G.lo!=null?`<p class="note">Likely close <b>${rs(G.lo+(preToday().add||0))} – ${rs(G.hi+(preToday().add||0))}</b>: on ${G.n} past days the rest of the day landed this far from what the app said at this hour (10th–90th percentile), and the real close fell inside such a range ${Math.round(100*G.cov)}% of the time.</p>`:`<p class="note">A measured range shows once 8 past days have a saved forecast at this hour (${G?G.n:0} so far).</p>`; })()}<details class="whyd"><summary>Forecast track record · every hour</summary>${fcAccHtml()}</details>
     <h3>Adjust · things the app cannot see</h3>${modsHtml(F)}
@@ -8054,9 +8086,9 @@ function fcSheet(){ const F=fcToday(); if(!F) return; const old=document.getElem
     <details class="whyd"><summary>Does avg bill matter?</summary>${abReviewHtml()}</details>
     <details class="whyd"><summary>Did past nudges help?</summary>${modHistory()}</details></div>`;
   box.innerHTML=`<div class="sheet"><h2>Why ~${rs(F.total)} by closing <button class="x" id="drillX">✕</button></h2>${why}<h3 style="margin-top:14px">How the plan is built</h3><p class="sub">Each link in the chain, so a wrong one is visible.</p>
-    <table><tr><td>Base · level from the last ${Math.min(4,F.n)} same weekdays (last week ×1, then ×0.7 each week back), hour pattern from the last ${F.n} (highest and lowest dropped; an hour over 2× its usual counts as a pre-booking)</td><td class="r">${rs(F.base)}</td></tr><tr><td>Growth · last 28 days vs the 28 before (capped ±15%) · <a href="#" id="fcWeeks">see the weekly chart</a></td><td class="r">${x(F.trend)}</td></tr><tr><td>Salary days · 1st–4th, learned from past months${F.cal>1&&F.pay>1?' (with a holiday the bigger one counts)':''}</td><td class="r">${x(F.pay||1)}</td></tr><tr><td>Calendar${F.why?' · '+esc(F.why):' · normal day'}</td><td class="r">${x(F.cal)}</td></tr><tr><td><b>Plan at open</b></td><td class="r"><b>${rs(F.plan)}</b></td></tr><tr><td>So far · actual ${rs(F.act)}${F.open?' (incl. '+rs(F.open)+' open bills)':''} vs expected ${rs(F.exp)} · ${Math.round(100*F.share)}% of the day</td><td class="r">${QQ(F.rDay)}</td></tr><tr><td>Last 3 hours vs plan</td><td class="r">${QQ(F.rRec)}</td></tr><tr><td>Busy hours so far vs plan</td><td class="r">${QQ(F.rBusy)}</td></tr><tr><td>Slump hours so far vs plan</td><td class="r">${QQ(F.rSlump)}</td></tr><tr><td>Rest of the day moved by · <b>${esc(FC_MODE_NAME[F.mode]||F.mode)}</b></td><td class="r">busy ${x(F.C[nb(true)])} · slump ${x(F.C[nb(false)])}</td></tr><tr><td>Pre-bookings · entered ${rs(preToday().inn)} · billed ${rs(preToday().billed)}</td><td class="r">+ ${rs(preToday().add)}</td></tr><tr><td><b>Forecast now</b></td><td class="r"><b>${rs(F.total+preToday().add)}</b></td></tr><tr><td>Next hour (${hlabel(F.nowH+1)}:00)</td><td class="r">${rs(F.next)}</td></tr></table>
-    ${(()=>{ const B=fcScoreCard(); const pc=v=>v==null?'—':v.toFixed(1)+'%'; return `<h3 style="margin:12px 0 4px;font-size:14px">How each method would have done · last ${B.days} days</h3><table><tr><th>Method</th><th class="r">Avg miss at open</th><th class="r">Bias</th></tr>${Object.keys(FC_VARIANTS).map(v=>`<tr${v===B.best?' style="font-weight:700"':''}><td>${v==='decay'?'weighted avg':v}${v===B.best?' · in use':''}${v===B.lowest&&v!==B.best?' · lowest miss':''}</td><td class="r">${pc(B[v].mape)}</td><td class="r">${B[v].bias==null?'—':(B[v].bias>=0?'+':'')+B[v].bias.toFixed(1)+'%'}</td></tr>`).join('')}</table><h3 style="margin:12px 0 4px;font-size:14px">How each way of moving the rest of the day would have done · noon to 9 pm</h3><table><tr><th>Way</th><th class="r">Avg miss of day total</th></tr>${FC_MODES.map(m=>`<tr${m===B.mode?' style="font-weight:700"':''}><td>${esc(FC_MODE_NAME[m])}${m===B.mode?' · in use':''}</td><td class="r">${pc(B['live_'+m])}</td></tr>`).join('')}<tr><td>With the live correction, by 4 pm</td><td class="r">${pc(B.at4pm)}</td><td></td></tr><tr><td>Next hour, through the day</td><td class="r">${pc(B.nextHour)}</td><td></td></tr></table>`; })()}
-    <p class="note">The method with the smallest miss is picked automatically and re-tested every day. Open bills count as sales. Busy hours = at least half of the plan's peak hour; the rest are slump hours. Holidays are built in (Kerala, Eid, Onam) with a starting factor, replaced by our own once a holiday has passed. Rain and road traffic come later.</p></div>`;
+    <table><tr><td>A usual ${esc(rpWd(DAY))} now · from every one of the last days (the latest counts most) and how this weekday runs against the others; hours from the last 14 days and the last ${F.n} same weekdays (an hour over 2× its usual counts as a pre-booking)</td><td class="r">${rs(F.base)}</td></tr><tr><td>Going up or down · half of the change, last 2 weeks vs the 2 before · <a href="#" id="fcWeeks">see the weekly chart</a></td><td class="r">${x(F.trend)}</td></tr><tr><td>Part of the month · salary days 29th–4th, 4th week 22nd–28th, measured on our days</td><td class="r">${x(F.pay||1)}</td></tr><tr><td>Calendar${F.why?' · '+esc(F.why):' · normal day'}</td><td class="r">${x(F.cal)}</td></tr><tr><td><b>Plan at open</b></td><td class="r"><b>${rs(F.plan)}</b></td></tr><tr><td>So far · actual ${rs(F.act)}${F.open?' (incl. '+rs(F.open)+' open bills)':''} vs expected ${rs(F.exp)} · ${Math.round(100*F.share)}% of the day</td><td class="r">${QQ(F.rDay)}</td></tr><tr><td>Last 3 hours vs plan</td><td class="r">${QQ(F.rRec)}</td></tr><tr><td>Busy hours so far vs plan</td><td class="r">${QQ(F.rBusy)}</td></tr><tr><td>Slump hours so far vs plan</td><td class="r">${QQ(F.rSlump)}</td></tr><tr><td>Rest of the day moved by · <b>${esc(FC_MODE_NAME[F.mode]||F.mode)}</b></td><td class="r">busy ${x(F.C[nb(true)])} · slump ${x(F.C[nb(false)])}</td></tr><tr><td>Pre-bookings · entered ${rs(preToday().inn)} · billed ${rs(preToday().billed)}</td><td class="r">+ ${rs(preToday().add)}</td></tr><tr><td><b>Forecast now</b></td><td class="r"><b>${rs(F.total+preToday().add)}</b></td></tr><tr><td>Next hour (${hlabel(F.nowH+1)}:00)</td><td class="r">${rs(F.next)}</td></tr></table>
+    ${(()=>{ const B=fcScoreCard(); const pc=v=>v==null?'—':v.toFixed(1)+'%'; return `<h3 style="margin:12px 0 4px;font-size:14px">How each method would have done · last ${B.days} days</h3><table><tr><th>Method</th><th class="r">Avg miss at open</th><th class="r">Bias</th></tr>${['level'].concat(Object.keys(FC_VARIANTS)).map(v=>`<tr${v===B.best?' style="font-weight:700"':''}><td>${v==='level'?'level of every day':v==='decay'?'the rule until 28 Dec':v}${v===B.best?' · in use':''}${v===B.lowest&&v!==B.best?' · lowest miss':''}</td><td class="r">${pc(B[v].mape)}</td><td class="r">${B[v].bias==null?'—':(B[v].bias>=0?'+':'')+B[v].bias.toFixed(1)+'%'}</td></tr>`).join('')}</table><h3 style="margin:12px 0 4px;font-size:14px">How each way of moving the rest of the day would have done · noon to 9 pm</h3><table><tr><th>Way</th><th class="r">Avg miss of day total</th></tr>${FC_MODES.map(m=>`<tr${m===B.mode?' style="font-weight:700"':''}><td>${esc(FC_MODE_NAME[m])}${m===B.mode?' · in use':''}</td><td class="r">${pc(B['live_'+m])}</td></tr>`).join('')}<tr><td>With the live correction, by 4 pm</td><td class="r">${pc(B.at4pm)}</td><td></td></tr><tr><td>Next hour, through the day</td><td class="r">${pc(B.nextHour)}</td><td></td></tr></table>`; })()}
+    <p class="note">The first line is in use; the others show what they would have said. Open bills count as sales. Busy hours = at least half of the plan's peak hour; the rest are slump hours. Holidays, school breaks and exam days count only as much as our own past ones moved sales. Rain and road traffic come later.</p></div>`;
   document.body.appendChild(box); box.onclick=e=>{ if(e.target===box) box.remove(); }; $('drillX').onclick=()=>box.remove(); fitTables(); modsWire(); { const po=$('pickOff'); if(po) po.onclick=async e=>{ e.preventDefault(); FC_PICK.auto=!FC_PICK.auto; box.remove(); render(); fcSheet(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','fc_pick'),{auto:FC_PICK.auto,at:Date.now()},{merge:true}); }catch(x){} }; }
   $$('[data-ned]',box).forEach(t=>t.onclick=()=>{ box.remove(); MODE='day'; TAB='sales'; setDay(t.dataset.ned); render(); }); }
 /* ---- cash & bank: what should be in the drawer and the bank, against what the owner counted ----
@@ -10562,7 +10594,7 @@ function dock(){
   $$('[data-scn]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); FC_SCN=b.dataset.scn; try{ localStorage.setItem('hayat-fc-scn',FC_SCN); }catch(x){} render(); });
   { const fw=$('fcWeeks'); if(fw) fw.onclick=e=>{ e.preventDefault(); const d=document.getElementById('drill'); if(d) d.remove(); const P=periodPresets(); const m=P[2]; MODE='period'; PTAB='overview'; TPICK=true; loadPeriod(m[1],m[2],m[0]); }; }
   const pa=$('preAdd'); if(pa) pa.onclick=e=>{ e.stopPropagation(); preSheet(); };
-  if(DAY===bizToday()&&DOC&&FB&&FB.fs&&FCL.day===DAY&&!FC_SAVED[DAY+':'+fcNow().nowH]&&!((FCL.doc||{}).at||{})[fcNow().nowH]) fcRecord(fcToday(true));   /* v338: any phone; the first save of an hour is kept */   /* fcRecord saves once an hour: check its guard before building a forecast */
+  if(DAY===bizToday()&&DOC&&!docOld()&&FB&&FB.fs&&FCL.day===DAY&&!FC_SAVED[DAY+':'+fcNow().nowH]&&!((FCL.doc||{}).at||{})[fcNow().nowH]) fcRecord(fcToday(true));   /* v338: any phone; the first save of an hour is kept */   /* fcRecord saves once an hour: check its guard before building a forecast */
   const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], kind=perKind();
   if(PER_){ /* v594: say WHICH kind of span it is - "This week" / "Week of 7 Dec" / "December" on top, the dates under it */
     const so=PER.doc&&PER.doc.partial?' · so far':'';
@@ -12565,7 +12597,7 @@ setInterval(alPayPoll,60000);
    3 without signal in the first second the database answered "no bills yet", and the morning page with the expected sales was shown: that answer is no longer believed */
 let AL_QUIET=Date.now()+12e3, AL_HID=0, DAY_LIVE=DAY;
 function dayRoll(){ if(DAY_LIVE===DAY&&DAY!==bizToday()&&MODE==='day'&&FB&&!document.querySelector('.sheetwrap')) setDay(bizToday()); }
-function alBack(ms){ if(ms>60e3){ AL_QUIET=Date.now()+25e3; try{ alPayPoll(); }catch(e){} } dayRoll(); }
+function alBack(ms){ if(ms>10*60e3&&DOC) docOldSet(1); if(ms>60e3){ AL_QUIET=Date.now()+25e3; try{ alPayPoll(); }catch(e){} } dayRoll(); }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ AL_HID=Date.now(); return; } alBack(AL_HID?Date.now()-AL_HID:0); });
 addEventListener('pageshow',e=>{ if(e.persisted) alBack(AL_HID?Date.now()-AL_HID:1e9); });
 setInterval(dayRoll,60000);
@@ -12579,7 +12611,7 @@ async function watchDay(){ DAY_LIVE=DAY===bizToday()?DAY:'';
     /* a finished day: the published file, else Firebase once */
     const d=await loadDay(DAY); got(); if(want!==DAY) return; DOCWAIT=false; DOC=d; stamp(); render(); return;
   }
-  unsub=fs.onSnapshot(fs.doc(db,'vm_daylog',DAY),d=>{ if(!d.exists()&&d.metadata&&d.metadata.fromCache) return; got(); DOCWAIT=false; DOCSLOW=false; DOC=prep(d.exists()?d.data():null); alCheck(DOC); if(AL_OPEN&&DOC&&DOC.records&&DOC.records[AL_OPEN]){ const k=AL_OPEN; AL_OPEN=null; setTimeout(()=>{ try{ drill(k); }catch(e){} },400); } try{ alVmSpend(DOC); alSpendWatch(); }catch(e){} CACHE[DAY]=DOC; SRC[DAY]='firebase'; syncIndexToday(); cashLive(); stamp(); render(); },e=>{ LIVE_ERR=String(e&&e.code||e||'error'); liveLine(); });
+  unsub=fs.onSnapshot(fs.doc(db,'vm_daylog',DAY),d=>{ if(!d.exists()&&d.metadata&&d.metadata.fromCache) return; got(); DOCWAIT=false; DOCSLOW=false; docOldSet(!!(d.metadata&&d.metadata.fromCache)); DOC=prep(d.exists()?d.data():null); alCheck(DOC); if(AL_OPEN&&DOC&&DOC.records&&DOC.records[AL_OPEN]){ const k=AL_OPEN; AL_OPEN=null; setTimeout(()=>{ try{ drill(k); }catch(e){} },400); } try{ alVmSpend(DOC); alSpendWatch(); }catch(e){} CACHE[DAY]=DOC; SRC[DAY]='firebase'; syncIndexToday(); cashLive(); stamp(); render(); },e=>{ LIVE_ERR=String(e&&e.code||e||'error'); liveLine(); });
 }
 /* the index is read once an hour; today's entry is refreshed from the live doc so every trend has the last sale */
 function syncIndexToday(){ if(!DOC||DAY!==bizToday()) return; const S=recs().filter(isSale).map(r=>r.status==='settled'?r:Object.assign({},r,{total:sum(r)})); const cs=closeStats(recs()), close={}; Object.keys(cs).forEach(k=>{ const a=avg(cs[k].total); if(a!=null) close[k]=a; });
@@ -12823,7 +12855,7 @@ async function go(){
 }
 window.__OWN={kst:()=>KST.M?kstCalc():null,kstU:n=>kstUse(n),pkTest:async(d,ch)=>{ await loadDay(d); const a=pkHours(d,ch), x=dgDay(d); if(!a||!x) return null; const H=new Array(24).fill(0); let n=0; x.bs.forEach(b=>{ if(b[0]===ch){ H[Math.min(23,Math.floor(b[4]/60))]+=b[2]; n++; } }); return {same:n===a.n&&H.every((v,i)=>Math.abs(v-a.H[i])<=n),n,an:a.n,sum:Math.round(H.reduce((q,v)=>q+v,0)),asum:Math.round(a.H.reduce((q,v)=>q+v,0))}; },gaps:()=>GAPS,ohOf,bh,tab:t=>{ MODE='day'; TAB=t; render(); },of:()=>OF,alVm:alVmSpend,alPay:alPayPoll,alm:()=>ALM};
 window.__OWNSP={fc:d=>spendFc(d||DAY),card:d=>spendFcCard(d||DAY)};   /* v617 test hook (spend forecast) */
-window.__FC={span:o=>{ Object.assign(FC_SPAN,o); FC_MC={}; },kch:o=>{ Object.assign(FC_KCH,o); for(const k in KCHC) delete KCHC[k]; },chKind:d=>chKind(d),chMix:D=>chMix(D),tmDow:(d,n)=>tmDow(d,n),chf:()=>CHF_CH,ksh:o=>{ Object.assign(FC_KSH,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },kind:d=>fcKind(d),hours:d=>fcHours(d),dg:d=>dgDay(d),dgl:L=>dgLoad(L),wed:o=>{ Object.assign(FC_WED,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },shp:o=>{ Object.assign(FC_SHP,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },mom:o=>{ Object.assign(FC_MOM,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },hol:o=>{ Object.assign(FC_HOL,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },seg:o=>{ Object.assign(FC_SEG,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },trend:o=>{ Object.assign(FC_TREND,o); FC_MC={}; FC_RC={}; },month:o=>{ Object.assign(FC_MONTH,o); FC_MC={}; FC_RC={}; },shift:(on,S,pen)=>{ FC_SHIFT=on; if(S) FC_SHIFTS=S; if(pen!=null) FC_SHIFTPEN=pen; },self:o=>{ Object.assign(FC_SELF,o); FC_MC={}; FC_RC={}; },fcLive:(...a)=>fcLive(...a),fcModel:(...a)=>fcModel(...a),index:()=>INDEX,cnrev:d=>cnrev(d),bt:()=>{ if(!FC_BT) fcBacktest(); },set:(p,p0,cap)=>{ FC_PACE=p; FC_PACE0=p0||0; if(cap) FC_CAP=cap; }};   /* test hook: replay the live forecast */   /* test hook */
+window.__FC={lv:o=>{ Object.assign(FC_LV,o); FC_MC={}; },old:()=>docOld(),span:o=>{ Object.assign(FC_SPAN,o); FC_MC={}; },kch:o=>{ Object.assign(FC_KCH,o); for(const k in KCHC) delete KCHC[k]; },chKind:d=>chKind(d),chMix:D=>chMix(D),tmDow:(d,n)=>tmDow(d,n),chf:()=>CHF_CH,ksh:o=>{ Object.assign(FC_KSH,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },kind:d=>fcKind(d),hours:d=>fcHours(d),dg:d=>dgDay(d),dgl:L=>dgLoad(L),wed:o=>{ Object.assign(FC_WED,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },shp:o=>{ Object.assign(FC_SHP,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },mom:o=>{ Object.assign(FC_MOM,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },hol:o=>{ Object.assign(FC_HOL,o); FC_MC={}; FC_RC={}; for(const k in FC_SC) delete FC_SC[k]; },seg:o=>{ Object.assign(FC_SEG,o); FC_MC={}; for(const k in FC_SC) delete FC_SC[k]; },trend:o=>{ Object.assign(FC_TREND,o); FC_MC={}; FC_RC={}; },month:o=>{ Object.assign(FC_MONTH,o); FC_MC={}; FC_RC={}; },shift:(on,S,pen)=>{ FC_SHIFT=on; if(S) FC_SHIFTS=S; if(pen!=null) FC_SHIFTPEN=pen; },self:o=>{ Object.assign(FC_SELF,o); FC_MC={}; FC_RC={}; },fcLive:(...a)=>fcLive(...a),fcModel:(...a)=>fcModel(...a),index:()=>INDEX,cnrev:d=>cnrev(d),bt:()=>{ if(!FC_BT) fcBacktest(); },set:(p,p0,cap)=>{ FC_PACE=p; FC_PACE0=p0||0; if(cap) FC_CAP=cap; }};   /* test hook: replay the live forecast */   /* test hook */
 /* ===== v530 AROUND PAGE (was around.js; lives inside this script so it sees the app's state) ===== */
 /* around.js — v530 "Around" page (owner app). Loaded after owner.html's main script, so it reads that script's globals
    (FB, DAY, TAB, CHA/chaLoad, COMPS, HAYAT_PID, OHS, INDEX, BH0, normalHour, TRU/trfUsual, TRT, trfKey, bizToday, addDays,
