@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="d0887cff" data-v="845"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="006b2565" data-v="847"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#2F5A74"><title>Hayat Cashier</title>
 <!-- v450 (Majid, 16 Dec): the cashier's day close on the phone.
      Close: cash in hand + GPay balance + card swipes + photo of the handwritten page -> checked at once against VMENU
@@ -14,14 +14,14 @@
 <script src="hayat-auth.js?v=55e6daac"></script>
 <script src="spend-next.js?v=a76a93b7"></script>
 <script src="pay-match.js?v=6bed8234"></script>
-<script src="money-pots.js?v=2321d16f"></script>
+<script src="money-pots.js?v=71dc2bbf"></script>
 <script src="night-check.js?v=c4b48450"></script>
 <script src="money-out.js?v=8566cc5a"></script>
 <script src="order-kind.js?v=344984af"></script>
 <script src="bill-audit.js?v=baac1e40"></script>
 <script src="share-pic.js?v=1d6263e6"></script>
-<script src="day-close.js?v=c15a1aaa"></script>
-<script src="day-money.js?v=4312e69a"></script>
+<script src="day-close.js?v=cbe42ef8"></script>
+<script src="day-money.js?v=88ca61d2"></script>
 <script src="fresh.js?v=62fb91a6"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600;700&display=swap">
@@ -30,6 +30,7 @@
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#121518;--card:#1B1F23;--ink:#E7E5E0;--muted:#9AA2AA;--line:#2E343A;--soft:#242A2F;--accent:#8DB8D3;--good:#5FB38A;--warn:#D2A85A;--bad:#E0776E} }
 *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 "Jost",system-ui,sans-serif}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:center}
+header .rfb{all:unset;box-sizing:border-box;width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer} header .rfb:focus-visible{outline:2px solid currentColor;outline-offset:2px} header .rfb.on svg{animation:rfb .8s linear infinite} @keyframes rfb{to{transform:rotate(360deg)}}
 header h1{margin:0;font:600 26px "Cormorant Garamond",Georgia,serif} header .sp{flex:1}
 .chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--muted);white-space:nowrap;background:var(--card)}
 .wrap{max-width:640px;margin:0 auto;padding:12px 14px 120px;display:grid;gap:12px}
@@ -119,7 +120,7 @@ label.f small{font-size:13.5px;font-weight:700} label.f a{color:var(--accent)} .
   .audit .big{font-size:26px}
 }
 </style></head><body>
-<header><h1>💵 Cashier</h1><span class="sp"></span><span class="chip" id="who">…</span></header>
+<header><h1>💵 Cashier</h1><span class="sp"></span><button class="rfb" id="rfb" type="button" aria-label="Refresh this page" title="Refresh"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><span class="chip" id="who">…</span></header>
 <main class="wrap" id="app"><div class="note">Loading…</div></main>
 <script>
 const $=id=>document.getElementById(id), esc=HayatAuth.esc;
@@ -187,7 +188,7 @@ const tHM=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-di
    two columns, three rows. Bank = the bank's own message when this phone has it. Card = swipes that land next morning. */
 let CLOSE=false, LASTDEL=null;   /* v756: no "are you sure" pop-ups (a phone can block them): gone at once, Put back undoes it */
 function dayClose(B){ const td=DAY===bizDay(), c=countOf(DAY), f=Object.assign({},CB[DAY]||{},DRAFT[DAY]||{}), M=money(DAY,f); needDays(DAY); if(!M) return `<div class="card"><h2>Day close</h2><p class="note">${Object.keys(IDX).length?'No earlier count to start from yet.':'Loading…'}</p></div>`;
-  const pc=M.pc, A=M.cA, C=M.cB, done=c&&(!td||c.src==='vm'), fresh=td&&!done&&BANKBAL&&istDay(BANKBAL.t)>=addD(DAY,-1), z=M.est?'≈ ':'', bank=done?c.gpay:fresh?Math.round(BANKBAL.v):M.gpay, cash=done?c.cash:M.cash, tA=pc.cash+pc.gpay, tB=cash+bank;   /* v827: card money that is not here yet is in no total; it is added on the day it comes */
+  const pc=M.pc, A=M.cA, C=M.cB, done=isDone(c,DAY), fresh=td&&!done&&BANKBAL&&istDay(BANKBAL.t)>=addD(DAY,-1), z=M.est?'≈ ':'', bank=done?c.gpay:fresh?Math.round(BANKBAL.v):M.gpay, cash=done?c.cash:M.cash, tA=pc.cash+pc.gpay, tB=cash+bank;   /* v827: card money that is not here yet is in no total; it is added on the day it comes */
   const should=M.cash+M.gpay, off0=done?tB-should:null, bd=fresh?bank-M.gpay:null, dl=x=>{ const r=x===bizDay()?'Today':x===addD(bizDay(),-1)?'Yesterday':''; return (r?r+'<br>':'')+`<small>${esc(MoneyPots.dn(x))}</small>`; };
   const tr=(l,a,b,k)=>`<tr${k?` class="${k}"`:''}><th scope="row">${l}</th><td>${a}</td><td>${b}</td></tr>`;
   const K=done?countedOf(M,c,DAY):liveOf(M,fresh?bank:null), off=K&&!K.live?K.off.cash+K.off.bank:off0, un=K?K.un:B.pt;
@@ -198,18 +199,18 @@ function dayClose(B){ const td=DAY===bizDay(), c=countOf(DAY), f=Object.assign({
   
   /* v830 (Majid, 27 Dec: "you missed the card payment which is not received in today's balance sheet, this is important"): the card money stands in the table again, each day's own, under the total because it is in no total before it comes */
   const MS=td?missOf(pc.d):null, cc=(x,d,k)=>{ const ms=d===(td?pc.d:DAY)?MS:null, tap=(key,v,s,c)=>`<button type="button" class="dcc" data-mp="${key}">${rs(v)}<small class="dct${c?' '+c:''}">${s}</small></button>`; return x&&x.v>0?tap(k,x.v,x.ok?`came ${esc(MoneyPots.dn(addD(d,1)))}`:`comes ${esc(MoneyPots.dn(addD(d,1)))}`,x.ok?'up':''):ms&&ms.n?tap('ms|'+ms.d,ms.a,'did not come','dn'):'—'; }, CR=(A&&A.v>0)||(C&&C.v>0)||(MS&&MS.n)?tr('💳 Card<small class="dct">not in the total</small>',cc(A,pc.d,'cm|'+DAY),cc(C,DAY,'cd|'+DAY),'dcr'):'';
-  return `<div class="card" id="cl"><div class="hrow2"><h2>Day close</h2>${done?`<b class="up">✓ Counted${c.src==='vm'?' in VMENU':''}</b>`:td&&CB[DAY]&&CB[DAY].cash!=null&&!DRAFT[DAY]?`<b class="up">✓ Saved ${tHM(CB[DAY].at||Date.now())}</b>`:''}${K&&!M.gap.length?MoneyPots.picBtn(DAY):''}</div>
+  return `<div class="card" id="cl"><div class="hrow2"><h2>Day close</h2>${done?`<b class="up">✓ Counted${c.src==='vm'?' in VMENU':td&&c.at?' '+tHM(c.at).toLowerCase():''}</b>`:td&&CB[DAY]&&CB[DAY].cash!=null&&!DRAFT[DAY]?`<b class="up">✓ Saved ${tHM(CB[DAY].at||Date.now())}</b>`:''}${K&&!M.gap.length?MoneyPots.picBtn(DAY):''}</div>
     ${K&&!M.gap.length?MoneyPots.html(K,{d:DAY,prev:pc.d,today:bizDay(),tap:1,card:!!A,cards:cardDays([pc.d,DAY])})+(K.live&&K.sp.cash===0?'<p class="note">Cash spends are not written yet, so the cash goes down when they are.</p>':'')+(done||fresh?'':'<p class="note">The bank is worked out: no bank message is here yet.</p>'):`<table class="dc"><thead><tr><td></td><th scope="col">${dl(pc.d)}</th><th scope="col">${dl(DAY)}</th></tr></thead><tbody>${tr('💵 Cash',rs(pc.cash),(done?'':z)+rs(cash))}${tr('📱 Bank',rs(pc.gpay),(done||fresh?'':'≈ ')+rs(bank)+(fresh?`<small class="dct">SMS ${tHM(BANKBAL.t)}</small>`:''))}${tr('Total',rs(tA),(done?'':z)+rs(tB),'tt2')}${CR}</tbody></table>`}
-    ${BL}${L.map(([k,t,o])=>`<p class="ck ${k}"${o?` data-mp="${o}|${DAY}" role="button" tabindex="0" style="cursor:pointer"`:''}>${t}${o?' ›':''}</p>`).join('')}${MoneyPots.missLine(MS)}
+    ${done&&c.src==='page'?countBox(f,M):''}${BL}${L.map(([k,t,o])=>`<p class="ck ${k}"${o?` data-mp="${o}|${DAY}" role="button" tabindex="0" style="cursor:pointer"`:''}>${t}${o?' ›':''}</p>`).join('')}${MoneyPots.missLine(MS)}
     ${K&&!M.gap.length?'':`<details class="mo"><summary>How it adds up</summary><div class="hw"><span>${esc(MoneyPots.dn(pc.d))}</span><b>${rs(tA)}</b><span>＋ Sales${M.gap.length?` (${M.gap.length+1} days)`:''}</span><b>${rs(M.sales)}</b>${A&&A.v?`<span>＋ BharatPe paid</span><b>${rs(A.v)}</b>`:''}${C&&C.v?`<span>− Card, not here yet</span><b>${rs(C.v)}</b>`:''}<span>− Spends</span><b>${rs(M.out)}</b><span>Should be</span><b>${rs(should)}</b></div>${!done?`<p class="note">Cash is worked out from the last count. ${B.cash===0&&td?'Cash spends are not entered yet, so it goes down when they are.':''}</p>`:''}</details>`}
-    ${c&&c.src==='vm'?'':countBox(f,M)}</div>`; }
+    ${c&&c.src==='vm'||done&&c.src==='page'?'':countBox(f,M)}</div>`; }
 function countBox(f,M){ const td=DAY===bizDay(), h=new Date(Date.now()+5.5*3600e3).getUTCHours(), v=k=>f[k]==null?'':esc(f[k]), done=CB[DAY]&&CB[DAY].cash!=null, open=CLOSE||!!DRAFT[DAY]||(td&&(h>=22||h<5)&&!done);
   if(!open) return `<button class="btn" data-count style="min-height:50px">${done?'✎ Change the count':'🌙 Count the money'}</button>`; const A=audit(DAY,f), t=x=>x==null?'&nbsp;':offTxt(x);
   return `<div class="fm"><b>🌙 Count the money</b><div class="g2"><label class="f">💵 Cash in hand<input inputmode="decimal" data-f="cash" value="${v('cash')}" placeholder="0"><small>${t(A.dc)}</small></label><label class="f">📱 Bank balance<input inputmode="decimal" data-f="gpay" value="${v('gpay')}" placeholder="0"><small>${A.dg!=null?t(A.dg):td&&BANKBAL?`<a href="#" data-usebank="${Math.round(BANKBAL.v)}">use ${rs(BANKBAL.v)}</a>`:'&nbsp;'}</small></label></div>
     ${A.diff!=null?`<div class="res ${cls(A.diff)}">${Math.abs(A.diff)<=100?'✓ All matches':(A.diff<0?'Short ':'Extra ')+rs(Math.abs(A.diff))}</div>`:''}
     <details class="mo"${f.banked||PHOTO?' open':''}><summary>Cash put in the bank, photo of the page</summary><label class="f">🏦 Cash put in the bank today<input inputmode="decimal" data-f="banked" value="${v('banked')}" placeholder="0"></label>
       <div class="shot"><label>📷 Photo<input type="file" accept="image/*" capture="environment" id="ph"></label>${PHOTO?`<img src="${PHOTO}" alt="page">`:''}</div></details>
-    <div class="row"><button class="btn pri" id="save" style="flex:2;padding:14px;font-size:17px">✓ Save</button><button class="btn wa" id="wa" style="flex:1;padding:14px">WhatsApp</button></div><p class="note">Not needed when it is counted in VMENU.</p>${PEND.close&&PEND.close[DAY]?'<p class="note">⏳ On this phone · sends when the signal comes back.</p>':''}</div>`; }
+    <div class="row"><button class="btn pri" id="save" style="flex:2;padding:14px;font-size:17px">✓ Save</button><button class="btn wa" id="wa" style="flex:1;padding:14px">WhatsApp</button></div><p class="note">Counted in VMENU? Then VMENU's count is taken. If not, this one is.</p>${done?'<button class="btn" data-uncount>Remove this count</button>':''}${PEND.close&&PEND.close[DAY]?'<p class="note">⏳ On this phone · sends when the signal comes back.</p>':''}</div>`; }
 const row=(ic,t,s,right,btn)=>`<div class="sr"><i>${ic}</i><span><b>${t}</b>${s?`<small>${s}</small>`:''}</span>${right?`<strong>${right}</strong>`:''}${btn||''}</div>`;
 function pendCard(B){ const W=B.pend.filter(p=>!guess(p).own); if(!W.length||DAY<addD(bizDay(),-3)) return ''; const K=W.filter(p=>!p.part&&guess(p).sure);
   return `<div class="card hot"><div class="hrow2"><h2>📱 Paid by GPay · not added yet</h2><b>${rs(W.reduce((n,p)=>n+p.amt,0))}</b></div>${W.map(p=>{ const g=guess(p), ok=!!g.n, open=EF.at==='b:'+p.id; if(p.part) return row(icon(g.n),esc(nm(g.n||p.to)),`${rs(p.part)} went out by GPay today, ${rs(p.line)} is written`,rs(p.amt));
@@ -283,6 +284,10 @@ function summary(d){ const f=Object.assign({},CB[d]||{},DRAFT[d]||{}), A=audit(d
     `Should have ${A.exp==null?'—':rs(A.exp)} · Have ${A.real==null?'—':rs(A.real)}`,
     A.diff==null?'':Math.abs(A.diff)<=100?'✓ Matches':(A.diff<0?'⚠️ Short ':'⚠️ Extra ')+rs(Math.abs(A.diff))].filter(Boolean).join('\n'); }
 
+/* v847 (Majid, 29 Dec: "that page doesn't refresh, how to refresh"): opened from the owner app there is no pull-down. The same day and page come back; a count half typed is kept on the phone */
+$('rfb').onclick=()=>{ const u=new URL(location.href); u.searchParams.set('day',DAY); u.searchParams.set('tab',TAB); u.searchParams.delete('count'); u.searchParams.set('r',Date.now().toString(36)); $('rfb').classList.add('on'); location.replace(u.href); };
+/* v847 (Majid, 29 Dec: "give me options to modify it too"): a count saved here can be changed or taken away; what it was stays in edits */
+async function uncount(){ const old=CB[DAY]||{}, out={day:DAY,at:Date.now(),by:CTX.name||CTX.role,cash:null,gpay:null,diff:null,edits:(old.edits||[]).concat([{at:Date.now(),by:CTX.name||CTX.role,ch:{cash:[old.cash==null?null:+old.cash,null],gpay:[old.gpay==null?null:+old.gpay,null]}}]).slice(-30)}; try{ await sendSoft(CTX.fs.setDoc(CTX.fs.doc(CTX.db,'cashbook',DAY),out,{merge:true}),'close',DAY); CB[DAY]=Object.assign({},old,out); CLOSE=false; delete DRAFT[DAY]; saveDraft(); render(); toast('Count removed'); }catch(e){ toast('Could not remove it. Check the signal and try again'); } }
 async function save(){ const fs=CTX.fs, db=CTX.db, f=Object.assign({},DRAFT[DAY]||{}); const out={day:DAY,by:CTX.name||CTX.role,at:Date.now(),src:'cashier'};
   ['cash','gpay','card','banked','ycash','ygpay','csales','cexp','ecash','egpay','cdiff'].forEach(k=>{ if(f[k]!==undefined&&f[k]!=='') out[k]=num(f[k]); });
   const cur=Object.assign({},CB[DAY]||{},out); if(cur.cash==null||cur.gpay==null){ toast('Fill cash and GPay first'); return; }
@@ -337,6 +342,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('button,a[
   else if(D.edit){ const l=((EXP[DAY]||{}).lines||{})[D.edit]; if(!l) return; blank('e:'+D.edit,{edit:D.edit,vm:l.vm||l.vendor||'',q:l.q!=null?String(l.q):'',unit:l.unit||unitFor(l.vm||l.vendor||''),amt:String(l.amt||''),rate:+l.q>0?String(Math.round(l.amt/l.q*100)/100):'',mode:l.mode||'cash',cashp:l.cash!=null?String(l.cash):'',gpayp:l.gpay!=null?String(l.gpay):'',n:l.n||'',modeSet:true}); render(); focusForm('eamt'); }
   else if(D.del){ const fs=CTX.fs, gone=((EXP[DAY]||{}).lines||{})[D.del]; try{ await fs.updateDoc(fs.doc(CTX.db,'cash_exp',DAY),Object.assign({['lines.'+D.del]:fs.deleteField()},gone?{['removed.'+D.del]:Object.assign({},gone,{delBy:CTX.name||CTX.role,delAt:Date.now()})}:{})); if(EXP[DAY]&&EXP[DAY].lines) delete EXP[DAY].lines[D.del]; if(gone) LASTDEL={day:DAY,id:D.del,l:gone,at:Date.now()}; blank(); render(); }catch(err){ toast('Could not remove'); } }
   else if('undel' in D){ const u=LASTDEL, fs=CTX.fs; if(!u) return; LASTDEL=null; try{ await fs.setDoc(fs.doc(CTX.db,'cash_exp',u.day),{day:u.day,lines:{[u.id]:u.l},removed:{[u.id]:fs.deleteField()}},{merge:true}); (EXP[u.day]=EXP[u.day]||{day:u.day}).lines=Object.assign({},EXP[u.day].lines,{[u.id]:u.l}); if(EXP[u.day].removed) delete EXP[u.day].removed[u.id]; render(); toast('✓ Put back'); }catch(err){ LASTDEL=u; toast('Could not put it back'); } }
+  else if(D.uncount!=null) uncount();
   else if(b.id==='save') save(); else if(b.id==='wa') share();
   else if(b.id==='eadd'){ if(EF.at.slice(0,2)==='v:'&&EF.mode==='split'){ const a0=num(EF.amt), c0=num(EF.cashp)||0; if(!(c0>0&&c0<a0)){ toast('Type the cash part, less than '+rs(a0)); focusForm('ecashp'); return; } EF.gpayp=String(Math.round((a0-c0)*100)/100); } const sp=EF.mode==='split', c=num(EF.cashp)||0, g=num(EF.gpayp)||0, amt=sp?c+g:num(EF.amt); if(!EF.vm.trim()){ toast('What did you pay for?'); focusForm('evm'); return; } if(!(amt>0)){ toast(sp?'Type the cash and GPay parts':'Type the total'); focusForm('eamt'); return; }
     if(!EF.edit&&!EF.bk&&EF.mode==='gpay'&&book(DAY).L.some(x=>x.bank&&Math.abs(x.a-amt)<=1)&&EF.dup!==amt){ EF.dup=amt; toast(rs(amt)+' by GPay is already in the list. Tap Add again only if it was paid twice.'); return; }
@@ -360,7 +366,7 @@ document.addEventListener('change',async e=>{ const t=e.target;
   try{ CTX=DEMO?demoCtx():await HayatAuth.start({cache:true}); }catch(e){ $('app').innerHTML='<div class="card"><p class="note">'+esc(e.message||e)+'</p></div>'; return; }
   const go=()=>{ $('who').textContent=(CTX.name||'staff')+' · '+CTX.role;
     startMoney();
-    const q=new URLSearchParams(location.search).get('day'); if(/^\d{4}-\d{2}-\d{2}$/.test(q||'')&&q<=bizDay()) DAY=q; const tq=new URLSearchParams(location.search).get('tab'); if(['exp','bills','bal'].includes(tq)) TAB=tq;   /* v846: the owner app opens one of the three pages directly */
+    const q=new URLSearchParams(location.search).get('day'); if(/^\d{4}-\d{2}-\d{2}$/.test(q||'')&&q<=bizDay()) DAY=q; const tq=new URLSearchParams(location.search).get('tab'); if(['exp','bills','bal'].includes(tq)) TAB=tq; if(new URLSearchParams(location.search).get('count')) CLOSE=true;   /* v846: the owner app opens one of the three pages directly */
     render(); loadDay(DAY); };
   if(DEMO||(CTX.role&&ROLES.includes(CTX.role))) go();
   else { $('who').textContent='sign in'; HayatAuth.form($('app'),CTX,ROLES,()=>go(),'Office or cashier. Once per phone.'); }
