@@ -8,7 +8,7 @@ const num=v=>{ const x=parseFloat(String(v==null?'':v).replace(/[^0-9.\-]/g,''))
 const bizDay=(t=Date.now())=>{ const d=new Date(t-5*3600e3); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const addD=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
 const nice=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
-const dshort=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const dshort=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
 /* expense groups, same words as the owner page's spends finder */
 const CATS=[['🐔','Chicken'],['🐟','Fish'],['🥛','Dairy'],['🥩','Meat'],['🥬','Vegetables'],['🍚','Rice & grocery'],['🍞','Bakery'],['🥤','Drinks'],['🔥','Gas & fuel'],['🧽','Cleaning & packing'],['👥','Salary & staff'],['🛵','Transport'],['🔧','Repairs'],['💡','Bills & rent'],['📦','Other']];
 
@@ -38,11 +38,10 @@ function itemsOf(doc){ const out=[], P=Object.values((doc&&doc.purchases)||{}).f
   return out; }
 /* who a bill is for, the same reading of VMENU's note as owner.html prep() / isStaff(): "dm" = delivery, a name = staff food.
    noteTime: a note like "7.30" = an order for that time (business-day minutes), so it is not unpaid before then */
-const ORDER_WORDS=OrderKind.ORDER;
 const billSum=r=>(r.items||[]).reduce((n,i)=>n+(+i.a||0),0);
 function kindOf(r){ const n=String(r.remarks||'').trim(), v=billSum(r); if(r.kind!=='delivery'&&r.kind!=='dine'&&OrderKind.says(n)) return 'delivery'; if(r.kind==='delivery'&&!n) return r.kind;
   if(window.WatchNow&&WatchNow.isCust(n)) return r.kind;
-  if(n&&!ORDER_WORDS.test(n)){ if(/\bstaff\b/i.test(n)||(/^[a-z]{2,14}$/i.test(n)&&v<=300)||(r.kind==='counter'&&!/\d{6,}/.test(n)&&/[a-z]/i.test(n)&&v<=600)) return 'staff'; } return r.kind; }
+  return OrderKind.staff(n,r.kind,v)?'staff':r.kind; }
 function noteTime(r){ const m=/^(\d{1,2})[.:](\d{2})\s*(am|pm)?$/i.exec(String(r.remarks||'').trim()); if(!m||+m[1]>12) return null; const h=+m[1]%12+(/am/i.test(m[3]||'')?0:12); return ((h-5+24)%24)*60+ +m[2]; }
 /* bills paid by GPay or card: [{a rupees, c made, t paid}] */
 const tIST=x=>x?Date.parse(String(x).replace(' ','T')+'+05:30'):0;
@@ -126,7 +125,8 @@ function countedOf(M,c,d){ const C=M.cB; return MoneyPots.closed(liveOf(M,c.gpay
 function cardDays(L){ return L.map(d=>{ const C=comeOf(d), b=d===bizDay()?VDOC&&VDOC.day===d:DLE[d]; if(!b){ if(d!==bizDay()&&DLE[d]===undefined) loadDL([d]); return null; } if(!C) return null; return {d,no:(A=>A?Math.round(A.rows.filter(b=>b.st==='none'&&b.gp>=100).reduce((n,b)=>n+b.gp,0)):0)(C.ok||C.late?audOf(d):null)}; }); }
 function potsOf(M,c){ if(!TILLH) setTimeout(loadTill,0); return nightBook()[c.d]||null; }
 /* the running day in the same two places: the same function the owner app calls */
-function liveOf(M,bank){ return typeof MoneyPots==='undefined'?null:MoneyPots.live({p:{cash:M.pc.cash,bank:M.pc.gpay,card:M.cA?M.cA.v:0},inCash:M.sC,inCard:M.sG,card:M.cB?M.cB.v:0,spCash:M.oC,spBank:M.oG,un:M.oU,dep:M.bk,bank}); }
+function seenT(){ return Math.max(0,...(INS||[]).slice(-30).map(x=>x.t),...(PAYS||[]).slice(-30).map(x=>x.t),BANKBAL?+BANKBAL.t||0:0); }
+function liveOf(M,bank){ return typeof MoneyPots==='undefined'?null:MoneyPots.live({seen:seenT(),late:M.cB&&!M.cB.ok&&!M.cB.late&&M.cB.S?M.cB.S.filter(b=>MoneyPots.isLate(b,seenT())).reduce((n,b)=>n+b.a,0):0,p:{cash:M.pc.cash,bank:M.pc.gpay,card:M.cA?M.cA.v:0},inCash:M.sC,inCard:M.sG,card:M.cB?M.cB.v:0,spCash:M.oC,spBank:M.oG,un:M.oU,dep:M.bk,bank}); }
 /* bills of day d saved as GPay or card whose money never came: no GPay, and BharatPe paid nothing the next morning */
 function missOf(d){ if(!TILLH) setTimeout(loadTill,0); if(Date.now()<mornOf(d)+12*36e5||!INS||!INS.length||d<INS[0].day||comeIn(addD(d,1))) return null; if(!DLE[d]){ loadDL([d]); return null; } const L=swipesOf(d); return L.length?{d,L,n:L.length,a:L.reduce((n,b)=>n+b.a,0),off:(nightBook()[d]||{off:{cash:null}}).off.cash}:null; }
 /* a tap on a number of the table: what is behind it */

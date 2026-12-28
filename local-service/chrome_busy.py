@@ -1,9 +1,12 @@
 r"""Hayat Busy Chrome - keeps Chrome (with the Busy Board extension) open during shop hours.
 
 The Busy Board extension reads Google busyness and ranks by itself, but only while Chrome is open.
-  chrome_busy.py run      (task "Hayat Busy Chrome", as the signed-in Windows user, every hour + at sign-in)
+  chrome_busy.py run      (task "Hayat Busy Chrome", as the signed-in Windows user, every 15 min + at sign-in)
                           -> if Chrome is not running and it is shop time (11:00 - 00:59), start it minimised.
                              If Chrome is already open, do nothing: the extension is already working.
+                             v515: looked at every 15 minutes, not once an hour. Chrome closed before the reader was done
+                             lost the whole hour (28 Dec, 3 pm: started, nothing read). It is opened again only while this
+                             hour has no finished reading, so a normal hour still opens Chrome once.
   chrome_busy.py install  (called by the watchdog, which runs as SYSTEM) -> creates that task for the
                           Windows user who is signed in now. Needs no password (interactive task).
   chrome_busy.py status   -> prints what it would do.
@@ -180,8 +183,24 @@ def chrome_running():
         return False
 
 
-def decide(now=None, running=None, exe="x", on=True):
-    """what run() should do: (start?, reason)"""
+HEALTH = ("https://firestore.googleapis.com/v1/projects/h-menu/databases/(default)/documents/settings/busyboard_health"
+          "?mask.fieldPaths=run")
+
+
+def read_this_hour(now=None, get=None):
+    """True / False: has the reader finished in this clock hour? None = could not ask"""
+    now = now or dt.datetime.now()
+    try:
+        run_ = json.loads((get or fetch)(HEALTH, 20).decode("utf-8"))["fields"]["run"]["mapValue"]["fields"]
+        at = dt.datetime.fromisoformat(run_["at"]["stringValue"].replace("Z", "+00:00")).astimezone().replace(tzinfo=None)
+        n = int(run_.get("read", {}).get("integerValue", 0))
+        return n > 0 and at >= now.replace(minute=0, second=0, microsecond=0)
+    except Exception:
+        return None
+
+
+def decide(now=None, running=None, exe="x", on=True, done=None):
+    """what run() should do: (start?, reason). done = read_this_hour()"""
     now = now or dt.datetime.now()
     if not on:
         return False, "off in config.ini"
@@ -191,16 +210,22 @@ def decide(now=None, running=None, exe="x", on=True):
         return False, "Chrome already open - the extension is working"
     if not exe:
         return False, "Chrome not found on this PC"
+    if done:
+        return False, "this hour is read already"
+    if done is None and now.minute >= 15:
+        return False, "cannot tell if this hour was read - next hour"
     return True, "Chrome was closed - opening it minimised"
 
 
 def run():
-    try:
-        log(bb_update())
-    except Exception as e:
-        log("busy board update error: " + str(e))
-    exe = chrome_exe()
-    go, why = decide(running=chrome_running(), exe=exe, on=enabled())
+    now = dt.datetime.now()
+    if now.minute < 15:                   # once an hour is enough for new files
+        try:
+            log(bb_update())
+        except Exception as e:
+            log("busy board update error: " + str(e))
+    exe, running = chrome_exe(), chrome_running()
+    go, why = decide(now, running=running, exe=exe, on=enabled(), done=None if running or now.hour not in HOURS else read_this_hour(now))
     log(why)
     if not go:
         return 0
@@ -242,7 +267,7 @@ def install():
     script = (
         f"$u='{q(u)}';"
         f"$a=New-ScheduledTaskAction -Execute '{q(str(PYW))}' -Argument '\"{q(str(HERE / 'chrome_busy.py'))}\" run' -WorkingDirectory '{q(str(HERE))}';"
-        "$t1=New-ScheduledTaskTrigger -Once -At ((Get-Date).Date.AddMinutes(3)) -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration (New-TimeSpan -Days 3650);"
+        "$t1=New-ScheduledTaskTrigger -Once -At ((Get-Date).Date.AddMinutes(3)) -RepetitionInterval (New-TimeSpan -Minutes 15) -RepetitionDuration (New-TimeSpan -Days 3650);"
         "$t2=New-ScheduledTaskTrigger -AtLogOn -User $u;"
         "$p=New-ScheduledTaskPrincipal -UserId $u -LogonType Interactive -RunLevel Limited;"
         "$s=New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5);"

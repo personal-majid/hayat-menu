@@ -34,11 +34,7 @@ export const sumR = r => r.total != null ? +r.total || 0 : (r.items || []).reduc
 /* the owner app's kind (prep + isStaff, without the floor plan's staff-name list) */
 export function kindOf(r){ const k = r.kind || '', rem = String(r.remarks || '').trim();
   if(k !== 'delivery' && k !== 'dine' && OK.says(rem)) return 'delivery';
-  if(rem && rem.toLowerCase() !== 'null' && !OK.ORDER.test(rem)){
-    if(/\bstaff\b/i.test(rem)) return 'staff';
-    if(/^[a-z]{2,14}$/i.test(rem) && sumR(r) <= 300) return 'staff';
-    if(k === 'counter' && !/\d{6,}/.test(rem) && /[a-z]/i.test(rem) && sumR(r) <= 600) return 'staff'; }
-  return k; }
+  return OK.staff(rem, k, sumR(r)) ? 'staff' : k; }
 const nz = v => v != null && String(v).trim() !== '' && String(v).trim().toLowerCase() !== 'null';
 const title = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 export const rs = n => '₹' + Math.round(+n || 0).toLocaleString('en-IN');

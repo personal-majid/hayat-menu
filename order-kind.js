@@ -2,6 +2,7 @@
    changed five times. The cashier writes dm (or nothing but a time or a phone number) in the note of a bill.
      ORDER  words that say how an order goes out, so the note is not a name        DELIV  the ones that say delivery
      note() no such word, but a time or a mobile number: a delivery typed without dm (KOT 8, 25 Dec)
+     staff(note, kind, amount, names)  the note says which of the staff ate: staff food. A note of one letter and an ordering app are no names (v843: five copies of this rule became one)
      is(r)  a bill or its short form {kind, remarks} is a delivery
    The two servers (cloudflare/phones/push.js, cloudflare/traffic/telegram.js) are sent on their own; a test compares the first with this file. */
 (function(root){
@@ -13,10 +14,12 @@
   function note(n){ n = String(n || "").trim(); return !!n && !COUNTER.test(n) && (TIME.test(n) || PHONE.test(n.replace(/[\s-](?=\d)/g, ""))); }
   function says(n){ return DELIV.test(String(n || "").trim()) || note(n); }
   function is(r){ return !!r && (r.kind === "delivery" || (r.kind !== "dine" && says(r.remarks))); }
+  function staff(n, kind, v, names){ n = String(n || "").trim(); if(!n || /^(null|.|foo?d ?oo?r.*)$/i.test(n) || ORDER.test(n)) return false; if(names && names.has(n.split(/\s+/)[0].toUpperCase())) return true;
+    return /\bstaff\b/i.test(n) || (/^[a-z]{2,14}$/i.test(n) && v <= 300) || (kind === "counter" && !/\d{6,}/.test(n) && /[a-z]/i.test(n) && v <= 600); }
   /* dine = at a table, ctr = counter or parcel, dlv = delivery */
   function type(r){ return r && r.kind === "dine" ? "dine" : is(r) ? "dlv" : "ctr"; }
   /* how a bill is called everywhere: its table or token, and the number on the paper */
   function name(r){ return (r.table ? "Table " + r.table : r.token ? "Token " + r.token : "KOT " + (r.kot || "?")) + (r.billNo ? ", bill " + r.billNo : ""); }
-  var api = { name: name, type: type, ORDER: ORDER, DELIV: DELIV, note: note, says: says, is: is };
+  var api = { name: name, type: type, ORDER: ORDER, DELIV: DELIV, note: note, says: says, is: is, staff: staff };
   if(typeof module !== "undefined" && module.exports) module.exports = api; else root.OrderKind = api;
 })(typeof window !== "undefined" ? window : globalThis);

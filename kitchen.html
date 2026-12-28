@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="d447b734" data-v="827"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="9e509522" data-v="843"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#008069"><title>Hayat Kitchen</title>
 <link rel="manifest" href="kitchen.webmanifest"><link rel="apple-touch-icon" href="assets/apple-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hayat Kitchen">
@@ -376,7 +376,9 @@ function usual0(m,kind){ const since=dayAdd(bizDay(),-30), wd=dayDate(bizDay()).
   return {n,items:out,last:L[L.length-1]}; }
 /* closing stock per master+item by day, received by day, usage and expected closing */
 function closeSer(m,k){ return memo('c|'+m+'|'+k,()=>closeSer0(m,k)); }
-function closeSer0(m,k){ const o={}; msgs().forEach(x=>{ if(x.m===m&&x.kind==='close') (x.lines||[]).forEach(l=>{ if(l.k===k) o[x.day]=+l.q; }); }); return o; }
+/* v844 (Majid, 28 Dec: "we need to observe the consumption for some time"): the closing count is always typed. A guess that is already in the box gets saved as it is, and then nothing is observed */
+const PREFILL=false;
+function closeSer0(m,k){ const o={}; msgs().forEach(x=>{ if(x.m===m&&x.kind==='close') (x.lines||[]).forEach(l=>{ if(l.k===k&&!l.auto) o[x.day]=+l.q; }); }); return o; }   /* v844: a number the app filled in is not a count, and no portion is learned from it */
 function recvOn(m,k,day){ return memo('r|'+m+'|'+k+'|'+day,()=>recvOn0(m,k,day)); }
 function recvOn0(m,k,day){ let s=0; msgs().forEach(x=>{ if(x.day!==day||!((x.m===m&&x.kind==='recv')||(x.kind==='issue'&&x.to===m))) return; (x.lines||[]).forEach(l=>{ if(l.k===k) s+=+l.q; (CONV[k]||[]).forEach(([kk,f])=>{ if(l.k===kk) s+=l.q*f; }); }); }); return s; }
 function wasteOn(m,k,day){ let s=0; msgs().forEach(x=>{ if(x.kind==='waste'&&x.day===day) (x.lines||[]).forEach(l=>{ if(l.k===k&&lineSt(x,l)===m) s+=+l.q; }); }); return s; }
@@ -1427,7 +1429,7 @@ function openSheet(m,kind,editId){ const U=usual(m,kind), base=listOf(m,kind); c
   const keys=Array.from(new Set(base.concat(Object.keys(U.items),ED?(ED.lines||[]).map(l=>l.k):[])));
   let draft=P.get('draft-'+m+'-'+kind,null); if(draft&&(draft.ed||null)!==(ED?ED.id:null)) draft=null; const rows={};
   keys.forEach(k=>{ const u=U.items[k], i=item(k); let on=false,q=null;
-    if(kind==='close'){ const e0=expect(m,k,bizDay()), good=!!e0&&estRec(m,k).ok, e=good?e0:null, lc=lastClose(m,k,dayAdd(bizDay(),-1)); on=!!(u||base.includes(k)); q=null; rows[k]={on,q:e?autoQ(e.exp,i.u):null,e,auto:!!e,lc:lc?lc.q:null}; return; }
+    if(kind==='close'){ const e0=expect(m,k,bizDay()), e=PREFILL&&!!e0&&estRec(m,k).ok?e0:null, lc=lastClose(m,k,dayAdd(bizDay(),-1)); on=!!(u||base.includes(k)); q=null; rows[k]={on,q:e?autoQ(e.exp,i.u):null,e,auto:!!e,lc:lc?lc.q:null}; return; }
     if(u&&(u.share>=.45||u.wd>=.67)&&kind!=='recv'&&kind!=='waste'){ on=true; q=u.mode; }
     const sg=kind==='need'?saleSug(m,k):null; if(sg){ q=sg.q; on=sg.q>0||on; }
     rows[k]={on,q,sg}; });
