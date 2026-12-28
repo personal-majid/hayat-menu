@@ -600,6 +600,13 @@ flow('Calls and orders', 'phone', async (p, lab, ok) => {
   const c = await p.context().newPage(); await c.goto(lab.site + '/cash.html?demo'); await S(3000); const k = await c.evaluate(() => (document.querySelector('#cl table.pots') || { innerText: '' }).innerText.replace(/\s+/g, ' ')); ok(/Card money received for \d+ \w+ \+987 \+987/.test(k), 'the day close has the card money as its own row', k); await c.close();
 });
 
+flow('Owner app: what is staff food', 'phone', async (p, lab, ok) => {
+  await owner(p, lab, "MODE='day';TAB='sales';render()"); const q = await p.evaluate(() => ['d', 'foodoor', 'Food oor', 'FOODOOR 12', 'co', 'testname', 'staff meal', ''].map(n => window.__EV('isStaff')({ kind: 'counter', remarks: n, total: 200, status: 'settled' })));
+  ok(q.join() === 'false,false,false,false,false,true,true,false', 'one letter or an ordering app in the note is a sale, a name is staff food', q);
+  const t = await p.evaluate(() => { window.__EV("DAY=bizToday();DOC={day:DAY,updatedAt:DAY+' 13:00:00',revenue:520,records:{a:{key:'a',kind:'counter',status:'settled',total:500,cash:500,items:[{n:'TEST',q:1,a:500}],createdAt:DAY+' 12:00:00',settledAt:DAY+' 12:05:00'},b:{key:'b',kind:'counter',status:'settled',total:20,cash:20,remarks:'testname',items:[{n:'TEST',q:1,a:20}],createdAt:DAY+' 12:00:00',settledAt:DAY+' 12:05:00'}}};prep(DOC)"); const e = document.createElement('div'); e.innerHTML = window.__EV('todayBox()'); return e.querySelector('.tbdef').textContent; });
+  ok(/paid ₹500 \+ staff food ₹20 = ₹520, as in VMENU and on the cashier page/.test(t), 'the two pages can be added up to one figure', t);
+});
+
 flow('Money that came with no bill', 'phone', async (p, lab, ok) => {
   const R = x => require(path.join(__dirname, '..', '..', x)), NB = R('no-bill.js'), BA = R('bill-audit.js'), d = '2026-12-20', at = m => Date.parse(d + 'T12:00:00+05:30') + m * 6e4, s = m => d + ' ' + new Date(at(m) + 198e5).toISOString().slice(11, 19);
   const rec = (n, m, v, x) => Object.assign({ key: 'k' + n, kot: n, kind: 'counter', status: 'settled', token: n, createdAt: s(m), settledAt: s(m + 5), total: v, cash: 0, card: v, payMode: 'card', items: [{ n: 'TEST DISH ' + n, q: 1, p: v, a: v }] }, x);

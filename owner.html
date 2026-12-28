@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="97a259e7" data-v="841">
+<meta charset="utf-8"><meta name="hayat-v" content="4b62f812" data-v="842">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -1326,7 +1326,9 @@ const staffNames=()=>new Set(Object.values((FLOOR&&FLOOR.staff)||{}).map(n=>Stri
 /* the ticket remark says who ate: "tan", "viva", "SOHAIL ALF" - staff food, in any section */
 const STAFF_MAX_CO=600;
 const nz=v=>v!=null&&String(v).trim()!==''&&String(v).trim().toLowerCase()!=='null';   /* VMENU writes the word null */
-const isStaff=r=>{ const rem=String(r.remarks||'').trim(); if(WatchNow.isCust(rem)) return false; const w=rem.split(/\s+/)[0]||'';
+/* v842 (28 Dec): a note of one letter ("d") is no name, and Foodoor is an ordering app: both were taken for staff food and left out of the sales */
+const NO_NAME=/^(.|foo?d ?oo?r.*)$/i;
+const isStaff=r=>{ const rem=String(r.remarks||'').trim(); if(WatchNow.isCust(rem)||NO_NAME.test(rem)) return false; const w=rem.split(/\s+/)[0]||'';
   if(rem&&!ORDER_WORDS.test(rem)){ if(staffNames().has(w.toUpperCase())) return true; if(/\bstaff\b/i.test(rem)) return true;
     if(/^[a-z]{2,14}$/i.test(rem)&&sum(r)<=STAFF_MAX) return true;
     /* v258 (Majid): at the COUNTER a customer sale is noted CO / counter / parcel / DM…; any other note ("viv a", "tan", "sohail alf") is staff food.
@@ -1421,7 +1423,7 @@ function todayBox(){
         <button type="button" class="fcb fcx" data-fcx="bills"><small>Bills · tap</small><b>~${fB}</b><em>now ${nb}</em>${(()=>{ let C=null; try{ C=chRestH(F); }catch(e){} const now={}; rows.forEach(x=>now[x.k]=x.n||0); const add={}; if(C&&!C.need){ CHF_CH.forEach(([c])=>{ let b=0; C.H.forEach((h,i)=>{ const a=C.mx.ab[(i<CHF_L?'L':'E')+c]; if(a&&a[1]>=4&&h[c]>0) b+=h[c]/(a[0]/a[1]); }); add[c]=b; }); } const nm={dine:'Dine',counter:'CO',delivery:'Del'}; const op={}; rows.forEach(x=>op[x.k]=x.un||0); return `<span class="bch">${CHF_CH.map(([c])=>`<i class="k-${c}">${nm[c]} <b>${now[c]||0}</b>${op[c]?` <small>(${op[c]} open)</small>`:''}${add[c]!=null?` → ~${Math.round((now[c]||0)+add[c])}`:''}</i>`).join('')}</span>`; })()}</button><button type="button" class="fcb fcx" data-fcx="avg"><small>Avg bill · tap</small><b>~${rs(fA)}</b><em>now ${rs(ab)}</em></button>
         <button type="button" class="fcb fcx" data-fcx="next"><small>Next 60 min · ${esc(nxw)}</small><b>~${kfmt(nx)}</b><em>${nx>0?'~'+Math.max(1,Math.round(nxb))+' bills':rest>0?`shop closes ${esc(closeAt(DAY))} · the last ~${kfmt(rest)} comes before that`:'closing soon'}</em></button></div>`; }
     else fc=`<div class="tbf"><div class="fcb wide"><small>Forecast</small><em>needs a few more past days</em></div></div>`; }
-  return `<div class="tbox${fc?'':' nofc'}"><div class="tbleft"><div class="tbh"><small>${live?`${dq('m','real bills')} Customer sales today · ${new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}${DOC&&DOC.updatedAt?' · updated '+T(DOC.updatedAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''}`:'Customer sales · '+esc(rpName(DAY))}</small><em class="tbdef">Dine + CO + Delivery bills made, paid and unpaid · staff food out${DOC&&+DOC.revenue>0?` · VMENU's own day total ${rs(Math.round(+DOC.revenue))} counts paid bills incl. staff food`:''}</em></div>
+  return `<div class="tbox${fc?'':' nofc'}"><div class="tbleft"><div class="tbh"><small>${live?`${dq('m','real bills')} Customer sales today · ${new Date(DAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}${DOC&&DOC.updatedAt?' · updated '+T(DOC.updatedAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''}`:'Customer sales · '+esc(rpName(DAY))}</small><em class="tbdef">Dine + CO + Delivery bills made, paid and unpaid · staff food out${DOC&&+DOC.revenue>0?(v=>st.v&&Math.abs(paid+v-DOC.revenue)<2?` · paid ${rs(paid)} + staff food ${rs(v)} = ${rs(Math.round(+DOC.revenue))}, as in VMENU and on the cashier page`:` · VMENU's own day total ${rs(Math.round(+DOC.revenue))} counts paid bills incl. staff food`)(R.filter(r=>r.kind==='staff'&&r.status==='settled').reduce((n,r)=>n+(+r.total||0),0)):''}</em></div>
     <div class="tbn"><b>${rs(tot)}</b>${live?`<span><i class="dp"></i>paid ${rs(paid)}${uT?` · <em class="u">open ${rs(uT)}</em>`:''}${lT?` · <em class="lt" title="counter / delivery bills open more than 20 min (staff food, delivery cash)">late payments ${rs(lT)} · ${lN}</em>`:''}</span>`:''}</div><div class="tbv">${cmp?`<button class="tbwhy" data-why="1" title="why higher or lower?">${cmp}<span class="tbwq">Why? ›</span></button>`:''}${(()=>{ try{ return cmpStrip(tot-R.filter(r=>r.kind!=='staff'&&isLarge(r,DAY)).reduce((n,r)=>n+val(r),0),live,!!cmp); }catch(e){ return ''; } })()}</div>${bar}${tbl}</div>
     ${fc?`<div class="tbr2">${fc}${VIEW==='full'?`<button type="button" class="fcgear" id="fcGear" title="outlook, closing time, pre-booking">⚙ forecast settings</button>`:''}</div>`:''}</div>`; }
 /* ---- v283 SIMPLE VIEW for partners/family: Today · Days · Money · Dishes; "Analysis" = the full app (remembered per device) ---- */
