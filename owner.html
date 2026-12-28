@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="1338268a" data-v="839">
+<meta charset="utf-8"><meta name="hayat-v" content="cef7fef6" data-v="840">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -18,12 +18,12 @@
 <script src="spend-next.js?v=2cf73845"></script>
 <script src="night-check.js?v=c4b48450"></script>
 <script src="pay-match.js?v=ac8ea43e"></script>
-<script src="money-pots.js?v=e4450f44"></script>
+<script src="money-pots.js?v=ad755b1b"></script>
 <script src="bill-audit.js?v=41e37bda"></script>
 <script src="money-out.js?v=e3d6e19f"></script>
 <script src="flow-card.js?v=a43d9915"></script>
-<script src="share-pic.js?v=535f307f"></script>
-<script src="day-close.js?v=6298ac51"></script>
+<script src="share-pic.js?v=5d2c6141"></script>
+<script src="day-close.js?v=99cb5818"></script>
 <script src="call-orders.js?v=a4af7add"></script>
 <script src="places.js?v=5a691459"></script>
 <script src="business.js?v=f67c9cf9"></script>
@@ -2979,7 +2979,7 @@ function tableSheet(name){
     <p class="note">Click an order for its full timeline.</p></div>`;
   document.body.appendChild(box);
   box.onclick=e=>{ if(e.target===box) box.remove(); }; box.ondblclick=()=>box.remove(); $('drillX').onclick=()=>box.remove();
-  { const h=box.querySelector('.sheet h2'); const b=document.createElement('button'); b.className='sh'; b.textContent='📤'; b.title='share on WhatsApp'; b.onclick=e=>{ e.stopPropagation(); const sh=box.querySelector('.sheet'); shareText([ '*'+txt(h).replace('✕','').replace('📤','').trim()+'*', txt(sh.querySelector('.sub')||{innerText:''}), cardText(sh) ].filter(Boolean).join('\n'),''); }; h.insertBefore(b,h.querySelector('.x')); }
+  { const h=box.querySelector('.sheet h2'); const b=document.createElement('button'); b.className='sh'; b.innerHTML=SharePic.ICON; b.title='share on WhatsApp'; b.onclick=e=>{ e.stopPropagation(); const sh=box.querySelector('.sheet'); shareText([ '*'+txt(h).replace('✕','').replace('📤','').trim()+'*', txt(sh.querySelector('.sub')||{innerText:''}), cardText(sh) ].filter(Boolean).join('\n'),''); }; h.insertBefore(b,h.querySelector('.x')); }
   fitTables();
   $$('[data-drill2]',box).forEach(tr=>tr.onclick=()=>drill(tr.dataset.drill2));
 }
@@ -6209,7 +6209,7 @@ function purchaseSheet(key){
   document.body.appendChild(box);
   box.onclick=e=>{ if(e.target===box) box.remove(); }; box.ondblclick=()=>box.remove(); $('drillX').onclick=()=>box.remove();
   $$('[data-rm]',box).forEach(b=>b.onclick=e=>{ e.stopPropagation(); const [c,k]=b.dataset.rm.split('|'); removeEntry(DAY,c,k); });
-  { const h=box.querySelector('.sheet h2'); const b=document.createElement('button'); b.className='sh'; b.textContent='📤'; b.title='share on WhatsApp'; b.onclick=e=>{ e.stopPropagation(); const sh=box.querySelector('.sheet'); shareText([ '*'+txt(h).replace('✕','').replace('📤','').trim()+'*', txt(sh.querySelector('.sub')||{innerText:''}), cardText(sh) ].filter(Boolean).join('\n'),''); }; h.insertBefore(b,h.querySelector('.x')); }
+  { const h=box.querySelector('.sheet h2'); const b=document.createElement('button'); b.className='sh'; b.innerHTML=SharePic.ICON; b.title='share on WhatsApp'; b.onclick=e=>{ e.stopPropagation(); const sh=box.querySelector('.sheet'); shareText([ '*'+txt(h).replace('✕','').replace('📤','').trim()+'*', txt(sh.querySelector('.sub')||{innerText:''}), cardText(sh) ].filter(Boolean).join('\n'),''); }; h.insertBefore(b,h.querySelector('.x')); }
   fitTables();
 }
 /* v560: raw entries the shop PC saw land in VMENU's purchase / store / expense / scratch tables this minute (daylog watch_entries) */
@@ -6816,7 +6816,7 @@ function drill(key){
   if(localStorage.getItem('hayat-phones-own')&&!BNK.rows) Promise.resolve(bnkLoad()).then(()=>{ const sd=document.getElementById('drill'), h=sd&&sd.querySelector('#drillPay'); if(h&&sd.dataset.k===key){ try{ h.innerHTML=billPayBlock(r); }catch(e){} } });   /* v654: the payment block fills in once the bank texts are read */
   sugLoad(r).then(ok=>{ if(!ok) return; const sd=document.getElementById('drill'), b=sd&&sd.dataset.k===key&&sd.querySelector('#drillCust'); if(b) try{ b.innerHTML=custBlock(r); }catch(e){} });
   if(localStorage.getItem('hayat-phones-own')&&!SHP.devs&&DAY===bizToday()) Promise.resolve(shpLoad()).then(()=>{ const sd=document.getElementById('drill'); if(!sd||sd.dataset.k!==key) return; try{ const a=sd.querySelector('#drillPay'), b=sd.querySelector('#drillCust'); if(a) a.innerHTML=billPayBlock(r); if(b) b.innerHTML=custBlock(r); }catch(e){} });
-  { const h=box.querySelector('.sheet h2'); const b=document.createElement('button'); b.className='sh'; b.textContent='📤'; b.title='share on WhatsApp'; b.onclick=e=>{ e.stopPropagation(); const sh=box.querySelector('.sheet'); shareText([ '*'+txt(h).replace('✕','').replace('📤','').trim()+'*', txt(sh.querySelector('.sub')||{innerText:''}), cardText(sh) ].filter(Boolean).join('\n'),''); }; h.insertBefore(b,h.querySelector('.x')); }
+  { const h=box.querySelector('.sheet h2'); const b=document.createElement('button'); b.className='sh'; b.innerHTML=SharePic.ICON; b.title='share on WhatsApp'; b.onclick=e=>{ e.stopPropagation(); const sh=box.querySelector('.sheet'); shareText([ '*'+txt(h).replace('✕','').replace('📤','').trim()+'*', txt(sh.querySelector('.sub')||{innerText:''}), cardText(sh) ].filter(Boolean).join('\n'),''); }; h.insertBefore(b,h.querySelector('.x')); }
   fitTables();
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const d=$('drill'); if(d) d.remove(); } });
@@ -8765,7 +8765,7 @@ function dcGet(d){ const td=bizToday(), y=addDays(d,-1); if(d>td) return null; l
   return {k,A:audBills(d),X,y:Y,f}; }
 /* what is mostly paid by GPay: more than half of its lines of the last weeks had their bank message */
 let DCG={}; function dcByG(){ const k=(BNK.rows||[]).length+'|'+BNK.at; if(DCG.k===k) return DCG.v; const by=moBy(), pays=(BNK.rows||[]).filter(r=>r.dir==='out'&&r.via!=='charge').map(r=>({id:bnkTOf(r)+'_'+Math.round(+r.amt),amt:Math.round(+r.amt),to:r.to||'',day:bnkDay(bnkTOf(r))})), S=MoneyOut.settle(pays,by), g={}, n={}, v={}; Object.entries(S).forEach(([i,m])=>{ if(m&&m.k) g[m.k]=(g[m.k]||0)+1; }); Object.values(by).forEach(L=>L.forEach(l=>{ const q=MoneyOut.key(l[0]); n[q]=(n[q]||0)+1; })); Object.keys(g).forEach(q=>{ if(g[q]>n[q]/2) v[q]=1; }); DCG={k,v}; return v; }
-function dayCloseCard(d){ if(!window.DayClose) return ''; if(!dayCloseCard.on){ dayCloseCard.on=1; DayClose.init({esc,rs,get:dcGet,back:setBack,fix:setPaid,parts:MoneyPots.bankParts,pay:(x,i)=>{ if(audBills(x)) BillAudit.pay(x,i); },nice:n=>MoneyOut.nice(n),tm:t=>bnkT(t),day:x=>MoneyPots.day(x,bizToday()),table:(k,x)=>MoneyPots.html(k,{d:x,prev:addDays(x,-1),today:bizToday(),tap:1,pic:1,card:true,miss:x===bizToday()?missOf(addDays(x,-1)):null,cards:cardDays(x,2)}),bill:(x,k)=>{ if(audBills(x)) BillAudit.bill(x,k); }}); } return DayClose.card(d); }
+function dayCloseCard(d){ if(!window.DayClose) return ''; if(!dayCloseCard.on){ dayCloseCard.on=1; DayClose.init({esc,rs,pic:d=>MoneyPots.picBtn(d),get:dcGet,back:setBack,fix:setPaid,parts:MoneyPots.bankParts,pay:(x,i)=>{ if(audBills(x)) BillAudit.pay(x,i); },nice:n=>MoneyOut.nice(n),tm:t=>bnkT(t),day:x=>MoneyPots.day(x,bizToday()),table:(k,x)=>MoneyPots.html(k,{d:x,prev:addDays(x,-1),today:bizToday(),tap:1,card:true,miss:x===bizToday()?missOf(addDays(x,-1)):null,cards:cardDays(x,2)}),bill:(x,k)=>{ if(audBills(x)) BillAudit.bill(x,k); }}); } return DayClose.card(d); }
 /* v618 (Majid, 20 Dec: "owner page doesn't show today in hand"). A compact in-hand figure at the top of Live, tappable to the
    full Cash & bank breakdown. Uses the same moneyNow() as the Money page (yesterday's till count + today's cash/bank bills −
    spends; bank from the last bank SMS when the Phones token is on this browser). */
@@ -12505,8 +12505,8 @@ async function cardPic0(card){ const btn=card.querySelector('.cardpic'); if(btn)
   }catch(e){ if(stamp) stamp.remove(); console.warn('card picture',e); if(btn){ btn.textContent='⚠'; btn.title='could not make the picture: '+(e&&e.message||e); setTimeout(()=>{ btn.textContent='🖼'; },2500); } return; }
   if(btn) btn.textContent='🖼'; }
 function addPics(){ $$('#main .card').forEach(c=>{ if(c.querySelector('.cardpic')||c.closest('.uxbar')||c.offsetHeight<80) return; const h=c.querySelector(':scope>h2'); if(!h) return; const b=document.createElement('button'); b.type='button'; b.className='cardpic'; b.title='picture of this card · share / save / copy'; b.setAttribute('aria-label','picture of this card'); b.textContent='🖼'; b.onclick=e=>{ e.stopPropagation(); e.preventDefault(); cardPic(c); }; const sh=h.querySelector('.sh'); sh?h.insertBefore(b,sh):h.appendChild(b); }); }
-function addShare(){ try{ addPics(); }catch(e){} $$('.card h2').forEach(h=>{ if(h.querySelector('.sh')) return; const b=document.createElement('button'); b.className='sh'; b.title='share on WhatsApp'; b.textContent='📤'; b.onclick=e=>{ e.stopPropagation(); e.preventDefault(); shareText(cardText(h.closest('.card')),''); }; h.appendChild(b); });
-  const k=document.querySelector('.kpis'); if(k&&!k.querySelector('.sh')){ const b=document.createElement('button'); b.className='sh kpish'; b.title='share the summary'; b.textContent='📤'; b.onclick=()=>shareText(kpiText(),MODE==='period'?PER.label:'Day'); k.appendChild(b); } }
+function addShare(){ try{ addPics(); }catch(e){} $$('.card h2').forEach(h=>{ if(h.querySelector('.sh')) return; const b=document.createElement('button'); b.className='sh'; b.title='share on WhatsApp'; b.innerHTML=SharePic.ICON; b.onclick=e=>{ e.stopPropagation(); e.preventDefault(); shareText(cardText(h.closest('.card')),''); }; h.appendChild(b); });
+  const k=document.querySelector('.kpis'); if(k&&!k.querySelector('.sh')){ const b=document.createElement('button'); b.className='sh kpish'; b.title='share the summary'; b.innerHTML=SharePic.ICON; b.onclick=()=>shareText(kpiText(),MODE==='period'?PER.label:'Day'); k.appendChild(b); } }
 /* ---- phones: a table that does not fit becomes stacked row-cards, never a sideways scroll ---- */
 function fitTables(){ if(window.innerWidth>640) return; $$('#main table').forEach(t=>{ t.classList.remove('stack'); if(t.classList.contains('nostack')) return; const host=t.closest('.scroll')||t.parentElement; if(t.scrollWidth>host.clientWidth+2) stackTable(t); }); }
 /* v577: labels by COLUMN, not by cell number. A header over two columns (Around › Areas: "Restaurants" over now and gap) used to
@@ -13561,7 +13561,7 @@ function fsUi(){ let u = DLV.ui; if (!isFs()) { if (u) u.hidden = true; return; 
   u.hidden = false; const put = (el, h) => { if (el._h !== h) { const sc = [...el.querySelectorAll('.fsr,.tlg')].map(x => [x.scrollLeft, x.scrollTop]); el._h = h; el.innerHTML = h; el.querySelectorAll('.fsr,.tlg').forEach((x, i) => { if (sc[i]) { x.scrollLeft = sc[i][0]; x.scrollTop = sc[i][1]; } }); } };
   const loc = (DLV.rows || []).filter(r => r.st === 'done' && r.lat != null && (isArea(r) || (+r.acc || 0) <= 300)), tl = timeline();
   put(u.children[0], `<div class="fsr">${spanChips()}</div><div class="fsr">${modeChips()}${fltBar(loc, 1)}</div>`);
-  put(u.children[1], `<button type="button" class="fsi" data-fsf="1" aria-expanded="${!DLV.fold}"><span>${DLV.rows ? info() : DLV.err === 'net' ? 'No answer, trying again…' : 'Loading…'}</span><em>${DLV.fold ? '▴' : '▾'}</em></button>${DLV.fold ? '' : (DLV.rows ? addsUp() + '<button type="button" class="chip sp-no" data-dlvshare="1">💬 Send this map</button>' : '') + (tl || (DLV.rows ? '<p class="note">Nothing marked Delivered here yet.</p>' : ''))}`);
+  put(u.children[1], `<button type="button" class="fsi" data-fsf="1" aria-expanded="${!DLV.fold}"><span>${DLV.rows ? info() : DLV.err === 'net' ? 'No answer, trying again…' : 'Loading…'}</span><em>${DLV.fold ? '▴' : '▾'}</em></button>${DLV.fold ? '' : (DLV.rows ? addsUp() + '<button type="button" class="chip sp-no" data-dlvshare="1"><span class="sp-ic">'+SharePic.ICON+'Send this map</span></button>' : '') + (tl || (DLV.rows ? '<p class="note">Nothing marked Delivered here yet.</p>' : ''))}`);
   bind(u); }
 function calc(only){
   const rows = only || DLV.rows || [], done = rows.filter(r => r.st === 'done'), pts = done.filter(r => r.lat != null && (+r.acc || 0) <= 300), area = done.filter(isArea), rough = done.filter(r => r.lat != null && (+r.acc || 0) > 300 && !isArea(r)).length, loc = pts.concat(area);   // v720: a spot worse than ±300 m (iPhone Precise Location off) would put a customer in the wrong place
