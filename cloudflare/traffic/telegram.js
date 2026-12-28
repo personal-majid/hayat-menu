@@ -25,16 +25,16 @@
         settings/telegram {chat, chatName, on:true} and replies "✅ Hayat alerts connected".
    Owner app → More → "📨 Telegram alerts": on / off, which kinds, send a test (settings/telegram.test = true). */
 
+import OK from '../../order-kind.js';
 export const TG_KINDS0 = { bill: true, addon: true, void: true, web: true, staff: false, missnow: true, calls: true, spend: true, payin: true, payout: true, pc: true, billpic: true };   /* calls (v428): missed shop-phone calls nobody returned, from hayat-phones. billpic (v520): bill photos from the cashier phone. */
-const ORDER_WORDS = /^(co|c\/o|c\.o|d\.?m+\w*|hd|h\.d|cnt|cntr|counter|parcel|take ?away|ta|pack\w*|deliver\w*|home ?del\w*|zomato|swiggy|online)\b/i;
-const DELIV_WORDS = /^(d\.?m+\w*|hd|h\.d|deliver\w*|home ?del\w*|zomato|swiggy)\b/i;
+/* v840: what is a delivery, and which words are not a name: the one rule of all apps (order-kind.js), no copy of it here */
 const NOT_WEB = { counter: 1, captain: 1, sim: 1, pos: 1 };
 
 export const sumR = r => r.total != null ? +r.total || 0 : (r.items || []).reduce((n, i) => n + (+i.a || 0), 0);
 /* the owner app's kind (prep + isStaff, without the floor plan's staff-name list) */
 export function kindOf(r){ const k = r.kind || '', rem = String(r.remarks || '').trim();
-  if(k !== 'delivery' && k !== 'dine' && DELIV_WORDS.test(rem)) return 'delivery';
-  if(rem && rem.toLowerCase() !== 'null' && !ORDER_WORDS.test(rem)){
+  if(k !== 'delivery' && k !== 'dine' && OK.says(rem)) return 'delivery';
+  if(rem && rem.toLowerCase() !== 'null' && !OK.ORDER.test(rem)){
     if(/\bstaff\b/i.test(rem)) return 'staff';
     if(/^[a-z]{2,14}$/i.test(rem) && sumR(r) <= 300) return 'staff';
     if(k === 'counter' && !/\d{6,}/.test(rem) && /[a-z]/i.test(rem) && sumR(r) <= 600) return 'staff'; }
