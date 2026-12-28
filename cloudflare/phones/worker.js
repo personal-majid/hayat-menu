@@ -2,6 +2,7 @@ import { matchCalls } from './match.js';
 import * as NM from './names.js';
 import { pushHost, vapid, sendPush, tick, kitchen } from './push.js';
 import KO from '../../kitchen-orders.js';
+import PM from '../../pay-match.js';
 // hayat-phones — private store for the shop phones (calls, SMS, notifications,
 // table-side talk). Nothing here is readable without a token:
 //   owner token  -> made once by "Make this browser the owner" (only while no owner exists),
@@ -445,8 +446,9 @@ export default {
         /* payments to names on the owner's private list go out as amount and time only, without the name (h; s = may be inside the Salary line), so that both pages come to the same cash and bank (v827) */
         const hide = Object.keys(T).filter(k => ['staff', 'family', 'owner'].includes(T[k].rel)).map(k => [nk(k), T[k].rel]), hid = r => { const n = nk(r.to), z = n && hide.find(([k]) => n === k || (n.length >= 8 && k.startsWith(n)) || (k.length >= 8 && n.startsWith(k))); return z ? z[1] : ''; };
         const rows = R.filter(r => r.dir === 'out' && r.via !== 'charge').map(r => { const h = hid(r), o = { t: r.bt || r.at, amt: r.amt, to: h ? '' : r.to || '' }; if (h) { o.h = 1; if (h === 'staff') o.s = 1; } return o; });
-        const z = bankChain(R).slice(-1)[0];
-        const ins = R.filter(r => r.dir === 'in').map(r => { const t = r.bt || r.at; return { t, amt: r.amt, st: r.via !== 'CDM' && (/bharat|resilient/i.test(r.from || '') || (Math.round(+r.amt * 100) % 100 !== 0 && +r.amt > 30)) ? 1 : 0, cdm: r.via === 'CDM' ? 1 : 0, who: r.payer || r.from || '', ph: r.payerPhone || '' }; });   // v753: amounts in, no names: to tell which bills were card swipes and when that money landed
+        /* v845: in the order of the bank's own clock; money that only the balance shows so far (its SMS is late) goes with them, no: 1 */
+        const F = PM.fill(R), z = F.slice(-1)[0];
+        const ins = F.filter(r => r.dir === 'in').map(r => { const t = r.bt || r.at; return { ...(r.no ? { no: 1, lo: r.lo } : {}), t, amt: r.amt, st: r.via !== 'CDM' && (/bharat|resilient/i.test(r.from || '') || (Math.round(+r.amt * 100) % 100 !== 0 && +r.amt > 30)) ? 1 : 0, cdm: r.via === 'CDM' ? 1 : 0, who: r.payer || r.from || '', ph: r.payerPhone || '' }; });   // v753: amounts in, no names: to tell which bills were card swipes and when that money landed
         return json(req, { rows, ins, bal: z && z.after != null ? { v: z.after, t: z.bt || z.at } : null });
       }
 

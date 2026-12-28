@@ -19,6 +19,8 @@
       const same=last.filter(x=>Math.abs(x-v)<=1).length, L=days[days.length-1];
       out.push({n:o.n,p,v:Math.round(v),fixed:last.length>=4&&same/last.length>=.6,last:Math.round(o.at[L]),lastDay:L,cnt:n}); });
     return out.sort((x,y)=>y.p*y.v-x.p*x.v||y.p-x.p); }
+  /* v845 is the list of this day written (Majid, 28 Dec, 11:30 pm: "likely by GPay later: it's confusing, did the cashier already pay?")? n lines are there, most of what a usual day has: then nothing more is guessed for it */
+  function written(by,day,n){ const c=Object.keys(by||{}).filter(d=>d<day&&d>=add(day,-21)).map(d=>(by[d]||[]).length).filter(x=>x>2); return n>=4&&c.length>=5&&n>=.65*med(c); }
   /* payee on the bank message -> the item it is written as in VMENU: same rupees on the same day (or the day before / after) */
   function learn(pays,by){ const V={}, used={};
     pays.forEach(p=>{ for(const d of [p.day,add(p.day,1),add(p.day,-1)]){ const L=by[d]||[]; const i=L.findIndex((l,j)=>Math.abs((+l[1]||0)-p.amt)<=1&&!used[d+j]); if(i<0) continue; const c=L.filter(l=>Math.abs((+l[1]||0)-p.amt)<=1).length;
@@ -49,7 +51,7 @@
   /* several payments to one payee that add up to one line exactly are that line, whatever we thought of the name (9 Dec) */
   function sums(lines,pays){ const G={}, used=new Set(); pays.forEach(p=>{ const k=key(p.to); if(k) (G[k]=G[k]||[]).push(p); });
     return Object.values(G).filter(P=>P.length>1).map(P=>{ const s=total(P,'amt'), x=lines.find(l=>!used.has(l)&&Math.abs(l.a-s)<=1); if(x) used.add(x); return x&&{k:key(x.n),P,V:[x],sp:s,sv:x.a,rest:0,more:0,odd:0}; }).filter(Boolean); }
-  const api={likely,learn,key,add,med,cat,join,account,sums,STAFF}; if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.SpendNext=api;
+  const api={likely,written,learn,key,add,med,cat,join,account,sums,STAFF}; if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.SpendNext=api;
 })(typeof window!=='undefined'?window:this);
 /* Card swipes: a bill saved as GPay / card with no bank message of its money is a card-machine swipe; BharatPe pays it next morning
    in one lump, less 1-3 %. bills [{a,c,t}] (amount, made, paid), ins [{t,amt}] UPI credits of the day. Order: same rupees; one bill
