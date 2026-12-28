@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="ef86ee87" data-v="845">
+<meta charset="utf-8"><meta name="hayat-v" content="2aea15cb" data-v="846">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -27,7 +27,7 @@
 <script src="day-video.js?v=d7fd0491"></script>
 <script src="kitchen-use.js?v=4248b659"></script>
 <script src="day-close.js?v=c15a1aaa"></script>
-<script src="call-orders.js?v=10f17161"></script>
+<script src="call-orders.js?v=6451b675"></script>
 <script src="places.js?v=5a691459"></script>
 <script src="business.js?v=f67c9cf9"></script>
 <script>if(/[?&]sample\b/.test(location.search)) document.write('<script src="owner-sample.js?v=2787d11c"><\/script>');</script>
@@ -6380,7 +6380,7 @@ let SUGOWN=null;
 function callOrdCard(){ if(!window.CallOrders||MODE!=='day') return ''; callOrdInit(); return CallOrders.card(); }
 /* v841 missed and not rung back, on top of Live; the same list feeds Needs you, the shop phones card and the pop-up */
 function missWait(){ return window.CallOrders&&CallOrders.waiting?CallOrders.waiting(SHP.calls||[],CallOrders.N.not):[]; }
-function missNow(){ if(!window.CallOrders||MODE!=='day'||DAY!==bizToday()||SHP.day!==DAY||SHP.err||!SHP.calls) return ''; callOrdInit(); return CallOrders.missed(SHP.calls,SHP.callers); }
+function missNow(){ if(!window.CallOrders||MODE!=='day'||DAY!==bizToday()||SHP.day!==DAY||SHP.err||!SHP.calls) return ''; callOrdInit(); return CallOrders.missed(SHP.calls,SHP.callers,Object.fromEntries((SHP.devs||[]).map(d=>[d.id,String(d.name||'').split(' · ')[0]]))); }
 const MSA={day:'',seen:null};
 function missAl(){ if(DAY!==bizToday()||SHP.err) return; const L=missWait(), id=w=>w.n+'|'+w.at; if(MSA.day!==DAY||!MSA.seen){ MSA.day=DAY; MSA.seen=new Set(L.map(id)); return; }   /* the first look of the day is the baseline */
   const F=L.filter(w=>!MSA.seen.has(id(w))&&Date.now()-w.at>2*6e4); F.forEach(w=>MSA.seen.add(id(w))); if(!F.length||!ALERT_ON) return;   /* two minutes for the shop to ring back */
