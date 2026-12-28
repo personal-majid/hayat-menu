@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="4d354d8c" data-v="836">
+<meta charset="utf-8"><meta name="hayat-v" content="da0dedf3" data-v="837">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -18,11 +18,12 @@
 <script src="spend-next.js?v=2cf73845"></script>
 <script src="night-check.js?v=c4b48450"></script>
 <script src="pay-match.js?v=ac8ea43e"></script>
-<script src="money-pots.js?v=0c917987"></script>
+<script src="money-pots.js?v=da09452f"></script>
 <script src="bill-audit.js?v=d5949ca7"></script>
 <script src="money-out.js?v=3ae6caa8"></script>
 <script src="flow-card.js?v=a43d9915"></script>
-<script src="day-close.js?v=03f802c7"></script>
+<script src="share-pic.js?v=835b6474"></script>
+<script src="day-close.js?v=6298ac51"></script>
 <script src="call-orders.js?v=8ab29600"></script>
 <script src="places.js?v=5a691459"></script>
 <script src="business.js?v=f67c9cf9"></script>
@@ -8764,7 +8765,7 @@ function dcGet(d){ const td=bizToday(), y=addDays(d,-1); if(d>td) return null; l
   return {k,A:audBills(d),X,y:Y,f}; }
 /* what is mostly paid by GPay: more than half of its lines of the last weeks had their bank message */
 let DCG={}; function dcByG(){ const k=(BNK.rows||[]).length+'|'+BNK.at; if(DCG.k===k) return DCG.v; const by=moBy(), pays=(BNK.rows||[]).filter(r=>r.dir==='out'&&r.via!=='charge').map(r=>({id:bnkTOf(r)+'_'+Math.round(+r.amt),amt:Math.round(+r.amt),to:r.to||'',day:bnkDay(bnkTOf(r))})), S=MoneyOut.settle(pays,by), g={}, n={}, v={}; Object.entries(S).forEach(([i,m])=>{ if(m&&m.k) g[m.k]=(g[m.k]||0)+1; }); Object.values(by).forEach(L=>L.forEach(l=>{ const q=MoneyOut.key(l[0]); n[q]=(n[q]||0)+1; })); Object.keys(g).forEach(q=>{ if(g[q]>n[q]/2) v[q]=1; }); DCG={k,v}; return v; }
-function dayCloseCard(d){ if(!window.DayClose) return ''; if(!dayCloseCard.on){ dayCloseCard.on=1; DayClose.init({esc,rs,get:dcGet,back:setBack,fix:setPaid,parts:MoneyPots.bankParts,pay:(x,i)=>{ if(audBills(x)) BillAudit.pay(x,i); },nice:n=>MoneyOut.nice(n),tm:t=>bnkT(t),day:x=>MoneyPots.day(x,bizToday()),table:(k,x)=>MoneyPots.html(k,{d:x,prev:addDays(x,-1),today:bizToday(),tap:1,card:true,miss:x===bizToday()?missOf(addDays(x,-1)):null,cards:cardDays(x,2)}),bill:(x,k)=>{ if(audBills(x)) BillAudit.bill(x,k); }}); } return DayClose.card(d); }
+function dayCloseCard(d){ if(!window.DayClose) return ''; if(!dayCloseCard.on){ dayCloseCard.on=1; DayClose.init({esc,rs,get:dcGet,back:setBack,fix:setPaid,parts:MoneyPots.bankParts,pay:(x,i)=>{ if(audBills(x)) BillAudit.pay(x,i); },nice:n=>MoneyOut.nice(n),tm:t=>bnkT(t),day:x=>MoneyPots.day(x,bizToday()),table:(k,x)=>MoneyPots.html(k,{d:x,prev:addDays(x,-1),today:bizToday(),tap:1,pic:1,card:true,miss:x===bizToday()?missOf(addDays(x,-1)):null,cards:cardDays(x,2)}),bill:(x,k)=>{ if(audBills(x)) BillAudit.bill(x,k); }}); } return DayClose.card(d); }
 /* v618 (Majid, 20 Dec: "owner page doesn't show today in hand"). A compact in-hand figure at the top of Live, tappable to the
    full Cash & bank breakdown. Uses the same moneyNow() as the Money page (yesterday's till count + today's cash/bank bills −
    spends; bank from the last bank SMS when the Phones token is on this browser). */
@@ -12461,11 +12462,11 @@ async function shareText(text,title){ text='🏠 HAYAT · '+(MODE==='period'?PER
 function kpiText(){ return [...document.querySelectorAll('.kpi')].map(k=>'• '+txt(k.querySelector('small'))+': *'+txt(k.querySelector('b'))+'*'+(k.querySelector('em')?' ('+txt(k.querySelector('em'))+')':'')).join('\n'); }
 /* v368: every card gets 🖼 = a picture of the card (chart and all). Phone: the share sheet (WhatsApp, Photos…).
    Laptop: a preview with ⬇ Save and 📋 Copy. assets/html-to-image.js (MIT) is loaded only when first used. */
-let H2I=null; function h2iLoad(){ if(window.htmlToImage) return Promise.resolve(); if(H2I) return H2I; H2I=new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src='assets/html-to-image.js'; sc.onload=ok; sc.onerror=()=>{ H2I=null; no(new Error('could not load the picture maker')); }; document.head.appendChild(sc); }); return H2I; }
+const h2iLoad=SharePic.load, picBlocks=SharePic.blocks, picSplit=SharePic.split; SharePic.init(()=>MODE==='period'&&PER?PER.label:MoneyPots.dn(DAY)+' '+DAY.slice(0,4));   /* v837: share-pic.js, also on the cashier page */
 /* v369: the picture shows the chart and its numbers, not the controls. Chip rows, tick boxes, drop-downs, date boxes and
    buttons are left out; what they are set to is written as one line under the title (picCaption). Data rows that happen to be
    buttons (big bills, trending, dish groups, top box rows) stay. */
-const PIC_OUT='.bkshare,.r3pic,.r3how,.ckmore,.ckm,.copt>summary,.cardpic,.sh,.x,.chips,.ovs,.cmpchips,.trsel,.rtsw,.tbmot,.nctog,.trall,.chip,.tab,select,input,textarea,label,h2 button,h2 a,.moreg>summary .x';
+const PIC_OUT='.spx,.potx,.dcl .a,.dci,.bkshare,.r3pic,.r3how,.ckmore,.ckm,.copt>summary,.cardpic,.sh,.x,.chips,.ovs,.cmpchips,.trsel,.rtsw,.tbmot,.nctog,.trall,.chip,.tab,select,input,textarea,label,h2 button,h2 a,.moreg>summary .x';
 const PIC_KEEP='.bigbi,.trrow,.dgmr,[data-drill],[data-day],[data-bfk]';
 function picKeep(n){ if(!n||n.nodeType!==1||!n.matches) return true; if(n.matches(PIC_KEEP)) return true; return !n.matches(PIC_OUT); }
 function picTitle(h2){ const c=h2.cloneNode(true); c.querySelectorAll('button,a,.sh,.x,select,input,label').forEach(x=>x.remove()); return (c.textContent||'').replace(/\s+/g,' ').trim()||'Hayat'; }
@@ -12478,35 +12479,6 @@ function picCaption(card,title){ const on=[], seen=new Set(), add=t=>{ t=String(
   return ['Hayat',when].concat(on).join(' · '); }
 async function cardPic(card){ const st=card.classList&&card.classList.contains('sheet')?[card.style.maxHeight,card.style.overflow,card.style.height]:null; if(st){ card.style.maxHeight='none'; card.style.overflow='visible'; card.style.height='auto'; }
   try{ return await cardPic0(card); } finally{ if(st){ card.style.maxHeight=st[0]; card.style.overflow=st[1]; card.style.height=st[2]; } } }
-/* v402: cut one tall picture into pages no taller than ~1.6 x its width, each with a small "2 / 5" corner.
-   v414 (Majid: "the image is breaking irrespective of the graph"): a cut may only fall in a GAP between solid blocks. picBlocks()
-   walks the card: a chart (svg / canvas / img / bar rows / anything chart-like), a table row, a heading, a paragraph, a button row
-   or any block up to 200 px tall is solid and kept whole; bigger containers are opened up. Side-by-side pieces (bar columns) overlap
-   vertically, so together they cover the whole chart. When no gap fits, the page grows to the next gap rather than cut a block. */
-/* A COMPONENT is never cut: anything drawn as a box (background, border, rounded corners), a chart (svg / canvas / img),
-   a table, a list, a fold, a card. Only a PLAIN wrapper (no box of its own) is opened up to find gaps between its children.
-   A small heading-like line stays with what follows it (no cut right after a section title). */
-function picBlocks(card,top0){ const out=[], heads=[];
-  const isBox=(c,cs)=>/^(SVG|CANVAS|IMG|TABLE|UL|OL|DETAILS|BUTTON|svg|PRE)$/.test(c.tagName)||c.classList.contains('card')
-      ||(cs.backgroundColor&&cs.backgroundColor!=='rgba(0, 0, 0, 0)'&&cs.backgroundColor!=='transparent')||parseFloat(cs.borderTopWidth)>0||parseFloat(cs.borderLeftWidth)>0||parseFloat(cs.borderBottomWidth)>0||cs.backgroundImage!=='none'
-      ||c.querySelector(':scope>svg,:scope>canvas')||/flex|grid/.test(cs.display)&&cs.flexDirection!=='column'&&c.children.length>1&&!/grid/.test(cs.display)?true:false;
-  const walk=el=>{ for(const c of el.children){ const cs=getComputedStyle(c); if(cs.display==='none'||cs.visibility==='hidden'||cs.position==='fixed') continue;
-      const r=c.getBoundingClientRect(); if(r.height<2) continue; const t=r.top-top0, btm=r.bottom-top0;
-      if(isBox(c,cs)||!c.children.length) out.push([t,btm,c.children.length===0&&r.height<44||/^H[1-6]$/.test(c.tagName)]); else walk(c); } };
-  walk(card); out.sort((x,y)=>x[0]-y[0]);
-  const M=[]; out.forEach(([t,b,h])=>{ const L=M[M.length-1]; if(L&&(t<L[1]+1||L[2])) { L[1]=Math.max(L[1],b); L[2]=h&&b>=L[1]; } else M.push([t,b,h]); });
-  const gaps=[]; for(let i=1;i<M.length;i++) gaps.push(Math.round((M[i-1][1]+M[i][0])/2));
-  return gaps; }
-async function picSplit(blob,marks,pr,bg){ const img=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(blob); });
-  const W=img.naturalWidth, H=img.naturalHeight, maxH=Math.round(W*2), M=[...new Set(marks.map(y=>Math.round(y*pr)))].filter(y=>y>0&&y<H).sort((a,b)=>a-b), cuts=[0];
-  while(H-cuts[cuts.length-1]>maxH*1.12){ const c=cuts[cuts.length-1], ok=M.filter(y=>y>c+maxH*0.5&&y<=c+maxH);
-    let y=ok.length?ok[ok.length-1]:M.find(y=>y>c+maxH);           /* no gap in reach: grow the page to the next gap */
-    if(!y||H-y<maxH*0.25) break;                                  /* nothing left to cut at, or a tiny tail: keep it on this page */
-    cuts.push(y); } cuts.push(H);
-  const out=[], n=cuts.length-1; for(let i=0;i<n;i++){ const y=cuts[i], h=cuts[i+1]-y, fs=Math.round(W/36), sp=n>1?Math.round(fs*2.2):0, c=document.createElement('canvas'); c.width=W; c.height=h+sp; const x=c.getContext('2d'); x.fillStyle=bg||'#fff'; x.fillRect(0,0,W,h+sp); x.drawImage(img,0,y,W,h,0,0,W,h);
-    if(n>1){ x.font='700 '+fs+'px system-ui,sans-serif'; const t=(i+1)+' / '+n+(i<n-1?'  ·  continues':''), tw=x.measureText(t).width, by=h+(sp-fs*1.5)/2; x.fillStyle='rgba(0,0,0,.55)'; x.fillRect(W-tw-fs*1.4,by,tw+fs*1.0,fs*1.5); x.fillStyle='#fff'; x.fillText(t,W-tw-fs*0.9,by+fs*1.1); }
-    out.push(await new Promise(ok=>c.toBlob(ok,'image/png'))); }
-  URL.revokeObjectURL(img.src); return out.filter(Boolean); }
 async function cardPic0(card){ const btn=card.querySelector('.cardpic'); if(btn) btn.textContent='⏳';
   let stamp=null;
   try{ await h2iLoad(); const bg=getComputedStyle(document.body).backgroundColor||'#fff', h2=card.querySelector(':scope>h2'), title=h2?picTitle(h2):card.tagName==='DETAILS'?picTitle(card.querySelector('summary')||card):'Hayat';
