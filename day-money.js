@@ -63,7 +63,7 @@ function dlCalc(doc){ PF(doc); let rev=0,inC=0,inG=0,out=0;
 /* the spends lists as they were saved: one entry per save */
 function listsOf(doc){ return Object.values((doc&&doc.purchases)||{}).filter(p=>p&&!p.deleted&&+p.total>0).map(p=>({at:String(p.at||''),v:Math.round(+p.total),I:(p.items||[]).map(i=>({n:String(i.n||'').trim(),a:Math.round((+i.cost||0)*(+i.q||1))}))})); }
 /* every paid bill, for the list behind a number: [{n, t, cash, card}] */
-function recsOf(doc){ return Object.values((doc&&doc.records)||{}).filter(r=>r.status==='settled').map(r=>{ const v=r.total!=null?+r.total||0:billSum(r); let c=+r.cash||0,k=+r.card||0; if(!c&&!k&&!(+r.credit||0)){ if(r.payMode==='card') k=v; else if(r.payMode!=='credit') c=v; } return {n:OrderKind.name(r),k:r.key||'k'+r.kot,t:tIST(r.settledAt||r.createdAt),cash:Math.round(c),card:Math.round(k)}; }); }
+function recsOf(doc){ return Object.values((doc&&doc.records)||{}).filter(r=>r.status==='settled').map(r=>{ const v=r.total!=null?+r.total||0:billSum(r), h=r.how&&r.how1; /* the lists behind the sheet show VMENU's own way of paying */ let c=+(h?h[0]:r.cash)||0,k=+(h?h[1]:r.card)||0; const pm=h?h[2]:r.payMode; if(!c&&!k&&!(+r.credit||0)){ if(pm==='card') k=v; else if(pm!=='credit') c=v; } return {n:OrderKind.name(r),k:r.key||'k'+r.kot,t:tIST(r.settledAt||r.createdAt),cash:Math.round(c),card:Math.round(k)}; }); }
 function loadDL(days){ const need=days.filter(d=>DLE[d]===undefined).slice(0,12); if(!need.length||!CTX) return; need.forEach(d=>DLE[d]=null);
   Promise.all(need.map(d=>CTX.fs.getDoc(CTX.fs.doc(CTX.db,'vm_daylog',d)).then(x=>{ DLE[d]=x.exists()?dlCalc(x.data()):0; },()=>{ DLE[d]=0; }))).then(()=>{ if(!typing()) render(); }); }
 function usualOf(d,k){ const L=[]; for(let w=1;w<=8&&L.length<4;w++){ const v=(IDX[addD(d,-7*w)]||{})[k]; if(v!=null) L.push(+v||0); }
@@ -98,6 +98,9 @@ const CARDNET=1,   /* v833: card bills at face value, so the day is right to the
 function landedOf(d){ const m=mornOf(d), L=(INS||[]).filter(x=>x.st&&x.t>=m&&x.t<m+12*3600e3); return L.length?{v:L.reduce((n,x)=>n+x.amt,0),t:L[L.length-1].t}:null; }
 /* v848: GPay that staff sent for cash out of the drawer; marked on the day close, kept with the payments put back in cash */
 const isSwap=x=>typeof MoneyOut!=='undefined'&&MoneyOut.isBack(PALIAS,x.t,x.amt), swSig=()=>Object.keys(PALIAS||{}).filter(k=>k[0]==='#').join();
+/* v849: what moved between the drawer and the bank on day d: GPay that came for cash, GPay of ours whose cash was put back, and what was typed */
+function mvOf(d,X){ const M=Object.values((EXP[d]||{}).moves||{}).filter(Boolean), s=(L,f)=>L.reduce((n,x)=>n+f(x),0); return {in:s((INS||[]).filter(x=>!x.st&&!x.cdm&&x.day===d&&isSwap(x)),x=>x.amt)+s(M.filter(m=>m.dir==='in'),m=>+m.a||0), out:s((X&&X.back)||[],r=>r.a)+s(M.filter(m=>m.dir==='out'),m=>+m.a||0)}; }
+async function setMove(d,id,m){ const fs=CTX&&CTX.fs, e=EXP[d]=Object.assign({day:d},EXP[d]); e.moves=Object.assign({},e.moves); if(m) e.moves[id]=Object.assign({at:Date.now(),by:(CTX&&(CTX.name||CTX.role))||''},m); else delete e.moves[id]; render(); if(DEMO||!fs) return; try{ await fs.setDoc(fs.doc(CTX.db,'cash_exp',d),{day:d,moves:{[id]:m?e.moves[id]:fs.deleteField()}},{merge:true}); }catch(x){ if(typeof toast==='function') toast('Not saved: no signal? Try again.'); } }
 function swipesOf(d){ const b=d===bizDay()?gBills(VDOC&&VDOC.day===d?VDOC:null):DLE[d]&&DLE[d].bills; if(!b) return []; const I=(INS||[]).filter(x=>!x.st&&!x.cdm&&x.day===d&&!isSwap(x)), sure=b.filter(x=>x.h==='card'), bb=b.filter(x=>x.h!=='card');   /* the one rule for "which GPay paid which bill": pay-match.js, the same as the owner app */
   return PayMatch.match(I.map(x=>({t:x.t,a:x.amt,lo:x.lo})),bb.map(x=>({a:x.a,made:x.c,closed:x.t}))).b.map(i=>bb[i]).concat(sure).filter(x=>x.a>=100); }
 /* GPay that came in with no bill yet */
@@ -108,8 +111,8 @@ const depOf=d=>(INS||[]).filter(x=>x.cdm&&x.day===d).reduce((n,x)=>n+x.amt,0);
 function money(d,f){ f=f||{}; const pc=prevClose(d); if(!pc) return null; const G=gapDays(pc.d,d), B=book(d); let est=0, c=pc.cash, g=pc.gpay, sales=0, out=0, sC=0, sG=0, oC=0, oG=0, oU=0;
   G.concat([d]).forEach(x=>{ const a=dayVal(x,'inCash'), b=dayVal(x,'inCard'), r=(IDX[x]||{}).rev; if(a.est||b.est||x!==d) est=1; let ci=a.v, gi=b.v; if(r!=null&&x!==bizDay()&&Math.abs(+r-ci-gi)>1&&a.est) gi=+r-ci; c+=ci; g+=gi; sales+=ci+gi; sC+=ci; sG+=gi;
     const S=x===d?B:book(x); c-=S.cash; g-=S.gpay; out+=S.tot; oC+=S.cash; oG+=S.gpay; oU+=S.pt; });
-  const bk=Math.max(num(f.banked)||0,G.concat([d]).reduce((n,x)=>n+depOf(x),0)), cd=0; c-=bk; g+=bk; const cA=comeOf(pc.d), cB=comeOf(d); g+=(cA?cA.v:0)-(cB?cB.v:0);
-  return {pc,cA,cB,gap:G,est,cash:Math.round(c),gpay:Math.round(g),sales:Math.round(sales),out:Math.round(out),B,bk,cd,sC,sG,oC,oG,oU}; }
+  const bk=Math.max(num(f.banked)||0,G.concat([d]).reduce((n,x)=>n+depOf(x),0)), cd=0; c-=bk; g+=bk; const mv={in:0,out:0}; G.concat([d]).forEach(x=>{ const m=mvOf(x,(x===d?B:book(x)).X); mv.in+=m.in; mv.out+=m.out; }); c-=mv.in-mv.out; g+=mv.in-mv.out; const cA=comeOf(pc.d), cB=comeOf(d); g+=(cA?cA.v:0)-(cB?cB.v:0);
+  return {mv,d,pc,cA,cB,gap:G,est,cash:Math.round(c),gpay:Math.round(g),sales:Math.round(sales),out:Math.round(out),B,bk,cd,sC,sG,oC,oG,oU}; }
 /* every counted night of the last weeks in cash and bank: NightCheck.book, the function behind the owner app's balance sheet. The bank messages and closing times come in the same shape. */
 let HID=[]; /* payments to names on the owner's private list: amount and time only, no name */
 let NB={k:'',r:{}}; const LISTS={}; function keepLists(){ try{ const c=JSON.parse(localStorage.getItem('hayat-spby')||'null'); if(c){ c.ls=LISTS; localStorage.setItem('hayat-spby',JSON.stringify(c)); } }catch(e){} }
@@ -132,7 +135,7 @@ function cardDays(L){ return L.map(d=>{ const C=comeOf(d), b=d===bizDay()?VDOC&&
 function potsOf(M,c){ if(!TILLH) setTimeout(loadTill,0); return nightBook()[c.d]||null; }
 /* the running day in the same two places: the same function the owner app calls */
 function seenT(){ return Math.max(0,...(INS||[]).slice(-30).map(x=>x.t),...(PAYS||[]).slice(-30).map(x=>x.t),BANKBAL?+BANKBAL.t||0:0); }
-function liveOf(M,bank){ return typeof MoneyPots==='undefined'?null:MoneyPots.live({seen:seenT(),late:M.cB&&M.cB.lt||0,p:{cash:M.pc.cash,bank:M.pc.gpay,card:M.cA?M.cA.v:0},inCash:M.sC,inCard:M.sG,card:M.cB?M.cB.v:0,spCash:M.oC,spBank:M.oG,un:M.oU,dep:M.bk,bank}); }
+function liveOf(M,bank){ if(typeof MoneyPots==='undefined') return null; const o=M.d===bizDay()?VDOC&&VDOC.day===M.d?VDOC:null:DLE[M.d]&&DLE[M.d].doc; return Object.assign(MoneyPots.live({seen:seenT(),late:M.cB&&M.cB.lt||0,mv:M.mv,p:{cash:M.pc.cash,bank:M.pc.gpay,card:M.cA?M.cA.v:0},inCash:M.sC,inCard:M.sG,card:M.cB?M.cB.v:0,spCash:M.oC,spBank:M.oG,un:M.oU,dep:M.bk,bank}),{fx:MoneyPots.fixes(o&&o.records)}); }
 /* bills of day d saved as GPay or card whose money never came: no GPay, and BharatPe paid nothing the next morning */
 function missOf(d){ if(!TILLH) setTimeout(loadTill,0); if(Date.now()<mornOf(d)+12*36e5||!INS||!INS.length||d<INS[0].day||comeIn(addD(d,1))) return null; if(!DLE[d]){ loadDL([d]); return null; } const L=swipesOf(d); return L.length?{d,L,n:L.length,a:L.reduce((n,b)=>n+b.a,0),off:(nightBook()[d]||{off:{cash:null}}).off.cash}:null; }
 /* a tap on a number of the table: what is behind it */

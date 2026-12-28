@@ -235,6 +235,7 @@ def read_day(src, m: Masters, day: str, start_hour: int, with_open: bool) -> dic
             "createdAt": created, "kots": kots, "kotCount": len(kots),
             "dueAt": iso(b.get("duebill_time")), "settledAt": iso(b.get("billingtime")),
             "payMode": PAY.get(n(b.get("payment_mode"))), "cash": n(b.get("cash_amount")), "card": n(b.get("card_amount")),
+            "bankAc": n(b.get("bank_acid")) if n(b.get("card_amount")) else None,   # v849: number of the account VMENU put the money on (bank or card machine), read only
             "credit": n(b.get("credit_amount")), "total": n(b.get("totalprice")), "paid": n(b.get("settlingprice")),
             "discount": (n(b.get("discount_cash")) or n(b.get("discount")) or n(b.get("gstdiscount"))
                          or round(n(b.get("totalprice")) * n(b.get("discount_percentage")) / 100, 2)

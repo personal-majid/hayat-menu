@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="831cfb0d" data-v="848">
+<meta charset="utf-8"><meta name="hayat-v" content="77842958" data-v="849">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -18,15 +18,15 @@
 <script src="spend-next.js?v=a76a93b7"></script>
 <script src="night-check.js?v=c4b48450"></script>
 <script src="pay-match.js?v=6bed8234"></script>
-<script src="money-pots.js?v=eeceaba0"></script>
-<script src="bill-audit.js?v=aed42060"></script>
+<script src="money-pots.js?v=63dce067"></script>
+<script src="bill-audit.js?v=5abb63b7"></script>
 <script src="money-out.js?v=8566cc5a"></script>
 <script src="flow-card.js?v=a43d9915"></script>
 <script src="share-pic.js?v=1d6263e6"></script>
 <script src="no-bill.js?v=e05135dd"></script>
 <script src="day-video.js?v=d7fd0491"></script>
 <script src="kitchen-use.js?v=4248b659"></script>
-<script src="day-close.js?v=1437c6ae"></script>
+<script src="day-close.js?v=24ae191b"></script>
 <script src="call-orders.js?v=6451b675"></script>
 <script src="places.js?v=5a691459"></script>
 <script src="business.js?v=f67c9cf9"></script>
@@ -3853,7 +3853,7 @@ function cashNowCalc(d){
   /* v827 (Majid, 27 Dec: "you are using different code for owner app and cashier, balances look so different"): which spends went by GPay comes from the spends list (moCalc: also the lines VMENU has
      typed but not saved, they were all taken off the cash before), the card money counts like on the cashier page, and the sum itself is MoneyPots.live, the same function on both pages. */
   const hasB=!!(tok&&BNK.rows); let X=null; try{ X=hasB?moCalc(d):null; }catch(e){} const pb=X?{n:X.rows.filter(r=>r.vm).length,bank:X.vmT-X.hand}:null, spCash=X?X.hand:hasB?Math.max(0,vmOut-gOut):vmOut, spBank=X?Math.max(0,X.vmT-X.hand):Math.max(0,vmOut-spCash), un=X?Math.max(0,Math.round(X.total-X.vmT))+(X.own||[]).reduce((n,q)=>n+q.a,0):0, bp=hasB?bpDay(d):null, dep=hasB?bankMoves(d).reduce((n,m)=>n+(m.dir==='in'?1:-1)*(+m.amt||0),0):0;
-  const LV=MoneyPots.live({p:{cash:yCash,bank:yG,card:bp?bp.in:0},inCash:inC,inCard:inG,card:bp?bp.out:0,late:bp&&bp.est&&d===bizToday()?bp.late:0,seen:bp&&bp.seen,spCash,spBank,un,dep,bank:hasB&&last?+last.after:null}), gExp=LV.should.bank, cExp=LV.should.cash, tot=cExp+gExp;
+  const LV=Object.assign(MoneyPots.live({p:{cash:yCash,bank:yG,card:bp?bp.in:0},inCash:inC,inCard:inG,card:bp?bp.out:0,late:bp&&bp.est&&d===bizToday()?bp.late:0,seen:bp&&bp.seen,mv:mvOf(d,X),spCash,spBank,un,dep,bank:hasB&&last?+last.after:null}),{fx:MoneyPots.fixes((dd||{}).records)}), gExp=LV.should.bank, cExp=LV.should.cash, tot=cExp+gExp;
   const bal=last?+last.after:null, bd=hasB&&bal!=null?bal-gExp:null;
   return {d,y,yb,yCash,yG,live,inC,inG,vmOut,BR,gOut,gIn,last,hasB,pb,spBank,spCash,gExp,cExp,tot,bal,bd,LV,un,X}; }
 function cashNowCard(){
@@ -8135,6 +8135,9 @@ function bpDay(d){ const R=AUD.rows||BNK.rows; if(!R||!R.length) return null; co
 /* money that only changes its place: cash put into the bank at the machine, cash taken out of it. The total stays, cash and bank move (Majid, 27 Dec: "if there is some cash to bank transfers the app should let us know"). By calendar day of the money. */
 /* v848: GPay that staff sent for cash out of the drawer, marked on the day close */
 const isSwapIn=r=>r.dir==='in'&&MoneyOut.isBack(VAL.doc,bnkTOf(r),+r.amt);
+/* v849 what moved between the drawer and the bank on day d (the same sum as on the cashier page) */
+function mvOf(d,X){ const M=Object.values((CXD[d]&&CXD[d].x&&CXD[d].x.moves)||{}).filter(Boolean), s=(L,f)=>L.reduce((n,x)=>n+f(x),0); return {in:s((bnkFor(d)||BNK.rows||[]).filter(r=>isSwapIn(r)&&bnkDay(bnkTOf(r))===d),r=>+r.amt||0)+s(M.filter(m=>m.dir==='in'),m=>+m.a||0),out:s((X&&X.back)||[],r=>r.a)+s(M.filter(m=>m.dir==='out'),m=>+m.a||0)}; }
+async function setMove(d,id,m){ const c=CXD[d]=Object.assign({at:0},CXD[d]), x=c.x=Object.assign({},c.x), P=x.moves=Object.assign({},x.moves); if(m) P[id]=Object.assign({at:Date.now(),by:'owner'},m); else delete P[id]; renderNow(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'cash_exp',d),{day:d,moves:{[id]:m?P[id]:FB.fs.deleteField()}},{merge:true}); toastR3('Saved'); }catch(e){ toastR3('Not saved: '+(e.code||e.message||e)); } }
 const isBack=r=>r.dir==='out'&&MoneyOut.isBack(VAL.doc,bnkTOf(r),+r.amt);   /* v834: paid by GPay, put back in cash */
 async function setBack(t,a,on){ const k=MoneyOut.backKey(t,a), doc=Object.assign({},VAL.doc); if(on) doc[k]='__back'; else delete doc[k]; VAL.doc=doc; VAL.v++; renderNow(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','vendor_alias'),{[k]:on?'__back':FB.fs.deleteField()},{merge:true}); toastR3(on?'Saved':'Taken back'); }catch(e){ toastR3('Not saved: '+(e.code||e.message||e)); } }
 function bankMoves(d){ return (AUD.rows||BNK.rows||[]).filter(r=>(r.via==='CDM'&&r.dir==='in')||(r.via==='ATM'&&r.dir==='out')).filter(r=>bnkDay(bnkTOf(r))===d); }
@@ -8146,7 +8149,7 @@ function missOf(d){ if(Date.now()<Date.parse(addDays(d,1)+'T12:00:00+05:30')) re
 async function potOpen(key,d){ const y=addDays(d,-1), docOf=x=>x===DAY&&MODE==='day'&&DOC?DOC:CACHE[x]; await Promise.all([d,y].filter(x=>!docOf(x)).map(x=>loadDay(x))); const doc=docOf(d)||{}, td=bizToday(), C=d===td?cashNowCalc(d):null, k=(dcGet(d)||{}).k||(d===td?C&&C.LV:potsDay(d)); if(!k) return;
   const W=x=>{ try{ const R=bnkRecon(x,null); return R?R.wait.filter(b=>b.a>=100).map(b=>({a:b.a,t:b.t,n:OrderKind.name(b.r),k:b.r.key||'k'+b.r.kot})):[]; }catch(e){ return []; } }, bp=bpDay(d)||{inR:[],outR:[]}, S=L=>L.map(r=>({a:+r.amt,t:bnkTOf(r)}));
   let fr=[]; try{ const R=bnkRecon(d,null); fr=R?R.lines.filter(l=>l.kind==='nobill').map(l=>({a:l.c,t:l.t,who:l.who})):[]; }catch(e){}
-  const X=moCalc(d); MoneyPots.open(key,{k,d,today:td,recs:Object.values(doc.records||{}).filter(r=>r.status==='settled').map(r=>{ const v=r.total!=null?+r.total||0:sum(r); let c=+r.cash||0,g=+r.card||0; if(!c&&!g&&!(+r.credit||0)){ if(r.payMode==='card') g=v; else if(r.payMode!=='credit') c=v; } return {n:OrderKind.name(r),k:r.key||'k'+r.kot,t:T(r.settledAt||r.createdAt).getTime(),cash:Math.round(c),card:Math.round(g)}; }),
+  const X=moCalc(d); MoneyPots.open(key,{k,d,today:td,recs:Object.values(doc.records||{}).filter(r=>r.status==='settled').map(r=>{ const v=r.total!=null?+r.total||0:sum(r), h=r.how&&r.how1; let c=+(h?h[0]:r.cash)||0,g=+(h?h[1]:r.card)||0; const pm=h?h[2]:r.payMode; if(!c&&!g&&!(+r.credit||0)){ if(pm==='card') g=v; else if(pm!=='credit') c=v; } return {n:OrderKind.name(r),k:r.key||'k'+r.kot,t:T(r.settledAt||r.createdAt).getTime(),cash:Math.round(c),card:Math.round(g)}; }),
     swipes:W(d),before:W(y),got:S(bp.inR),paid:S(bp.outR||[]),free:fr,miss:key==='ms'?missOf(d):null,X,pay:r=>moTap(r,X),bill:k=>{ audBills(d); BillAudit.bill(d,k); },gpay:g=>{ const A=audBills(d), i=A?A.ins.findIndex(z=>z.t===g.t&&z.a===g.a):-1; if(i>=0) BillAudit.pay(d,i); }}); }
 /* every bill of day d and its money (bill-audit.js, the same list as on the cashier page) */
 const AUDB={}; /* v835: how a bill was paid, corrected here or on the cashier page (bill-audit.js paid; kept in cash_exp/{day}.paid) */
@@ -8817,7 +8820,7 @@ function dcGet(d){ const td=bizToday(), y=addDays(d,-1); if(d>td) return null; l
 let DCG={}; function dcByG(){ const k=(BNK.rows||[]).length+'|'+BNK.at; if(DCG.k===k) return DCG.v; const by=moBy(), pays=(BNK.rows||[]).filter(r=>r.dir==='out'&&r.via!=='charge').map(r=>({id:bnkTOf(r)+'_'+Math.round(+r.amt),amt:Math.round(+r.amt),to:r.to||'',day:bnkDay(bnkTOf(r))})), S=MoneyOut.settle(pays,by), g={}, n={}, v={}; Object.entries(S).forEach(([i,m])=>{ if(m&&m.k) g[m.k]=(g[m.k]||0)+1; }); Object.values(by).forEach(L=>L.forEach(l=>{ const q=MoneyOut.key(l[0]); n[q]=(n[q]||0)+1; })); Object.keys(g).forEach(q=>{ if(g[q]>n[q]/2) v[q]=1; }); DCG={k,v}; return v; }
 /* the count from the owner app goes where the cashier page keeps it, so both show it */
 async function countSave(d,cash,gpay){ const old=CBK[d]||{}, E={day:d,cash,gpay,at:Date.now(),by:'owner',src:'cashier'}; if(old.cash!=null) E.edits=(old.edits||[]).concat([{at:E.at,by:'owner',ch:{cash:[+old.cash,cash],gpay:[old.gpay==null?null:+old.gpay,gpay]}}]).slice(-30); CBK[d]=Object.assign({},old,E); render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'cashbook',d),E,{merge:true}); toastR3('Count saved'); }catch(e){ CBK[d]=old; render(); toastR3('Not saved: '+(e.code||e.message||e)); } }
-function dayCloseCard(d){ if(!window.DayClose) return ''; if(!dayCloseCard.on){ dayCloseCard.on=1; DayClose.init({esc,rs,pic:d=>MoneyPots.picBtn(d),get:dcGet,save:countSave,edit:d=>'cash.html?day='+d+'&count=1',back:setBack,fix:setPaid,parts:MoneyPots.bankParts,pay:(x,i)=>{ if(audBills(x)) BillAudit.pay(x,i); },nice:n=>MoneyOut.nice(n),tm:t=>bnkT(t),day:x=>MoneyPots.day(x,bizToday()),table:(k,x)=>MoneyPots.html(k,{d:x,prev:addDays(x,-1),today:bizToday(),tap:1,card:true,miss:x===bizToday()?missOf(addDays(x,-1)):null,cards:cardDays(x,2)}),bill:(x,k)=>{ if(audBills(x)) BillAudit.bill(x,k); }}); } return DayClose.card(d); }
+function dayCloseCard(d){ if(!window.DayClose) return ''; if(!dayCloseCard.on){ dayCloseCard.on=1; DayClose.init({esc,rs,pic:d=>MoneyPots.picBtn(d),get:dcGet,move:setMove,moved:d=>(CXD[d]&&CXD[d].x&&CXD[d].x.moves)||{},save:countSave,edit:d=>'cash.html?day='+d+'&count=1',back:setBack,fix:setPaid,parts:MoneyPots.bankParts,pay:(x,i)=>{ if(audBills(x)) BillAudit.pay(x,i); },nice:n=>MoneyOut.nice(n),tm:t=>bnkT(t),day:x=>MoneyPots.day(x,bizToday()),table:(k,x)=>MoneyPots.html(k,{d:x,prev:addDays(x,-1),today:bizToday(),tap:1,move:1,card:true,miss:x===bizToday()?missOf(addDays(x,-1)):null,cards:cardDays(x,2)}),bill:(x,k)=>{ if(audBills(x)) BillAudit.bill(x,k); }}); } return DayClose.card(d); }
 /* v618 (Majid, 20 Dec: "owner page doesn't show today in hand"). A compact in-hand figure at the top of Live, tappable to the
    full Cash & bank breakdown. Uses the same moneyNow() as the Money page (yesterday's till count + today's cash/bank bills −
    spends; bank from the last bank SMS when the Phones token is on this browser). */
