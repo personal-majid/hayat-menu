@@ -462,6 +462,16 @@ flow('Owner app: opening does not work out the lab', 'phone', async (p, lab, ok)
   await p.addInitScript(() => { window.__PERF = {}; }); await owner(p, lab, "MODE='day';TAB='sales';render()"); await S(2500); const EV = x => p.evaluate(x => window.__EV(x), x), n = () => p.evaluate(() => (window.__PERF && window.__PERF.bt) || 0);
   const f = await EV("[1,2,3].map(i=>fcDay(addDays(bizToday(),i)))"); ok(await n() === 0 && f.every(x => x > 0), 'the sales page has its forecast without the score card', [await n(), f.length]); const c = await EV("(()=>{const B=fcScoreCard();return [B.days,B.at4pm>0&&B.at4pm<60,!!B.lowest]})()"); ok(c[0] >= 14 && c[1] && c[2] && await n() === 1, 'the lab still gets the score of every method', c); ok(JSON.stringify(await EV("[1,2,3].map(i=>fcDay(addDays(bizToday(),i)))")) === JSON.stringify(f), 'and the forecast is the same before and after');
 });
+flow('Owner app: new and returning today, by UPI and by phone', 'phone', async (p, lab, ok) => {
+  await owner(p, lab, "MODE='day';TAB='sales';render()"); await S(1500); const r = await p.evaluate(() => { const E = window.__EV; localStorage.setItem('hayat-phones-own', 'o_x'); E(`DAY=bizToday();var __b=(k,v,x)=>Object.assign({key:k,kot:k,kind:'counter',status:'settled',total:v,cash:v,items:[{n:'TEST',q:1,a:v}],createdAt:DAY+' 12:00:00',settledAt:DAY+' 12:30:00'},x||{});
+    DOC={day:DAY,updatedAt:DAY+' 13:00:00',records:{a:__b('a',100),b:__b('b',200),c:__b('c',400),d:__b('d',800),e:__b('e',1600),f:__b('f',3200),g:__b('g',6400)}};
+    CU.rows=[];CU.at=Date.now();CU.bAt=-1;BNK.rows=[];CU.callers={'9000000004':{c:3,first:Date.parse(addDays(DAY,-9)+'T13:00:00+05:30'),last:Date.now()},'9000000005':{c:2,first:Date.parse(DAY+'T11:00:00+05:30'),last:Date.now()}};
+    custBuild=()=>({all:[{k:'N1',name:'Test one',dayList:[DAY]},{k:'N2',name:'Test two',dayList:[addDays(DAY,-3),DAY]},{k:'N3',name:'Test',common:1,dayList:[addDays(DAY,-3),DAY]}],cust:[]});
+    payAlloc=()=>({by:{a:{parts:[{k:'N1',amt:100}]},b:{parts:[{k:'N2',amt:200}]},c:{parts:[{k:'N3',amt:400}]},f:{parts:[{k:'N1',amt:3200}]}}}); billPhone=r=>({d:'9000000004',e:'9000000005',f:'9000000004'})[r.key]||''; chPeople=()=>({}); REPK={sg:''};`);
+    const R = E('repDay(DAY)'), e = document.createElement('div'); e.innerHTML = E('repCard()'); return { C: R.C, L: R.L.map(x => [x.r.key, x.visit]).sort().join(), t: e.innerText.replace(/\s+/g, ' ') }; });
+  ok(JSON.stringify(r.C) === JSON.stringify({ upi: [[1, 100], [2, 3400]], ph: [[1, 1600], [2, 4000]], all: [[2, 1700], [3, 4200]], no: [2, 6800] }), 'every bill is new, back or not known, once; the four add up to the day', r.C);
+  ok(r.L === 'b,2,d,0,f,0' && /By UPI/.test(r.t) && /By phone/.test(r.t) && /called before/.test(r.t) && /Not known: 2 orders/.test(r.t) && !/NaN|undefined/.test(r.t), 'the list under it names the same ones', r);
+});
 flow('Owner app: how many come back', 'phone', async (p, lab, ok) => {
   /* made-up payers: 20 a day at the counter and at the tables; at the counter some were seen before */
   await owner(p, lab, "MODE='day';TAB='sales';render()"); await S(1500); const EV = x => p.evaluate(x => window.__EV(x), x);
