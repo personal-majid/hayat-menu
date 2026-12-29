@@ -715,6 +715,13 @@ export default {
             await kvSet(db, 'paytags', T); }
           return json(req, { tags: T });
         }
+        if (p === '/owner/cards') {   // v854: the owner's own name, note and kind for a customer. {cards: {key: {name, note, type, phone, t, by, del}}}; the newer one wins, so two phones can write
+          const C = await kvGet(db, 'custcards', {});
+          if (req.method === 'POST') { let n = 0; for (const [k0, c] of Object.entries(b.cards || {})) { const k = s(k0, 60); if (!k || !c || typeof c !== 'object' || ++n > 500) continue; const t = Math.min(i(c.t), Date.now() + 6e4); if (!t || (C[k] && C[k].t >= t)) continue;
+              C[k] = c.del ? { del: 1, t } : { name: s(c.name, 60), note: s(c.note, 400), type: NM.KINDS.includes(c.type) ? c.type : 'customer', phone: /^[6-9]\d{9}$/.test(String(c.phone || '')) ? String(c.phone) : '', party: c.party ? 1 : 0, t, by: c.by ? 1 : 0 }; }
+            const K = Object.keys(C).filter(k => C[k].del).sort((a, z) => C[a].t - C[z].t); if (Object.keys(C).length > 3000) K.slice(0, 500).forEach(k => delete C[k]); await kvSet(db, 'custcards', C); }
+          return json(req, { cards: C });
+        }
         if (p === '/owner/unsaved') {   // v457 → v519: customer mobiles, with WHICH phone saw each one and which phones already have it saved
           const days = Math.max(1, Math.min(180, i(url.searchParams.get('days')) || 90)), from = Date.now() - days * 864e5, all = url.searchParams.get('all') === '1';
           const devs = {}; (await db.prepare('SELECT id,name,role FROM devices WHERE COALESCE(del,0)=0').all()).results.forEach(d => devs[d.id] = d);
