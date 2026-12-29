@@ -10,22 +10,22 @@
   padding:6px 12px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.06)}
 #hday[hidden]{display:none}
 #hday .hrow{display:flex;gap:6px;align-items:center;max-width:620px;margin:0 auto}
-#hday .hn{width:42px;height:40px;border-radius:10px;border:1px solid var(--line2,#d6d0c4);background:var(--card,#fff);color:inherit;font-size:18px;line-height:1;cursor:pointer;flex:0 0 auto}
+#hday .hn{width:42px;height:40px;border-radius:10px;border:1px solid var(--line2,#d6d0c4);background:var(--card,#fff);color:inherit;font-size:var(--f18,18px);line-height:1;cursor:pointer;flex:0 0 auto}
 #hday .hn:disabled{opacity:.35}
 #hday .hp{position:relative;flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid var(--line2,#d6d0c4);background:var(--card,#fff);display:flex;align-items:center;justify-content:center;gap:6px;font:inherit;color:inherit}
-#hday .hp b{font-size:15px;white-space:nowrap} #hday .hp small{color:var(--muted,#7a7466);font-size:12px;white-space:nowrap}
-#hday .hp input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;cursor:pointer;font-size:16px}
-#hday .ht{height:40px;border-radius:10px;border:1px solid var(--line2,#d6d0c4);background:var(--card,#fff);color:inherit;font:inherit;font-weight:700;font-size:13.5px;padding:0 12px;cursor:pointer;flex:0 0 auto}
+#hday .hp b{font-size:var(--f15,15px);white-space:nowrap} #hday .hp small{color:var(--muted,#7a7466);font-size:var(--f12,12px);white-space:nowrap}
+#hday .hp input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;cursor:pointer;font-size:var(--f16,16px)}
+#hday .ht{height:40px;border-radius:10px;border:1px solid var(--line2,#d6d0c4);background:var(--card,#fff);color:inherit;font:inherit;font-weight:700;font-size:var(--f13_5,13.5px);padding:0 12px;cursor:pointer;flex:0 0 auto}
 #hday .ht.on{background:var(--text,var(--ink,#1d1b17));color:var(--card,#fff);border-color:var(--text,var(--ink,#1d1b17))}
 #hday .hm{display:flex;gap:6px;overflow-x:auto;max-width:620px;margin:6px auto 0;padding-bottom:2px}
 #hday .hm:empty{display:none}
-#hday .hm button{flex:0 0 auto;border-radius:999px;border:1px solid #e0b25c;background:#fff6e3;color:#7a4f0c;font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;cursor:pointer}
+#hday .hm button{flex:0 0 auto;border-radius:999px;border:1px solid #e0b25c;background:#fff6e3;color:#7a4f0c;font:inherit;font-size:var(--f12_5,12.5px);font-weight:700;padding:5px 10px;cursor:pointer}
 #hday .hm button.on{background:#7a4f0c;color:#fff;border-color:#7a4f0c}
-#hday .hnote{max-width:620px;margin:4px auto 0;font-size:12px;color:var(--muted,#7a7466);text-align:center}
+#hday .hnote{max-width:620px;margin:4px auto 0;font-size:var(--f12,12px);color:var(--muted,#7a7466);text-align:center}
 #hday .hnote:empty{display:none}
 body.hday-on{padding-bottom:calc(var(--hday-h,64px) + 12px)}
 .hsub{display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--soft,#efeadf);margin:0 0 12px;overflow-x:auto}
-.hsub button{flex:1 0 auto;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700;padding:9px 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.hsub button{flex:1 0 auto;border:0;background:transparent;color:inherit;font:inherit;font-size:var(--f14,14px);font-weight:700;padding:9px 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .hsub button.on{background:var(--card,#fff);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .hcard{background:var(--card,#fff);border:1px solid var(--line,#e3ded3);border-radius:14px;padding:12px 14px;margin:0 0 12px}`;
   const st=document.createElement('style'); st.textContent=css; (document.head||document.documentElement).appendChild(st);

@@ -280,19 +280,19 @@
   css.textContent =
     '.uxhid{display:none!important} body.uxarr .uxhid{display:block!important;opacity:.45;outline:2px dashed var(--line2)}' +
     'body.uxarr #main .card,body.uxarr #main details.moreg{position:relative;outline:2px dashed rgba(184,151,90,.55);outline-offset:2px}' +
-    '.uxbar{display:flex;align-items:center;gap:6px;margin:-4px -4px 8px;padding:6px;border-radius:10px;background:var(--soft2);font-size:13px}' +
+    '.uxbar{display:flex;align-items:center;gap:6px;margin:-4px -4px 8px;padding:6px;border-radius:10px;background:var(--soft2);font-size:var(--f13,13px)}' +
     '.uxbar span{flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.uxbar button{min-width:40px;height:36px;border-radius:9px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}' +
     '.uxarrtop{position:sticky;top:var(--toph,52px);z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:0 0 12px;border-radius:12px;background:var(--card);border:1px solid var(--gold);box-shadow:0 6px 18px rgba(0,0,0,.12)}' +
-    '.uxarrtop span{flex:1 1 220px;font-size:12.5px;color:var(--muted)} .uxarrtop button{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer} .uxarrtop .pri{background:var(--pri);color:var(--onpri);border-color:var(--pri)}' +
-    '.uxhidbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0;font-size:12.5px;color:var(--muted)} .uxhidbar button{height:32px;padding:0 10px;border-radius:999px;border:1px dashed var(--line2);background:transparent;color:var(--muted);font:inherit;cursor:pointer}' +
+    '.uxarrtop span{flex:1 1 220px;font-size:var(--f12_5,12.5px);color:var(--muted)} .uxarrtop button{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer} .uxarrtop .pri{background:var(--pri);color:var(--onpri);border-color:var(--pri)}' +
+    '.uxhidbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0;font-size:var(--f12_5,12.5px);color:var(--muted)} .uxhidbar button{height:32px;padding:0 10px;border-radius:999px;border:1px dashed var(--line2);background:transparent;color:var(--muted);font:inherit;cursor:pointer}' +
     '.uxsheet{position:fixed;inset:0;z-index:90;background:rgba(10,8,6,.45);display:flex;align-items:flex-end;justify-content:center}.uxsheet[hidden]{display:none}' +
     '.uxrep{width:min(720px,100%);max-height:88vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:16px 16px 28px}' +
     '@media(min-width:900px){.uxsheet{align-items:center}.uxrep{border-radius:18px}}' +
-    '.uxrh{display:flex;justify-content:space-between;align-items:center}.uxrh b{font-size:19px}.uxrh button{width:38px;height:38px;border-radius:50%;border:0;background:var(--soft2);font-size:16px;cursor:pointer;color:var(--ink)}' +
-    '.uxrep h3{margin:16px 0 6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)} .uxsub{font-size:12.5px;color:var(--muted);margin:6px 0}' +
-    '.uxl{display:flex;flex-direction:column;gap:4px} .uxr{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr auto;gap:10px;align-items:center;font-size:13.5px;padding:5px 0;border-bottom:1px solid var(--line)}' +
-    '.uxr span small{display:block;color:var(--muted);font-size:11px} .uxr em{height:8px;background:var(--soft2);border-radius:4px;overflow:hidden;display:block} .uxr em i{display:block;height:100%;background:var(--s1,#2a78d6);border-radius:4px} .uxr b{font-variant-numeric:tabular-nums;font-size:12.5px;white-space:nowrap}' +
+    '.uxrh{display:flex;justify-content:space-between;align-items:center}.uxrh b{font-size:var(--f19,19px)}.uxrh button{width:38px;height:38px;border-radius:50%;border:0;background:var(--soft2);font-size:var(--f16,16px);cursor:pointer;color:var(--ink)}' +
+    '.uxrep h3{margin:16px 0 6px;font-size:var(--f13,13px);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)} .uxsub{font-size:var(--f12_5,12.5px);color:var(--muted);margin:6px 0}' +
+    '.uxl{display:flex;flex-direction:column;gap:4px} .uxr{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr auto;gap:10px;align-items:center;font-size:var(--f13_5,13.5px);padding:5px 0;border-bottom:1px solid var(--line)}' +
+    '.uxr span small{display:block;color:var(--muted);font-size:var(--f11,11px)} .uxr em{height:8px;background:var(--soft2);border-radius:4px;overflow:hidden;display:block} .uxr em i{display:block;height:100%;background:var(--s1,#2a78d6);border-radius:4px} .uxr b{font-variant-numeric:tabular-nums;font-size:var(--f12_5,12.5px);white-space:nowrap}' +
     '.carderr{border:1px dashed var(--line2)!important;opacity:.85}' +
     '.uxbtns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0} .uxbtns button,.uxhide{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}' +
     '.uxov{grid-template-columns:minmax(0,1fr) auto} .uxov em{display:none} .uxov span{white-space:normal} body.uxarr .uxmoved{box-shadow:0 0 0 2px var(--gold)}';

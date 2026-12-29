@@ -837,4 +837,11 @@ flow('Owner app: who is away and who is back', 'phone', async (p, lab, ok) => {
   await p.evaluate(() => window.__EV('renderNow()')); await S(300); const b = await p.$('[data-crewok]'); if (b) { const k = await p.evaluate(() => { const b = document.querySelector('[data-crewok]'), k = b.dataset.crewok; b.click(); return k; }); await S(400); ok(!(await p.evaluate(k => [...document.querySelectorAll('[data-crewok]')].some(x => x.dataset.crewok === k), k)), 'one tap hides that line', k); }
 });
 
+flow('Owner app: the text can be read, and nothing is pushed off the screen', 'phone', async (p, lab, ok) => {
+  const C = require(path.join(__dirname, '..', '..', 'call-history.js')), now = Date.now(); ok(C.stale([{ dev: 'Cashier 1 \u00b7 A', at: now - 30 * 36e5 }, { dev: 'Cashier 2 \u00b7 B', at: now }], { a: 'Cashier 1 \u00b7 A', b: 'Cashier 2 \u00b7 B', c: 'Dining 1 \u00b7 C' }, now).join() === 'a', 'only a cashier phone with an old contact list is asked for a new one');
+  await owner(p, lab, "MODE='day';TAB='floor';render()"); for (const t of ['floor', 'sales', 'buy', 'cust']) { await p.evaluate(t => window.__EV(`TAB='${t}';renderNow()`), t); await S(1200);
+    const r = await p.evaluate(() => { const B = [], w = document.createTreeWalker(document.getElementById('main'), 4); let n; while ((n = w.nextNode())) { const e = n.parentElement; if (!n.nodeValue.trim() || e.closest('svg,style,script,option,.leaflet-container') || !e.offsetWidth) continue; const z = parseFloat(getComputedStyle(e).fontSize); if (z && z < 11.9) B.push(z + ' ' + e.className + ' ' + n.nodeValue.trim().slice(0, 30)); } return { B: B.slice(0, 5), wide: document.documentElement.scrollWidth - innerWidth, f: getComputedStyle(document.body).fontFamily.slice(0, 12) }; }); ok(!r.B.length && r.wide <= 0 && /HRoboto/.test(r.f), t + ': no words under 12 px, not wider than the screen', r); }
+  const cut = await p.evaluate(async () => { window.__EV("TAB='sales';renderNow()"); await new Promise(r => setTimeout(r, 900)); return [...document.querySelectorAll('.tbt tr.tbsub td, .tbt td:first-child')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.innerText.slice(0, 40)); }); ok(!cut.length, 'no line of the Sales table is cut off', cut);
+});
+
 module.exports = { F, run, still };
