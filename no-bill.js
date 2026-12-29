@@ -10,7 +10,7 @@
       if (i.partOf) { W.push(`${rs(i.a)} of ${rs(i.partOf.gp)} for ${i.partOf.n}: the rest came another way`); T.push('part'); }
       if (P.length) { const l = P.reduce((p, q) => q.t > p.t ? q : p); W.push(`The shop paid this name ${rs(P.reduce((s, q) => s + q.a, 0))}${P.length > 1 ? ' in ' + P.length + ' payments, last ' + rs(l.a) : ''} on ${dm(l.t)}, ${hm(l.t)}`); T.push('out'); }
       const g = A.rows.find(b => b.st === 'gone' && Math.abs(b.v - i.a) <= Math.max(5, i.a * .03) && Math.abs(b.made - i.t) < H4); if (g) { W.push(`An order of ${rs(g.v)} (${g.n}) was taken back at that time`); T.push('gone'); }
-      if (i.x) { W.push(i.x); T.push(/^The same name/.test(i.x) ? 'same' : 'small'); }
+      if (i.x) { W.push(i.x); T.push(i.twist ? 'twist' : /^The same name/.test(i.x) ? 'same' : 'small'); }
       const c = i.can || (i.a > 150 && !W.length ? (A.free.find(f => f.t === i.t && f.a === i.a) || {}).can : null) || []; if (!W.length && c.length) W.push('Cash bills near it: ' + c.slice(0, 2).map(b => `${b.n} ${rs(b.cash)} at ${hm(b.t)}`).join(', '));
       const id = d + '|nb|' + R(i.t / 1000); L.push({ d, n, id, t: i.t, a: i.a, who: String(i.who || '').replace(/\s*~\d+$/, ''), k, W, T, note: (x.notes || {})[id] || null }); }));
     L.forEach(l => { const o = l.k ? (seen[l.k] || []).filter(s => !(s.i.t === l.t && s.i.a === l.a)) : []; l.more = o.length; }); L.sort((a, b) => b.t - a.t); const S = f => { const q = L.filter(f); return { n: q.length, a: R(q.reduce((s, l) => s + l.a, 0)) }; };
