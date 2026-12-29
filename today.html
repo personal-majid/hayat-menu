@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="947c1306" data-v="857"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="4b4b513e" data-v="863"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#F5F4EF"><title>Hayat Today</title>
 <link rel="manifest" href="today.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png">
 <!-- v752 (Majid, 25 Dec: "we need an abstract owner dashboard as a separate app, a naive person managing it": important numbers and things
@@ -92,7 +92,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-done],[da
 /* the five numbers and dishes with none sold (watch-now.js, the same rule as the full owner app): last 4 same weekdays + yesterday,
    kept short on this phone, so each past day is read once */
 let WN={};
-const wnSlim=doc=>Object.values((doc&&doc.records)||{}).filter(r=>['settled','open','due'].includes(r.status)&&r.createdAt&&kindOf(r)!=='staff').map(r=>{ const I=(r.items||[]).filter(i=>i.n&&i.q>0).map(i=>[i.n.trim(),+i.q,+i.a||0]); return {k:kindOf(r),v:r.status==='settled'&&r.total!=null?+r.total||0:I.reduce((a,i)=>a+i[2],0),m:((+r.createdAt.slice(11,13)-5+24)%24)*60+ +r.createdAt.slice(14,16),i:I}; }).filter(b=>b.v<5000);
+const wnSlim=doc=>Object.values((doc&&doc.records)||{}).filter(r=>['settled','open','due'].includes(r.status)&&r.createdAt).map(r=>{ const I=(r.items||[]).filter(i=>i.n&&i.q>0).map(i=>[i.n.trim(),+i.q,+i.a||0]); return {k:kindOf(r)==='staff'?r.kind:kindOf(r),v:r.status==='settled'&&r.total!=null?+r.total||0:I.reduce((a,i)=>a+i[2],0),m:((+r.createdAt.slice(11,13)-5+24)%24)*60+ +r.createdAt.slice(14,16),i:I}; }).filter(b=>b.v<5000);
 const wnDays=t=>{ const L=[]; for(let w=1;w<=7&&L.length<4;w++){ const d=addD(t,-7*w); if(+(IDX[d]||{}).rev>0) L.push(d); } return L; };
 async function loadWN(){ const t=bizDay(), need=[...wnDays(t),addD(t,-1)]; if(need.length<3) return; try{ WN=JSON.parse(localStorage.getItem('hayat-wn2')||'{}'); }catch(e){} let ch=false; await Promise.all(need.filter(d=>!WN[d]).map(async d=>{ try{ const x=await CTX.fs.getDoc(CTX.fs.doc(CTX.db,'vm_daylog',d)); if(x.exists()){ WN[d]=wnSlim(x.data()); ch=true; } }catch(e){} }));
   if(ch){ Object.keys(WN).forEach(d=>{ if(!need.includes(d)) delete WN[d]; }); try{ localStorage.setItem('hayat-wn2',JSON.stringify(WN)); }catch(e){} } render(); }
