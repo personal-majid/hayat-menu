@@ -105,17 +105,29 @@
      the shop's account; the bank's message then carries the customer's name, not the rider's. gp = orders he marked as paid this way, kept on this phone. */
   /* The shop's UPI id stands HERE and not in the database, because the database can be written by anyone who finds it, and a changed id would send customers'
      money to a stranger. Empty = no QR button. name = what the customer's phone shows as the receiver. */
-  var UPI = window.RIDER_UPI || { id: "", name: "Hayat Fish and Mandi" };
+  var UPI = window.RIDER_UPI || { id: "BHARATPE2R0U0F8I1G18975@unitype", name: "HAYAT FISH MANDI" };
   function gpAll(){ var g = {}; try{ g = JSON.parse(LS.getItem("hayat-rider-gpay") || "{}"); }catch(e){} return g.day === S.day ? g.k || {} : {}; }
-  function gpSet(k, amt){ var g = gpAll(); if(amt) g[k] = amt; else delete g[k]; try{ LS.setItem("hayat-rider-gpay", JSON.stringify({ day: S.day, k: g })); }catch(e){} }
+  function gpSet(k, amt, bill){ var g = gpAll(); if(amt) g[k] = amt; else delete g[k]; try{ LS.setItem("hayat-rider-gpay", JSON.stringify({ day: S.day, k: g })); }catch(e){} doorPut(k, amt, bill); }
+  /* v871 (Majid, 31 Dec: "standard bill amount; if they need a discount the rider can instantly edit the payment and a new scan would come; so we know the payment against the order"): what the customer
+     paid at the door goes to cash_exp/{day}.door {bill key: {a, bill, tok, at, by}}, which the cashier page and the owner app have open. VMENU is not written. Kept on this phone until it is sent. */
+  function doorQ(q){ try{ if(q){ if(Object.keys(q).length) LS.setItem("hayat-rider-door", JSON.stringify(q)); else LS.removeItem("hayat-rider-door"); return q; } return JSON.parse(LS.getItem("hayat-rider-door") || "{}") || {}; }catch(e){ return q || {}; } }
+  function doorPut(k, amt, bill){ var q = doorQ(), b = S.bills[k] || {}; q[S.day + "|" + k] = amt ? { a: amt, bill: bill || amt, tok: +b.token || 0, at: Date.now(), by: S.name || "" } : 0; doorQ(q); doorSend(); }
+  var doorT = 0, doorBusy = 0;
+  function doorSend(){ var q = doorQ(), id = Object.keys(q)[0]; clearTimeout(doorT); if(!id || doorBusy) return; var day = id.split("|")[0], k = id.split("|")[1], e = q[id], was = JSON.stringify(e), f = { day: { stringValue: day } };
+    if(!/^\d{4}-\d\d-\d\d$/.test(day) || !/^k\d+$/.test(k)){ delete q[id]; doorQ(q); return doorSend(); }
+    if(e){ var o = {}; o[k] = { mapValue: { fields: { a: { integerValue: String(e.a) }, bill: { integerValue: String(e.bill) }, tok: { integerValue: String(e.tok) }, at: { integerValue: String(e.at) }, by: { stringValue: e.by } } } }; f.door = { mapValue: { fields: o } }; }
+    doorBusy = 1; fetch(FSB + "/" + DOCROOT + "/cash_exp/" + day + "?updateMask.fieldPaths=day&updateMask.fieldPaths=door." + k + "&key=" + encodeURIComponent(FB.apiKey || ""), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: f }) })
+    .then(function(r){ return r.ok; }, function(){ return false; }).then(function(ok){ doorBusy = 0; if(ok){ var n = doorQ(); if(JSON.stringify(n[id]) === was) delete n[id]; doorQ(n); } if(Object.keys(doorQ()).length) doorT = setTimeout(doorSend, ok ? 50 : 15000); }); }
   function upiUrl(k, amt){ var b = S.bills[k] || {}; return "upi://pay?pa=" + encodeURIComponent(UPI.id).replace("%40", "@") + "&pn=" + encodeURIComponent(UPI.name || "Hayat") + "&am=" + (+amt).toFixed(2) + "&cu=INR&tn=" + encodeURIComponent(b.token ? "T" + b.token : "K" + (b.kot || k.slice(1))); }   /* the note first: the bank statement keeps only its first letters */
-  function qrOpen(k){ var b = S.bills[k] || {}, due = Math.round(money(b).due), w = document.createElement("div"); qrShut(); w.id = "rtqr"; w.className = "rtsw"; w.dataset.k = k;
-    w.innerHTML = '<div class="rtsh rtqs"><b>Customer pays by GPay</b><label>Amount on the paper bill<input id="rtqa" inputmode="numeric" pattern="[0-9]*" value="' + (due || "") + '"></label><img id="rtqi" alt="Payment QR"><p id="rtqn"></p><div class="rtshf"><button class="rtlink" data-rt="qrno">Back</button><button class="rtdone" data-rt="qrok">' + ic("check") + 'Customer paid</button></div></div>';
+  /* the bill stands on top, the amount under it can be changed, and every change draws a new QR at once */
+  function qrOpen(k){ var b = S.bills[k] || {}, due = Math.round(money(b).due), was = gpAll()[k], w = document.createElement("div"), num = function(){ return Math.round(+String(inp.value).replace(/\D/g, "")); }; qrShut(); w.id = "rtqr"; w.className = "rtsw"; w.dataset.k = k;
+    w.innerHTML = '<div class="rtsh rtqs"><b>' + (b.token ? "Token " + esc(b.token) : "KOT " + esc(b.kot || k.slice(1))) + (due ? ', bill ' + rs(due) : "") + '</b><label>Customer pays<input id="rtqa" inputmode="numeric" pattern="[0-9]*" value="' + (was || due || "") + '"></label><p id="rtqd"></p><img id="rtqi" alt="Payment QR"><p id="rtqn"></p><div class="rtshf"><button class="rtlink" data-rt="qrno">Back</button>' + (was ? '<button class="rtlink" data-rt="qrun">Not paid</button>' : "") + '<button class="rtdone" data-rt="qrok">' + ic("check") + 'Customer paid</button></div></div>';
     document.body.appendChild(w); try{ history.pushState({ rtsheet: 1 }, ""); }catch(e){}
-    var inp = w.querySelector("#rtqa"), draw = function(){ var v = Math.round(+String(inp.value).replace(/\D/g, "")), ok = v > 0 && v <= 1e5; w.querySelector("#rtqi").src = ok ? window.qrSvg(upiUrl(k, v), 560) : ""; w.querySelector("#rtqi").hidden = !ok; w.querySelector("[data-rt=qrok]").disabled = !ok;
-      w.querySelector("#rtqn").innerHTML = ok ? 'The customer\u2019s phone must show <b>' + rs(v) + '</b> to <b>' + esc(UPI.name || "Hayat") + '</b>. Look at it before you go.' : "Type the amount from the paper bill."; };
+    var inp = w.querySelector("#rtqa"), draw = function(){ var v = num(), ok = v > 0 && v <= 1e5, x = due - v; w.querySelector("#rtqi").src = ok ? window.qrSvg(upiUrl(k, v), 560) : ""; w.querySelector("#rtqi").hidden = !ok; w.querySelector("[data-rt=qrok]").disabled = !ok;
+      w.querySelector("#rtqd").innerHTML = !ok || !due || !x ? "Change it for a discount" : x > 0 ? "Discount <b>" + rs(x) + "</b>" : "<b>" + rs(-x) + "</b> more than the bill";
+      w.querySelector("#rtqn").innerHTML = ok ? 'The customer\u2019s phone must show <b>' + rs(v) + '</b> to <b>' + esc(UPI.name || "Hayat") + '</b>. Look at it before you go.' : "Type the amount."; };
     inp.addEventListener("input", draw); draw();
-    w.addEventListener("click", function(e){ var t = e.target.closest("[data-rt]"); if(!t) return; if(t.dataset.rt === "qrok"){ var v = Math.round(+String(inp.value).replace(/\D/g, "")); if(!(v > 0)) return; gpSet(k, v); toast("Paid to the shop. Now tap Delivered"); } qrShut(1); paint(); }); }
+    w.addEventListener("click", function(e){ var t = e.target.closest("[data-rt]"), v = num(); if(!t) return; if(t.dataset.rt === "qrok"){ if(!(v > 0 && v <= 1e5)) return; gpSet(k, v, due); toast("Paid to the shop. Now tap Delivered"); } if(t.dataset.rt === "qrun"){ gpSet(k, 0); toast("Put back: not paid"); } qrShut(1); paint(); }); }
   function qrShut(back){ var w = document.getElementById("rtqr"); if(!w) return; w.remove(); if(back){ try{ if(history.state && history.state.rtsheet) history.back(); }catch(e){} } }
   function money(b){ var o = { cash: 0, card: 0, credit: 0, due: 0 }; if(String(b && b.status || "") !== "settled"){ o.due = amount(b); return o; }
     o.cash = +b.cash || 0; o.card = +b.card || 0; o.credit = +b.credit || 0;
@@ -448,7 +460,7 @@
       if(j.ok && e.act === "phone" && e.day === S.day) S.sugAt = {};   /* one number less to guess from: ask again for the others */
     }
   }
-  window.addEventListener("online", function(){ flush(); });
+  window.addEventListener("online", function(){ flush(); doorSend(); }); setTimeout(doorSend, 4000);
 
   function savePhone(k, how){
     var n = n10(S.edit[k] || "");
@@ -703,7 +715,7 @@
     return it.slice(0, 5).map(function(i){ var t = title(i.n), m = /\b(Full|Half|Qtr|Quarter)\b/.exec(t), z = m ? m[1] : ""; if(z === "Quarter") z = "Qtr";
       return '<div class="rtodish">' + esc(t.replace(/\b(Full|Half|Qtr|Quarter)\b/, "").replace(/\s+/g, " ").trim()) + (z ? ' <i class="rtsz ' + z.toLowerCase() + '">' + z.toUpperCase() + '</i>' : "") + (i.q > 1 ? ' <b class="rtoq">\u00d7' + i.q + '</b>' : "") + '</div>'; }).join("") + (it.length > 5 ? '<div class="rtosm">+' + (it.length - 5) + ' more</div>' : ""); }
   function payTag(b){ var m = money(b), g = gpAll()[b.key || ("k" + b.kot)], bar = function(c, i, t, v, n){ return '<div class="rtotag ' + c + '">' + (i ? ic(i) : "") + '<span>' + t + (n ? '<small class="rtobl">' + n + '</small>' : "") + '</span>' + (v ? '<b>' + v + '</b>' : "") + '</div>'; };
-    if(m.due && g) return bar("ok", "check", "Paid by GPay " + rs(g), "", "No cash to give. Tell the cashier: GPay"); return m.due ? bar("due", "", "Collect about", rs(m.due), "The paper bill is right") : bar("ok", "check", "Paid, nothing to collect", "", amount(b) ? "The bill was " + rs(amount(b)) : ""); }
+    if(m.due && g) return bar("ok", "check", "Paid by GPay " + rs(g), "", "No cash to give. The cashier sees it" + (g < Math.round(m.due) ? ", with " + rs(Math.round(m.due) - g) + " discount" : "")) + (UPI.id && window.qrSvg ? '<button class="rtlink rtqc" data-rt="qr" data-k="' + (b.key || ("k" + b.kot)) + '">Change</button>' : ""); return m.due ? bar("due", "", "Collect about", rs(m.due), "The paper bill is right") : bar("ok", "check", "Paid, nothing to collect", "", amount(b) ? "The bill was " + rs(amount(b)) : ""); }
   /* v867 (Majid, 30 Dec: "why location info and amounts not shown"): the place on an order another rider carries. A place is saved with the tap on Delivered, so before that only the customer's last one is known */
   function placeLine(k, row){ var n = row && row.num, lk = n && S.look[n]; if(n && !lk && Date.now() - (S.lookAt || 0) > 10000) setTimeout(function(){ lookup(n); }, 0);
     return prevBlock(n, row) || '<div class="rtnote">' + ic("pin") + ' No place yet. It is saved when the rider taps Delivered</div>'; }
