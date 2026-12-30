@@ -1,5 +1,6 @@
 /* Every night's count against the night before + sales − spends, with the reasons that are not lost money taken out first.
    Pure sums, no reading and no writing, so the page and the tests use the same rules.
+   (v870: sales here also holds what was sold through an external app, n.app; s0 = VMENU's own)
    nights: [{d, total, cash, bank, sales, lists:[{at, v}], open}] oldest first, one row per calendar day. lists = each spends list saved in VMENU that day.
    book = what the cashier's paper book has as spent that day (it wins over VMENU's lists).
    real(d) = the bank's own balance when the till was closed, from its SMS (null = not known). Answer: one row per night
@@ -66,7 +67,7 @@
     R.forEach(r => { const q = by[r.d], a = q.p && o.close(q.p.d), b = o.close(r.d); if (r.off == null || !a || !b || q.n.cash == null || q.p.cash == null) return; const sp = (q.n.book != null ? q.n.book : (r.L || []).reduce((n, l) => n + l.v, 0) - (r.kind === 'twice' ? r.v : 0)), tt = x => x.bt && Math.abs(x.bt - x.at) < 2 * 864e5 ? x.bt : x.at, W = rows.filter(x => tt(x) > a && tt(x) <= b), /* by the bank's own time: a message can reach the phone minutes later */ bp = q.n.bp || { in: 0, out: 0 }, AA = all.filter(x => x.o.t > a && x.o.t <= b);
       let k = cash({ cash: q.n.cash, bank: q.n.bank, sales: q.n.sales, spent: sp }, q.p, W, AA); if (k && o.part && k.bk < 0) { k.out -= k.bk; k.should -= k.bk; k.off += k.bk; k.bk = 0; } C[r.d] = k; if (!k) return;
       AA.filter(x => x.k === 'sal').forEach(x => { const v = x.o.amt; if (k.off < -OK && Math.abs(k.off + v) <= OK) { k.off += v; k.should -= v; k.un += v; k.out -= v; } });   /* maybe inside Salary, but the night is short by just that: then it is not written */
-      if (o.calc) k.pots = o.calc({ p: { cash: q.p.cash, bank: q.p.bank, card: bp.in }, c: { cash: q.n.cash, bank: q.n.bank, card: bp.out }, sales: q.n.s0 != null ? q.n.s0 : q.n.sales, spent: sp, gin: k.gin - bp.in, dep: k.dep, un: k.un, out: k.out }); if (k.pots) { k.pots.spent = sp; k.pots.tw = r.kind === 'twice' ? r.v : 0; } });
+      if (o.calc) k.pots = o.calc({ p: { cash: q.p.cash, bank: q.p.bank, card: bp.in }, c: { cash: q.n.cash, bank: q.n.bank, card: bp.out }, app: q.n.app || 0, sales: q.n.s0 != null ? q.n.s0 : q.n.sales - (q.n.app || 0), spent: sp, gin: k.gin - bp.in, dep: k.dep, un: k.un, out: k.out }); if (k.pots) { k.pots.spent = sp; k.pots.tw = r.kind === 'twice' ? r.v : 0; } });
     return { A, C }; }
   const api = { run, total, pays, audit, cash, book, OK }; if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NightCheck = api;
 })(typeof window !== 'undefined' ? window : this);
