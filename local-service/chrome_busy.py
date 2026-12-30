@@ -7,6 +7,7 @@ The Busy Board extension reads Google busyness and ranks by itself, but only whi
                              v515: looked at every 15 minutes, not once an hour. Chrome closed before the reader was done
                              lost the whole hour (28 Dec, 3 pm: started, nothing read). It is opened again only while this
                              hour has no finished reading, so a normal hour still opens Chrome once.
+                             v517: in the rush hours (RUSH) each half hour needs its own reading, so twice an hour.
   chrome_busy.py install  (called by the watchdog, which runs as SYSTEM) -> creates that task for the
                           Windows user who is signed in now. Needs no password (interactive task).
   chrome_busy.py status   -> prints what it would do.
@@ -37,6 +38,7 @@ HERE = Path(__file__).resolve().parent
 PYW = HERE / ".venv" / "Scripts" / "pythonw.exe"
 TASK = "Hayat Busy Chrome"
 HOURS = set(range(11, 24)) | {0}          # shop time; the extension itself reads 12:00 - 00:00
+RUSH = {12, 13, 14, 19, 20, 21}            # two readings an hour: 12:00 - 14:59 and 19:00 - 21:59
 NOWIN = 0x08000000                        # CREATE_NO_WINDOW
 
 
@@ -188,13 +190,13 @@ HEALTH = ("https://firestore.googleapis.com/v1/projects/h-menu/databases/(defaul
 
 
 def read_this_hour(now=None, get=None):
-    """True / False: has the reader finished in this clock hour? None = could not ask"""
+    """True / False: has the reader finished in this clock hour (rush hours: in this half hour)? None = could not ask"""
     now = now or dt.datetime.now()
     try:
         run_ = json.loads((get or fetch)(HEALTH, 20).decode("utf-8"))["fields"]["run"]["mapValue"]["fields"]
         at = dt.datetime.fromisoformat(run_["at"]["stringValue"].replace("Z", "+00:00")).astimezone().replace(tzinfo=None)
         n = int(run_.get("read", {}).get("integerValue", 0))
-        return n > 0 and at >= now.replace(minute=0, second=0, microsecond=0)
+        return n > 0 and at >= now.replace(minute=30 if now.hour in RUSH and now.minute >= 30 else 0, second=0, microsecond=0)
     except Exception:
         return None
 
@@ -211,7 +213,7 @@ def decide(now=None, running=None, exe="x", on=True, done=None):
     if not exe:
         return False, "Chrome not found on this PC"
     if done:
-        return False, "this hour is read already"
+        return False, "read already"
     if done is None and now.minute >= 15:
         return False, "cannot tell if this hour was read - next hour"
     return True, "Chrome was closed - opening it minimised"

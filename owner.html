@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="c239cb06" data-v="865">
+<meta charset="utf-8"><meta name="hayat-v" content="2d410082" data-v="866">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -13212,7 +13212,7 @@ const NLV = {};
 function noLive(id, d, h){ const c = NLV[id]; if ((!c || Date.now() - c.at > 36e5) && FB && FB.fs) { NLV[id] = { at: Date.now(), w: c && c.w, r: c && c.r }; FB.fs.getDoc(FB.fs.doc(FB.db, 'crowd', id)).then(s => { const x = s.exists() ? s.data() : {}; NLV[id] = { at: Date.now(), w: x.week || null, r: x.at || '' }; if (TAB === 'around') render(); }).catch(() => {}); }
   const w = c && c.w && c.w[new Date(d + 'T12:00:00').toLocaleDateString('en', { weekday: 'short' })], u = w ? w[h - 6] : null; let last = ''; Object.keys(CHA.d || {}).filter(x => x <= d).sort().reverse().some(x => { const p = ((CHA.d[x] || {}).p || {})[id]; if (!p) return false; const k = Object.keys(p).filter(q => p[q].now != null && (x < d || +q < h) && +q > 4).sort().pop(); if (k == null) return false; last = `last ${p[k].now} on ${+x.slice(8)} ${new Date(x + 'T12:00:00').toLocaleString('en', { month: 'short' })}, ${hl(+k)}`; return true; });
   return [['Google gives none', u ? 'usually ' + u : '', last].filter(Boolean).join(' · ')]; }
-function rd(doc, id, h){ const x = (((doc || {}).p || {})[id] || {})[hk(h)]; return x && x.now != null ? { now: +x.now, usual: x.usual != null ? +x.usual : null, at: x.at || "" } : null; }
+function rd(doc, id, h){ const x = (((doc || {}).p || {})[id] || {})[hk(h)]; return x && x.now != null ? { now: x.a != null && x.b != null ? Math.round((+x.a + +x.b) / 2) : +x.now /* v866: read twice in this hour, the middle of both */, usual: x.usual != null ? +x.usual : null, at: x.at || "" } : null; }
 function group(doc, P, h, pred){ const L = Object.values(P).filter(pred).map(o => rd(doc, o.id, h)).filter(Boolean); if (!L.length) return null;
   const nw = mean(L.map(x => x.now)), U = L.filter(x => x.usual != null); return { n: L.length, now: nw, usual: U.length ? mean(U.map(x => x.usual)) : null, d: U.length ? mean(U.map(x => x.now - x.usual)) : null }; }
 function salesH(d, h){ const i = (h - BH0 + 24) % 24; const x = (OHS[d] && OHS[d].h) ? OHS[d].h[i] : (INDEX[d] && INDEX[d].hours ? INDEX[d].hours[i] : null); return x == null ? null : +x; }
@@ -13222,6 +13222,7 @@ function trfH(d, h){ if (typeof TRU === 'undefined') return null; const k = hk(h
 function trfU(d, h){ if (typeof TRU === 'undefined' || !TRU.u) return null; const w = new Date(d + 'T12:00:00').getDay(), k = hk(h), a = (TRU.uw && TRU.uw[w] && TRU.uw[w][k] && TRU.uw[w][k].length >= 3) ? TRU.uw[w][k] : TRU.u[k]; return a && a.length ? mean(a) : null; }
 
 /* ---------- page ---------- */
+AR.rd = rd;
 AR.page = function(){
   const D = data(); liveToday(); try { trfUsual(); } catch (e) {}
   const sec = (b, t) => `<div class="pghead"><b>${b}</b><span>${t}</span></div>`;
