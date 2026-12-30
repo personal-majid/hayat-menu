@@ -16,7 +16,7 @@ ALL=['04_C3-A_mandi-caravan.jpg','04b1_C3-A_seal-certified-by-the-nomad.jpg','04
      '04c_C3-A_G1-running-chicken.jpg','04c_C3-A_G2-smoke-signal.jpg','04c_C3-A_G3-line-starts-here.jpg']
 
 # 1) famous Alfaham varieties under the "Alfaham" platter label (60-day sales: classic, peri peri, honey, creamy)
-render([{"out":K+"p_var.png","text":"Classic · Peri peri · Honey · Creamy","family":"Kalam","weight":700,"size":300,"color":ORANGE}])
+render([{"out":K+"p_var.png","text":"Peri peri · Honey · Creamy · Dynamic · Afghani","family":"Kalam","weight":700,"size":300,"color":ORANGE}])
 var=ink(K+'p_var.png'); var=var.resize((round(var.width*150/var.height),150),Image.LANCZOS)
 
 # 2) palm tree, flat style, for the variants that lost theirs
@@ -61,8 +61,8 @@ for f in ALL:
     G='04c' in f
     # variety line, centred under the Alfaham label
     cx=10504 if G else 10875
-    v_=var if not G else var.resize((round(var.width*0.85),round(var.height*0.85)),Image.LANCZOS)
-    if G: cx=10440
+    v_=var if not G else var.resize((round(var.width*0.70),round(var.height*0.70)),Image.LANCZOS)
+    if G: cx=10490
     im.paste(v_,(cx-v_.width//2,3245),v_)
     if G: palm_at(im,14790,3440,1350)
     if 'b1' in f:
