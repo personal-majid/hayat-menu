@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="caab6d43" data-v="867">
+<meta charset="utf-8"><meta name="hayat-v" content="897bdf7a" data-v="868">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -14,20 +14,20 @@
 <script src="db-count.js?v=fb8ca4bd"></script>
 <script src="hayat-auth.js?v=3f4fcacb"></script>
 <script src="order-kind.js?v=0ef21b69"></script>
-<script src="watch-now.js?v=024da150"></script>
+<script src="watch-now.js?v=e6096abc"></script>
 <script src="spend-next.js?v=a76a93b7"></script>
 <script src="night-check.js?v=c4b48450"></script>
 <script src="pay-match.js?v=6bed8234"></script>
-<script src="money-pots.js?v=b34404ec"></script>
-<script src="bill-audit.js?v=f5092618"></script>
-<script src="money-out.js?v=d4e987b0"></script>
+<script src="money-pots.js?v=43c603a7"></script>
+<script src="bill-audit.js?v=6120f381"></script>
+<script src="money-out.js?v=3ed1aff1"></script>
 <script src="flow-card.js?v=9566ea26"></script>
 <script src="share-pic.js?v=60581bbc"></script>
 <script src="no-bill.js?v=426a71a0"></script>
 <script src="day-video.js?v=d7fd0491"></script>
 <script src="kitchen-use.js?v=3bca00fc"></script>
 <script src="chicken-plan.js?v=3697a0b5"></script>
-<script src="day-close.js?v=c2d27540"></script>
+<script src="day-close.js?v=dfb7e0fd"></script>
 <script src="call-orders.js?v=ad421c3c"></script>
 <script src="call-history.js?v=e3942950"></script>
 <script src="crm.js?v=f364b17e"></script>
@@ -1403,6 +1403,8 @@ function liveStrip(){ const R=recs().filter(r=>(r.status==='settled'||r.status==
   let fT=null; if(live){ try{ const F=fcToday(), PB=preToday(); if(F) fT=Math.max(tot,F.total+((PB&&PB.add)||0)); }catch(e){} }
   return `<button type="button" class="lvstrip" data-ck="liveStrip" data-tab="sales" title="open Sales for the full box"><span class="lvm"><small>${live?'Today so far':'Sales · '+esc(rpName(DAY))}</small><b>${rs(tot)}</b></span>
     <span class="lvi">${nb} bills${open?` · ${open} open`:''}${pc!=null?` · <em class="${pc>=0?'up':'dn'}">${pc>0?'+':''}${pc}% vs ${esc(u.lab||'usual '+u.wd)} by now</em>`:''}${fT&&fT-tot>=300?` · <span class="lvf">~${kfmt(fT)} by closing</span>`:''}</span><span class="lvgo">Sales ›</span></button>`; }
+/* v868: food sold through an external app is in no VMENU bill. VMENU's total stays as it is; this stands under it with the two together */
+function appRow(tot,nb,su){ if(!window.MoneyOut||!MoneyOut.appSales) return ''; if(!VAL.ld&&FB&&FB.fs) setTimeout(valLoad,0); const X=MoneyOut.appSales(VAL.doc,DAY); if(!X.n) return ''; const u=su?'<td class="r u"></td>':''; return `<tr class="apr" data-need="card:cash:dayCloseCard"><td>External app <small>not in VMENU</small></td><td class="r"><b>${kfmt(X.a)}</b></td>${u}<td class="r">${X.n}</td><td class="r">${rs(X.a/X.n)}</td></tr><tr class="tot"><td>With it</td><td class="r"><b>${kfmt(tot+X.a)}</b></td>${u}<td class="r"><b>${nb+X.n}</b></td><td class="r"></td></tr>`; }
 function todayBox(){
   const R=recs().filter(r=>r.status==='settled'||r.status==='open'||r.status==='due'), live=DAY===bizToday();
   const val=r=>r.status==='settled'?(r.total||0):sum(r), unp=r=>r.status!=='settled';
@@ -1440,7 +1442,7 @@ function todayBox(){
   const phRow=(()=>{ let t=null; try{ t=window.CallOrders&&CallOrders.dayT?CallOrders.dayT(DAY):null; }catch(e){} return t&&t.dN?`<tr class="tbsub" data-need="card:sales:callSaleCard"><td colspan="${NC}"><small>📞 by phone <b>${kfmt(t.dAmt)}</b> · ${t.dN} of ${t.dl} deliveries, from ${t.n} calls ›</small></td></tr>`:''; })();   /* v841 */
   const tbl=`<table class="tbt"><thead><tr><th>Type</th><th class="r">${live?'So far':'Sales'}</th>${SU?'<th class="r">Unpaid</th>':''}<th class="r">Bills</th><th class="r">Avg</th></tr></thead><tbody>
     ${rows.map(x=>cell(x)+(x.k==='dine'?sesRow:'')+moRow(x)+(x.k==='dine'?aoRow:x.k==='delivery'?phRow:'')).join('')}${MO&&live?`<tr class="tbsub"><td colspan="${NC}"><button type="button" class="tbmot" data-tbmo>${TBMO.open?'▴ hide speed':'▾ speeding up or slowing? (last 60 min)'}</button></td></tr>`:''}
-    <tr class="tot" data-tab="bills" data-bfk="" title="show every bill"><td>Total</td><td class="r"><b>${kfmt(tot)}</b></td>${SU?`<td class="r u">${uN?`<b>${kfmt(uT)}</b> <small>· ${uN}</small>`:'—'}${lN?`<small class="lt"><br>+ late ${kfmt(lT)} · ${lN}</small>`:''}</td>`:''}<td class="r"><b>${nb}</b></td><td class="r"><b>${nb?rs(ab):'—'}</b></td></tr></tbody></table>`;
+    <tr class="tot" data-tab="bills" data-bfk="" title="show every bill"><td>Total</td><td class="r"><b>${kfmt(tot)}</b></td>${SU?`<td class="r u">${uN?`<b>${kfmt(uT)}</b> <small>· ${uN}</small>`:'—'}${lN?`<small class="lt"><br>+ late ${kfmt(lT)} · ${lN}</small>`:''}</td>`:''}<td class="r"><b>${nb}</b></td><td class="r"><b>${nb?rs(ab):'—'}</b></td></tr>${appRow(tot,nb,SU)}</tbody></table>`;
   /* forecast row: today only. Not on the full view's Live tab (Majid, 15 Oct: Live = what is happening now; the forecast stays on Sales and the simple Today page) */
   let fc=''; if(live){   /* v331: on Live again (approved redesign) */ let F=null; try{ F=fcToday(); }catch(e){} const PB=(()=>{ try{ return preToday(); }catch(e){ return {add:0}; } })();
     if(F){ const fT=Math.max(tot,F.total+(PB.add||0)), rest=Math.max(0,fT-tot), A=abRef(DAY,ab,nb)||ab||1, fB=Math.round(nb+rest/A), fA=fB?fT/fB:0, nx=(()=>{ const {nowH:h,frac:f}=fcNow(); return Math.max(0,(F.rest[h]||0)+(F.rest[h+1]||0)*f); })(), nxb=nx/A, nxw=(()=>{ const t0=new Date(NOW), t1=new Date(NOW+3600e3), f2=t=>t.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}); return f2(t0)+'–'+f2(t1); })();   /* v327: the next 60 minutes from now, from the same hours the chart draws (was: the next clock hour, which jumped at every hour change) */
@@ -3320,9 +3322,7 @@ const lgId=(r,day)=>(r.day||day||lgDay(r))+'|'+lgRaw(r);
    A bill over Rs 4,000 counts as a pre-booking (out of averages and the forecast) unless the owner taps
    "Not a pre-booking", which stores large:false. Past days are scanned once (preScan) into LARGE. */
 const PRE=5000;   /* v320: was 4,000. Big family tables are customers; only bulk-shaped bills count as pre-bookings */
-const LG_NOTMAIN=/POROTTA|CHAPATI|PATHIRI|ROTI|NAAN|RICE|TEA|COFFEE|LIME|JUICE|SODA|7UP|PEPSI|DEW|COLA|WATER|LTR|ML\b|MOJITO|SHAKE|SALAD|MAYO|KUBBOOS|BREAD/;
-const bulkQ=r=>Math.max(0,...(r.items||[]).filter(i=>i.n&&!LG_NOTMAIN.test(String(i.n).toUpperCase())).map(i=>+i.q||0));
-const bulkLike=r=>bulkQ(r)>=8;
+const LG_NOTMAIN=WatchNow.NOTMAIN, bulkQ=WatchNow.bulkQ, bulkLike=WatchNow.bulk;   /* one rule for both apps: watch-now.js */
 /* the 18 bulk bills over ₹5,000 found in the day logs 13 Jul – 25 Nov 2026 (ohours has no item detail for old days) */
 const LG_SEED={"2026-07-16|k4":1,"2026-07-18|k93":1,"2026-08-01|k2":1,"2026-08-08|k1":1,"2026-08-11|k1":1,"2026-08-16|k92":1,"2026-08-16|k8":1,"2026-08-19|k29":1,"2026-09-02|k4":1,"2026-09-19|k67":1,"2026-09-19|k128":1,"2026-09-20|k6":1,"2026-10-07|k140":1,"2026-10-08|k14":1,"2026-10-17|k15":1,"2026-11-02|k80":1,"2026-11-12|k54":1,"2026-11-22|k13":1};
 const isLarge=(r,day)=>{ const id=lgId(r,day), x=LARGE[id]; if(x) return !!x.large; if(LG_SEED[id]) return true; return !r.sf&&sum(r)>PRE&&bulkLike(r); };
@@ -8455,12 +8455,12 @@ function bpDay(d){ const R=AUD.rows||BNK.rows; if(!R||!R.length) return null; co
   const s=c=>(bpDay.L[c]||[]).reduce((n,r)=>n+(+r.amt||0),0), nx=addDays(d,1), o={in:Math.round(s(d)),out:Math.round(s(nx)),inR:bpDay.L[d]||[],outR:bpDay.L[nx]||[],est:0}; if(!o.out&&Date.now()<Date.parse(nx+'T12:00:00+05:30')&&BNK.rows){ let X=null; try{ X=bnkRecon(d,null); }catch(e){} if(X){ o.out=Math.round(X.wait.filter(b=>b.a>=100).reduce((n,b)=>n+b.a,0)); o.est=1; if(d===bizToday()){ o.seen=Math.max(0,...BNK.rows.slice(-40).map(bnkTOf)); o.late=Math.round(X.wait.filter(b=>b.a>=100&&MoneyPots.isLate(b,o.seen)).reduce((n,b)=>n+b.a,0)); o.out-=o.late; /* GPay on its way is not card money (v845) */ }   /* v833: at face value, so the day is right to the rupee; the fee shows the next morning */ } } return o; }
 /* money that only changes its place: cash put into the bank at the machine, cash taken out of it. The total stays, cash and bank move (Majid, 27 Dec: "if there is some cash to bank transfers the app should let us know"). By calendar day of the money. */
 /* v848: GPay that staff sent for cash out of the drawer, marked on the day close */
-const isSwapIn=r=>r.dir==='in'&&MoneyOut.isBack(VAL.doc,bnkTOf(r),+r.amt);
+const isSwapIn=r=>r.dir==='in'&&MoneyOut.isBack(VAL.doc,bnkTOf(r),+r.amt), isAppIn=r=>r.dir==='in'&&MoneyOut.isApp(VAL.doc,bnkTOf(r),+r.amt);   /* v868: food sold through an external app */
 /* v849 what moved between the drawer and the bank on day d (the same sum as on the cashier page) */
-function mvOf(d,X){ const M=Object.values((CXD[d]&&CXD[d].x&&CXD[d].x.moves)||{}).filter(Boolean), s=(L,f)=>L.reduce((n,x)=>n+f(x),0); return {in:s((bnkFor(d)||BNK.rows||[]).filter(r=>isSwapIn(r)&&bnkDay(bnkTOf(r))===d),r=>+r.amt||0)+s(M.filter(m=>m.dir==='in'),m=>+m.a||0),out:s((X&&X.back)||[],r=>r.a)+s(M.filter(m=>m.dir==='out'),m=>+m.a||0)}; }
+function mvOf(d,X){ const M=Object.values((CXD[d]&&CXD[d].x&&CXD[d].x.moves)||{}).filter(Boolean), s=(L,f)=>L.reduce((n,x)=>n+f(x),0); return {app:s((bnkFor(d)||BNK.rows||[]).filter(r=>isAppIn(r)&&bnkDay(bnkTOf(r))===d),r=>+r.amt||0),in:s((bnkFor(d)||BNK.rows||[]).filter(r=>isSwapIn(r)&&bnkDay(bnkTOf(r))===d),r=>+r.amt||0)+s(M.filter(m=>m.dir==='in'),m=>+m.a||0),out:s((X&&X.back)||[],r=>r.a)+s(M.filter(m=>m.dir==='out'),m=>+m.a||0)}; }
 async function setMove(d,id,m){ const c=CXD[d]=Object.assign({at:0},CXD[d]), x=c.x=Object.assign({},c.x), P=x.moves=Object.assign({},x.moves); if(m) P[id]=Object.assign({at:Date.now(),by:'owner'},m); else delete P[id]; renderNow(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'cash_exp',d),{day:d,moves:{[id]:m?P[id]:FB.fs.deleteField()}},{merge:true}); toastR3('Saved'); }catch(e){ toastR3('Not saved: '+(e.code||e.message||e)); } }
 const isBack=r=>r.dir==='out'&&MoneyOut.isBack(VAL.doc,bnkTOf(r),+r.amt);   /* v834: paid by GPay, put back in cash */
-async function setBack(t,a,on){ const k=MoneyOut.backKey(t,a), doc=Object.assign({},VAL.doc); if(on) doc[k]='__back'; else delete doc[k]; VAL.doc=doc; VAL.v++; renderNow(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','vendor_alias'),{[k]:on?'__back':FB.fs.deleteField()},{merge:true}); toastR3(on?'Saved':'Taken back'); }catch(e){ toastR3('Not saved: '+(e.code||e.message||e)); } }
+async function setBack(t,a,on,app){ const k=MoneyOut.backKey(t,a), doc=Object.assign({},VAL.doc); if(on) doc[k]=app?'__app':'__back'; else delete doc[k]; VAL.doc=doc; VAL.v++; renderNow(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'settings','vendor_alias'),{[k]:on?doc[k]:FB.fs.deleteField()},{merge:true}); toastR3(on?'Saved':'Taken back'); }catch(e){ toastR3('Not saved: '+(e.code||e.message||e)); } }
 function bankMoves(d){ return (AUD.rows||BNK.rows||[]).filter(r=>(r.via==='CDM'&&r.dir==='in')||(r.via==='ATM'&&r.dir==='out')).filter(r=>bnkDay(bnkTOf(r))===d); }
 /* GPay that went out on day d with no spend written (the audit of VMENU spends and GPay). Not part of the sum above, because VMENU does not have it: said beside it. */
 function gpNoSpend(d){ if(!AUD.rows) return 0; let A=null; try{ A=gvRun(); }catch(e){} const x=A&&A.D.find(z=>z.d===d); return x?Math.round(x.none+x.R.filter(q=>q.k==='diff').reduce((n,q)=>n+Math.max(0,q.o.amt-q.a),0)):0; }
@@ -8480,9 +8480,9 @@ async function setKind(d,k,m){ const c=CXD[d]=Object.assign({at:0},CXD[d]), x=c.
 const kindLine=r=>r.kind!=='counter'&&r.kind!=='delivery'?'':`<div class="ncchk"><b>${r.kind==='delivery'?'🛵 Delivery':'🥡 Counter'}</b><p class="note">${r.kindFix?'Set by you.':r.viaNote||r.kindRaw!=='delivery'&&r.kind==='delivery'?`Because the note says “${esc(r.remarks||'')}”.`:'As typed in VMENU.'}</p><button type="button" class="chip" data-kindset="${esc(r.key)}|${r.kind==='delivery'?'counter':'delivery'}">${r.kind==='delivery'?'It was counter, not delivery':'It was a delivery'}</button></div>`;
 document.addEventListener('click',async e=>{ const b=e.target.closest&&e.target.closest('[data-kindset]'); if(!b) return; e.preventDefault(); e.stopPropagation(); const [k,m]=b.dataset.kindset.split('|'), d=DAY, r=recs().find(x=>x.key===k); if(!r) return; const was=r.kindFix||''; if(!(await Ask.yes(`Count ${OrderKind.name(r)} as ${m==='counter'?'counter':'delivery'}?\nThe money stays the same, only the kind of sale changes.`,{yes:'Yes',no:'No'}))) return; ccInit(); if(await setKind(d,k,r.kindWas===m?'':m)){ if(document.getElementById('drill')) drill(k); CustCards.undo(`Counted as ${m}`,async()=>{ await setKind(d,k,was); if(document.getElementById('drill')) drill(k); }); } },true);
 async function setPaid(d,k,m){ const c=CXD[d]=Object.assign({at:0},CXD[d]), x=c.x=Object.assign({},c.x), P=x.paid=Object.assign({},x.paid); if(m) P[k]={m,at:Date.now(),by:'owner'}; else delete P[k]; payFix(d); renderNow(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'cash_exp',d),{day:d,paid:{[k]:m?P[k]:FB.fs.deleteField()}},{merge:true}); toastR3(m?'Corrected in our apps':'As in VMENU again'); }catch(e){ toastR3('Not saved: '+(e.code||e.message||e)); } }
-BillAudit.V.fix=(d,k,m)=>setPaid(d,k,m); BillAudit.V.swap=(t,a)=>setBack(t,a,true); BillAudit.V.on=()=>renderNow(); BillAudit.V.load=d=>audBills(d); BillAudit.V.out=()=>(BNK.rows||[]).filter(r=>r.dir==='out'&&r.via!=='charge'&&r.to).map(r=>({t:bnkTOf(r),a:+r.amt||0,who:r.to})); BillAudit.V.hist=()=>{ const k=(BNK.rows||[]).length+'|'+BNK.at; if(audBills.k!==k){ audBills.k=k; audBills.H=(BNK.rows||[]).filter(r=>r.dir==='in'&&!bnkMis(r)&&!bnkSettle(r)&&!/NEFT|IMPS|RTGS|CDM/.test(r.via||'')).map(r=>({d:bnkDay(bnkTOf(r)),t:bnkTOf(r),a:+r.amt||0,who:r.payer||r.from||'',ph:r.payerPhone||''})); } return audBills.H; }; BillAudit.V.sms=(p,d)=>smsSheet({at:p.at,amt:p.a,d}); BillAudit.V.ph=(r,d)=>billContact(r,d).n;
+BillAudit.V.fix=(d,k,m)=>setPaid(d,k,m); BillAudit.V.swap=(t,a)=>setBack(t,a,true); BillAudit.V.app=(t,a)=>setBack(t,a,true,1); BillAudit.V.on=()=>renderNow(); BillAudit.V.load=d=>audBills(d); BillAudit.V.out=()=>(BNK.rows||[]).filter(r=>r.dir==='out'&&r.via!=='charge'&&r.to).map(r=>({t:bnkTOf(r),a:+r.amt||0,who:r.to})); BillAudit.V.hist=()=>{ const k=(BNK.rows||[]).length+'|'+BNK.at; if(audBills.k!==k){ audBills.k=k; audBills.H=(BNK.rows||[]).filter(r=>r.dir==='in'&&!bnkMis(r)&&!bnkSettle(r)&&!/NEFT|IMPS|RTGS|CDM/.test(r.via||'')).map(r=>({d:bnkDay(bnkTOf(r)),t:bnkTOf(r),a:+r.amt||0,who:r.payer||r.from||'',ph:r.payerPhone||''})); } return audBills.H; }; BillAudit.V.sms=(p,d)=>smsSheet({at:p.at,amt:p.a,d}); BillAudit.V.ph=(r,d)=>billContact(r,d).n;
 function audBills(d){ const doc=d===DAY&&MODE==='day'&&DOC?DOC:CACHE[d], RW=bnkFor(d), td=bizToday(); if(!doc||!doc.records){ if(doc===undefined) loadDay(d).then(()=>render()); return null; } cxLoad(d); const key=[doc.updatedAt,PFV,VAL.v,RW?RW.length:0,BNK.at,AUD.at].join(); if(AUDB[d]&&AUDB[d].k===key){ BillAudit.V.cur[d]=AUDB[d].A; return AUDB[d].A; }
-  const bp=bpDay(d), N=bp&&!bp.est?bp.outR.map(r=>({t:bnkTOf(r),a:+r.amt})):[], A=BillAudit.day({d,today:td,recs:Object.values(doc.records),ins:(RW||[]).filter(r=>r.dir==='in'&&!bnkMis(r)&&!bnkSettle(r)&&!/NEFT|IMPS|RTGS|CDM/.test(r.via||'')&&bnkDay(bnkTOf(r))===d).map(r=>({t:bnkTOf(r),at:r.at,a:+r.amt||0,lo:r.lo,sw:isSwapIn(r)?1:0,who:r.no?PayMatch.NOSMS:(w=>w.k&&handK(w.k)?'Paid in by the rider':w.who||r.payer||r.from||'')((()=>{ try{ return bnkWho(r,bnkTOf(r)); }catch(e){ return {}; } })()),fr:r.payer||r.from||'',ph:r.payerPhone||''})),next:N.length?N:Date.now()<Date.parse(addDays(d,1)+'T12:00:00+05:30')?null:[]}); AUDB[d]={k:key,A}; BillAudit.V.cur[d]=A; return A; }
+  const bp=bpDay(d), N=bp&&!bp.est?bp.outR.map(r=>({t:bnkTOf(r),a:+r.amt})):[], A=BillAudit.day({d,today:td,recs:Object.values(doc.records),ins:(RW||[]).filter(r=>r.dir==='in'&&!bnkMis(r)&&!bnkSettle(r)&&!/NEFT|IMPS|RTGS|CDM/.test(r.via||'')&&bnkDay(bnkTOf(r))===d).map(r=>({t:bnkTOf(r),at:r.at,a:+r.amt||0,lo:r.lo,sw:isSwapIn(r)?1:0,app:isAppIn(r)?1:0,who:r.no?PayMatch.NOSMS:(w=>w.k&&handK(w.k)?'Paid in by the rider':w.who||r.payer||r.from||'')((()=>{ try{ return bnkWho(r,bnkTOf(r)); }catch(e){ return {}; } })()),fr:r.payer||r.from||'',ph:r.payerPhone||''})),next:N.length?N:Date.now()<Date.parse(addDays(d,1)+'T12:00:00+05:30')?null:[]}); AUDB[d]={k:key,A}; BillAudit.V.cur[d]=A; return A; }
 /* v841 every GPay with no bill, over many days (no-bill.js). A finished day is read once: its bills, and how they were corrected */
 const NBD={m:{},busy:false};
 function nbDay(d){ const c=NBD.m[d], n=(BNK.rows||[]).length, p=JSON.stringify((CXD[d]&&CXD[d].x&&CXD[d].x.paid)||0)+VAL.v; if(c&&c.n===n&&c.p===p&&d<bizToday()) return c.A; const A=audBills(d); if(A) NBD.m[d]={A,n,p}; return A; }
@@ -8805,7 +8805,7 @@ const bnkSettle=r=>r.dir==='in'&&!bnkMis(r)&&PayMatch.card(r.amt,r.from);
 function bnkFor(d){ const B=BNK.rows; return AUD.rows&&(!B||!B.length||d<=addDays(bnkDay(bnkTOf(B[0])),1))?AUD.rows:B; }
 function bnkRecon(d,yG,pair){   /* pair: only the screen "Why the bank is…" joins card bills with their money; the card table and the gaps need every bill */
   const doc=d===DAY&&MODE==='day'?DOC:CACHE[d]; const RW=bnkFor(d); if(!doc||!doc.records||!RW) return null;
-  const L=RW.filter(r=>bnkDay(bnkTOf(r))===d), C=L.filter(r=>r.dir==='in'&&!bnkMis(r)&&!isSwapIn(r)).map(r=>({r,a:+r.amt||0,t:bnkTOf(r)}));
+  const L=RW.filter(r=>bnkDay(bnkTOf(r))===d), C=L.filter(r=>r.dir==='in'&&!bnkMis(r)&&!isSwapIn(r)&&!isAppIn(r)).map(r=>({r,a:+r.amt||0,t:bnkTOf(r)}));
   const S=Object.values(doc.records).filter(r=>r.status==='settled'&&r.settledAt);
   const Bc=S.map(r=>({r,a:Math.round(+r.card||0),t:T(r.settledAt).getTime()})).filter(b=>b.a>0);
   const Bk=S.map(r=>({r,a:Math.round(+r.cash||0),t:T(r.settledAt).getTime()})).filter(b=>b.a>0);
@@ -9145,7 +9145,7 @@ function dcGet(d){ const td=bizToday(), y=addDays(d,-1); if(d>td) return null; l
 let DCG={}; function dcByG(){ const k=(BNK.rows||[]).length+'|'+BNK.at; if(DCG.k===k) return DCG.v; const by=moBy(), pays=(BNK.rows||[]).filter(r=>r.dir==='out'&&r.via!=='charge').map(r=>({id:bnkTOf(r)+'_'+Math.round(+r.amt),amt:Math.round(+r.amt),to:r.to||'',day:bnkDay(bnkTOf(r))})), S=MoneyOut.settle(pays,by), g={}, n={}, v={}; Object.entries(S).forEach(([i,m])=>{ if(m&&m.k) g[m.k]=(g[m.k]||0)+1; }); Object.values(by).forEach(L=>L.forEach(l=>{ const q=MoneyOut.key(l[0]); n[q]=(n[q]||0)+1; })); Object.keys(g).forEach(q=>{ if(g[q]>n[q]/2) v[q]=1; }); DCG={k,v}; return v; }
 /* the count from the owner app goes where the cashier page keeps it, so both show it */
 async function countSave(d,cash,gpay){ const old=CBK[d]||{}, E={day:d,cash,gpay,at:Date.now(),by:'owner',src:'cashier'}; if(old.cash!=null) E.edits=(old.edits||[]).concat([{at:E.at,by:'owner',ch:{cash:[+old.cash,cash],gpay:[old.gpay==null?null:+old.gpay,gpay]}}]).slice(-30); CBK[d]=Object.assign({},old,E); render(); try{ await FB.fs.setDoc(FB.fs.doc(FB.db,'cashbook',d),E,{merge:true}); toastR3('Count saved'); }catch(e){ CBK[d]=old; render(); toastR3('Not saved: '+(e.code||e.message||e)); } }
-function dayCloseCard(d){ if(!window.DayClose) return ''; if(!dayCloseCard.on){ dayCloseCard.on=1; DayClose.init({esc,rs,pic:d=>MoneyPots.picBtn(d),get:dcGet,move:setMove,moved:d=>(CXD[d]&&CXD[d].x&&CXD[d].x.moves)||{},save:countSave,edit:d=>'cash.html?day='+d+'&count=1',back:setBack,fix:setPaid,parts:MoneyPots.bankParts,pay:(x,i)=>{ if(audBills(x)) BillAudit.pay(x,i); },nice:n=>MoneyOut.nice(n),tm:t=>bnkT(t),day:x=>MoneyPots.day(x,bizToday()),table:(k,x)=>MoneyPots.html(k,{d:x,prev:addDays(x,-1),today:bizToday(),tap:1,move:1,card:true,miss:x===bizToday()?missOf(addDays(x,-1)):null,cards:cardDays(x,2)}),bill:(x,k)=>{ if(audBills(x)) BillAudit.bill(x,k); }}); } return DayClose.card(d); }
+function dayCloseCard(d){ if(!window.DayClose) return ''; if(!dayCloseCard.on){ dayCloseCard.on=1; DayClose.init({esc,rs,pic:d=>MoneyPots.picBtn(d),get:dcGet,move:setMove,moved:d=>(CXD[d]&&CXD[d].x&&CXD[d].x.moves)||{},save:countSave,edit:d=>'cash.html?day='+d+'&count=1',back:setBack,app:(t,a)=>setBack(t,a,true,1),fix:setPaid,parts:MoneyPots.bankParts,pay:(x,i)=>{ if(audBills(x)) BillAudit.pay(x,i); },nice:n=>MoneyOut.nice(n),tm:t=>bnkT(t),day:x=>MoneyPots.day(x,bizToday()),table:(k,x)=>MoneyPots.html(k,{d:x,prev:addDays(x,-1),today:bizToday(),tap:1,move:1,card:true,miss:x===bizToday()?missOf(addDays(x,-1)):null,cards:cardDays(x,2)}),bill:(x,k)=>{ if(audBills(x)) BillAudit.bill(x,k); }}); } return DayClose.card(d); }
 /* v618 (Majid, 20 Dec: "owner page doesn't show today in hand"). A compact in-hand figure at the top of Live, tappable to the
    full Cash & bank breakdown. Uses the same moneyNow() as the Money page (yesterday's till count + today's cash/bank bills −
    spends; bank from the last bank SMS when the Phones token is on this browser). */

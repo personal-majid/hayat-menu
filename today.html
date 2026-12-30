@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="4b4b513e" data-v="863"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="hayat-v" content="c5c9cf9e" data-v="868"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#F5F4EF"><title>Hayat Today</title>
 <link rel="manifest" href="today.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png">
 <!-- v752 (Majid, 25 Dec: "we need an abstract owner dashboard as a separate app, a naive person managing it": important numbers and things
@@ -12,10 +12,10 @@
 <script src="spend-next.js?v=a76a93b7"></script>
 <script src="pay-match.js?v=6bed8234"></script>
 <script src="order-kind.js?v=0ef21b69"></script>
-<script src="day-money.js?v=d76a118e"></script>
-<script src="money-out.js?v=d4e987b0"></script>
+<script src="day-money.js?v=07fbf583"></script>
+<script src="money-out.js?v=3ed1aff1"></script>
 <script src="fresh.js?v=62fb91a6"></script>
-<script src="watch-now.js?v=024da150"></script>
+<script src="watch-now.js?v=e6096abc"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600;700&display=swap">
 <style>
@@ -92,10 +92,10 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-done],[da
 /* the five numbers and dishes with none sold (watch-now.js, the same rule as the full owner app): last 4 same weekdays + yesterday,
    kept short on this phone, so each past day is read once */
 let WN={};
-const wnSlim=doc=>Object.values((doc&&doc.records)||{}).filter(r=>['settled','open','due'].includes(r.status)&&r.createdAt).map(r=>{ const I=(r.items||[]).filter(i=>i.n&&i.q>0).map(i=>[i.n.trim(),+i.q,+i.a||0]); return {k:kindOf(r)==='staff'?r.kind:kindOf(r),v:r.status==='settled'&&r.total!=null?+r.total||0:I.reduce((a,i)=>a+i[2],0),m:((+r.createdAt.slice(11,13)-5+24)%24)*60+ +r.createdAt.slice(14,16),i:I}; }).filter(b=>b.v<5000);
+const wnSlim=doc=>Object.values((doc&&doc.records)||{}).filter(r=>['settled','open','due'].includes(r.status)&&r.createdAt).map(r=>{ const I=(r.items||[]).filter(i=>i.n&&i.q>0).map(i=>[i.n.trim(),+i.q,+i.a||0]); return {k:kindOf(r)==='staff'?r.kind:kindOf(r),v:r.status==='settled'&&r.total!=null?+r.total||0:I.reduce((a,i)=>a+i[2],0),m:((+r.createdAt.slice(11,13)-5+24)%24)*60+ +r.createdAt.slice(14,16),i:I,L:!r.sf&&WatchNow.bulk(r)}; }).filter(b=>!(b.v>5000&&b.L));
 const wnDays=t=>{ const L=[]; for(let w=1;w<=7&&L.length<4;w++){ const d=addD(t,-7*w); if(+(IDX[d]||{}).rev>0) L.push(d); } return L; };
-async function loadWN(){ const t=bizDay(), need=[...wnDays(t),addD(t,-1)]; if(need.length<3) return; try{ WN=JSON.parse(localStorage.getItem('hayat-wn2')||'{}'); }catch(e){} let ch=false; await Promise.all(need.filter(d=>!WN[d]).map(async d=>{ try{ const x=await CTX.fs.getDoc(CTX.fs.doc(CTX.db,'vm_daylog',d)); if(x.exists()){ WN[d]=wnSlim(x.data()); ch=true; } }catch(e){} }));
-  if(ch){ Object.keys(WN).forEach(d=>{ if(!need.includes(d)) delete WN[d]; }); try{ localStorage.setItem('hayat-wn2',JSON.stringify(WN)); }catch(e){} } render(); }
+async function loadWN(){ const t=bizDay(), need=[...wnDays(t),addD(t,-1)]; if(need.length<3) return; try{ WN=JSON.parse(localStorage.getItem('hayat-wn3')||'{}'); }catch(e){} let ch=false; await Promise.all(need.filter(d=>!WN[d]).map(async d=>{ try{ const x=await CTX.fs.getDoc(CTX.fs.doc(CTX.db,'vm_daylog',d)); if(x.exists()){ WN[d]=wnSlim(x.data()); ch=true; } }catch(e){} }));
+  if(ch){ Object.keys(WN).forEach(d=>{ if(!need.includes(d)) delete WN[d]; }); try{ localStorage.setItem('hayat-wn3',JSON.stringify(WN)); }catch(e){} } render(); }
 function callCard(){ const t=bizDay(), D=wnDays(t).map(d=>WN[d]).filter(Boolean); if(!VDOC||VDOC.day!==t||D.length<2) return ''; const F=feed(), n=new Date((F.stale?F.at:Date.now())+5.5*3600e3), cut=((n.getUTCHours()-5+24)%24)*60+n.getUTCMinutes(), L=WatchNow.look(wnSlim(VDOC),D,WN[addD(t,-1)],cut); if(!L) return ''; if(F.stale) L.done=true;
   const N=L.call.length+L.none.length, num=String(((window.CONFIG||{}).whatsapp)||'').replace(/\D/g,''), ask=N&&!L.early&&!F.stale, wd=new Date(t+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long'});
   return `<section class="c" style="gap:0"><h2>☎ Call the shop?</h2><p class="n" style="margin:4px 0 8px">${L.early?'Too early to judge before 2 PM.':F.stale?'Numbers are old, see below.':N?`<b class="b">${N} thing${N>1?'s':''} to ask about.</b>`:'<b class="g">✓ Nothing to call about.</b>'} Against a usual ${wd} by ${F.stale?H12(F.at):'now'}.</p>${WatchNow.html(L,esc,'by now')}${ask&&num?`<div class="wnb"><a href="tel:+${num}">📞 Call</a><a target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(WatchNow.text(L,'today till '+H12(Date.now())))}">WhatsApp</a></div>`:''}</section>`; }

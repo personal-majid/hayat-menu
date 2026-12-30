@@ -64,6 +64,10 @@
      The owner says so for one payment; it is kept beside the payee names (settings/vendor_alias) under the payment's own second and amount, so every page knows it. */
   function backKey(t, a){ return "#" + Math.round(t / 1000) + "_" + Math.round(a); }
   function isBack(alias, t, a){ return !!alias && alias[backKey(t, a)] === "__back"; }
+  /* v868 (Majid, 31 Dec: "food we had delivered outside VMENU, it should be sales; enable it as external app"): GPay for food sold through an external app. A sale with no bill, kept in the same place under the same key.
+     appSales: the ones of one business day (it ends at 5 in the morning), read from the keys alone */
+  function isApp(alias, t, a){ return !!alias && alias[backKey(t, a)] === "__app"; }
+  function appSales(alias, d){ var n = 0, a = 0; Object.keys(alias || {}).forEach(function(k){ if(alias[k] !== "__app") return; var m = /^#(\d+)_(\d+)$/.exec(k); if(m && new Date(+m[1] * 1000 + 18e5).toISOString().slice(0, 10) === d){ n++; a += +m[2]; } }); return { n: n, a: a }; }
   function day(o){
     var SN = root.SpendNext || (typeof require === "function" ? require("./spend-next.js") : null), STAFF = SN.STAFF, d = o.day, by = Object.assign({}, o.by), near = function(a, b){ return Math.abs(a - b) <= 1; };
     var vm = (o.vm || []).map(function(l, i){ return { n: String(l.n || "").trim() || "Spend", a: Math.round(+l.a || 0), typed: !!l.typed, page: !!l.page, mode: l.mode || "", bk: l.bk || "", gp: l.mode === "split" ? Math.round(+l.gp || 0) : null, i: i }; }).filter(function(l){ return l.a > 0 && !(o.closed && l.page); });   /* closed: counted in VMENU, so a line that is only on the cashier page is no spend of that day */
@@ -96,7 +100,7 @@
   /* payments of past days that never got a line in VMENU */
   function never(pays, by, from, to){ var S = settle(pays, by), L = {}; return pays.filter(function(p){ return p.day >= from && p.day <= to && !S[p.id] && (by[p.day] || []).length; }).sort(function(a, b){ return b.t - a.t; }).map(function(p){ var l = L[p.day] = L[p.day] || learn(pays, by, p.day); return Object.assign({ g: name(p, l) }, p); }); }
 
-  var api = { backKey: backKey, isBack: isBack, vkey: vkey, settle: settle, learn: learn, name: name, day: day, never: never, key: key, add: add };
+  var api = { backKey: backKey, isBack: isBack, isApp: isApp, appSales: appSales, vkey: vkey, settle: settle, learn: learn, name: name, day: day, never: never, key: key, add: add };
   if(typeof module !== "undefined" && module.exports){ module.exports = api; return; }
 
   /* ---------- the view (needs look.css for the icons; colours follow the page) ---------- */
