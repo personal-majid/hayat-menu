@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="897bdf7a" data-v="868">
+<meta charset="utf-8"><meta name="hayat-v" content="190bfe83" data-v="869">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -8587,7 +8587,8 @@ window.__OWNM={bnkSp:d=>bnkSp(d),spPaidBy:d=>spPaidBy(d),moneyNow:d=>moneyNow(d|
    settled as an account (4), = not seen in the bank yet (open); else paid in cash from the drawer.
    Per vendor over the Spends period (spPer): entries − bank − cash = open ("we owe"), below 0 = paid ahead. */
 const VAL={doc:null,ld:0,v:0};
-async function valLoad(){ VAL.ld=1; try{ const s=await FB.fs.getDoc(FB.fs.doc(FB.db,'settings','vendor_alias')); VAL.doc=s.exists()?(s.data()||{}):{}; }catch(e){ VAL.doc=VAL.doc||{}; } VAL.ld=2; VAL.v++; render(); }
+/* v869: stays open, so what is marked on the cashier page changes the balance here at once too (it was read once, when the app opened) */
+function valLoad(){ if(VAL.ld) return; VAL.ld=1; const set=d=>{ VAL.doc=d; VAL.ld=2; VAL.v++; render(); }; try{ FB.fs.onSnapshot(FB.fs.doc(FB.db,'settings','vendor_alias'),s=>{ if(s.exists()) set(s.data()||{}); else if(!(s.metadata&&s.metadata.fromCache)) set({}); },()=>set(VAL.doc||{})); }catch(e){ set(VAL.doc||{}); } }
 const vnPay=s=>String(s||'').trim().toUpperCase();
 const vnKey=MoneyOut.vkey;   /* v773: one rule, shared with the simple owner app */
 function vndAllow(AL,p,n,g){ const a=(AL||{})[vnPay(p)]; if(!a) return true; if(a==='__other') return false; if(a==='__staff') return g==='salary'; return g!=='salary'&&vnKey(n)===a; }
