@@ -380,7 +380,7 @@
   }
   /* today's places for the map: kept on this phone, and what the server gives: the village a rider tapped (any rider phone), an exact spot only to the
      phone that saved it or one the owner approved */
-  function spots(){ var x = null; try{ x = JSON.parse(LS.getItem("hayat-rider-spots") || "null"); }catch(e){} return x && x.day === bizDay() ? x.L.filter(function(z){ return (S.mine[z.k] || {}).st === "done"; }) : []; }
+  function spots(){ var x = null; try{ x = JSON.parse(LS.getItem("hayat-rider-spots") || "null"); }catch(e){} return x && x.day === bizDay() ? x.L.filter(function(z){ return (S.mine[z.k] || {}).st === "done" && km(SHOP, z) < 60; }) : []; }
   /* v872: a phone this far from the shop is not at a customer's door. No place is saved, and the tap itself is asked about */
   var FAR = 60;
   function farAsk(k, d){ var b = S.bills[k] || {}, w = document.getElementById("rtfar"); if(w) w.remove(); w = document.createElement("div"); w.id = "rtfar"; w.className = "rtsw"; w.innerHTML = '<div class="rtsh"><b>Was ' + esc(oname(b, k)) + ' delivered?</b><p>This phone is ' + Math.round(d).toLocaleString("en-IN") + ' km from the shop, so no place is saved.</p><button class="rtdone" data-far="no">No, put it back</button><div class="rtshf"><button class="rtlink" data-far="yes">Yes, it was delivered</button></div></div>'; document.body.appendChild(w);

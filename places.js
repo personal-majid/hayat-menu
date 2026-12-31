@@ -9,7 +9,7 @@ window.HAYAT_PLACES = { PICK: 151, SURE: 152, NEAR: .4, AREA: 3000, doubt: funct
 /* km by road from the shop, one way (Majid, 26 Dec: "those 2 km shown in the map is very less": it was a straight line). The fourth value above is the road to the middle of
    each village (OSRM on OpenStreetMap, 26 Dec). For a saved door: the straight line, made longer as much as the road to the nearest village is. */
 window.HAYAT_PLACES.road = function(lat, lng){
-  var L = window.HAYAT_PLACES.L, H = L[0], r = Math.PI / 180, m = function(a, b, c, d){ return Math.hypot((c - a) * 111.2, (d - b) * 111.2 * Math.cos(a * r)); }, s = m(H[1], H[2], lat, lng), v = null, vd = 99;
+  var L = window.HAYAT_PLACES.L, H = L[0], r = Math.PI / 180, m = function(a, b, c, d){ return Math.hypot((c - a) * 111.2, (d - b) * 111.2 * Math.cos(a * r)); }, s = m(H[1], H[2], lat, lng), v = H, vd = 1e9; if(lat == null || !isFinite(s)) return 0;   /* v876: no place, or one very far away, must never stop the page */
   L.forEach(function(p){ var d = m(p[1], p[2], lat, lng); if(d < vd){ vd = d; v = p; } });
   if(vd < .15 && v !== H) return v[3];
   var f = v === H ? 1.35 : v[3] / m(H[1], H[2], v[1], v[2]); return s * Math.min(1.9, Math.max(1.15, f)); };
