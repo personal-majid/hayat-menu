@@ -68,6 +68,17 @@
      appSales: the ones of one business day (it ends at 5 in the morning), read from the keys alone */
   function isApp(alias, t, a){ return !!alias && alias[backKey(t, a)] === "__app"; }
   function appSales(alias, d){ var n = 0, a = 0; Object.keys(alias || {}).forEach(function(k){ if(alias[k] !== "__app") return; var m = /^#(\d+)_(\d+)$/.exec(k); if(m && new Date(+m[1] * 1000 + 18e5).toISOString().slice(0, 10) === d){ n++; a += +m[2]; } }); return { n: n, a: a }; }
+  /* v880 (Majid, 1 Jan: "better link same bill, and allow the ability to link in future too"): a GPay linked by hand to one bill or more, of the same day or an earlier one. Kept in the same place under the payment's own key:
+     "__b" + JSON [[day, bill key, "c" (the bill is saved as cash) or "g", rupees of the payment that are for this bill, the bill's name], ...]. No payer's name is in it */
+  var LKC = {}; function linkRead(v){ if(typeof v !== "string" || v.slice(0, 3) !== "__b" || v === "__back") return null; if(LKC[v] === undefined){ try{ LKC[v] = JSON.parse(v.slice(3)).map(function(x){ return { d: x[0], k: String(x[1]), m: x[2], a: +x[3] || 0, n: x[4] || "Bill" }; }); }catch(e){ LKC[v] = null; } } return LKC[v]; }
+  function linkOf(alias, t, a){ return alias ? linkRead(alias[backKey(t, a)]) : null; }
+  function linkVal(L){ return "__b" + JSON.stringify(L.map(function(x){ return [x.d, x.k, x.m, Math.round(x.a), x.n]; })); }
+  /* for PayMatch.match: the credit as it stands on its own day d. lk = the GPay or card bills of that day it was linked to, a = the rupees for them. An empty lk = nothing of it is for such a bill */
+  function linkCredit(alias, t, a, d){ var L = linkOf(alias, t, a); if(!L) return null; var G = L.filter(function(x){ return x.d === d && x.m === "g"; }); return { lk: G.map(function(x){ return x.k; }), a: G.length === L.length ? a : G.reduce(function(n, x){ return n + x.a; }, 0) }; }
+  /* what the links move on day d. in: came by GPay for a bill saved as cash that day. old: came that day for a bill of an earlier day. owe: a cash bill of that day whose money came by GPay on a later day. fix = bills corrected by hand (they have moved already) */
+  function linkMv(alias, d, fix){ var o = { in: 0, old: 0, owe: 0 }; Object.keys(alias || {}).forEach(function(k){ if(k[0] !== "#") return; var L = linkRead(alias[k]); if(!L) return; var pd = new Date(+k.slice(1).split("_")[0] * 1000 + 18e5).toISOString().slice(0, 10); L.forEach(function(x){ if(pd === d){ if(x.d !== d) o.old += x.a; else if(x.m === "c" && !(fix && fix[x.k])) o.in += x.a; } else if(x.d === d && x.m === "c" && !(fix && fix[x.k])) o.owe += x.a; }); }); return o; }
+  /* the payments linked to bills of day d that came on another day */
+  function linkLate(alias, d){ var O = []; Object.keys(alias || {}).forEach(function(k){ if(k[0] !== "#") return; var L = linkRead(alias[k]), m = /^#(\d+)_(\d+)$/.exec(k); if(!L || !m || new Date(+m[1] * 1000 + 18e5).toISOString().slice(0, 10) === d) return; L.forEach(function(x){ if(x.d === d) O.push({ k: x.k, t: +m[1] * 1000, a: x.a }); }); }); return O; }
   function day(o){
     var SN = root.SpendNext || (typeof require === "function" ? require("./spend-next.js") : null), STAFF = SN.STAFF, d = o.day, by = Object.assign({}, o.by), near = function(a, b){ return Math.abs(a - b) <= 1; };
     var vm = (o.vm || []).map(function(l, i){ return { n: String(l.n || "").trim() || "Spend", a: Math.round(+l.a || 0), typed: !!l.typed, page: !!l.page, mode: l.mode || "", bk: l.bk || "", gp: l.mode === "split" ? Math.round(+l.gp || 0) : null, i: i }; }).filter(function(l){ return l.a > 0 && !(o.closed && l.page); });   /* closed: counted in VMENU, so a line that is only on the cashier page is no spend of that day */
@@ -100,7 +111,7 @@
   /* payments of past days that never got a line in VMENU */
   function never(pays, by, from, to){ var S = settle(pays, by), L = {}; return pays.filter(function(p){ return p.day >= from && p.day <= to && !S[p.id] && (by[p.day] || []).length; }).sort(function(a, b){ return b.t - a.t; }).map(function(p){ var l = L[p.day] = L[p.day] || learn(pays, by, p.day); return Object.assign({ g: name(p, l) }, p); }); }
 
-  var api = { backKey: backKey, isBack: isBack, isApp: isApp, appSales: appSales, vkey: vkey, settle: settle, learn: learn, name: name, day: day, never: never, key: key, add: add };
+  var api = { backKey: backKey, isBack: isBack, isApp: isApp, appSales: appSales, linkOf: linkOf, linkVal: linkVal, linkCredit: linkCredit, linkMv: linkMv, linkLate: linkLate, vkey: vkey, settle: settle, learn: learn, name: name, day: day, never: never, key: key, add: add };
   if(typeof module !== "undefined" && module.exports){ module.exports = api; return; }
 
   /* ---------- the view (needs look.css for the icons; colours follow the page) ---------- */
