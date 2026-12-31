@@ -20,3 +20,12 @@ opens wide on the real BEFORE photo, a warm light sweep reveals the AFTER, the c
 slight handheld drift, then pulls back; the party/delivery number stays on screen. Ends on the logo + the delivery badge.
 Music is generated (no licence issues). The corner Choorum Meenum kiosk (CK-H2) is left out: there is no before photo of that view.
 Reel spot for students: reel-spot/ (see its README).
+
+Video v2 (hayat_frontage_v2_*.mp4, 2 min 20 s) - after Majid's notes "pan smoothly without jerks", "zoom in to clearly see the chef
+and each item", "music lighter, not sharp":
+- No handheld shake. One monotone spline camera path (never overshoots, no stop-start), zooms blended between image levels.
+- Each move's length is worked out from its distance: sideways <= 230 px/s, zoom <= 0.42 log-units/s; measured max 19 px/frame
+  (v1 had 61). Poster pans ease in, cruise at constant speed, ease out.
+- Close-ups: the poster lifts off the wall, turns to face the camera at print resolution (chef flex, Sandwiches, Kuzhimandi,
+  Alfaham flavours, kitchen dish band), pans across, then settles back onto the wall.
+- Music: soft pad, low piano-like notes, soft bass, an air swell on each reveal; no drums or bright highs; quieter (-21 dB RMS).
