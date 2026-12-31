@@ -13,3 +13,10 @@ Majid's notes this round:
   segment beside Cool down, framed and continuous with it (R2-B).
 - Mandi -> Kuzhimandi on the chef flex and on the dish band at the shawarma corner.
 Rules kept: cream background, slim orange band, Hayat green wordmark, only phone number 8296 786 116.
+
+Video: hayat_frontage_before_after_1080p.mp4 (and _phone.mp4, 720p for WhatsApp), 1 min 39 s, H.264 + AAC, fast start.
+Logo title -> 7 walls (main gate, beside the gate, curved wall, side door, kitchen wall, shawarma corner, chai kiosk). Each wall
+opens wide on the real BEFORE photo, a warm light sweep reveals the AFTER, the camera eases in and pans along the posters with a
+slight handheld drift, then pulls back; the party/delivery number stays on screen. Ends on the logo + the delivery badge.
+Music is generated (no licence issues). The corner Choorum Meenum kiosk (CK-H2) is left out: there is no before photo of that view.
+Reel spot for students: reel-spot/ (see its README).
