@@ -3,6 +3,7 @@ import * as NM from './names.js';
 import { pushHost, vapid, sendPush, tick, kitchen } from './push.js';
 import KO from '../../kitchen-orders.js';
 import PM from '../../pay-match.js';
+import { autoPaid } from './paid.js';
 // hayat-phones — private store for the shop phones (calls, SMS, notifications,
 // table-side talk). Nothing here is readable without a token:
 //   owner token  -> made once by "Make this browser the owner" (only while no owner exists),
@@ -174,6 +175,7 @@ export default {
     const db = env.DB; await ready(db); const kv = { get: k => kvGet(db, k, null), set: (k, v) => kvSet(db, k, v) };
     const L = (await db.prepare("SELECT kv.k, kv.v FROM kv JOIN riders ON kv.k='rpush:'||riders.id WHERE COALESCE(riders.off,0)=0").all()).results, subs = [...new Map(L.map(x => { const v = JSON.parse(x.v); return [v.sub.endpoint, { id: x.k.slice(6), sub: v.sub }]; })).values()];
     try { const z = await tick(env.FSD || FSD, kv, subs, id => db.prepare('DELETE FROM kv WHERE k=?').bind('rpush:' + id).run(), Date.now(), undefined, async d => (await db.prepare('SELECT k,num,st,lat FROM deliv WHERE day=?').bind(d).all()).results); if (z.events && z.events.length) console.log('rider push', JSON.stringify(z)); } catch (e) { console.log('rider push failed', String(e.message || e)); }
+    try { const c = await autoPaid({ kv, PM, base: env.FSD || FSD, key: fbKey, notes: async t => (await db.prepare("SELECT DISTINCT app,text,at FROM notes WHERE at>=? AND app LIKE '%bharatpe%' AND text LIKE 'Received%' ORDER BY at").bind(t).all()).results }); if (c) console.log('paid by QR', c); } catch (e) { console.log('paid by QR failed', String(e.message || e)); }
     try { const K = (await db.prepare("SELECT k, v FROM kv WHERE k LIKE 'kpush:%'").all()).results.map(x => { const v = JSON.parse(x.v); return { id: x.k, who: v.who, sub: v.sub }; }), z = await kitchen(env.FSD || FSD, kv, K, id => db.prepare('DELETE FROM kv WHERE k=?').bind(id).run(), KO); if (z.events) console.log('kitchen push', JSON.stringify(z)); } catch (e) { console.log('kitchen push failed', String(e.message || e)); }
   },
   async fetch(req, env) {

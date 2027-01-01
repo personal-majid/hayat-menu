@@ -111,7 +111,10 @@
   function gpDoor(k){ var D = S.door && S.door.day === S.day ? S.door.k : {}; return D[k]; }
   function gpAll(){ var o = Object.assign({}, gpMine()), D = S.door && S.door.day === S.day ? S.door.k : {}, q = doorQ(); Object.keys(D).forEach(function(k){ if((S.day + "|" + k) in q) return; if(D[k] && D[k].no) delete o[k]; else if(D[k] && +D[k].a > 0) o[k] = +D[k].a; }); return o; }
   async function doorLoad(){ var day = S.day; if(Date.now() - (S.doorAt || 0) < 25000 || !Object.keys(S.bills).some(function(k){ return money(S.bills[k]).due > 0; })) return; S.doorAt = Date.now();
-    try{ var r = await fetch(FSB + "/" + DOCROOT + "/cash_exp/" + day + "?mask.fieldPaths=door&key=" + encodeURIComponent(FB.apiKey || "")); if(!r.ok) return; var j = await r.json(), d = fv({ mapValue: { fields: j.fields || {} } }).door || {}; if(day === S.day) S.door = { day: day, k: d }; }catch(e){} }
+    var d = await doorGet(day); if(d && day === S.day) S.door = { day: day, k: d }; }
+  async function doorGet(day){ try{ var r = await fetch(FSB + "/" + DOCROOT + "/cash_exp/" + day + "?mask.fieldPaths=door&key=" + encodeURIComponent(FB.apiKey || "")); if(!r.ok) return null; return fv({ mapValue: { fields: (await r.json()).fields || {} } }).door || {}; }catch(e){ return null; } }
+  /* paid by GPay though VMENU still has the bill open: {a amount, got time}, on today's list and on an earlier day's; null = not known */
+  function gpOf(b){ var k = b.key || ("k" + b.kot), P = S.view && S.past[S.view], d = P ? (P.door || {})[k] : gpDoor(k), a = P ? (d && !d.no ? +d.a : 0) : gpAll()[k]; return a > 0 && money(b).due ? { a: a, got: +(d && d.got) || 0 } : null; }
   function gpSet(k, amt, bill){ var g = gpMine(); if(S.door && S.door.k) delete S.door.k[k]; if(amt) g[k] = amt; else delete g[k]; try{ LS.setItem("hayat-rider-gpay", JSON.stringify({ day: S.day, k: g })); }catch(e){} doorPut(k, amt, bill); }
   /* v871 (Majid, 31 Dec: "standard bill amount; if they need a discount the rider can instantly edit the payment and a new scan would come; so we know the payment against the order"): what the customer
      paid at the door goes to cash_exp/{day}.door {bill key: {a, bill, tok, at, by}}, which the cashier page and the owner app have open. VMENU is not written. Kept on this phone until it is sent. */
@@ -135,7 +138,7 @@
       w.querySelector("#rtqv").textContent = ok ? rs(v) : ""; w.querySelector("#rtqd").innerHTML = !ok || !due || !x ? "" : x > 0 ? "Bill " + rs(due) + ", discount <b>" + rs(x) + "</b>" : '<i class="rtqr1"><b>' + rs(-x) + "</b> more than the bill</i>";   /* "more" only while the rider types */
       w.querySelector("#rtqn").innerHTML = ok ? 'Your phone will show <b>' + esc(UPI.name || "Hayat") + '</b>. After paying, please show it to the rider.' : "Type the amount."; };
     inp.addEventListener("input", draw); inp.addEventListener("keydown", function(e){ if(e.key === "Enter"){ edit(false); qrNote(k, num(), due); } }); draw(); if(!due && !was) edit(true); else if(!was) qrNote(k, num(), due);
-    w.addEventListener("click", function(e){ var t = e.target.closest("[data-rt]"), v = num(); if(!t) return; if(t.dataset.rt === "qredit"){ edit(true); return; } if(t.dataset.rt === "qrset"){ if(v > 0 && v <= 1e5){ edit(false); qrNote(k, v, due); } return; } if(t.dataset.rt === "qrok"){ if(!(v > 0 && v <= 1e5)) return; gpSet(k, v, due); toast("Paid to the shop. Now tap Delivered"); } if(t.dataset.rt === "qrun"){ gpSet(k, 0); toast("Put back: not paid"); } qrShut(1); paint(); }); }
+    w.addEventListener("click", function(e){ var t = e.target.closest("[data-rt]"), v = num(); if(!t) return; if(t.dataset.rt === "qredit"){ edit(true); return; } if(t.dataset.rt === "qrset"){ if(v > 0 && v <= 1e5){ edit(false); qrNote(k, v, due); } return; } if(t.dataset.rt === "qrok"){ if(!(v > 0 && v <= 1e5)) return; gpSet(k, v, due); toast((S.mine[k] || {}).st === "done" ? "Paid to the shop" : "Paid to the shop. Now tap Delivered"); } if(t.dataset.rt === "qrun"){ gpSet(k, 0); toast("Put back: not paid"); } qrShut(1); paint(); }); }
   function qrShut(back){ var w = document.getElementById("rtqr"); if(!w) return; w.remove(); document.documentElement.classList.remove("rtqon"); if(back){ try{ if(history.state && history.state.rtsheet) history.back(); }catch(e){} } }
   function money(b){ var o = { cash: 0, card: 0, credit: 0, due: 0 }; if(String(b && b.status || "") !== "settled"){ o.due = amount(b); return o; }
     o.cash = +b.cash || 0; o.card = +b.card || 0; o.credit = +b.credit || 0;
@@ -195,7 +198,7 @@
         if(ks.length){ var paths = []; ks.forEach(function(k){ DETAIL.forEach(function(f){ paths.push("records." + k + "." + f); }); }); var dd = await getMasked(day, paths), all = (dd && dd.records) || {}; ks.forEach(function(k){ if(all[k]) bills[k] = all[k]; }); }
       }
       var j = await api("/rider/today?day=" + day).catch(function(){ return {}; }), m = {}; (j.rows || []).forEach(function(r){ m[r.k] = r; });
-      S.past[day] = { bills: bills, mine: m, sug: {}, pl: j.pl ? 1 : 0, can: day >= addDay(bizDay(), -(+j.nd || 7)) };   /* an older server takes numbers up to 7 days back */
+      S.past[day] = { bills: bills, mine: m, door: Object.keys(bills).some(function(k){ return money(bills[k]).due > 0; }) ? await doorGet(day) || {} : {}, sug: {}, pl: j.pl ? 1 : 0, can: day >= addDay(bizDay(), -(+j.nd || 7)) };   /* an older server takes numbers up to 7 days back */
       overlay(); pastSug(day);
     }catch(e){ S.past[day] = { err: 1 }; }
     if(S.view === day) paint();
@@ -288,7 +291,8 @@
     clearTimeout(timer);
     if(document.visibilityState === "visible") timer = setTimeout(refresh, POLL);
   }
-  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible" && S.tok){ flush(); refresh(); } else clearTimeout(timer); });
+  S.openAt = Date.now(); setTimeout(function(){ if(S.tok) loadPast(dayBack(1)).then(softPaint); }, 3000);
+  document.addEventListener("visibilitychange", function(){ var v = document.visibilityState === "visible"; if(!v) S.hidAt = Date.now(); else if(Date.now() - (S.hidAt || 0) > 10 * 60e3) S.openAt = Date.now(); if(v && S.tok){ flush(); refresh(); } else clearTimeout(timer); });
 
   /* ---------- a beep for a new order (only after the first tap: phones block sound before) ---------- */
   var AC = null;
@@ -645,17 +649,17 @@
   /* v723 (Majid: "avoid confusing the rider, he is naive"): two plain states. An unpaid bill has only menu prices in the day log and the
      till's final bill is often lower (24 Dec: KOT 38 1,560 -> 1,500), so the rider is told to take what the paper bill says. */
   function payLine(b){
-    var m = money(b);
+    var m = money(b), g = gpOf(b); if(g) return '<div class="rtpay ok"><b>Paid by GPay \u00b7 ' + rs(g.a) + '</b>' + (g.got ? '<small>The shop received it at ' + hm(g.got) + '</small>' : "") + '</div>';
     if(m.due || String(b.status || "") !== "settled") return '<div class="rtpay due"><b>Payment pending</b><small>About ' + rs(m.due) + ' \u00b7 the exact amount is on the paper bill</small></div>';
     return '<div class="rtpay ok"><b>Paid \u00b7 ' + rs(amount(b)) + '</b></div>';
   }
-  function how(b){ var m = money(b), a = []; if(m.due) return '<span class="rtpend">payment pending</span>'; if(m.cash) a.push("cash" + (m.card || m.credit ? " " + rs(m.cash) : "")); if(m.card) a.push("GPay / card" + (m.cash || m.credit ? " " + rs(m.card) : "")); if(m.credit) a.push("credit " + rs(m.credit)); return a.length < 2 ? a.join("") : a.map(function(x, i){ return '<i class="rtnw">' + x + (i < a.length - 1 ? " +" : "") + '</i>'; }).join(" "); }   /* paid two ways: one under the other, never past the edge of the card */
+  function how(b){ var m = money(b), a = [], g = gpOf(b); if(g) return '<span class="rtgpok">paid by GPay' + (g.got ? " " + hm(g.got) : "") + '</span>'; if(m.due) return '<span class="rtpend">payment pending</span>'; if(m.cash) a.push("cash" + (m.card || m.credit ? " " + rs(m.cash) : "")); if(m.card) a.push("GPay / card" + (m.cash || m.credit ? " " + rs(m.card) : "")); if(m.credit) a.push("credit " + rs(m.credit)); return a.length < 2 ? a.join("") : a.map(function(x, i){ return '<i class="rtnw">' + x + (i < a.length - 1 ? " +" : "") + '</i>'; }).join(" "); }   /* paid two ways: one under the other, never past the edge of the card */
   /* the same number as the owner app: every delivery of today, in one line (Majid, 26 Dec: "owner app shows 9, rider app shows just few") */
   /* v872 (Majid, 31 Dec: "why so many sections in rider app"): two lists. To deliver, and Delivered. This is the heading of the second one */
   function dayCount(all, done, old, miss){ var n = all.length, d = done.length + old.length; if(!n) return "";
     return '<section class="rtday1"><div class="rtd1"><p class="rtcnt"><b>Delivered ' + d + ' of ' + n + '</b>' + [rode() ? 'about ' + rode() + ' km' : "", miss ? '<i>' + miss + ' to complete</i>' : ""].filter(Boolean).join(" \u00b7 ") + '</p>' + '<button class="rtmapb" data-rt="map">' + ic("map") + 'Map</button></div></section>'; }   /* always there (Majid, 27 Dec: "can't locate map view") */
   function moneyBox(L){
-    var t = { cash: 0, card: 0, credit: 0, due: 0 }, n = { cash: 0, card: 0, credit: 0, due: 0 }; L.forEach(function(b){ var m = money(b); for(var x in m) if(m[x]){ t[x] += m[x]; n[x]++; } });
+    var t = { cash: 0, card: 0, credit: 0, due: 0 }, n = { cash: 0, card: 0, credit: 0, due: 0 }; L.forEach(function(b){ var m = money(b), g = gpOf(b); if(g) m = { card: g.a }; for(var x in m) if(m[x]){ t[x] += m[x]; n[x]++; } });
     var tile = function(x, l, c){ return '<div' + (c ? ' class="' + c + '"' : "") + '><b>' + rs(t[x]) + '</b><small>' + l + '</small></div>'; };
     return '<div class="rtsum">' + tile("cash", "Cash") + tile("card", "GPay / card") + tile("due", "Pending" + (n.due ? " (" + n.due + ")" : ""), t.due ? "pend" : "") + '</div>' + (t.credit ? '<div class="rtupd">Credit (pay later): ' + rs(t.credit) + '</div>' : "");
   }
@@ -663,6 +667,12 @@
     var t = bizDay(), d = S.view || t;
     return '<div class="rtday"><button data-rt="prev" aria-label="day before">' + ic("left") + '</button><b>' + dayName(d) + '</b><button data-rt="next" aria-label="next day"' + (d === t ? " disabled" : "") + '>' + ic("right") + '</button></div>';
   }
+  /* v888 (Majid, 1 Jan: "when he opens it, remind to update location if he didn't update delivered"): on opening, the orders of today and yesterday that were paid at the shop without his tap on Delivered, so no place is known.
+     One at a time, the newest first; It stands on top, or below the orders while a new one waits. "Not now" puts it away until the app is opened again. Orders another rider carried are not asked from this one */
+  function remList(){ var L = [], add = function(day, B, M){ Object.keys(B || {}).forEach(function(k){ var r = (M || {})[k] || {}; if((noTap(day, k) || (day === S.day && untapped(k) && r.rid === S.me)) && !r.loc && !S.fixing[k]) L.push([day, k, B[k]]); }); }, P = S.past[dayBack(1)];
+    add(S.day, S.bills, S.mine); if(P && P.bills) add(dayBack(1), P.bills, P.mine); return L.sort(function(a, b){ return tms(b[2].createdAt) - tms(a[2].createdAt); }); }
+  function remind(){ if(!PL.L.length || S.view || S.sheet || (S.remOff || 0) > S.openAt) return ""; var L = remList(); if(!L.length) return ""; var x = L[0], b = x[2], it = (b.items || []).filter(function(i){ return i && i.n; });
+    return '<div class="rtnote rtrem"><b>' + ic("pin") + ' Where did you deliver this?</b><span>' + esc(oname(b, x[1])) + (it.length ? ' \u00b7 ' + esc(title(it[0].n)) : "") + ' \u00b7 ' + (x[0] === S.day ? "" : "yesterday ") + hm(tms(b.createdAt)) + (amount(b) ? ' \u00b7 ' + rs(amount(b)) : "") + '</span><div><button class="rtbtn rtmiss" data-rt="plask" data-day="' + x[0] + '" data-k="' + x[1] + '">' + ic("pin") + 'Add place</button><button class="rtbtn" data-rt="remoff">Not now</button></div>' + (L.length > 1 ? '<small>' + (L.length - 1) + ' more without a place</small>' : "") + '</div>'; }
   function addPlace(day, k){ return PL.L.length && noTap(day, k) && (day === S.day || day === dayBack(1)) ? '<button class="rtbtn rtmiss" style="flex:none;white-space:nowrap;padding:0 16px" data-rt="plask" data-k="' + k + '">' + ic("pin") + 'Add place</button>' : ""; }
   function pastPage(){
     var P = S.past[S.view]; if(!P || P.wait) return '<p class="rtempty">Loading\u2026</p>'; if(P.err) return '<p class="rtempty">No internet. Go to another day and come back to try again.</p>';
@@ -800,9 +810,11 @@
     return '<div class="rtwho">' + (r.num || notePhone(b) ? "" : '<span>' + ic("phone") + '<span><span class="rtno1">No number.</span> <button class="rtlink rtneed" data-rt="edit" data-k="' + k + '">Add customer\u2019s number</button></span></span>') + '<span>' + ic("pin") + '<span>' + (r.num ? "New customer. " : "") + 'Place not known yet</span></span></div>'; }
   /* v872 (Majid, 31 Dec: "I mistakenly clicked delivered and it created no option"): on every order this phone marked, for as long as the server takes it back (an hour). Two taps, so it is not hit by mistake */
   function backBtn(k){ var r = S.mine[k] || {}; return r.st === "done" && r.rid === S.me && Date.now() - (r.dat || 0) < 55 * 60e3 ? (S.unask === k ? '<button class="rtbtn rtunq" data-rt="undo" data-k="' + k + '">Yes, put it back in To deliver</button>' : '<button class="rtlink rtund" data-rt="unask" data-k="' + k + '">Not delivered?</button>') : ""; }
+  /* v888 (Majid, 1 Jan: "when the rider first clicks delivered but payment pending then we still show QR code"): a delivered order that is not paid keeps the QR; what he marked himself can be changed */
+  function qrDone(k){ var b = S.bills[k] || {}, r = S.mine[k] || {}, g = gpAll()[k]; if(!UPI.id || !window.qrSvg || r.rid !== S.me || !money(b).due || (g && (gpDoor(k) || {}).got)) return ""; return g ? '<button class="rtlink" data-rt="qr" data-k="' + k + '">Paid by GPay ' + rs(g) + '. Change</button>' : '<button class="rtbtn rtqb rtqd" data-rt="qr" data-k="' + k + '">Not paid yet? Show GPay QR</button>'; }
   function finRow(k){ var b = S.bills[k] || {}, r = S.mine[k] || {}, x = lacks(k), it = (b.items || []).filter(function(i){ return i && i.n; });
     return '<div class="rtfrow" data-fin="' + k + '"><div class="rtfh"><b>' + esc(oname(b, k)) + '</b><span>' + (it.length ? esc(title(it[0].n)) + (it.length > 1 ? " +" + (it.length - 1) : "") + ' \u00b7 ' : "") + hm(r.dat) + (amount(b) ? ' \u00b7 ' + rs(amount(b)) : "") + '</span></div>' + who(k) +
-      (S.open[k] ? numBlock(k, r) : '<div class="rtfb">' + (x.num ? '<button class="rtbtn rtmiss" data-rt="tnum" data-k="' + k + '">' + ic("phone") + 'Add number</button>' : "") + (x.loc && x.num && r.st === "done" ? '<button class="rtbtn rtmiss" data-rt="plask" data-k="' + k + '">' + ic("pin") + 'Add place</button>' : !x.loc && isHome(r, k) && r.rid === S.me && r.st === "done" ? '<button class="rtbtn rtmiss" data-rt="homeask" data-k="' + k + '">' + ic("pin") + 'Where was it?</button>' : "") + undoLink(k) + '</div>' + areaBox(S.day, k, r)) + backBtn(k) + '</div>'; }
+      (S.open[k] ? numBlock(k, r) : '<div class="rtfb">' + (x.num ? '<button class="rtbtn rtmiss" data-rt="tnum" data-k="' + k + '">' + ic("phone") + 'Add number</button>' : "") + (x.loc && x.num && r.st === "done" ? '<button class="rtbtn rtmiss" data-rt="plask" data-k="' + k + '">' + ic("pin") + 'Add place</button>' : !x.loc && isHome(r, k) && r.rid === S.me && r.st === "done" ? '<button class="rtbtn rtmiss" data-rt="homeask" data-k="' + k + '">' + ic("pin") + 'Where was it?</button>' : "") + undoLink(k) + '</div>' + areaBox(S.day, k, r)) + qrDone(k) + backBtn(k) + '</div>'; }
   async function lateDone(ks){ S.wasOut = {}; var day = S.day; ks.forEach(function(k){ push(Object.assign({ day: day, k: k, act: "done" }, billInfo(k))); }); mark(ks); paint();
   }
   /* the Undo bar: a wrong tap is taken back in one tap for 30 s */
@@ -821,7 +833,7 @@
         (r.q ? "<br>kept on this phone, sending when the internet is back" : "") + '</small></div>' +
       (amount(b) ? '<div class="rtda"><b>' + rs(amount(b)) + '</b><small>' + how(b) + '</small></div>' : "") + '</div>' +
       (S.open[k] ? "" : '<div class="rtdf">' + (!r.loc && !r.num && !S.fixing[k] && PL.L.length ? '<button class="rtlink rtadd" data-rt="plask" data-k="' + k + '">\uff0b add place</button>' : "") + (r.loc && mine && (+r.acc === PL.AREA || r.acc >= AWAY || PL.doubt(r)) && !S.fixing[k] ? '<button class="rtlink rtadd" data-rt="' + (isHome(r, k) ? "homeask" : "mappick") + '" data-k="' + k + '">' + (isHome(r, k) ? "where in " + esc(PL.L[0][0]) + "?" : "show the house") + '</button>' : "") + num + '</div>' + (mine ? areaBox(S.day, k, r) : "")) +
-      (r.num && !S.open[k] ? '<div class="rtdact"><a class="rtcall" href="tel:+91' + r.num + '" aria-label="Call">' + ic("phone") + 'Call</a><a class="rtwa" href="https://wa.me/91' + r.num + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ic("chat") + 'WhatsApp</a><a class="rtrev" target="_blank" rel="noopener" href="' + esc(reviewLink(r.num)) + '">' + ic("star") + 'Review</a></div>' : "") + (S.open[k] ? numBlock(k, r) : "") + backBtn(k) + '</div>';   /* v770: a small "undo" right under the number buttons was hit by mistake (25 Dec, 10:21 PM) */
+      (r.num && !S.open[k] ? '<div class="rtdact"><a class="rtcall" href="tel:+91' + r.num + '" aria-label="Call">' + ic("phone") + 'Call</a><a class="rtwa" href="https://wa.me/91' + r.num + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ic("chat") + 'WhatsApp</a><a class="rtrev" target="_blank" rel="noopener" href="' + esc(reviewLink(r.num)) + '">' + ic("star") + 'Review</a></div>' : "") + (S.open[k] ? numBlock(k, r) : "") + qrDone(k) + backBtn(k) + '</div>';   /* v770: a small "undo" right under the number buttons was hit by mistake (25 Dec, 10:21 PM) */
   }
   /* v764: new orders as phone notifications, also with the app closed. Shown only when the server can send them. On an iPhone it works only
      from the home-screen app (Apple's rule), so there the install card comes first. */
@@ -908,8 +920,9 @@
     var untap = late.filter(function(k){ return untapped(k) && my(k) && (lacks(k).num || lacks(k).loc); }), paidK = old.concat(late.filter(function(k){ return finished(S.bills[k]) && untap.indexOf(k) < 0; })).sort(newer), ask = late.filter(function(k){ return !finished(S.bills[k]); }), inc = untap.concat(done.filter(function(k){ return my(k) && (lacks(k).num || lacks(k).loc); })), full = done.filter(function(k){ return inc.indexOf(k) < 0; });
     /* To deliver: the newest on top; then what is wanted later, what is older than 90 min (its Delivered saves no place: he is not at that door now), and what another rider carries. The card itself says which */
     S.late = {}; ask.forEach(function(k){ S.late[k] = 1; }); var go = mine.concat(wait).sort(newer).concat(later, ask, oth), nGo = go.length - oth.length;
-    html += parcelBox() + stale() + (S.push && !S.push.on ? '<div class="rtbell">' + bellCard() + '</div>' : "") +
-      (go.length ? '<h2 class="rth3 rtnow">To deliver <span>' + nGo + '</span></h2>' + (S.canOut && wait.length > 1 ? '<button class="rttake rttakeall" data-rt="takeall">' + ic("bike") + 'I\u2019m taking all ' + wait.length + '</button>' : "") + go.map(function(k, i){ return orderRow(k, i, go.length); }).join("") : "") +
+    var rem = remind();   /* while a new order waits it stands below the orders, so nothing moves under his finger */
+    html += parcelBox() + stale() + (fresh.length ? "" : rem) + (S.push && !S.push.on ? '<div class="rtbell">' + bellCard() + '</div>' : "") +
+      (go.length ? '<h2 class="rth3 rtnow">To deliver <span>' + nGo + '</span></h2>' + (S.canOut && wait.length > 1 ? '<button class="rttake rttakeall" data-rt="takeall">' + ic("bike") + 'I\u2019m taking all ' + wait.length + '</button>' : "") + go.map(function(k, i){ return orderRow(k, i, go.length); }).join("") : "") + (fresh.length ? rem : "") +
       (nGo ? "" : S.err === "net" ? '<p class="rtempty">No internet. Your orders show here when it is back.</p>' : S.first ? '<p class="rtempty">Loading today\u2019s orders\u2026</p>' : '<p class="rtempty">' + ic("bike") + '<b>No delivery now</b>A new order shows here one minute after the bill is made.</p>') +
       skip.map(function(k){ return '<div class="rtnote">' + esc(oname(S.bills[k], k)) + ' was taken at the counter. <button class="rtlink" data-rt="unskip" data-k="' + k + '">Put it back</button></div>'; }).join("") + askEnd() +
       dayCount(all, done, paidK.concat(untap), inc.length) +
@@ -934,7 +947,8 @@
     else if(a === "shut"){ delete S.open[k]; delete S.edit[k]; paint(); }
     else if(a === "skip" || a === "unskip"){ skipped(k); if(a === "skip") S.skip.k[k] = 1; else delete S.skip.k[k]; save("hayat-rider-skip", JSON.stringify(S.skip)); hold(); paint(); }
     else if(a === "tnum"){ S.open[k] = 1; S.edit[k] = ""; paint(); var t1 = root.querySelector('[data-rtin="' + k + '"]'); if(t1){ t1.scrollIntoView({ block: "center" }); t1.focus(); } }
-    else if(a === "plask"){ S.noGeo = Date.now() + 20 * 60e3; if(noTap(cx().day, k)) S.last = null; askSheet(cx().day, k, Date.now()); paint(); }   /* later than the delivery: the village, never the spot where he stands now */
+    else if(a === "remoff"){ S.remOff = Date.now(); paint(); }
+    else if(a === "plask"){ var pd = t.dataset.day || cx().day; S.noGeo = Date.now() + 20 * 60e3; if(noTap(pd, k)) S.last = null; askSheet(pd, k, Date.now()); paint(); }   /* later than the delivery: the village, never the spot where he stands now */
     else if(a === "edit"){ var R0 = cx().mine[k]; S.open[k] = 1; S.edit[k] = (R0 && R0.num) || ""; paint(); var i = root.querySelector('[data-rtin="' + k + '"]'); if(i) i.focus(); }
     else if(a === "done"){ S.wasOut = {}; S.wasOut[k] = !!(S.mine[k] && S.mine[k].st === "out"); if(delivered(k)){ hold(); mark([k]); } paint(); }
     else if(a === "late"){ hold(); lateDone([k]); }
