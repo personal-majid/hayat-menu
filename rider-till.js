@@ -106,8 +106,13 @@
   /* The shop's UPI id stands HERE and not in the database, because the database can be written by anyone who finds it, and a changed id would send customers'
      money to a stranger. Empty = no QR button. name = what the customer's phone shows as the receiver. */
   var UPI = window.RIDER_UPI || { id: "BHARATPE2R0U0F8I1G18975@unitype", name: "HAYAT FISH MANDI" };
-  function gpAll(){ var g = {}; try{ g = JSON.parse(LS.getItem("hayat-rider-gpay") || "{}"); }catch(e){} return g.day === S.day ? g.k || {} : {}; }
-  function gpSet(k, amt, bill){ var g = gpAll(); if(amt) g[k] = amt; else delete g[k]; try{ LS.setItem("hayat-rider-gpay", JSON.stringify({ day: S.day, k: g })); }catch(e){} doorPut(k, amt, bill); }
+  function gpMine(){ var g = {}; try{ g = JSON.parse(LS.getItem("hayat-rider-gpay") || "{}"); }catch(e){} return g.day === S.day ? g.k || {} : {}; }
+  /* v887 (Majid, 1 Jan: "we should mark it paid directly to gpay with some information and time"): what is known as paid in cash_exp/{day}.door counts here too, so money that came straight to the shop needs no tap. What this phone has not sent yet stands */
+  function gpDoor(k){ var D = S.door && S.door.day === S.day ? S.door.k : {}; return D[k]; }
+  function gpAll(){ var o = Object.assign({}, gpMine()), D = S.door && S.door.day === S.day ? S.door.k : {}, q = doorQ(); Object.keys(D).forEach(function(k){ if((S.day + "|" + k) in q) return; if(D[k] && D[k].no) delete o[k]; else if(D[k] && +D[k].a > 0) o[k] = +D[k].a; }); return o; }
+  async function doorLoad(){ var day = S.day; if(Date.now() - (S.doorAt || 0) < 25000 || !Object.keys(S.bills).some(function(k){ return money(S.bills[k]).due > 0; })) return; S.doorAt = Date.now();
+    try{ var r = await fetch(FSB + "/" + DOCROOT + "/cash_exp/" + day + "?mask.fieldPaths=door&key=" + encodeURIComponent(FB.apiKey || "")); if(!r.ok) return; var j = await r.json(), d = fv({ mapValue: { fields: j.fields || {} } }).door || {}; if(day === S.day) S.door = { day: day, k: d }; }catch(e){} }
+  function gpSet(k, amt, bill){ var g = gpMine(); if(S.door && S.door.k) delete S.door.k[k]; if(amt) g[k] = amt; else delete g[k]; try{ LS.setItem("hayat-rider-gpay", JSON.stringify({ day: S.day, k: g })); }catch(e){} doorPut(k, amt, bill); }
   /* v871 (Majid, 31 Dec: "standard bill amount; if they need a discount the rider can instantly edit the payment and a new scan would come; so we know the payment against the order"): what the customer
      paid at the door goes to cash_exp/{day}.door {bill key: {a, bill, tok, at, by}}, which the cashier page and the owner app have open. VMENU is not written. Kept on this phone until it is sent. */
   function doorQ(q){ try{ if(q){ if(Object.keys(q).length) LS.setItem("hayat-rider-door", JSON.stringify(q)); else LS.removeItem("hayat-rider-door"); return q; } return JSON.parse(LS.getItem("hayat-rider-door") || "{}") || {}; }catch(e){ return q || {}; } }
@@ -268,14 +273,14 @@
   }
 
   /* today's list stays on this phone: opened again at a door without signal it shows his orders, not "No delivery now" */
-  function keepDay(){ try{ LS.setItem("hayat-rider-day", JSON.stringify({ day: S.day, upd: S.upd, count: S.count, kinds: S.kinds, bills: S.bills, mine: S.mine, at: S.at })); }catch(e){ try{ LS.removeItem("hayat-rider-day"); }catch(x){} } }
-  function lastDay(){ try{ var x = JSON.parse(LS.getItem("hayat-rider-day") || "null"); if(!x) return; if(x.day !== bizDay()){ LS.removeItem("hayat-rider-day"); return; } S.day = x.day; S.kinds = x.kinds || {}; S.bills = x.bills || {}; S.mine = x.mine || {}; S.at = x.at || 0; S.first = false; var ex = JSON.parse(LS.getItem("hayat-rider-extra") || "{}"); if(ex.day === S.day) S.extra = ex.k || {};   /* orders he added himself stay his */ overlay(); }catch(e){} }
+  function keepDay(){ try{ LS.setItem("hayat-rider-day", JSON.stringify({ day: S.day, upd: S.upd, count: S.count, kinds: S.kinds, bills: S.bills, mine: S.mine, at: S.at, door: S.door })); }catch(e){ try{ LS.removeItem("hayat-rider-day"); }catch(x){} } }
+  function lastDay(){ try{ var x = JSON.parse(LS.getItem("hayat-rider-day") || "null"); if(!x) return; if(x.day !== bizDay()){ LS.removeItem("hayat-rider-day"); return; } S.day = x.day; S.kinds = x.kinds || {}; S.bills = x.bills || {}; S.mine = x.mine || {}; S.door = x.door || null; S.at = x.at || 0; S.first = false; var ex = JSON.parse(LS.getItem("hayat-rider-extra") || "{}"); if(ex.day === S.day) S.extra = ex.k || {};   /* orders he added himself stay his */ overlay(); }catch(e){} }
   var timer = 0, running = false;
   async function refresh(force){
     if(running) return; running = true;
     try{
       await loadDay(); S.err = S.err === "net" ? "" : S.err;
-      await loadMine();
+      await loadMine(); await doorLoad();
       S.at = Date.now(); keepDay();
     }catch(e){ S.err = "net"; }
     running = false; S.first = false;
@@ -733,6 +738,7 @@
     return it.slice(0, 5).map(function(i){ var t = title(i.n), m = /\b(Full|Half|Qtr|Quarter)\b/.exec(t), z = m ? m[1] : ""; if(z === "Quarter") z = "Qtr";
       return '<div class="rtodish">' + esc(t.replace(/\b(Full|Half|Qtr|Quarter)\b/, "").replace(/\s+/g, " ").trim()) + (z ? ' <i class="rtsz ' + z.toLowerCase() + '">' + z.toUpperCase() + '</i>' : "") + (i.q > 1 ? ' <b class="rtoq">\u00d7' + i.q + '</b>' : "") + '</div>'; }).join("") + (it.length > 5 ? '<div class="rtosm">+' + (it.length - 5) + ' more</div>' : ""); }
   function payTag(b){ var m = money(b), g = gpAll()[b.key || ("k" + b.kot)], bar = function(c, i, t, v, n){ return '<div class="rtotag ' + c + '">' + (i ? ic(i) : "") + '<span>' + t + (n ? '<small class="rtobl">' + n + '</small>' : "") + '</span>' + (v ? '<b>' + v + '</b>' : "") + '</div>'; };
+    var dg = gpDoor(b.key || ("k" + b.kot)); if(m.due && g && dg && +dg.got) return bar("ok", "check", "Paid by GPay " + rs(g), "", "The shop received it at " + hm(+dg.got) + ". No cash to take or give" + (g < Math.round(m.due) ? ", " + rs(Math.round(m.due) - g) + " discount" : ""));
     if(m.due && g) return bar("ok", "check", "Paid by GPay " + rs(g), "", "No cash to give. The cashier sees it" + (g < Math.round(m.due) ? ", with " + rs(Math.round(m.due) - g) + " discount" : "")) + (UPI.id && window.qrSvg ? '<button class="rtlink rtqc" data-rt="qr" data-k="' + (b.key || ("k" + b.kot)) + '">Change</button>' : ""); return m.due ? bar("due", "", "Collect about", rs(m.due), "The paper bill is right") : bar("ok", "check", "Paid, nothing to collect", "", amount(b) ? "The bill was " + rs(amount(b)) : ""); }
   /* v867 (Majid, 30 Dec: "why location info and amounts not shown"): the place on an order another rider carries. A place is saved with the tap on Delivered, so before that only the customer's last one is known */
   function placeLine(k, row){ var n = row && row.num, lk = n && S.look[n]; if(n && !lk && Date.now() - (S.lookAt || 0) > 10000) setTimeout(function(){ lookup(n); }, 0);
@@ -890,7 +896,7 @@
     var my = function(k){ var r = S.mine[k]; return !!r && (r.rid === S.me || String(r.rider || "").toLowerCase() === String(S.name || "").toLowerCase()); }, isOut = function(k){ return (S.mine[k] && S.mine[k].st === "out") || !!(ghost(k) && ghost(k).out); }, open = out.concat(todo), fresh = open.filter(function(k){ return Date.now() - newAt(k) < 90 * 60e3 || (wantAt(S.bills[k]) && wantAt(S.bills[k]) > Date.now() - 60 * 60e3); }), late = open.filter(function(k){ return fresh.indexOf(k) < 0; }).sort(newer), away = late.filter(function(k){ return isOut(k) && !my(k) && !finished(S.bills[k]); }); late = late.filter(function(k){ return away.indexOf(k) < 0; });   /* what another rider carries is never asked from this one */
     fresh.sort(newer);   /* v801 (Majid, 26 Dec: "the latest orders are going down"): newest on top, always */
     done.sort(function(a, b){ return (S.mine[b].dat || 0) - (S.mine[a].dat || 0); });
-    var GP = gpAll(), isDue = function(k){ return money(S.bills[k]).due > 0 && !GP[k]; }, pend = done.filter(function(k){ return isDue(k) && my(k); });
+    var GP = gpAll(), isDue = function(k){ return money(S.bills[k]).due > 0 && !GP[k]; }, pend = done.filter(function(k){ return isDue(k) && my(k); }), gpd = done.filter(function(k){ return my(k) && GP[k] && money(S.bills[k]).due > 0; });
     var all = keys.filter(function(k){ return !skipped(k) && (isDelivery(S.kinds[k] || S.bills[k]) || (S.mine[k] && S.mine[k].st) || S.extra[k]); }).map(function(k){ return S.bills[k]; });
     var html = '<div class="rtbar"><h1>Deliveries</h1><button class="rtname rtfindb' + ((S.view ? S.fnd : S.ask) ? ' on' : '') + '" data-rt="' + (S.view ? 'fnd' : 'kot') + '">' + ic("find") + 'Find</button><button class="rtname" data-rt="rename">' + esc(S.name || "me") + ic("pen") + '</button></div>' +
       (S.err && S.err !== "net" ? '<div class="rtwarn">' + esc(S.err) + '</div>' : "");
@@ -908,6 +914,7 @@
       skip.map(function(k){ return '<div class="rtnote">' + esc(oname(S.bills[k], k)) + ' was taken at the counter. <button class="rtlink" data-rt="unskip" data-k="' + k + '">Put it back</button></div>'; }).join("") + askEnd() +
       dayCount(all, done, paidK.concat(untap), inc.length) +
       (pend.length ? '<p class="rtgive">To give the cashier, about <b>' + rs(pend.reduce(function(n, k){ return n + money(S.bills[k]).due; }, 0)) + '</b></p>' : "") +
+      (gpd.length ? '<p class="rtgive rtgpd">Paid to the shop by GPay, not in your cash: <b>' + rs(gpd.reduce(function(n, k){ return n + GP[k]; }, 0)) + '</b><small>' + gpd.map(function(k){ var d = gpDoor(k) || {}; return esc(oname(S.bills[k], k)) + (+d.got ? ", " + hm(+d.got) : ""); }).join(" \u00b7 ") + '</small></p>' : "") +
       (inc.length ? '<div class="rtinc">' + inc.map(finRow).join("") + '</div>' : "") + (full.length ? '<div class="rtdone0">' + full.map(doneRow).join("") + '</div>' : "") +
       (paidK.length ? '<details class="rtold rtpaidv"><summary>' + paidK.length + (done.length + untap.length ? " more" : "") + ' paid at the shop, so delivered</summary>' + paidK.map(function(k){ var b = S.bills[k] || {}; return '<div class="rtdrow"><div class="rtdl">' + dishLines(b) + '<small>Token ' + esc(b.token || "\u2014") + ' \u00b7 ' + hm(tms(b.dueAt) || tms(b.createdAt)) + ' \u00b7 ' + rs(amount(b)) + '</small></div>' + addPlace(S.day, k) + '</div>'; }).join("") + '</details>' : "") +
       dayBar() + '<div class="rtupd">' + (S.err === "net" ? "No internet \u00b7 " : "") + (S.at ? "Updated " + hm(S.at) : "") + ' <button class="rtlink" data-rt="refresh">' + ic("again") + 'refresh</button></div>' + foot +
