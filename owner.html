@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="75ec9071" data-v="888">
+<meta charset="utf-8"><meta name="hayat-v" content="fff9b34c" data-v="890">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -19,24 +19,24 @@
 <script src="night-check.js?v=a5b49b75"></script>
 <script src="pay-match.js?v=35e8f553"></script>
 <script src="money-pots.js?v=5485a036"></script>
-<script src="bill-audit.js?v=5ffda99f"></script>
+<script src="bill-audit.js?v=c8cc9d3f"></script>
 <script src="money-out.js?v=06aa48c9"></script>
 <script src="flow-card.js?v=9566ea26"></script>
-<script src="share-pic.js?v=60581bbc"></script>
+<script src="share-pic.js?v=5371550d"></script>
 <script src="no-bill.js?v=426a71a0"></script>
 <script src="day-video.js?v=d7fd0491"></script>
 <script src="kitchen-use.js?v=3bca00fc"></script>
 <script src="chicken-plan.js?v=3697a0b5"></script>
 <script src="used-bought.js?v=35c7aaa9"></script>
 <script src="day-close.js?v=c9b67868"></script>
-<script src="call-orders.js?v=ad421c3c"></script>
+<script src="call-orders.js?v=f336d462"></script>
 <script src="call-history.js?v=e3942950"></script>
 <script src="crm.js?v=71cc9c13"></script>
 <script src="why-day.js?v=b70f68ee"></script>
 <script src="ask.js?v=94fcb5fc"></script>
 <script src="cust-cards.js?v=14a37ff8"></script>
 <script src="places.js?v=f7aa3c58"></script>
-<script src="cust-info.js?v=fe415b37"></script>
+<script src="cust-info.js?v=db3d6c3c"></script>
 <script src="gender-mix.js?v=deaa59a4"></script>
 <script src="business.js?v=f67c9cf9"></script>
 <script>if(/[?&]sample\b/.test(location.search)) document.write('<script src="owner-sample.js?v=2787d11c"><\/script>');</script>
@@ -6501,7 +6501,7 @@ function callWho(n,at){ if(!/^[6-9]\d{9}$/.test(n)) return null; if(NUM_DIR.test
   const c=CU.callers&&CU.callers[n]; return c&&c.first<at-6e4?{k:'call',t:'called before, since '+dmy1(bnkDay(c.first))}:null; }
 /* the part of the small call sheet about the time before this call */
 function callBefore(n,at){ const w=callWho(n,at), P=chPeople(), p=P&&P[n], O=(p?p.o:[]).filter(o=>o.t<at-6e4).sort((a,b)=>b.t-a.t), tm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).toLowerCase();
-  return `<h4>Before this call</h4>`+(w&&w.k==='dir'?`<p class="note">This is most likely a number lent by a directory service such as Justdial: numbers like it ring us on one day and never again. So who they are, or what they ordered before, cannot be seen from it.</p>`:!w&&!(window.CallHist&&CallHist.V.at)?`<p class="note">⏳ Reading the calls and old bills…</p>`:`<p class="note"><b>${esc(w?w.t.charAt(0).toUpperCase()+w.t.slice(1):'Nothing found')}.</b>${w&&w.k==='call'?' No delivery order found for this number; a call can also be for the counter or a table.':''}</p>`)+
+  return `<h4>Before this call</h4>`+(w&&w.k==='dir'?`<p class="note">This is most likely a number lent by a directory service such as Justdial: numbers like it ring us on one day and never again. So who they are, or what they ordered before, cannot be seen from it.</p>`:!w&&!(window.CallHist&&CallHist.V.at)?`<p class="note">⏳ Reading the calls and old bills…</p>`:`<p class="note"><b>${esc(w?w.t.charAt(0).toUpperCase()+w.t.slice(1):'Nothing found')}.</b>${w&&w.k==='call'?' No earlier delivery order found; a call can also be for the counter or a table.':''}</p>`)+
     O.slice(0,5).map(o=>`<button type="button" class="coR" data-cob="${o.d}|${esc(o.k)}"><span><b>${esc(wdD(o.d))}</b>${tm(o.t)}</span><span>${esc((o.it||[]).slice(0,2).map(i=>i[1]+'× '+tcase(i[0])).join(', ')||'Bill')}<small>${o.sure?'the number is on this bill':'by the time of the call'}</small></span><span><em>${rs(o.v)}</em></span></button>`).join('')+(w&&w.k==='dir'?'':`<button type="button" class="chip" data-cust="#${n}">${O.length>5?'All '+O.length+' orders, ':''}Everything about this number ›</button>`); }
 function callOrdCard(){ if(!window.CallOrders||MODE!=='day') return ''; if(localStorage.getItem('hayat-phones-own')&&window.CallHist&&!CallHist.V.at&&!CallHist.V.busy&&!callOrdCard.h){ callOrdCard.h=1; setTimeout(()=>{ chInit(); CallOrders.names().then(()=>CallHist.load(true)); },2500); } callOrdInit(); return CallOrders.card(); }
 /* v841 missed and not rung back, on top of Live; the same list feeds Needs you, the shop phones card and the pop-up */
@@ -6519,7 +6519,10 @@ function callOrdInit(){ if(callOrdInit.on||!window.CallOrders) return; callOrdIn
     known:(n,at)=>{ if(!CU.callers) return null; const c=CU.callers[n]; return !!(c&&c.first<at-15*36e5); },   /* the caller list holds everyone who called twice or more in 120 days */
     get:(p,b)=>fetch(SHP_API+p,b?{method:'POST',headers:Object.assign({'content-type':'application/json'},HD()),body:JSON.stringify(b)}:{headers:HD()}).then(r=>r.json()).then(j=>{ if(j.error) throw new Error(j.error); return j; }),
     bill:(d,k)=>{ const t=Date.now(), go=()=>{ if(audBills(d)) return BillAudit.bill(d,k); if(Date.now()-t<9e3) setTimeout(go,300); }; go(); },
-    bills:async D=>{ const out={}, L=D.filter(d=>d!==bizToday()&&d!==DAY); for(let i=0;i<L.length;i+=5) await Promise.all(L.slice(i,i+5).map(d=>CACHE[d]===undefined?loadDay(d):0)); if(D.includes(DAY)&&DAY!==bizToday()&&!DOC&&CACHE[DAY]===undefined) await loadDay(DAY); D.forEach(d=>{ const doc=d===DAY&&DOC?DOC:CACHE[d]||(d===bizToday()&&typeof tdDoc==='function'?tdDoc():null); out[d]=doc&&doc.records?Object.values(doc.records).filter(r=>isSale(r)&&r.createdAt).map(r=>({k:r.key||'k'+r.kot,t:T(r.createdAt).getTime(),v:Math.round(saleV(r)||0),name:OrderKind.name(r),num:billPhone(r),del:OrderKind.is(r)})):[]; }); return out; }}); }
+    bills:async D=>{ const out={}, L=D.filter(d=>d!==bizToday()&&d!==DAY); for(let i=0;i<L.length;i+=5) await Promise.all(L.slice(i,i+5).map(d=>CACHE[d]===undefined?loadDay(d):0)); if(D.includes(DAY)&&DAY!==bizToday()&&!DOC&&CACHE[DAY]===undefined) await loadDay(DAY); D.forEach(d=>{ const doc=d===DAY&&DOC?DOC:CACHE[d]||(d===bizToday()&&typeof tdDoc==='function'?tdDoc():null); out[d]=doc&&doc.records?Object.values(doc.records).filter(r=>isSale(r)&&r.createdAt).map(r=>({k:r.key||'k'+r.kot,t:T(r.createdAt).getTime(),v:Math.round(saleV(r)||0),name:OrderKind.name(r),num:billPhone(r),del:OrderKind.is(r),way:orderWay(r)})):[]; }); return out; }}); }
+/* v890 (Majid, 2 Jan: "is this delivery or dine in, how was money paid, we need to know"): said on the order itself wherever a call leads to one */
+function orderWay(r){ const c=+r.cash||0, g=+r.card||0, cr=+r.credit||0, v=Math.round(saleV(r)||0), P=[c>0?'cash':'',g>0?'GPay / card':'',cr>0?'credit':''].filter(Boolean), two=P.length>1;
+  return (OrderKind.is(r)?'🛵 Delivery':r.kind==='dine'?'🍽️ Dine-in'+(r.table?', table '+r.table:''):r.sf?'👤 Staff food':'🛍️ Counter')+' · '+(r.status!=='settled'?gpIn(r)||'not paid yet':P.length?'paid '+(two?[c>0?rs(c)+' cash':'',g>0?rs(g)+' GPay / card':'',cr>0?rs(cr)+' credit':''].filter(Boolean).join(' + '):P[0]==='cash'?'in cash':P[0]==='credit'?'later (credit)':'by GPay / card'):r.payMode?'paid by '+(r.payMode==='card'?'GPay / card':r.payMode):v?'paid':'nothing to pay'); }
 function flowInit(){ if(!flowCard.on){ flowCard.on=1; FlowCard.init({esc,rs,draw:()=>render(),tm:t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).toLowerCase(),dayName:d=>d===bizToday()?'today':rpName(d),signed:()=>!!localStorage.getItem('hayat-phones-own'),get:p=>fetch(SHP_API+p,{headers:{authorization:'Bearer '+localStorage.getItem('hayat-phones-own')}}).then(r=>r.json()).then(j=>{ if(j.error) throw new Error(j.error); return j; })}); } }
 function flowBills(){ const tc=n=>String(n||'').toLowerCase().replace(/(^|\s|\()([a-z])/g,(m,a,b)=>a+b.toUpperCase());
   return recs().filter(r=>r.kind==='delivery'&&r.createdAt&&isSale(r)&&/^k\d+$/.test(r.key)).map(r=>({k:r.key,tok:r.token||0,kot:r.kot,what:((r.items||[])[0]||{}).n?tc(r.items[0].n)+(r.items.length>1?' +'+(r.items.length-1):''):'',amt:saleV(r),made:T(r.createdAt).getTime(),paid:r.status==='settled'&&r.settledAt?T(r.settledAt).getTime():0})).slice(-40); }
@@ -13013,7 +13016,7 @@ const h2iLoad=SharePic.load, picBlocks=SharePic.blocks, picSplit=SharePic.split;
 /* v369: the picture shows the chart and its numbers, not the controls. Chip rows, tick boxes, drop-downs, date boxes and
    buttons are left out; what they are set to is written as one line under the title (picCaption). Data rows that happen to be
    buttons (big bills, trending, dish groups, top box rows) stay. */
-const PIC_OUT='.sp-no,.bwc,details.audf:not([open]),.sendpic,.potx,.dcl .a,.dci,.bkshare,.r3pic,.r3how,.ckmore,.ckm,.copt>summary,.cardpic,.sh,.x,.chips,.ovs,.cmpchips,.trsel,.rtsw,.tbmot,.nctog,.trall,.chip,.tab,select,input,textarea,label,h2 button,h2 a,.moreg>summary .x';
+const PIC_OUT='.sp-no,.ciS,.bwc,details.audf:not([open]),.sendpic,.potx,.dcl .a,.dci,.bkshare,.r3pic,.r3how,.ckmore,.ckm,.copt>summary,.cardpic,.sh,.x,.chips,.ovs,.cmpchips,.trsel,.rtsw,.tbmot,.nctog,.trall,.chip,.tab,select,input,textarea,label,h2 button,h2 a,.moreg>summary .x';
 const PIC_KEEP='.bigbi,.bbr,.trrow,.dgmr,[data-drill],[data-day],[data-bfk]';
 function picKeep(n){ if(!n||n.nodeType!==1||!n.matches) return true; if(n.matches(PIC_KEEP)) return true; return !n.matches(PIC_OUT); }
 function picTitle(h2){ const c=h2.cloneNode(true); c.querySelectorAll('button,a,.sh,.x,select,input,label').forEach(x=>x.remove()); return (c.textContent||'').replace(/\s+/g,' ').trim()||'Hayat'; }
