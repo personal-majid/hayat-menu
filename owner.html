@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="hayat-v" content="f9ed4330" data-v="885">
+<meta charset="utf-8"><meta name="hayat-v" content="27326c00" data-v="886">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hayat · Owner</title>
 <link rel="icon" href="assets/icon-192.png">
@@ -19,7 +19,7 @@
 <script src="night-check.js?v=a5b49b75"></script>
 <script src="pay-match.js?v=263c62d4"></script>
 <script src="money-pots.js?v=5485a036"></script>
-<script src="bill-audit.js?v=1b7c7735"></script>
+<script src="bill-audit.js?v=c1d49155"></script>
 <script src="money-out.js?v=06aa48c9"></script>
 <script src="flow-card.js?v=9566ea26"></script>
 <script src="share-pic.js?v=60581bbc"></script>
@@ -7160,7 +7160,7 @@ function drill(key){
     <div id="drillFlow"></div>
     <div class="tl">${ev.map((e,i)=>`<div class="ev ${e.cls}"><span class="at">${hm(e.at)}</span><b>${e.title}</b>${i?`<span class="gap">+${mins(ev[i-1].at,e.at)} min</span>`:''}${e.body}</div>`).join('')}</div>
     ${WatchNow.isName(r.remarks)&&!ORDER_WORDS.test(String(r.remarks).trim())&&r.kind!=='dine'?`<div class="lgbar"><b>“${esc(r.remarks)}” is</b> <button type="button" class="chip${WatchNow.isCust(r.remarks)?' on':''}" data-whois="1" data-n="${esc(r.remarks)}">⭐ a customer</button> <button type="button" class="chip${WatchNow.isCust(r.remarks)?'':' on'}" data-whois="0" data-n="${esc(r.remarks)}">👤 staff</button><small>It counts in sales either way. This only says who ate.</small></div>`:''}
-    ${BillAudit.doorLine({[r.key]:r},BillAudit.V.door(DAY),r.key,BillAudit.V.qr(DAY))}${kindLine(r)}
+    ${BillAudit.doorLine({[r.key]:r},BillAudit.V.door(DAY),r.key,BillAudit.V.qr(DAY),BillAudit.V.got(DAY))}${kindLine(r)}
     <div id="drillPay">${(()=>{ try{ return billPayBlock(r); }catch(e){ return ''; } })()}</div>
     <div id="drillCust">${(()=>{ try{ return custBlock(r); }catch(e){ return ''; } })()}</div>
     ${RANGE.doc&&RANGE.doc.records[key]?'':'<div id="drillChk"><p class="note">⏳ Checking the forecast for this bill…</p></div>'}
@@ -8545,7 +8545,11 @@ function nbData(per){ if(!BNK.rows){ setTimeout(()=>bnkLoad(),0); return null; }
 function noBillCard(){ if(!window.NoBill||MODE!=='day') return ''; if(!noBillCard.on){ noBillCard.on=1; NoBill.init({esc,draw:()=>render(),signed:()=>!!localStorage.getItem('hayat-phones-own'),today:()=>DAY===bizToday(),dayName:()=>MoneyPots.day(DAY,bizToday()),data:nbData}); } return NoBill.card(); }
 /* the same for the shown day, one line on the Bills page */
 function noBillLine(){ const A=window.NoBill&&BNK.rows?audBills(DAY):null; if(!A) return ''; const L=A.ins.filter(i=>!i.of); return L.length?`<button type="button" class="nline" data-need="card:cash:noBillCard"><span><b>${L.length} GPay${L.length===1?'':'s'} with no bill</b> · ${rs(L.reduce((n,i)=>n+i.a,0))}</span><em>See ›</em></button>`:''; }
-function doorPayCard(){ if(MODE!=='day') return ''; cxLoad(DAY); return BillAudit.doorCard((DOC||{}).records,BillAudit.V.door(DAY))+BillAudit.qrCard((DOC||{}).records,BillAudit.V.door(DAY),BillAudit.V.qr(DAY)); }
+/* v886: the BharatPe app's messages around the QRs of a day, read only when there was a QR; again every two minutes while one of today has no money yet */
+const QRG={};
+BillAudit.V.got=d=>{ const E=Object.assign({},BillAudit.V.qr(d)||{},BillAudit.V.door(d)||{}), A=Object.values(E).filter(e=>e&&+e.a>0).map(e=>+e.at), tok=localStorage.getItem('hayat-phones-own'), g=QRG[d]=QRG[d]||{at:0,N:[]}; if(!A.length||!tok) return {}; const o=BillAudit.got(E,g.N), last=Math.max(...A);
+  if(!g.busy&&(g.last!==last||Object.keys(o).length<A.length&&Date.now()-last<78e5)&&Date.now()-g.at>12e4||!g.at&&!g.busy){ g.busy=1; fetch(SHP_API+`/owner/data?from=${Math.min(...A)-18e4}&to=${last+72e5}`,{headers:{authorization:'Bearer '+tok}}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ g.N=(j.notes||[]).filter(BillAudit.bpNote); g.last=last; } }).catch(()=>{}).then(()=>{ g.busy=0; g.at=Date.now(); render(); }); } return o; };
+function doorPayCard(){ if(MODE!=='day') return ''; cxLoad(DAY); return BillAudit.doorCard((DOC||{}).records,BillAudit.V.door(DAY),BillAudit.V.got(DAY))+BillAudit.qrCard((DOC||{}).records,BillAudit.V.door(DAY),BillAudit.V.qr(DAY),BillAudit.V.got(DAY)); }
 function billAuditCard(){ if(MODE!=='day') return ''; const A=audBills(DAY); setTimeout(()=>BillAudit.V.find(),0); return `<div class="card wide" data-ck="billAuditCard"><h2>🧾 Every bill and its money <span class="n">${esc(MoneyPots.day(DAY,bizToday()))}</span></h2>${BillAudit.html(A)}</div>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-mp]'); if(!b) return; e.stopPropagation(); const [k,d]=b.dataset.mp.split('|'); potOpen(k,d); });
 /* the same night in three pots: cash, bank and card, each against its own count (Majid, 27 Dec: "we shall daily balance the cash and bank too"). null = a bank message of that night is missing, or no spends list */
